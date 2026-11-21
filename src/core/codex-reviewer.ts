@@ -1,4 +1,4 @@
-﻿import { runProcess } from './exec';
+import { runProcess } from './exec';
 import { findExecutable } from './providers/codex';
 import { Task } from './types';
 
@@ -7,6 +7,8 @@ import { Task } from './types';
  * 需要 Codex CLI 额度；当前额度耗尽时会在运行期返回真实失败，不伪造通过。
  */
 export class CodexReviewer {
+  readonly provider = 'codex' as const;
+  readonly model = 'codex-cli';
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
 
   async review(input: {

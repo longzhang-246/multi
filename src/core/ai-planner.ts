@@ -168,6 +168,8 @@ export class DeepSeekPlanner {
 }
 
 export class DeepSeekReviewer {
+  readonly provider = 'deepseek' as const;
+  readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
 
   constructor(private readonly client = new DeepSeekPlanningClient()) {}

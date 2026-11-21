@@ -22,6 +22,7 @@ import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
 import { CodexReviewer } from './core/codex-reviewer';
 import { GptSupervisor } from './core/supervisor/gpt-supervisor';
+import { ModelRegistry } from './core/model-registry';
 
 export interface ServerOptions {
   port?: number;
@@ -147,6 +148,23 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     new ScriptedProvider().health(),
   ]);
   const providers: Record<string, ProviderHealth> = { codex, deepseek, scripted };
+  const gptStatus = new GptSupervisor().status();
+  const modelRegistry = new ModelRegistry(store, {
+    deepseek: { health: deepseek, model: process.env.DEEPSEEK_MODEL || 'deepseek-chat', quota: 'ok' },
+    codex: { health: codex, model: 'codex-cli', quota: 'unknown' },
+    openai: {
+      health: {
+        id: 'openai',
+        kind: 'openai',
+        available: gptStatus.available,
+        authenticated: gptStatus.authenticated,
+        reason: gptStatus.reason,
+      },
+      model: gptStatus.model || 'gpt-4o-mini',
+      quota: 'unknown',
+    },
+  });
+  orchestrationService.setModelRegistry(modelRegistry);
   const protectedPaths = (process.env.MDC_PROTECTED_PATHS || '')
     .split(';')
     .map((entry) => entry.trim())
@@ -221,6 +239,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { status: supervisor.status() });
       }
 
+      if (req.method === 'GET' && pathname === '/api/models') {
+        return writeJson(res, 200, { models: modelRegistry.list() });
+      }
+
       if (req.method === 'GET' && pathname === '/api/approvals') {
         return writeJson(res, 200, { approvals: approvals.list() });
       }
@@ -282,9 +304,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
           const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
           const client = new DeepSeekPlanningClient();
-          const reviewer = process.env.MDC_REVIEWER_PROVIDER === 'codex'
+          const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
+          const codexReviewer = codex.available && (process.env.MDC_CROSS_REVIEW === '1' || process.env.MDC_REVIEWER_PROVIDER === 'codex')
             ? new CodexReviewer()
-            : (client.available ? new DeepSeekReviewer(client) : undefined);
+            : undefined;
+          const reviewer = process.env.MDC_REVIEWER_PROVIDER === 'codex'
+            ? (codexReviewer || new CodexReviewer())
+            : deepseekReviewer;
           const run = orchestrationService.create({
             projectId,
             goal,
@@ -297,8 +323,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               providerOverride: testMode ? 'scripted' : undefined,
               maxRepairCycles: Number(body.maxRepairCycles ?? 2),
               maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
+              routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
               aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
               aiReviewer: reviewer,
+              aiReviewers: { deepseek: deepseekReviewer, codex: codexReviewer },
               payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
               fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
             },

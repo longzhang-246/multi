@@ -12,6 +12,15 @@ import { createProvider } from './providers';
 import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task } from './types';
 import { loadBudgetConfig, BudgetGuard } from './budget';
 import { BudgetManager } from './budget-manager';
+import { ModelRegistry } from './model-registry';
+import { ExecutionRouter, RoutingStrategy } from './execution-router';
+
+export interface AiReviewer {
+  provider?: ProviderKind;
+  model?: string;
+  lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+  review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string }): Promise<{ approved: boolean; issues: string[] }>;
+}
 
 export interface OrchestrationControl {
   signal: AbortSignal;
@@ -45,10 +54,12 @@ export interface OrchestratorOptions {
     lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
     plan(input: { project: { id: string; rootPath: string }; goal: string; scan: RepoScan }): Promise<DevelopmentPlan>;
   };
-  aiReviewer?: {
-    lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
-    review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string }): Promise<{ approved: boolean; issues: string[] }>;
-  };
+  aiReviewer?: AiReviewer;
+  /** 按 Registry 选择与开发者不同的 Reviewer；不可用则回退 aiReviewer 并标记 single_model。 */
+  aiReviewers?: Partial<Record<ProviderKind, AiReviewer>>;
+  aiReviewerForTask?: (task: Task, developerProvider?: ProviderKind) => AiReviewer | undefined;
+  registry?: ModelRegistry;
+  routingStrategy?: RoutingStrategy;
   budget?: BudgetManager;
 }
 
@@ -96,6 +107,7 @@ export interface OrchestrationReport {
   };
   logPath: string;
   reportPath?: string;
+  modelRoutes?: Array<Record<string, unknown>>;
 }
 
 interface RunState {
@@ -105,6 +117,7 @@ interface RunState {
   fixPayloads: Record<string, string>;
   reviews: Array<Record<string, unknown>>;
   schedulerSummaries: SchedulerSummary[];
+  modelRoutes: Array<Record<string, unknown>>;
 }
 
 function agentName(role: AgentRole, index: number): string {
@@ -130,6 +143,8 @@ export class AutonomousOrchestrator {
   private readonly workspaces: WorkspaceManager;
   private readonly context: ContextManager;
   private readonly budget: BudgetManager;
+  private readonly registry?: ModelRegistry;
+  private readonly router = new ExecutionRouter();
 
   constructor(
     private readonly store: StateStore,
@@ -147,6 +162,7 @@ export class AutonomousOrchestrator {
       contextLimitTokens: options.contextLimitTokens,
     });
     this.budget = options.budget || BudgetManager.fromStore(store, options.baseDir);
+    this.registry = options.registry;
   }
 
   private createAgent(role: AgentRole, provider: ProviderKind, index: number): Agent {
@@ -247,6 +263,62 @@ export class AutonomousOrchestrator {
     return this.options.reviewerMode === 'ai';
   }
 
+  /** 根据真实 Registry 把任务分配给执行模型；不可用时保留原 Provider，不伪造切换。 */
+  private assignModelProviders(
+    tasks: Task[],
+    state: RunState,
+    role: 'developer' | 'fixer',
+  ): void {
+    if (!this.registry || this.options.providerOverride) return;
+    for (const task of tasks) {
+      try {
+        const decision = this.router.routeFromRegistry(this.registry, {
+          taskKey: task.taskKey,
+          role,
+          language: task.fileClaims.some((file) => file.endsWith('.py')) ? 'python'
+            : task.fileClaims.some((file) => file.endsWith('.rs')) ? 'rust'
+              : 'typescript',
+          complexity: Math.min(10, Math.max(1, Math.ceil(task.description.length / 200))),
+          strategy: this.options.routingStrategy || 'auto',
+        });
+        this.store.updateTask(task.id, { provider: decision.executor as ProviderKind });
+        const route = {
+          taskId: task.id,
+          taskKey: task.taskKey,
+          role,
+          executor: decision.executor,
+          reason: decision.reason,
+          alternatives: decision.alternatives,
+          strategy: decision.strategy,
+        };
+        state.modelRoutes.push(route);
+        this.store.appendEvent('model_routed', { projectId: task.projectId, taskId: task.id, data: route });
+      } catch (error) {
+        this.store.appendEvent('model_routing_blocked', {
+          projectId: task.projectId,
+          taskId: task.id,
+          data: { message: (error as Error).message, keptProvider: task.provider },
+        });
+      }
+    }
+  }
+
+  private reviewerForTask(task: Task, developerProvider?: ProviderKind): AiReviewer | undefined {
+    if (this.options.aiReviewerForTask) {
+      return this.options.aiReviewerForTask(task, developerProvider);
+    }
+    if (this.registry && this.options.aiReviewers) {
+      const cross = this.registry.candidates('reviewer')
+        .filter((record) => record.provider !== developerProvider)
+        .sort((a, b) => b.metrics.successRate - a.metrics.successRate);
+      for (const record of cross) {
+        const reviewer = this.options.aiReviewers[record.provider];
+        if (reviewer) return reviewer;
+      }
+    }
+    return this.options.aiReviewer;
+  }
+
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<boolean> {
     const gate = new ReviewGate(this.store, this.workspaces);
     const initialWorkers = this.ownTasks(projectId).filter((task) => task.role === 'worker');
@@ -260,7 +332,14 @@ export class AutonomousOrchestrator {
       for (const task of tasks) {
         if (state.reviews.some((review) => review.taskId === task.id)) continue;
         const developer = state.agentsByTask.get(task.id);
-        const reviewer = this.createAgent('reviewer', developer?.provider || 'scripted', state.agentsByTask.size + 1);
+        const reviewerImpl = this.aiReviewEnabled()
+          ? this.reviewerForTask(task, developer?.provider)
+          : undefined;
+        if (this.aiReviewEnabled() && !reviewerImpl) {
+          throw new Error('AI Reviewer 模式需要可用的 aiReviewer/aiReviewers；不能把确定性 Review 冒充 AI Review');
+        }
+        const reviewerProvider = reviewerImpl?.provider || developer?.provider || 'scripted';
+        const reviewer = this.createAgent('reviewer', reviewerProvider, state.agentsByTask.size + 1);
         state.reviewerByTask.set(task.id, reviewer);
         const result = gate.review(task.id, reviewer.id);
         state.reviews.push({
@@ -270,33 +349,33 @@ export class AutonomousOrchestrator {
 
         let aiReview: { approved: boolean; issues: string[] } | null = null;
         if (this.aiReviewEnabled()) {
-          if (!this.options.aiReviewer) {
-            throw new Error('AI Reviewer 模式需要 aiReviewer；未配置，不能把确定性 Review 冒充 AI Review');
-          }
+          if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
           const workspace = this.store.state.workspaces.find(
             (candidate) => candidate.taskId === task.id && candidate.status === 'active',
           );
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
           const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
-          this.budget.preflightCall({ provider: 'deepseek', taskId: task.id });
-          aiReview = await this.options.aiReviewer.review({
+          this.budget.preflightCall({ provider: reviewerProvider, taskId: task.id });
+          aiReview = await reviewerImpl.review({
             task,
             diff,
             testPassed: result.review.testPassed,
             workspacePath: run?.workspacePath,
           });
           this.budget.record({
-            provider: 'deepseek',
-            model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+            provider: reviewerProvider,
+            model: reviewerImpl.model || (reviewerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : reviewerProvider),
             taskId: task.id,
-            agentId: 'ai-reviewer',
+            agentId: `ai-reviewer-${reviewerProvider}`,
             purpose: 'ai-reviewer',
-            usage: this.options.aiReviewer.lastUsage,
+            usage: reviewerImpl.lastUsage,
           });
           const aiRecord = {
             ...result.review,
             id: newId('rv'),
-            reviewerAgentId: 'ai-reviewer',
+            reviewerAgentId: `ai-reviewer-${reviewerProvider}`,
+            reviewerProvider,
+            reviewMode: developer?.provider === reviewerProvider ? 'single_model' : 'cross_model',
             approved: aiReview.approved,
             issues: aiReview.issues,
             createdAt: nowIso(),
@@ -319,6 +398,7 @@ export class AutonomousOrchestrator {
         }
         if (result.fixTask) {
           this.applyPayload(result.fixTask, state.fixPayloads);
+          this.assignModelProviders([result.fixTask], state, 'fixer');
           state.agentsByTask.set(
             result.fixTask.id,
             this.createAgent('fixer', result.fixTask.provider, state.agentsByTask.size + 1),
@@ -530,7 +610,9 @@ export class AutonomousOrchestrator {
       fixPayloads: this.options.fixPayloads || {},
       reviews: this.store.state.reviews.map((review) => ({ ...review })),
       schedulerSummaries: [],
+      modelRoutes: [],
     };
+    this.assignModelProviders(tasks, state, 'developer');
     for (const task of tasks) {
       if (task.status === 'Running') {
         this.store.setTaskStatus(task.id, 'Ready', { lastError: 'recovery: 原进程/运行已中断，重新进入 Ready' });
@@ -570,6 +652,7 @@ export class AutonomousOrchestrator {
       report.reviews = state.reviews;
       report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
       report.scheduler = state.schedulerSummaries;
+      report.modelRoutes = state.modelRoutes;
       report.finishedAt = nowIso();
       return this.finish(report, logDir);
     } catch (error) {
@@ -614,6 +697,7 @@ export class AutonomousOrchestrator {
       fixPayloads: this.options.fixPayloads || {},
       reviews: [],
       schedulerSummaries: [],
+      modelRoutes: [],
     };
     const stage = (name: string, status: 'started' | 'completed' | 'failed' | 'info', message?: string, data?: unknown) => {
       this.options.control?.onStage?.(name, status, message, data);
@@ -682,6 +766,7 @@ export class AutonomousOrchestrator {
       this.store.upsertAgent({ ...plannerAgent, status: 'idle' });
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
       const tasks = plannerImpl.materialize(workerPlan, this.store);
+      this.assignModelProviders(tasks, state, 'developer');
       for (const task of tasks) {
         if (this.options.orchestrationId) {
           this.store.updateTask(task.id, { orchestrationId: this.options.orchestrationId });
@@ -735,6 +820,7 @@ export class AutonomousOrchestrator {
       report.reviews = state.reviews;
       report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
       report.scheduler = state.schedulerSummaries;
+      report.modelRoutes = state.modelRoutes;
       const workerTaskIds = new Set(
         this.ownTasks(projectId).filter((task) => task.role === 'worker').map((task) => task.id),
       );

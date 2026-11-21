@@ -21,6 +21,7 @@ interface ActiveRun {
 export class OrchestrationService extends EventEmitter {
   private readonly active = new Map<string, ActiveRun>();
   private readonly runOptions = new Map<string, Partial<OrchestrationServiceOptions>>();
+  private modelRegistry?: import('./model-registry').ModelRegistry;
 
   constructor(
     private readonly store: StateStore,
@@ -46,13 +47,20 @@ export class OrchestrationService extends EventEmitter {
     }
   }
 
+  setModelRegistry(registry: import('./model-registry').ModelRegistry): void {
+    this.modelRegistry = registry;
+  }
+
   create(input: {
     projectId: string;
     goal: string;
     options?: Partial<OrchestrationServiceOptions>;
   }): OrchestrationRun {
-    const id = newId('orun');
-    const run: OrchestrationRun = {
+    const effectiveOptions = {
+      ...(input.options || {}),
+      ...(this.modelRegistry ? { registry: this.modelRegistry } : {}),
+    };
+    const id = newId('orun');    const run: OrchestrationRun = {
       id,
       projectId: input.projectId,
       goal: input.goal,
@@ -67,9 +75,9 @@ export class OrchestrationService extends EventEmitter {
       events: [{ at: nowIso(), stage: 'queue', status: 'info', message: '已创建，等待后台执行' }],
     };
     this.store.createOrchestrationRun(run);
-    if (input.options) this.runOptions.set(id, { ...input.options });
+    this.runOptions.set(id, { ...effectiveOptions });
     this.emit('event', { runId: id, event: run.events[0] });
-    setImmediate(() => void this.execute(run.id, input.options || {}, 'run'));
+    setImmediate(() => void this.execute(run.id, effectiveOptions, 'run'));
     return run;
   }
 
@@ -297,6 +305,7 @@ export class OrchestrationService extends EventEmitter {
         reviewCount: report.reviews.length,
         integration: report.integration,
         parallel: report.parallel,
+        modelRoutes: report.modelRoutes,
       };
       if (entry.timedOut) run.status = 'timed_out';
       else if (controller.signal.aborted) run.status = 'cancelled';
