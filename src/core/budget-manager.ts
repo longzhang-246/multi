@@ -93,6 +93,26 @@ export class BudgetManager extends BudgetGuard {
     return { percent, warning: percent >= (this.config.warningPercent ?? 80) };
   }
 
+  /** RunQueue 启动新 Run 前的全局闸门；任一真实执行 Provider 达到硬上限即暂停。 */
+  canStartNewRun(): { allowed: boolean; reason?: string; warnings: Array<{ provider: ProviderKind; percent: number }> } {
+    if (!this.config.enabled) return { allowed: true, warnings: [] };
+    const warnings: Array<{ provider: ProviderKind; percent: number }> = [];
+    for (const provider of ['qwen', 'deepseek', 'codex'] as ProviderKind[]) {
+      const daily = this.usageToday(provider);
+      const percent = this.config.dailyCostUsd > 0
+        ? Math.min(100, Number(((daily.costUsd / this.config.dailyCostUsd) * 100).toFixed(1)))
+        : 0;
+      warnings.push({ provider, percent });
+      if (daily.calls >= this.config.dailyCalls) {
+        return { allowed: false, reason: `${provider} 每日调用达到上限`, warnings };
+      }
+      if (daily.costUsd >= this.config.dailyCostUsd) {
+        return { allowed: false, reason: `${provider} 每日费用达到上限`, warnings };
+      }
+    }
+    return { allowed: true, warnings };
+  }
+
   preflightDaily(provider: ProviderKind): void {
     if (!this.config.enabled) return;
     const daily = this.usageToday(provider);

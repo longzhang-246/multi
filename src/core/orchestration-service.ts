@@ -320,6 +320,7 @@ export class OrchestrationService extends EventEmitter {
         reviews: report.reviews.length,
         reviewCount: report.reviews.length,
         integration: report.integration,
+        finalReview: report.finalReview,
         parallel: report.parallel,
         modelRoutes: report.modelRoutes,
       };

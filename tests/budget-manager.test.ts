@@ -78,3 +78,20 @@ test('Run/模型预算与预警：超限前 preflight 失败，unknown 不计费
   assert.throws(() => manager.preflightModel('qwen-max'), /模型 qwen-max 调用已达上限/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked', () => {
+  const dir = tempDir();
+  const store = new StateStore(path.join(dir, 'data'));
+  store.load();
+  const manager = new BudgetManager(store, {
+    enabled: true, dailyCalls: 2, dailyCostUsd: 5,
+    maxCallsPerTask: 20, maxCostPerTask: 2,
+  });
+  manager.record({ provider: 'qwen', taskId: 't1', purpose: 'worker', usage: { inputTokens: 1, outputTokens: 1, calls: 1 } });
+  manager.record({ provider: 'deepseek', taskId: 't2', purpose: 'worker', usage: { inputTokens: 1, outputTokens: 1, calls: 1 } });
+  manager.record({ provider: 'qwen', taskId: 't3', purpose: 'worker', usage: { inputTokens: 1, outputTokens: 1, calls: 1 } });
+  const capacity = manager.canStartNewRun();
+  assert.equal(capacity.allowed, false);
+  assert.match(capacity.reason || '', /每日调用/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

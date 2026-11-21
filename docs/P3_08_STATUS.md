@@ -24,7 +24,7 @@ Qwen → DeepSeek: cross_model, 6 usage
 ## 测试
 
 ```text
-npm test = 76/76
+npm test = 79/79
 dashboard = 11/11
 visual = 14/14
 restart = 12/12

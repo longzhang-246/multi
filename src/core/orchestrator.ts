@@ -68,6 +68,7 @@ export interface OrchestratorOptions {
   aiReviewerForTask?: (task: Task, developerProvider?: ProviderKind) => AiReviewer | undefined;
   registry?: ModelRegistry;
   routingStrategy?: RoutingStrategy;
+  finalReview?: boolean;
   budget?: BudgetManager;
 }
 
@@ -108,6 +109,14 @@ export interface OrchestrationReport {
     commit?: string;
     test?: { command: string; passed: boolean; exitCode: number };
     reason?: string;
+  };
+  finalReview?: {
+    attempted: boolean;
+    passed: boolean;
+    reviewerProvider?: ProviderKind;
+    reviewerModel?: string;
+    reason?: string;
+    findings?: number;
   };
   parallel?: {
     workerRuns: number;
@@ -524,6 +533,95 @@ export class AutonomousOrchestrator {
     if (continuationCreated) await this.runScheduler(projectId, state);
   }
 
+  private async finalReview(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<boolean> {
+    if (!this.options.finalReview) return true;
+    const tasks = this.ownTasks(projectId).filter(
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed',
+    );
+    if (!tasks.length) return false;
+    const lastTask = tasks[tasks.length - 1];
+    const reviewer = this.reviewerForTask(lastTask, lastTask.provider);
+    if (!reviewer || (reviewer.provider && reviewer.provider === lastTask.provider)) {
+      this.store.appendEvent('final_review_blocked', {
+        projectId,
+        taskId: lastTask.id,
+        data: { reason: '没有独立于最后 Developer 的 Final Reviewer' },
+      });
+      return false;
+    }
+    const diffs: string[] = [];
+    const changedFiles = new Set<string>();
+    for (const task of tasks) {
+      const workspace = this.store.state.workspaces.find(
+        (candidate) => candidate.taskId === task.id && candidate.status === 'active',
+      );
+      const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+      if (!workspace || !run) continue;
+      try {
+        diffs.push(this.workspaces.diffSince(run.workspacePath, workspace.baseCommit));
+        for (const file of this.workspaces.changedFilesSince(run.workspacePath, workspace.baseCommit)) {
+          changedFiles.add(file);
+        }
+      } catch { /* keep other task diffs */ }
+    }
+    const testPassed = tasks.every((task) =>
+      [...this.store.state.testResults].reverse().find((result) => result.taskId === task.id)?.passed === true,
+    );
+    const provider = reviewer.provider || lastTask.provider;
+    this.budget.preflightCall({ provider, taskId: lastTask.id });
+    const finalTask = {
+      ...lastTask,
+      title: 'Final integration review',
+      description: '独立最终审查整个工程的最终 diff；fileClaims 为本次所有已完成任务的修改文件。',
+      fileClaims: [...changedFiles],
+    };
+    let result: { approved: boolean; issues: string[]; findings?: import('./types').ReviewFinding[] };
+    try {
+      result = await reviewer.review({
+        task: finalTask,
+        diff: diffs.join('\n'),
+        testPassed,
+      });
+    } catch (error) {
+      this.store.appendEvent('final_review_failed', {
+        projectId,
+        taskId: lastTask.id,
+        data: { error: (error as Error).message, provider },
+      });
+      return false;
+    }
+    this.budget.record({
+      provider,
+      model: reviewer.model || provider,
+      taskId: lastTask.id,
+      purpose: 'final-reviewer',
+      usage: reviewer.lastUsage,
+    });
+    const findings = result.findings || toReviewFindings(result.issues);
+    const blocked = findings.some((finding) => finding.severity === 'Critical' || finding.severity === 'High');
+    const approved = result.approved === true && !blocked;
+    const finalReviewMode: 'single_model' | 'cross_model' =
+      provider === lastTask.provider ? 'single_model' : 'cross_model';
+    const record = {
+      id: newId('rv'),
+      taskId: lastTask.id,
+      reviewerAgentId: `final-reviewer-${provider}`,
+      reviewerProvider: provider,
+      reviewerModel: reviewer.model,
+      reviewMode: finalReviewMode,
+      final: true,
+      approved,
+      issues: result.issues,
+      findings,
+      testPassed,
+      changedFiles: [...changedFiles],
+      createdAt: nowIso(),
+    };
+    this.store.addReview(record);
+    state.reviews.push(record);
+    return approved;
+  }
+
   private async integrate(
     projectId: string,
     plan: DevelopmentPlan,
@@ -716,10 +814,25 @@ export class AutonomousOrchestrator {
       if (!(await this.runReviewLoop(projectId, state, plan))) {
         report.blockedReason = '恢复后 Review/Fix 未通过';
       } else {
-        await this.handleContext(projectId, state);
-        report.integration = await this.integrate(projectId, plan, state);
-        report.ok = Boolean(report.integration?.passed);
-        if (!report.ok) report.blockedReason = report.integration?.reason || '恢复后集成未通过';
+        const finalPassed = await this.finalReview(projectId, state, plan);
+        const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
+        report.finalReview = {
+          attempted: true,
+          passed: finalPassed,
+          reviewerProvider: finalRecord?.reviewerProvider as ProviderKind | undefined,
+          reviewerModel: finalRecord?.reviewerModel as string | undefined,
+          findings: Array.isArray(finalRecord?.findings) ? finalRecord.findings.length : 0,
+          reason: finalPassed ? 'Final Review 通过' : 'Final Review 未通过或缺少独立 Reviewer',
+        };
+        if (!finalPassed) {
+          report.ok = false;
+          report.blockedReason = report.finalReview.reason;
+        } else {
+          await this.handleContext(projectId, state);
+          report.integration = await this.integrate(projectId, plan, state);
+          report.ok = Boolean(report.integration?.passed);
+          if (!report.ok) report.blockedReason = report.integration?.reason || '恢复后集成未通过';
+        }
       }
       report.tasks = this.ownTasks(projectId).map((task) => ({
         id: task.id,
@@ -878,17 +991,34 @@ export class AutonomousOrchestrator {
         stage('review', 'failed', report.blockedReason);
       } else {
         stage('review', 'completed', 'Review + Test 通过');
-        stage('context', 'started', '检查上下文 Handoff');
-        await this.handleContext(projectId, state);
-        stage('context', 'completed', '上下文检查结束');
-        stage('integrate', 'started', 'Integrator 合并与集成测试');
-        report.integration = await this.integrate(projectId, plan, state);
-        report.ok = Boolean(report.integration?.passed);
-        if (!report.ok) {
-          report.blockedReason = report.integration?.reason || '集成未通过';
-          stage('integrate', 'failed', report.blockedReason);
+        const finalPassed = await this.finalReview(projectId, state, plan);
+        const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
+        report.finalReview = {
+          attempted: true,
+          passed: finalPassed,
+          reviewerProvider: finalRecord?.reviewerProvider as ProviderKind | undefined,
+          reviewerModel: finalRecord?.reviewerModel as string | undefined,
+          findings: Array.isArray(finalRecord?.findings) ? finalRecord.findings.length : 0,
+          reason: finalPassed ? 'Final Review 通过' : 'Final Review 未通过或缺少独立 Reviewer',
+        };
+        if (!finalPassed) {
+          report.ok = false;
+          report.blockedReason = report.finalReview.reason;
+          stage('final_review', 'failed', report.blockedReason);
         } else {
-          stage('integrate', 'completed', '集成测试通过', report.integration);
+          stage('final_review', 'completed', '独立 Final Review 通过');
+          stage('context', 'started', '检查上下文 Handoff');
+          await this.handleContext(projectId, state);
+          stage('context', 'completed', '上下文检查结束');
+          stage('integrate', 'started', 'Integrator 合并与集成测试');
+          report.integration = await this.integrate(projectId, plan, state);
+          report.ok = Boolean(report.integration?.passed);
+          if (!report.ok) {
+            report.blockedReason = report.integration?.reason || '集成未通过';
+            stage('integrate', 'failed', report.blockedReason);
+          } else {
+            stage('integrate', 'completed', '集成测试通过', report.integration);
+          }
         }
       }
       report.finishedAt = nowIso();

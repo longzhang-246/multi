@@ -1,7 +1,21 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { buildSafeEnv, assertCommandAllowed, CommandSpec } from './security';
 import { JobKeeperClient } from './supervisor/job-keeper';
 import { isProcessElevated } from './security/elevation';
+
+export function findSuspendedLauncher(): string | null {
+  const candidates = [
+    process.env.SUSPENDED_LAUNCHER_EXE,
+    path.resolve(__dirname, '..', '..', '..', 'tools', 'SuspendedLauncher.exe'),
+    path.resolve(process.cwd(), 'tools', 'SuspendedLauncher.exe'),
+  ].filter((value): value is string => Boolean(value));
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
 
 export interface ProcessResult {
   exitCode: number;
@@ -60,9 +74,10 @@ export async function runProcess(spec: CommandSpec, options: RunProcessOptions):
     };
   }
   const maxBytes = options.maxOutputBytes ?? 2 * 1024 * 1024;
+  const launcher = options.useJobObject === false ? null : findSuspendedLauncher();
   let keeper: JobKeeperClient | null = null;
   let keeperClosed = false;
-  if (options.useJobObject !== false) {
+  if (options.useJobObject !== false && !launcher) {
     try {
       keeper = await JobKeeperClient.start();
     } catch (error) {
@@ -85,15 +100,23 @@ export async function runProcess(spec: CommandSpec, options: RunProcessOptions):
     let timedOut = false;
     let aborted = false;
     let childPid: number | undefined;
-    let supervised = false;
+    let supervised = Boolean(launcher);
 
-    const child = spawn(spec.file, spec.args, {
-      cwd: options.cwd,
-      env: buildSafeEnv(options.env),
-      shell: false,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const child = launcher
+      ? spawn(launcher, [spec.file, ...spec.args], {
+          cwd: options.cwd,
+          env: buildSafeEnv(options.env),
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+      : spawn(spec.file, spec.args, {
+          cwd: options.cwd,
+          env: buildSafeEnv(options.env),
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
     childPid = child.pid;
 
     const closeKeeper = () => {
@@ -168,7 +191,7 @@ export async function runProcess(spec: CommandSpec, options: RunProcessOptions):
           stderr += `\n[security] 进程未纳入 Job Object: ${(error as Error).message}`;
           terminate('supervisor');
         });
-    } else {
+    } else if (!launcher) {
       supervised = false;
     }
 

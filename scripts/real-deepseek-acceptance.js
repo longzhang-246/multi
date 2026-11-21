@@ -82,6 +82,7 @@ async function main() {
     reviewerMode: 'ai',
     requireRealProvider: true,
     maxRepairCycles: 2,
+    finalReview: true,
     contextLimitTokens: 20000,
     aiPlanner: new DeepSeekPlanner(client),
     aiReviewer: new DeepSeekReviewer(client),

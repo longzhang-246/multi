@@ -1,0 +1,20 @@
+﻿TAP version 13
+# Subtest: SuspendedLauncher 存在，普通命令输出/退出码正常且标记 supervised
+ok 1 - SuspendedLauncher 存在，普通命令输出/退出码正常且标记 supervised
+  ---
+  duration_ms: 105.3169
+  ...
+# Subtest: SuspendedLauncher 超时后清理子进程/后代，不留下孤儿
+ok 2 - SuspendedLauncher 超时后清理子进程/后代，不留下孤儿
+  ---
+  duration_ms: 1822.7212
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1973.9225

@@ -148,7 +148,7 @@ function renderAutonomy(report) {
     ${tasks || '<div class="empty">等待计划</div>'}
     ${routes}
     ${reviews}
-    <div class="autonomy-summary">integration: ${summary.integration?.passed ? '✅ passed' : '—'} ${summary.integration?.commit ? `· ${escapeHtml(summary.integration.commit.slice(0, 10))}` : ''}</div>
+    <div class="autonomy-summary">integration: ${summary.integration?.passed ? '✅ passed' : '—'} ${summary.integration?.commit ? `· ${escapeHtml(summary.integration.commit.slice(0, 10))}` : ''} · finalReview: ${summary.finalReview?.passed ? '✅' : '—'}</div>
     ${events}
   `;
 }
@@ -353,19 +353,22 @@ async function loadOps() {
     if (!healthResponse.ok) throw new Error(`Health HTTP ${healthResponse.status}`);
     if (!queueResponse.ok) throw new Error(`Queue HTTP ${queueResponse.status}`);
     const { agents, summary } = await healthResponse.json();
-    const { queue } = await queueResponse.json();
-    $('#queueState').textContent = `queued ${queue.queued} · active ${queue.active}/${queue.maxConcurrent}`;
+    const { queue, budget } = await queueResponse.json();
+    $('#queueState').textContent = budget?.allowed === false
+      ? `paused · ${budget.reason}`
+      : `queued ${queue.queued} · active ${queue.active}/${queue.maxConcurrent}`;
     $('#agentHealth').innerHTML = (agents || []).slice(-10).map((agent) => `
       <div class="health-row">
         <i class="status-dot ${agent.status === 'Running' || agent.status === 'Idle' ? 'ok' : agent.status === 'Stalled' || agent.status === 'Failed' ? 'bad' : 'warn'}"></i>
         <b>${escapeHtml(agent.name)}</b><span class="pill">${escapeHtml(agent.status)}</span>
-        <span class="tag">${escapeHtml(agent.provider)} · ${escapeHtml(agent.reason)}</span>
+        <span class="tag">${escapeHtml(agent.provider)} · pid ${escapeHtml(String(agent.pid || '—'))} · ${escapeHtml(agent.reason)}</span>
       </div>
     `).join('') || '<div class="empty">暂无 Agent</div>';
     $('#queueList').innerHTML = `
       <div class="health-row"><b>queued</b><span>${queue.queued}</span></div>
       <div class="health-row"><b>active</b><span>${queue.active}/${queue.maxConcurrent}</span></div>
       <div class="health-row"><b>continuous</b><span>${queue.running ? 'on' : 'off'}</span></div>
+      <div class="health-row"><b>budget gate</b><span>${budget?.allowed === false ? 'PAUSED' : 'OPEN'}</span></div>
       <div class="tag">health: ${escapeHtml(JSON.stringify(summary))}</div>`;
   } catch (error) {
     $('#queueState').textContent = 'error';

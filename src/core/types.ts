@@ -260,6 +260,8 @@ export interface Review {
   reviewerProvider?: ProviderKind;
   reviewerModel?: string;
   reviewMode?: 'single_model' | 'cross_model';
+  /** 最终合并前的独立 Final Reviewer。 */
+  final?: boolean;
   testPassed: boolean;
   changedFiles: string[];
   createdAt: string;

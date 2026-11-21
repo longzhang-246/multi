@@ -27,6 +27,7 @@ import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
 import { RunQueue } from './core/run-queue';
 import { AgentHealthMonitor } from './core/agent-health';
+import { BudgetManager } from './core/budget-manager';
 
 export interface ServerOptions {
   port?: number;
@@ -178,6 +179,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   orchestrationService.setModelRegistry(modelRegistry);
   const runQueue = new RunQueue(orchestrationService, {
     maxConcurrent: Number(process.env.MDC_QUEUE_CONCURRENCY || 2),
+    canStart: () => {
+      const budget = BudgetManager.fromStore(store, baseDir);
+      const capacity = budget.canStartNewRun();
+      if (!capacity.allowed) {
+        store.appendEvent('queue_budget_blocked', { data: capacity });
+      }
+      return capacity.allowed;
+    },
   });
   if (process.env.MDC_RUN_QUEUE_CONTINUOUS === '1') {
     runQueue.startContinuous(Number(process.env.MDC_QUEUE_INTERVAL_MS || 5000));
@@ -276,8 +285,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'GET' && pathname === '/api/queue') {
+        const queueBudget = BudgetManager.fromStore(store, baseDir).canStartNewRun();
         return writeJson(res, 200, {
           queue: runQueue.status(),
+          budget: queueBudget,
           runs: orchestrationService.list().filter((run) => ['queued', 'running', 'paused'].includes(run.status)),
         });
       }
@@ -377,6 +388,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   allowScriptedForTests: testMode,
                   providerOverride: testMode ? 'scripted' : undefined,
                   maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+                  finalReview: !testMode,
                   maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
                   routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
                   aiPlanner: planner,
@@ -397,6 +409,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   allowScriptedForTests: testMode,
                   providerOverride: testMode ? 'scripted' : undefined,
                   maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+                  finalReview: !testMode,
                   maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
                   routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
                   aiPlanner: planner,
@@ -500,6 +513,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           allowScriptedForTests: testMode,
           providerOverride: testMode ? 'scripted' : undefined,
           maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+          finalReview: !testMode,
           aiPlanner: planner,
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),

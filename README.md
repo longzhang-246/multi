@@ -42,7 +42,7 @@ npm run dashboard:test # Dashboard 终端按钮真实 E2E
 npm run restart:test  # 关闭/强杀 Electron 后 Supervisor/PTY 存活 + 重新 attach
 npm run autonomous:demo # Autonomous 编排框架：并行开发→Review→Fixer→集成（scripted，realAi=false）
 npm run deepseek:preflight # 最小真实 DeepSeek 请求（需要用户环境变量，不输出 Key）
-npm test              # 76 项
+npm test              # 79 项
 ```
 
 npm 镜像（本机实测 registry.npmjs.org 不通）：
@@ -117,6 +117,15 @@ tests/               node:test 单元/集成测试
 - [P3-08-07 Dashboard](docs/P3_08_07_DASHBOARD.md)
 - [P3-08-08 安全边界](docs/P3_08_08_SECURITY.md)
 - [P3-08-09 验收](docs/P3_08_09_ACCEPTANCE.md)
+- [P3-09 生产级稳定性](docs/P3_09_FINAL_REPORT.md)
+- [P3-09 验收矩阵](docs/P3_09_ACCEPTANCE_MATRIX.md)
+- [P3-09-00 审计](docs/P3_09_00_AUDIT.md)
+- [P3-09-01 Suspended Launcher](docs/P3_09_01_SAFE_LAUNCH.md)
+- [P3-09-02 进程健康](docs/P3_09_02_PROCESS_HEALTH.md)
+- [P3-09-03 恢复](docs/P3_09_03_RECOVERY.md)
+- [P3-09-04 预算暂停](docs/P3_09_04_BUDGET_PAUSE.md)
+- [P3-09-05 Final Reviewer](docs/P3_09_05_FINAL_REVIEWER.md)
+- [P3-09-06 Soak 状态](docs/P3_09_06_SOAK.md)
 - [P2-V02 状态](docs/P2_V02_STATUS.md)
 - [P2-V01 状态](docs/P2_V01_STATUS.md)
 - [C 模式架构](docs/C_MODE_ARCHITECTURE.md)

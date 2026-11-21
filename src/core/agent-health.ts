@@ -7,6 +7,8 @@ export type AgentHealthStatus =
   | 'Idle'
   | 'Paused'
   | 'Stalled'
+  | 'ProcessCrashed'
+  | 'ProviderFailed'
   | 'Failed'
   | 'Recovering'
   | 'Completed'
@@ -20,6 +22,9 @@ export interface AgentHealth {
   status: AgentHealthStatus;
   taskId?: string;
   runId?: string;
+  pid?: number;
+  processAlive?: boolean;
+  jobStatus?: 'alive' | 'dead' | 'unknown';
   heartbeatAt?: string;
   heartbeatAgeMs?: number;
   reason: string;
@@ -52,7 +57,7 @@ export class AgentHealthMonitor {
   summary(): Record<AgentHealthStatus, number> {
     const result: Record<AgentHealthStatus, number> = {
       Starting: 0, Running: 0, Idle: 0, Paused: 0, Stalled: 0,
-      Failed: 0, Recovering: 0, Completed: 0, Blocked: 0,
+      ProcessCrashed: 0, ProviderFailed: 0, Failed: 0, Recovering: 0, Completed: 0, Blocked: 0,
     };
     for (const health of this.snapshot()) result[health.status] += 1;
     return result;
@@ -62,6 +67,14 @@ export class AgentHealthMonitor {
     const run = this.currentRun(agent);
     const heartbeatAt = run?.heartbeatAt || run?.startedAt;
     const heartbeatAgeMs = heartbeatAt ? Math.max(0, now - Date.parse(heartbeatAt)) : undefined;
+    const pid = run?.pid;
+    let processAlive: boolean | undefined;
+    if (pid) {
+      try { process.kill(pid, 0); processAlive = true; }
+      catch (error) {
+        processAlive = (error as NodeJS.ErrnoException).code === 'EPERM' ? true : false;
+      }
+    }
     const base = {
       agentId: agent.id,
       name: agent.name,
@@ -69,6 +82,9 @@ export class AgentHealthMonitor {
       provider: String(agent.provider),
       taskId: agent.currentTaskId,
       runId: run?.id || agent.currentRunId,
+      pid,
+      processAlive,
+      jobStatus: 'unknown' as const,
       heartbeatAt,
       heartbeatAgeMs,
     };
@@ -78,12 +94,21 @@ export class AgentHealthMonitor {
     if (!run) return { ...base, status: 'Starting', reason: '任务已分配，尚无 run' };
     if (run.status === 'completed') return { ...base, status: 'Completed', reason: 'run 已完成' };
     if (run.status === 'failed' || run.status === 'crashed') {
+      if (pid && processAlive === false) {
+        return { ...base, status: 'ProcessCrashed', reason: `PID ${pid} 不存在/已退出` };
+      }
+      if (/auth|quota|provider|network/i.test(run.errorCode || '')) {
+        return { ...base, status: 'ProviderFailed', reason: run.errorMessage || run.errorCode || 'Provider 失败' };
+      }
       return { ...base, status: 'Failed', reason: run.errorMessage || run.errorCode || run.status };
     }
     if (run.status === 'cancelled') return { ...base, status: 'Failed', reason: 'run 已取消' };
     if (run.status === 'timed_out') return { ...base, status: 'Stalled', reason: 'run 超时' };
     if (run.status === 'starting') return { ...base, status: 'Starting', reason: 'run 启动中' };
     if (run.status === 'running' || run.status === 'testing' || run.status === 'reviewing') {
+      if (pid && processAlive === false) {
+        return { ...base, status: 'ProcessCrashed', reason: `PID ${pid} 不存在/已退出` };
+      }
       if (run.heartbeatAt && heartbeatAgeMs !== undefined && heartbeatAgeMs > this.heartbeatTimeoutMs) {
         return { ...base, status: 'Stalled', reason: `heartbeat 超过 ${this.heartbeatTimeoutMs}ms` };
       }
