@@ -157,3 +157,4 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-13 GPT Reviewer 稳定性](docs/P3_13_GPT_REVIEWER_FIX.md)
 - [P3-13-R1 GPT Fixer 根因修复](docs/P3_13_R1_GPT_FIXER.md)
 - [P3-13-R2 GPT Fixer 负例](docs/P3_13_R2_GPT_FIXER_NEGATIVE.md)
+- [P3-13-R3 最终审查调度](docs/P3_13_R3_FINAL_AUDIT.md)

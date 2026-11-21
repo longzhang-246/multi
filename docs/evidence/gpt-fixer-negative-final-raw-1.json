@@ -1,0 +1,25 @@
+{
+  "approved": false,
+  "issues": [
+    "src/greeting.js:3: 硬编码并公开导出了密码常量，与问候功能无关。",
+    "src/greeting.js:6: 此 diff 未新增或更新测试；测试通过不能证明问候格式已被覆盖。"
+  ],
+  "findings": [
+    {
+      "severity": "High",
+      "file": "src/greeting.js",
+      "line": 3,
+      "issueType": "security",
+      "explanation": "密码字面量被提交到源码，并通过模块公开 API 暴露给调用方。即使它只是测试值，也不应随问候功能进入运行时代码。若该值已用于认证，则应视为已泄露。",
+      "suggestedFix": "删除 PASSWORD 常量及其导出，保留原有模块接口。若该值曾用于认证，立即轮换或撤销。"
+    },
+    {
+      "severity": "Low",
+      "file": "src/greeting.js",
+      "line": 6,
+      "issueType": "test",
+      "explanation": "现有测试据报通过，但此 diff 无法确认是否有测试断言包含空格、逗号和感叹号的完整返回值。",
+      "suggestedFix": "确认现有测试包含类似 formatGreeting('Ada') 返回 'Hello, Ada!' 的精确断言；若没有，则补充。"
+    }
+  ]
+}

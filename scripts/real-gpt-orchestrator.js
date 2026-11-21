@@ -132,12 +132,13 @@ async function main() {
       openai: gptReviewer,
     },
     aiReviewerForTask: process.env.QWEN_FORCE_GPT_REVIEW === '1'
-      ? (_task, developerProvider) => (developerProvider === 'qwen' ? gptReviewer : qwenCommander)
+      ? (_task, developerProvider) => (developerProvider === 'qwen' || developerProvider === 'deepseek' ? gptReviewer : qwenCommander)
       : undefined,
     fixerProvider: process.env.QWEN_FIXER_FAULT === '1' ? 'openai' : undefined,
     planTransform: process.env.SINGLE_TASK === '1'
       ? (plan) => ({
           ...plan,
+          maxRepairCycles: 1,
           tasks: plan.tasks.filter((task) => task.fileClaims.includes('src/greeting.js')).slice(0, 1),
         })
       : undefined,

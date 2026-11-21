@@ -137,6 +137,12 @@ export interface OrchestrationReport {
   takeovers?: Array<Record<string, unknown>>;
 }
 
+interface ReviewLoopResult {
+  passed: boolean;
+  exhausted: boolean;
+  reason: string;
+}
+
 interface RunState {
   agentsByTask: Map<string, Agent>;
   reviewerByTask: Map<string, Agent>;
@@ -415,7 +421,7 @@ export class AutonomousOrchestrator {
     return undefined;
   }
 
-  private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<boolean> {
+  private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<ReviewLoopResult> {
     const gate = new ReviewGate(this.store, this.workspaces);
     // ContextManager 可能已在 Provider usage 回调中创建续接任务；
     // 必须先调度这些续接 worker，否则会把 Pending 误判为初始开发失败。
@@ -435,7 +441,9 @@ export class AutonomousOrchestrator {
       await this.runScheduler(projectId, state);
     }
     const initialWorkers = this.ownTasks(projectId).filter((task) => task.role === 'worker');
-    if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed')) return false;
+    if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed')) {
+      return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
+    }
     let cycles = 0;
     while (true) {
       const tasks = this.ownTasks(projectId).filter(
@@ -562,15 +570,17 @@ export class AutonomousOrchestrator {
             reason: '达到最大修复次数，必须人工审批后继续',
             payload: { issues: result.review.issues, cycles: task.repairCycles },
           });
-          return false;
+          return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
         }
       }
       if (!createdFix) break;
       cycles += 1;
-      if (cycles > this.maxRepairCycles) return false;
+      if (cycles > this.maxRepairCycles) {
+        return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
+      }
       await this.runScheduler(projectId, state);
     }
-    return true;
+    return { passed: true, exhausted: false, reason: 'Review + Test 通过' };
   }
 
   private async handleContext(projectId: string, state: RunState): Promise<void> {
@@ -712,6 +722,35 @@ export class AutonomousOrchestrator {
     } catch {
       return undefined;
     }
+  }
+
+  private async finalAuditAfterReviewFailure(
+    projectId: string,
+    state: RunState,
+    plan: DevelopmentPlan,
+    report: OrchestrationReport,
+    reason: string,
+  ): Promise<void> {
+    const finalPassed = await this.finalReview(projectId, state, plan);
+    const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
+    report.finalReview = {
+      attempted: true,
+      passed: finalPassed,
+      reviewerProvider: finalRecord?.reviewerProvider as ProviderKind | undefined,
+      reviewerModel: finalRecord?.reviewerModel as string | undefined,
+      findings: Array.isArray(finalRecord?.findings) ? finalRecord.findings.length : 0,
+      reason: finalPassed
+        ? '前置 Review 未通过，Final Review 通过仅记录，禁止自动合并'
+        : '前置 Review 未通过，Final Review 也未通过',
+    };
+    report.ok = false;
+    report.blockedReason = finalPassed
+      ? `${reason}；Final Audit 通过但前置 Review 失败，禁止 Integrator`
+      : `${reason}；Final Reviewer 未通过`;
+    this.store.appendEvent('final_audit_after_review_failure', {
+      projectId,
+      data: report.finalReview,
+    });
   }
 
   private async integrate(
@@ -903,8 +942,13 @@ export class AutonomousOrchestrator {
     report.provider = tasks.find((task) => task.provider !== 'scripted')?.provider;
     try {
       await this.runScheduler(projectId, state);
-      if (!(await this.runReviewLoop(projectId, state, plan))) {
-        report.blockedReason = '恢复后 Review/Fix 未通过';
+      const reviewResult = await this.runReviewLoop(projectId, state, plan);
+      if (!reviewResult.passed) {
+        report.ok = false;
+        report.blockedReason = reviewResult.reason;
+        if (reviewResult.exhausted) {
+          await this.finalAuditAfterReviewFailure(projectId, state, plan, report, reviewResult.reason);
+        }
       } else {
         const finalPassed = await this.finalReview(projectId, state, plan);
         const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
@@ -925,8 +969,7 @@ export class AutonomousOrchestrator {
           report.ok = Boolean(report.integration?.passed);
           if (!report.ok) report.blockedReason = report.integration?.reason || '恢复后集成未通过';
         }
-      }
-      report.tasks = this.ownTasks(projectId).map((task) => ({
+      }      report.tasks = this.ownTasks(projectId).map((task) => ({
         id: task.id,
         key: task.taskKey,
         title: task.title,
@@ -1081,10 +1124,15 @@ export class AutonomousOrchestrator {
       stage('develop', 'completed', '开发任务执行结束', { scheduler: state.schedulerSummaries });
       await this.options.control?.waitIfPaused();
       stage('review', 'started', '独立 Review + Fixer 循环');
-      if (!(await this.runReviewLoop(projectId, state, plan))) {
+      const reviewResult = await this.runReviewLoop(projectId, state, plan);
+      if (!reviewResult.passed) {
         report.ok = false;
-        report.blockedReason = 'Review/Fix 达到上限或无法通过';
+        report.blockedReason = reviewResult.reason;
         stage('review', 'failed', report.blockedReason);
+        if (reviewResult.exhausted) {
+          await this.finalAuditAfterReviewFailure(projectId, state, plan, report, reviewResult.reason);
+          stage('final_review', report.finalReview?.passed ? 'completed' : 'failed', report.finalReview?.reason);
+        }
       } else {
         stage('review', 'completed', 'Review + Test 通过');
         const finalPassed = await this.finalReview(projectId, state, plan);
@@ -1116,8 +1164,7 @@ export class AutonomousOrchestrator {
             stage('integrate', 'completed', '集成测试通过', report.integration);
           }
         }
-      }
-      report.finishedAt = nowIso();
+      }      report.finishedAt = nowIso();
       const allTasks = this.ownTasks(projectId);
       report.tasks = allTasks.map((task) => ({
         id: task.id,
