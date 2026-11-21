@@ -21,7 +21,7 @@ test('R24：非法 projectId 不创建日志资源、不残留 Guard/Listener', 
   const { store, orchestrator } = makeOrchestrator(dir);
   await assert.rejects(() => orchestrator.run('missing-project', 'x'), /项目不存在/);
   assert.equal(fs.existsSync(path.join(dir, 'runs', 'projects', 'missing-project')), false);
-  assert.equal((store as unknown as { statusGuard?: unknown }).statusGuard, undefined);
+  assert.equal((store as unknown as { statusGuards?: Map<string, unknown> }).statusGuards?.size || 0, 0);
   assert.equal(store.listenerCount('event'), 0);
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -33,7 +33,7 @@ test('R24：Session 初始化失败不残留 Guard/Listener', async () => {
   fs.mkdirSync(path.join(dir, 'runs', 'sessions'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'runs', 'sessions', project.id), 'blocked', 'utf8');
   await assert.rejects(() => orchestrator.run(project.id, 'x'), /production audit init failed/);
-  assert.equal((store as unknown as { statusGuard?: unknown }).statusGuard, undefined);
+  assert.equal((store as unknown as { statusGuards?: Map<string, unknown> }).statusGuards?.size || 0, 0);
   assert.equal(store.listenerCount('event'), 0);
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -42,16 +42,16 @@ test('R24：重复 finish 不重复写终态事件', () => {
   const dir = tempDir();
   const { store, orchestrator } = makeOrchestrator(dir);
   const project = store.createProject({ name: 'P', rootPath: path.join(dir, 'root'), baseBranch: 'main' });
-  (orchestrator as any).openProductionAudit(project.id);
+  const audit = (orchestrator as any).createRunAuditContext(project.id, 'local', 'r-one');
   const report = { id: 'r-one', projectId: project.id, goal: 'x', startedAt: new Date().toISOString(), finishedAt: '', ok: false, realAi: false, providerHealth: {}, plannerMode: 'rules', reviewerMode: 'deterministic', scheduler: [], tasks: [], agents: [], reviews: [], handoffs: [], logPath: '' };
   const logDir = path.join(dir, 'runs', 'report');
   fs.mkdirSync(logDir, { recursive: true });
-  (orchestrator as any).finish(report, logDir);
+  (orchestrator as any).finish(report, logDir, audit);
   const count = () => store.readEvents().filter((event) => event.type === 'orchestrator_finished' && (event.data as { orchestrationId?: string }).orchestrationId === 'r-one').length;
   assert.equal(count(), 1);
-  (orchestrator as any).finish(report, logDir);
+  (orchestrator as any).finish(report, logDir, audit);
   assert.equal(count(), 1);
-  assert.equal((store as unknown as { statusGuard?: unknown }).statusGuard, undefined);
+  assert.equal((store as unknown as { statusGuards?: Map<string, unknown> }).statusGuards?.size || 0, 0);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -59,14 +59,14 @@ test('R24：Session close 失败仍清理 Guard 并记录错误', () => {
   const dir = tempDir();
   const { store, orchestrator } = makeOrchestrator(dir);
   const project = store.createProject({ name: 'P', rootPath: path.join(dir, 'root'), baseBranch: 'main' });
-  (orchestrator as any).openProductionAudit(project.id);
-  (orchestrator as any).sessionLog.close = () => { throw new Error('injected session close failure'); };
+  const audit = (orchestrator as any).createRunAuditContext(project.id, 'local', 'r-close');
+  audit.sessionLog.close = () => { throw new Error('injected session close failure'); };
   const report = { id: 'r-close', projectId: project.id, goal: 'x', startedAt: new Date().toISOString(), finishedAt: '', ok: false, realAi: false, providerHealth: {}, plannerMode: 'rules', reviewerMode: 'deterministic', scheduler: [], tasks: [], agents: [], reviews: [], handoffs: [], logPath: '' };
   const logDir = path.join(dir, 'runs', 'report-close');
   fs.mkdirSync(logDir, { recursive: true });
-  (orchestrator as any).finish(report, logDir);
-  assert.equal((store as unknown as { statusGuard?: unknown }).statusGuard, undefined);
-  assert.match(String((orchestrator as any).auditCloseError || ''), /session close/);
+  (orchestrator as any).finish(report, logDir, audit);
+  assert.equal((store as unknown as { statusGuards?: Map<string, unknown> }).statusGuards?.size || 0, 0);
+  assert.match(String(audit.closeErrors.join('; ')), /session close/);
   assert.ok(store.readEvents().some((event) => event.type === 'production_audit_close_failed'));
   fs.rmSync(dir, { recursive: true, force: true });
 });

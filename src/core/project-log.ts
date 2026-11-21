@@ -5,6 +5,7 @@ export interface ProjectLogEvent {
   eventId: string;
   timestamp: string;
   projectId: string;
+  orchestrationId?: string;
   sessionId?: string;
   runId?: string;
   taskId?: string;

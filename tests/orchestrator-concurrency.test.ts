@@ -128,3 +128,23 @@ test('R26-2：同一 orchestration 两个真实进程租约只有一个成功', 
   assert.equal(parsed.filter((item) => item.ok).length, 1);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('R26-3：A context close 不影响 B 的 listener/guard/session', () => {
+  const dir = tempDir();
+  const store = new StateStore(path.join(dir, 'data'));
+  store.load();
+  const project = store.createProject({ name: 'P', rootPath: path.join(dir, 'p'), baseBranch: 'main' });
+  const orch = orchestrator(store, dir, 'orch-a');
+  const a = (orch as any).createRunAuditContext(project.id, 'orch-a', 'run-a');
+  const b = (orch as any).createRunAuditContext(project.id, 'orch-b', 'run-b');
+  assert.equal(store.listenerCount('event'), 2);
+  assert.equal((store as any).statusGuards.size, 2);
+  (orch as any).closeRunAuditContext(a);
+  assert.equal(store.listenerCount('event'), 1);
+  assert.equal((store as any).statusGuards.size, 1);
+  b.sessionLog.append({ eventId: 'b-event', projectId: project.id, orchestrationId: 'orch-b', runId: 'run-b', type: 'probe' });
+  (orch as any).closeRunAuditContext(b);
+  assert.equal(store.listenerCount('event'), 0);
+  assert.equal((store as any).statusGuards.size, 0);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
