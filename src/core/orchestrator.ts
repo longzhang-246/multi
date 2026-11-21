@@ -5,6 +5,7 @@ import { AgentRuntime } from './agent-runtime';
 import { ContextManager } from './context-manager';
 import { DynamicPlanner, DevelopmentPlan, PlannedTask, RepoScan } from './planner';
 import { ReviewGate } from './review';
+import { toReviewFindings } from './review';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
 import { runProcess } from './exec';
@@ -14,12 +15,17 @@ import { loadBudgetConfig, BudgetGuard } from './budget';
 import { BudgetManager } from './budget-manager';
 import { ModelRegistry } from './model-registry';
 import { ExecutionRouter, RoutingStrategy } from './execution-router';
+import { AgentHandoffCoordinator } from './agent-handoff-coordinator';
 
 export interface AiReviewer {
   provider?: ProviderKind;
   model?: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
-  review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string }): Promise<{ approved: boolean; issues: string[] }>;
+  review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string }): Promise<{
+    approved: boolean;
+    issues: string[];
+    findings?: import('./types').ReviewFinding[];
+  }>;
 }
 
 export interface OrchestrationControl {
@@ -108,6 +114,7 @@ export interface OrchestrationReport {
   logPath: string;
   reportPath?: string;
   modelRoutes?: Array<Record<string, unknown>>;
+  takeovers?: Array<Record<string, unknown>>;
 }
 
 interface RunState {
@@ -118,6 +125,7 @@ interface RunState {
   reviews: Array<Record<string, unknown>>;
   schedulerSummaries: SchedulerSummary[];
   modelRoutes: Array<Record<string, unknown>>;
+  takeovers: Array<Record<string, unknown>>;
 }
 
 function agentName(role: AgentRole, index: number): string {
@@ -250,6 +258,36 @@ export class AutonomousOrchestrator {
         retryBaseDelayMs: 300,
         retryMaxDelayMs: 2000,
         signal: control?.signal,
+        onFailure: this.registry
+          ? (task, outcome) => {
+              const coordinator = new AgentHandoffCoordinator(this.store, {
+                workspaces: this.workspaces,
+                registry: this.registry!,
+                contextLimitTokens: this.options.contextLimitTokens,
+                maxTakeovers: 2,
+              });
+              const result = coordinator.handleFailure(task, outcome);
+              if (result.recovered) {
+                state.takeovers.push({
+                  taskId: task.id,
+                  from: task.provider,
+                  to: result.fallback?.provider,
+                  mode: result.mode,
+                  reason: result.reason,
+                  handoffId: result.handoff?.id,
+                  checkpointId: result.checkpoint?.id,
+                  gitHead: result.handoff?.gitHead,
+                  failureType: result.handoff?.failureType,
+                });
+                this.store.appendEvent('model_takeover_recorded', {
+                  projectId: task.projectId,
+                  taskId: task.id,
+                  data: result,
+                });
+              }
+              return result.recovered;
+            }
+          : undefined,
       },
     );
     control?.onScheduler?.(scheduler);
@@ -347,7 +385,7 @@ export class AutonomousOrchestrator {
           reviewLayer: 'deterministic',
         });
 
-        let aiReview: { approved: boolean; issues: string[] } | null = null;
+        let aiReview: { approved: boolean; issues: string[]; findings?: import('./types').ReviewFinding[] } | null = null;
         if (this.aiReviewEnabled()) {
           if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
           const workspace = this.store.state.workspaces.find(
@@ -370,14 +408,18 @@ export class AutonomousOrchestrator {
             purpose: 'ai-reviewer',
             usage: reviewerImpl.lastUsage,
           });
+          const aiReviewMode: 'single_model' | 'cross_model' =
+            developer?.provider === reviewerProvider ? 'single_model' : 'cross_model';
           const aiRecord = {
             ...result.review,
             id: newId('rv'),
             reviewerAgentId: `ai-reviewer-${reviewerProvider}`,
             reviewerProvider,
-            reviewMode: developer?.provider === reviewerProvider ? 'single_model' : 'cross_model',
+            reviewerModel: reviewerImpl.model,
+            reviewMode: aiReviewMode,
             approved: aiReview.approved,
             issues: aiReview.issues,
+            findings: aiReview.findings || toReviewFindings(aiReview.issues),
             createdAt: nowIso(),
           };
           this.store.addReview(aiRecord);
@@ -409,6 +451,16 @@ export class AutonomousOrchestrator {
             projectId,
             taskId: task.id,
             data: { issues: result.review.issues, cycles: task.repairCycles },
+          });
+          this.store.addApproval({
+            id: newId('ap'),
+            taskId: task.id,
+            action: 'review_repair_limit',
+            risk: 'high',
+            status: 'pending',
+            requestedAt: nowIso(),
+            reason: '达到最大修复次数，必须人工审批后继续',
+            payload: { issues: result.review.issues, cycles: task.repairCycles },
           });
           return false;
         }
@@ -611,6 +663,7 @@ export class AutonomousOrchestrator {
       reviews: this.store.state.reviews.map((review) => ({ ...review })),
       schedulerSummaries: [],
       modelRoutes: [],
+      takeovers: [],
     };
     this.assignModelProviders(tasks, state, 'developer');
     for (const task of tasks) {
@@ -653,6 +706,7 @@ export class AutonomousOrchestrator {
       report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
       report.scheduler = state.schedulerSummaries;
       report.modelRoutes = state.modelRoutes;
+      report.takeovers = state.takeovers;
       report.finishedAt = nowIso();
       return this.finish(report, logDir);
     } catch (error) {
@@ -698,6 +752,7 @@ export class AutonomousOrchestrator {
       reviews: [],
       schedulerSummaries: [],
       modelRoutes: [],
+      takeovers: [],
     };
     const stage = (name: string, status: 'started' | 'completed' | 'failed' | 'info', message?: string, data?: unknown) => {
       this.options.control?.onStage?.(name, status, message, data);
@@ -821,6 +876,7 @@ export class AutonomousOrchestrator {
       report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
       report.scheduler = state.schedulerSummaries;
       report.modelRoutes = state.modelRoutes;
+      report.takeovers = state.takeovers;
       const workerTaskIds = new Set(
         this.ownTasks(projectId).filter((task) => task.role === 'worker').map((task) => task.id),
       );

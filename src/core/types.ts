@@ -98,6 +98,8 @@ export interface Task {
   timeoutMs: number;
   blockedReason?: string;
   lastError?: string;
+  /** Provider 故障接管次数；防止无限换模型。 */
+  takeoverCount?: number;
   createdAt: string;
   updatedAt: string;
   startedAt?: string;
@@ -210,7 +212,8 @@ export interface ContextUsage {
   status: 'actual' | 'estimated' | 'not_tracked';
 }
 
-export interface Handoff {  id: string;
+export interface Handoff {
+  id: string;
   taskId: string;
   parentTaskId?: string;
   projectId: string;
@@ -224,6 +227,24 @@ export interface Handoff {  id: string;
   continuationTaskId?: string;
   checkpointId?: string;
   createdAt: string;
+  /** context=正常上下文续接；failure=Provider 故障接管。 */
+  kind?: 'context' | 'failure';
+  failedProvider?: ProviderKind;
+  failureType?: string;
+  errorMessage?: string;
+  gitHead?: string;
+  baseCommit?: string;
+  diff?: string;
+  takeoverCount?: number;
+}
+
+export interface ReviewFinding {
+  severity: 'Critical' | 'High' | 'Medium' | 'Low';
+  file?: string;
+  line?: number;
+  issueType: string;
+  explanation: string;
+  suggestedFix?: string;
 }
 
 export interface Review {
@@ -233,6 +254,10 @@ export interface Review {
   developerAgentId?: string;
   approved: boolean;
   issues: string[];
+  findings?: ReviewFinding[];
+  reviewerProvider?: ProviderKind;
+  reviewerModel?: string;
+  reviewMode?: 'single_model' | 'cross_model';
   testPassed: boolean;
   changedFiles: string[];
   createdAt: string;
@@ -407,6 +432,8 @@ export interface SchedulerOptions {
   heartbeatTimeoutMs?: number;
   watchdogIntervalMs?: number;
   signal?: AbortSignal;
+  /** 返回 true 表示已创建 Handoff 并让任务重新 Ready，不再标记失败。 */
+  onFailure?: (task: Task, outcome: ExecutionOutcome) => boolean;
 }
 
 export interface SchedulerSummary {

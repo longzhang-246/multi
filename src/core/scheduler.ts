@@ -311,6 +311,10 @@ export class Scheduler {
     this.progressWaiters.splice(0).forEach((resolve) => resolve());
     const task = this.store.getTask(taskId);
     if (!task) return;
+    if (!outcome.ok && this.options.onFailure?.(task, outcome)) {
+      this.notify();
+      return;
+    }
 
     if (this.cancelled.has(taskId) || controller.signal.aborted && outcome.errorCode !== 'timeout') {
       if (!isTerminal(task.status)) this.store.setTaskStatus(taskId, 'Cancelled', { lastError: outcome.summary });

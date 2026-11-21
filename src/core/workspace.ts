@@ -175,6 +175,13 @@ export class WorkspaceManager {
     return git(workspacePath, ['diff', `${baseCommit}..HEAD`]);
   }
 
+  /** 未提交改动；用于接管前保存现场，不覆盖工作区。 */
+  uncommittedDiff(workspacePath: string): string {
+    const unstaged = git(workspacePath, ['diff']);
+    const staged = git(workspacePath, ['diff', '--cached']);
+    return [unstaged, staged].filter(Boolean).join('\n');
+  }
+
   commit(workspace: Workspace, message: string): string {
     git(workspace.path, ['add', '-A']);
     const status = git(workspace.path, ['status', '--porcelain']);

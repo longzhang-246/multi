@@ -1,11 +1,45 @@
 import { StateStore, newId, nowIso } from './store';
 import { WorkspaceManager } from './workspace';
-import { Agent, Review, Task } from './types';
+import { Agent, Review, ReviewFinding, Task } from './types';
 
 export interface ReviewResult {
   review: Review;
   fixTask?: Task;
   maxRepairReached: boolean;
+}
+
+/** 将既有的 file:line: message 规范化为可机读 findings。 */
+export function toReviewFindings(issues: string[]): ReviewFinding[] {
+  return issues.map((issue) => {
+    const match = issue.match(/^([^:]+):(\d+):\s*(.*)$/);
+    const file = match?.[1];
+    const line = match ? Number(match[2]) : undefined;
+    const explanation = match ? match[3] : issue;
+    const text = `${file || ''} ${explanation}`;
+    const severity: ReviewFinding['severity'] =
+      /eval|password|secret|api[-_ ]?key|注入|凭据|密码|硬编码/i.test(text) ? 'Critical'
+        : /测试失败|未声明|scope|功能回归|bug|漏洞/i.test(text) ? 'High'
+          : /TODO|命名|注释|格式/i.test(text) ? 'Low'
+            : 'Medium';
+    const issueType =
+      /eval|password|secret|注入|凭据|密码|硬编码/i.test(text) ? 'security'
+        : /测试/.test(text) ? 'test'
+          : /范围|未声明|scope/.test(text) ? 'scope'
+            : /功能|回归|bug|逻辑/.test(text) ? 'logic'
+              : 'quality';
+    return {
+      severity,
+      file,
+      line,
+      issueType,
+      explanation,
+      suggestedFix: severity === 'Critical'
+        ? '移除危险调用/凭据并改用安全实现，然后重新 Review + Test'
+        : severity === 'High'
+          ? '修复问题并补充测试后重新审查'
+          : undefined,
+    };
+  });
 }
 
 /**
@@ -132,6 +166,7 @@ export class ReviewGate {
       developerAgentId,
       approved,
       issues,
+      findings: toReviewFindings(issues),
       testPassed,
       changedFiles,
       createdAt: nowIso(),
