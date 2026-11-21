@@ -148,7 +148,7 @@
 - `npm run visual:test`：13/13 断言，含 ANSI。
 - `npm run dashboard:test`：Dashboard 按钮真实点击 E2E，6/6。
 - `npm run restart:test`：跨 Electron 重启 12/12。
-- `npm test`：34/34。
+- `npm test`：35/35。
 
 证据：
 

@@ -40,7 +40,7 @@ npm run desktop       # Electron 控制台
 npm run visual:test   # 两 Agent 独立 ConPTY + detach/attach + ANSI
 npm run dashboard:test # Dashboard 终端按钮真实 E2E
 npm run restart:test  # 关闭/强杀 Electron 后 Supervisor/PTY 存活 + 重新 attach
-npm test              # 34 项
+npm test              # 35 项
 ```
 
 npm 镜像（本机实测 registry.npmjs.org 不通）：
