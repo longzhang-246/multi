@@ -76,7 +76,8 @@ export class QwenCommander implements Commander {
       '返回严格 JSON：',
       '{"summary":"计划摘要","assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","executor":"deepseek|qwen|openai","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
       '要求：任务必须可并行；fileClaims 必须具体；不要让两个无依赖任务声明同一文件；不要编造不存在的技术栈。',
-      '如果存在两个独立开发任务，必须把它们分别分配给 deepseek 和 qwen，各一个，以便双模型并行。',
+      '如果用户要求三个模型并行，必须生成三个互不冲突的开发任务，分别把 executor 设为 deepseek、qwen、openai，各一个。',
+      '不要让 Codex 自动参与；Codex quota unknown。',
       '只有在需要 GPT 独立执行/审查时才分配 openai；Qwen 始终是 Commander。',
     ].join('\n');
     const result = await this.complete('你是 Qwen 总指挥/规划器，只输出严格 JSON。', prompt);
