@@ -21,6 +21,8 @@ let phase = 'Starting';
 let paused = false;
 let currentAbort: AbortController | null = null;
 let heartbeatTimer: NodeJS.Timeout | null = null;
+let controlExecutions = 0;
+const controlCache = new Map<string, Record<string, unknown>>();
 let sequence = 0;
 
 function send(message: Record<string, unknown>): void {

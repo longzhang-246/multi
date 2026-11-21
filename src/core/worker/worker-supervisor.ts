@@ -65,6 +65,7 @@ export class WorkerSupervisor extends EventEmitter {
   private readonly control = new ControlChannelAdapter();
   private instanceId = `gen_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   private readonly droppedAcks = new Set<string>();
+  private readonly delayedAcks = new Map<string, number>();
   private readonly ipcLog: Array<Record<string, unknown>> = [];
   private stderr = '';
   private exited = false;
@@ -125,6 +126,7 @@ export class WorkerSupervisor extends EventEmitter {
 
   getInstanceId(): string { return this.instanceId; }
   dropNextControlAck(requestId: string): void { this.droppedAcks.add(requestId); }
+  delayNextControlAck(requestId: string, delayMs: number): void { this.delayedAcks.set(requestId, Math.max(0, delayMs)); }
   ipcLogSnapshot(): Array<Record<string, unknown>> { return this.ipcLog.map((item) => ({ ...item })); }
 
   async pause(requestId?: string): Promise<void> {
@@ -160,6 +162,9 @@ export class WorkerSupervisor extends EventEmitter {
     this.stdoutBuffer = '';
     this.stderr = '';
     this.control.reset();
+    this.instanceId = `gen_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    this.droppedAcks.clear();
+    this.delayedAcks.clear();
     await this.spawn();
   }
 
