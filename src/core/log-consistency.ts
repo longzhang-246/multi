@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { ProjectLogStore, ProjectLogEvent } from './project-log';
 
 export type TaskTruth = 'Completed' | 'Failed' | 'Blocked' | 'OUTCOME_UNKNOWN' | 'RECONCILIATION_REQUIRED';
@@ -10,6 +11,8 @@ export interface ReconcileInput {
   expectedCommit?: string;
   worktreePath?: string;
   expectedFiles?: string[];
+  expectedFileHashes?: Record<string, string>;
+  logFileHashes?: Record<string, string>;
   workerResult?: 'success' | 'failed' | 'unknown';
 }
 
@@ -18,6 +21,20 @@ export interface ReconcileResult {
   truth: TaskTruth;
   evidence: string[];
   reason: string;
+}
+
+export function sha256Buffer(buffer: Buffer): string { return crypto.createHash('sha256').update(buffer).digest('hex'); }
+
+export function hashWorkingFiles(worktreePath: string, files: string[]): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const file of files) result[file] = sha256Buffer(fs.readFileSync(path.join(worktreePath, file)));
+  return result;
+}
+
+export function hashGitFiles(worktreePath: string, commit: string, files: string[]): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const file of files) result[file] = sha256Buffer(execFileSync('git', ['show', `${commit}:${file}`], { cwd: worktreePath }));
+  return result;
 }
 
 export class LogPersistenceError extends Error {
@@ -70,9 +87,20 @@ export class LogConsistencyGuard {
     }
     const filesPresent = (input.expectedFiles || []).every((file) => !input.worktreePath || fs.existsSync(path.join(input.worktreePath, file)));
     if (input.expectedFiles?.length) evidence.push(`filesPresent=${filesPresent}`);
+    let hashesMatch = true;
+    if (input.expectedFileHashes && input.worktreePath) {
+      for (const [file, expected] of Object.entries(input.expectedFileHashes)) {
+        try {
+          const actual = sha256Buffer(fs.readFileSync(path.join(input.worktreePath, file)));
+          const logged = input.logFileHashes?.[file];
+          if (actual !== expected || (logged && logged !== actual)) { hashesMatch = false; evidence.push(`hashMismatch=${file}`); }
+        } catch (error) { hashesMatch = false; evidence.push(`hashError=${file}:${(error as Error).message}`); }
+      }
+    }
 
     if (unknown) return { taskId: input.taskId, truth: 'OUTCOME_UNKNOWN', evidence, reason: 'explicit unknown audit present' };
     if (failed) return { taskId: input.taskId, truth: 'Failed', evidence, reason: 'failed audit present' };
+    if (!hashesMatch) return { taskId: input.taskId, truth: 'RECONCILIATION_REQUIRED', evidence, reason: 'file hash mismatch' };
     if (completed && loggedCommit && actualCommit && loggedCommit !== actualCommit) {
       return { taskId: input.taskId, truth: 'RECONCILIATION_REQUIRED', evidence, reason: 'logged commit differs from git HEAD' };
     }
