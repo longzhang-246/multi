@@ -198,6 +198,7 @@ export class AutonomousOrchestrator {
   private consistency?: LogConsistencyGuard;
   private sessionListener?: (event: Record<string, unknown>) => void;
   private auditCloseError?: string;
+  private readonly finishedReportIds = new Set<string>();
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
   private readonly consensusReviewers?: ProviderKind[];
@@ -284,38 +285,55 @@ export class AutonomousOrchestrator {
 
   private openProductionAudit(projectId: string): void {
     this.closeProductionAudit();
-    const session = ProjectSessionLog.open(this.runsDir, projectId);
-    const project = new ProjectLogStore(this.runsDir, projectId);
-    const guard = new LogConsistencyGuard(project, this.runsDir);
-    this.sessionLog = session;
-    this.projectLog = project;
-    this.consistency = guard;
-    this.sessionListener = (event) => {
-      session.append(event);
-      project.append({
-        eventId: `store_${String(event.seq || Date.now())}_${String(event.type)}`,
-        sessionId: session.sessionId,
-        runId: event.runId as string,
-        taskId: event.taskId as string,
-        provider: event.data ? String((event.data as Record<string, unknown>).provider || '') : undefined,
-        type: String(event.type),
-        data: (event.data as Record<string, unknown>) || {},
+    let session: ProjectSessionLog | undefined;
+    let project: ProjectLogStore | undefined;
+    try {
+      session = ProjectSessionLog.open(this.runsDir, projectId);
+      project = new ProjectLogStore(this.runsDir, projectId);
+      const guard = new LogConsistencyGuard(project, this.runsDir);
+      const listener = (event: Record<string, unknown>) => {
+        session!.append(event);
+        project!.append({
+          eventId: `store_${String(event.seq || Date.now())}_${String(event.type)}`,
+          sessionId: session!.sessionId,
+          runId: event.runId as string,
+          taskId: event.taskId as string,
+          provider: event.data ? String((event.data as Record<string, unknown>).provider || '') : undefined,
+          type: String(event.type),
+          data: (event.data as Record<string, unknown>) || {},
+        });
+      };
+      this.sessionLog = session;
+      this.projectLog = project;
+      this.consistency = guard;
+      this.sessionListener = listener;
+      this.store.on('event', listener);
+      this.store.setStatusGuard((task, to, patch) => {
+        if (to === 'Completed') guard.persistCritical(task.id, { type: 'task.completed', status: 'Completed', taskId: task.id, data: { commit: (patch as Record<string, unknown>).commit } });
+        else if (to === 'Failed') guard.persistCritical(task.id, { type: 'task.failed', status: 'Failed', taskId: task.id, data: { reason: task.lastError || task.blockedReason } });
+        else if (to === 'Blocked') guard.persistCritical(task.id, { type: 'task.blocked', status: 'Blocked', taskId: task.id, data: { reason: task.blockedReason || task.lastError } });
       });
-    };
-    this.store.on('event', this.sessionListener);
-    this.store.setStatusGuard((task, to, patch) => {
-      if (to === 'Completed') guard.persistCritical(task.id, { type: 'task.completed', status: 'Completed', taskId: task.id, data: { commit: (patch as Record<string, unknown>).commit } });
-      else if (to === 'Failed') guard.persistCritical(task.id, { type: 'task.failed', status: 'Failed', taskId: task.id, data: { reason: task.lastError || task.blockedReason } });
-      else if (to === 'Blocked') guard.persistCritical(task.id, { type: 'task.blocked', status: 'Blocked', taskId: task.id, data: { reason: task.blockedReason || task.lastError } });
-    });
+    } catch (error) {
+      this.sessionListener = undefined;
+      this.sessionLog = undefined;
+      this.projectLog = undefined;
+      this.consistency = undefined;
+      this.store.setStatusGuard(undefined);
+      try { session?.close(); } catch { /* preserve original init error */ }
+      try { project?.rebuildIndex(); } catch { /* preserve original init error */ }
+      throw new Error(`production audit init failed: ${(error as Error).message}`);
+    }
   }
 
   private closeProductionAudit(): void {
+    const errors: string[] = [];
+    this.auditCloseError = undefined;
     const listener = this.sessionListener;
     this.sessionListener = undefined;
-    if (listener) this.store.off('event', listener);
-    this.store.setStatusGuard(undefined);
-    const errors: string[] = [];
+    if (listener) {
+      try { this.store.off('event', listener); } catch (error) { errors.push(`listener remove: ${(error as Error).message}`); }
+    }
+    try { this.store.setStatusGuard(undefined); } catch (error) { errors.push(`status guard: ${(error as Error).message}`); }
     try { this.sessionLog?.close(); } catch (error) { errors.push(`session close: ${(error as Error).message}`); }
     try { this.projectLog?.rebuildIndex(); } catch (error) { errors.push(`project index: ${(error as Error).message}`); }
     this.sessionLog = undefined;
@@ -1152,8 +1170,8 @@ export class AutonomousOrchestrator {
   /** 安全恢复：不重新 materialize，只续接当前 orchestrationId 的未完成任务。 */
   async resume(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
-    this.openProductionAudit(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
+    this.openProductionAudit(projectId);
     const id = newId('orch');
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
@@ -1276,8 +1294,8 @@ export class AutonomousOrchestrator {
 
   async run(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
-    this.openProductionAudit(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
+    this.openProductionAudit(projectId);
     const id = newId('orch');
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
@@ -1491,6 +1509,7 @@ export class AutonomousOrchestrator {
   }
 
   private finish(report: OrchestrationReport, logDir: string): OrchestrationReport {
+    if (this.finishedReportIds.has(report.id)) return report;
     report.finishedAt = report.finishedAt || nowIso();
     report.reportPath = path.join(logDir, 'report.json');
     try {
@@ -1499,6 +1518,7 @@ export class AutonomousOrchestrator {
         projectId: report.projectId,
         data: { orchestrationId: report.id, ok: report.ok, realAi: report.realAi, blockedReason: report.blockedReason },
       });
+      this.finishedReportIds.add(report.id);
     } finally {
       try {
         this.closeProductionAudit();
