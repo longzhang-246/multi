@@ -16,11 +16,15 @@
     "serve": "npm run build && node dist/src/cli.js serve",
     "desktop": "npm run build && node scripts/run-desktop.js",
     "desktop:capture": "npm run build && node scripts/run-desktop.js --capture",
+    "visual:test": "npm run build && node scripts/run-desktop.js --visual-test",
     "status": "npm run build && node dist/src/cli.js status"
   },
   "devDependencies": {
     "@types/node": "20.17.30",
     "electron": "33.4.11",
     "typescript": "5.6.3"
+  },
+  "dependencies": {
+    "node-pty": "^1.1.0"
   }
 }

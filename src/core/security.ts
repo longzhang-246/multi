@@ -204,6 +204,9 @@ export function redactSecrets(text: string): string {
   return text
     .replace(/sk-[A-Za-z0-9_-]{10,}/g, 'sk-***REDACTED***')
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{10,}/gi, 'Bearer ***REDACTED***')
-    .replace(/(authorization\s*[:=]\s*)([^\s,;]+)/gi, '$1***REDACTED***')
-    .replace(/(api[_-]?key\s*[:=]\s*)([^\s,;]+)/gi, '$1***REDACTED***');
+    .replace(/(authorization\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***')
+    .replace(/(api[_-]?key\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***')
+    .replace(/(password\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***')
+    .replace(/(passwd\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***')
+    .replace(/(pwd\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***');
 }
