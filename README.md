@@ -162,3 +162,4 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-14 实施计划](docs/P3_14_IMPLEMENTATION_PLAN.md)
 - [P3-14 验收矩阵](docs/P3_14_ACCEPTANCE_MATRIX.md)
 - [P3-14-01 三模型真实并行](docs/P3_14_01_THREE_MODEL_PARALLEL.md)
+- [P3-14-02 三模型交叉审查](docs/P3_14_02_CROSS_REVIEW.md)

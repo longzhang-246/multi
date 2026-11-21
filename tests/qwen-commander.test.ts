@@ -26,10 +26,12 @@ test('QwenCommander 通过现有 planner 接口生成任务，不直接写文件
   const plan = await commander.plan({
     project: { id: 'p', rootPath: '.', name: 'p', baseBranch: 'main', createdAt: '', updatedAt: '' } as any,
     goal: '两个模块',
-    scan: { rootPath: '.', branch: 'main', files: ['src/a.js'], languages: ['javascript'], packageScripts: {}, hasTests: true },
+    scan: { rootPath: '.', branch: 'main', files: ['src/a.js', 'tests/a.test.js'], languages: ['javascript'], packageScripts: {}, hasTests: true },
   });
   assert.equal(plan.tasks.length, 2);
   assert.equal(plan.tasks[0].fileClaims[0], 'src/a.js');
+  assert.deepEqual(plan.tasks[0].acceptance.args, ['--test', 'tests/a.test.js']);
+  assert.equal(plan.tasks[0].acceptance.display, 'node --test tests/a.test.js');
   assert.equal(plan.aiBacked, true);
   assert.deepEqual(commander.lastUsage, { inputTokens: 12, outputTokens: 8, calls: 1 });
 });

@@ -97,7 +97,31 @@ export class QwenCommander implements Commander {
       const claims = (Array.isArray(rawClaims) ? rawClaims : typeof rawClaims === 'string' ? [rawClaims] : [])
         .filter((claim) => typeof claim === 'string' && claim && !claim.includes('..'));
       if (!claims.length) throw new Error(`Qwen Commander 任务 ${key} 缺少 fileClaims`);
-      const acceptance = input.scan.testCommand || { file: process.execPath, args: ['--test'], display: 'node --test' };
+      const acceptance = (() => {
+        const claimBases = claims
+          .map((claim) => String(claim).replace(/\\/g, '/').split('/').pop() || '')
+          .map((name) => name.replace(/\.[^.]+$/, ''))
+          .filter(Boolean);
+        const matchingTest = input.scan.files.find((file) => {
+          const normalized = file.replace(/\\/g, '/');
+          if (!/^tests?\//i.test(normalized) || !/\.(test|spec)\.[a-z]+$/i.test(normalized)) return false;
+          const base = normalized.split('/').pop()?.replace(/\.(test|spec)\.[a-z]+$/i, '') || '';
+          return claimBases.includes(base);
+        });
+        if (matchingTest) {
+          return {
+            file: process.execPath,
+            args: ['--test', matchingTest],
+            display: `node --test ${matchingTest}`,
+            timeoutMs: 120000,
+            expectedFiles: [...new Set(claims)],
+          };
+        }
+        return {
+          ...(input.scan.testCommand || { file: process.execPath, args: ['--test'], display: 'node --test' }),
+          expectedFiles: [...new Set(claims)],
+        };
+      })();
       const rawDepends = task.dependsOn as unknown;
       const dependsOn = (Array.isArray(rawDepends) ? rawDepends : typeof rawDepends === 'string' ? [rawDepends] : [])
         .filter((dependency) => typeof dependency === 'string' && keys.has(dependency) && dependency !== key);
