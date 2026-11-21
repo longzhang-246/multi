@@ -95,3 +95,45 @@ test('RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked',
   assert.match(capacity.reason || '', /每日调用/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计', () => {
+  const dir = tempDir();
+  const store = new StateStore(path.join(dir, 'data'));
+  store.load();
+  const now = new Date(2026, 4, 11, 0, 30, 0);
+  const manager = new BudgetManager(store, {
+    enabled: true, dailyCalls: 10, dailyCostUsd: 5, maxCallsPerTask: 10, maxCostPerTask: 5,
+  }, () => now);
+  const usage = (id: string, createdAt: string) => store.addUsage({
+    id, provider: 'qwen', calls: 1, costUsd: 0.1, createdAt, usageStatus: 'actual',
+  });
+  // 本地 5/11 00:30，但 UTC 仍是 5/10。必须计入本地 5/11。
+  usage('u-local-after-midnight', new Date(2026, 4, 11, 0, 10, 0).toISOString());
+  // 本地 5/10 23:59，不计入本地 5/11。
+  usage('u-local-before-midnight', new Date(2026, 4, 10, 23, 59, 0).toISOString());
+  // 无效时间不能静默计入。
+  usage('u-invalid', 'not-a-date');
+  const today = manager.usageToday('qwen');
+  assert.equal(today.calls, 1);
+  assert.equal(today.costUsd, 0.1);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('预算日期边界：重启后仍按本地日历读取当天 usage', () => {
+  const dir = tempDir();
+  const dataDir = path.join(dir, 'data');
+  const first = new StateStore(dataDir);
+  first.load();
+  const now = new Date(2026, 4, 11, 12, 0, 0);
+  first.addUsage({ id: 'u1', provider: 'deepseek', calls: 2, costUsd: 0.2, createdAt: new Date(2026, 4, 11, 9, 0, 0).toISOString(), usageStatus: 'actual' });
+  first.addUsage({ id: 'u2', provider: 'deepseek', calls: 5, costUsd: 0.5, createdAt: new Date(2026, 4, 10, 9, 0, 0).toISOString(), usageStatus: 'actual' });
+  const second = new StateStore(dataDir);
+  second.load();
+  const manager = new BudgetManager(second, {
+    enabled: true, dailyCalls: 10, dailyCostUsd: 5, maxCallsPerTask: 10, maxCostPerTask: 5,
+  }, () => now);
+  const today = manager.usageToday('deepseek');
+  assert.equal(today.calls, 2);
+  assert.equal(today.costUsd, 0.2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

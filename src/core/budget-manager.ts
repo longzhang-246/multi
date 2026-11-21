@@ -21,8 +21,9 @@ export class BudgetManager extends BudgetGuard {
   constructor(
     private readonly usageStore: StateStore,
     config: BudgetConfig,
+    clock: () => Date = () => new Date(),
   ) {
-    super(usageStore, config);
+    super(usageStore, config, clock);
   }
 
   static fromStore(store: StateStore, baseDir: string): BudgetManager {

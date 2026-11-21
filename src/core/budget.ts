@@ -50,9 +50,17 @@ export function loadBudgetConfig(baseDir: string): BudgetConfig {
   return defaults;
 }
 
-function todayKey(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+export function localDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function todayKey(clock: () => Date = () => new Date()): string {
+  return localDateKey(clock());
+}
+
+function usageDateKey(createdAt: string): string | undefined {
+  const date = new Date(createdAt);
+  return Number.isNaN(date.getTime()) ? undefined : localDateKey(date);
 }
 
 /** 真实调用前的硬预算检查；只允许在通过后调用 Provider。 */
@@ -60,14 +68,15 @@ export class BudgetGuard {
   constructor(
     private readonly store: StateStore,
     public readonly config: BudgetConfig,
+    private readonly clock: () => Date = () => new Date(),
   ) {}
 
   usageToday(provider?: ProviderKind): { calls: number; costUsd: number } {
-    const day = todayKey();
+    const day = todayKey(this.clock);
     let calls = 0;
     let costUsd = 0;
     for (const usage of this.store.state.usage) {
-      if (usage.createdAt.slice(0, 10) !== day) continue;
+      if (usageDateKey(usage.createdAt) !== day) continue;
       if (provider && usage.provider !== provider) continue;
       calls += usage.calls || 1;
       costUsd += usage.costUsd || 0;
