@@ -6,6 +6,7 @@ import { ContextManager } from './context-manager';
 import { DynamicPlanner, DevelopmentPlan, PlannedTask, RepoScan } from './planner';
 import { ReviewGate } from './review';
 import { toReviewFindings } from './review';
+import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
 import { runProcess } from './exec';
@@ -25,6 +26,9 @@ export interface AiReviewer {
     approved: boolean;
     issues: string[];
     findings?: import('./types').ReviewFinding[];
+    rawResponse?: string;
+    parseError?: string;
+    repairAttempts?: number;
   }>;
 }
 
@@ -426,7 +430,14 @@ export class AutonomousOrchestrator {
           reviewLayer: 'deterministic',
         });
 
-        let aiReview: { approved: boolean; issues: string[]; findings?: import('./types').ReviewFinding[] } | null = null;
+        let aiReview: {
+          approved: boolean;
+          issues: string[];
+          findings?: import('./types').ReviewFinding[];
+          rawResponse?: string;
+          parseError?: string;
+          repairAttempts?: number;
+        } | null = null;
         if (this.aiReviewEnabled()) {
           if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
           const workspace = this.store.state.workspaces.find(
@@ -435,12 +446,29 @@ export class AutonomousOrchestrator {
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
           const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
           this.budget.preflightCall({ provider: reviewerProvider, taskId: task.id });
-          aiReview = await reviewerImpl.review({
-            task,
-            diff,
-            testPassed: result.review.testPassed,
-            workspacePath: run?.workspacePath,
-          });
+          try {
+            aiReview = await reviewerImpl.review({
+              task,
+              diff,
+              testPassed: result.review.testPassed,
+              workspacePath: run?.workspacePath,
+            });
+          } catch (error) {
+            const rawPath = error instanceof ReviewOutputError
+              ? this.persistReviewRaw(`cross-failed-${newId('rv')}`, error.rawResponse)
+              : undefined;
+            this.store.appendEvent('ai_review_failed', {
+              taskId: task.id,
+              data: {
+                error: (error as Error).message,
+                provider: reviewerProvider,
+                rawResponsePath: rawPath,
+                parseError: error instanceof ReviewOutputError ? error.parseError : undefined,
+                repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
+              },
+            });
+            throw error;
+          }
           this.budget.record({
             provider: reviewerProvider,
             model: reviewerImpl.model || (reviewerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : reviewerProvider),
@@ -461,6 +489,9 @@ export class AutonomousOrchestrator {
             approved: aiReview.approved,
             issues: aiReview.issues,
             findings: aiReview.findings || toReviewFindings(aiReview.issues),
+            rawResponsePath: this.persistReviewRaw(`cross-${newId('rv')}`, aiReview.rawResponse),
+            parseError: aiReview.parseError,
+            repairAttempts: aiReview.repairAttempts,
             createdAt: nowIso(),
           };
           this.store.addReview(aiRecord);
@@ -575,7 +606,14 @@ export class AutonomousOrchestrator {
       description: '独立最终审查整个工程的最终 diff；fileClaims 为本次所有已完成任务的修改文件。',
       fileClaims: [...changedFiles],
     };
-    let result: { approved: boolean; issues: string[]; findings?: import('./types').ReviewFinding[] };
+    let result: {
+      approved: boolean;
+      issues: string[];
+      findings?: import('./types').ReviewFinding[];
+      rawResponse?: string;
+      parseError?: string;
+      repairAttempts?: number;
+    };
     try {
       result = await reviewer.review({
         task: finalTask,
@@ -583,10 +621,19 @@ export class AutonomousOrchestrator {
         testPassed,
       });
     } catch (error) {
+      const rawPath = error instanceof ReviewOutputError
+        ? this.persistReviewRaw(`failed-${newId('rv')}`, error.rawResponse)
+        : undefined;
       this.store.appendEvent('final_review_failed', {
         projectId,
         taskId: lastTask.id,
-        data: { error: (error as Error).message, provider },
+        data: {
+          error: (error as Error).message,
+          provider,
+          rawResponsePath: rawPath,
+          parseError: error instanceof ReviewOutputError ? error.parseError : undefined,
+          repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
+        },
       });
       return false;
     }
@@ -598,12 +645,13 @@ export class AutonomousOrchestrator {
       usage: reviewer.lastUsage,
     });
     const findings = result.findings || toReviewFindings(result.issues);
-    const blocked = findings.some((finding) => finding.severity === 'Critical' || finding.severity === 'High');
-    const approved = result.approved === true && !blocked;
+    const approved = approvalFromFindings(result.approved, findings, result.issues);
     const finalReviewMode: 'single_model' | 'cross_model' =
       provider === lastTask.provider ? 'single_model' : 'cross_model';
+    const reviewId = newId('rv');
+    const rawResponsePath = this.persistReviewRaw(reviewId, result.rawResponse);
     const record = {
-      id: newId('rv'),
+      id: reviewId,
       taskId: lastTask.id,
       reviewerAgentId: `final-reviewer-${provider}`,
       reviewerProvider: provider,
@@ -615,11 +663,27 @@ export class AutonomousOrchestrator {
       findings,
       testPassed,
       changedFiles: [...changedFiles],
+      rawResponsePath,
+      parseError: result.parseError,
+      repairAttempts: result.repairAttempts,
       createdAt: nowIso(),
     };
     this.store.addReview(record);
     state.reviews.push(record);
     return approved;
+  }
+
+  private persistReviewRaw(reviewId: string, raw?: string): string | undefined {
+    if (!raw) return undefined;
+    try {
+      const dir = path.join(this.runsDir, 'review-raw');
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `${reviewId.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
+      fs.writeFileSync(file, raw, 'utf8');
+      return file;
+    } catch {
+      return undefined;
+    }
   }
 
   private async integrate(

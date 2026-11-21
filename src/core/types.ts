@@ -264,6 +264,10 @@ export interface Review {
   final?: boolean;
   testPassed: boolean;
   changedFiles: string[];
+  /** Reviewer 原始响应与解析/重试记录；用于失败审计。 */
+  rawResponsePath?: string;
+  parseError?: string;
+  repairAttempts?: number;
   createdAt: string;
 }
 

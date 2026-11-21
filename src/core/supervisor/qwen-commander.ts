@@ -3,6 +3,12 @@ import { DevelopmentPlan, PlannedTask, RepoScan } from '../planner';
 import { Project, ProviderKind, ReviewFinding, Task } from '../types';
 import { QwenChatMessage, QwenProvider } from '../providers/qwen-provider';
 import { Commander } from './commander';
+import {
+  approvalFromFindings,
+  formatFinding,
+  parseReviewerResponse,
+  ReviewOutputError,
+} from '../review-schema';
 
 function stripFence(text: string): string {
   const match = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text.trim());
@@ -122,32 +128,68 @@ export class QwenCommander implements Commander {
     };
   }
 
-  async review(input: CommanderReviewInput): Promise<{ approved: boolean; issues: string[]; findings?: ReviewFinding[] }> {
+  async review(input: CommanderReviewInput): Promise<{
+    approved: boolean;
+    issues: string[];
+    findings?: ReviewFinding[];
+    rawResponse?: string;
+    parseError?: string;
+    repairAttempts?: number;
+  }> {
     const prompt = [
       `任务：${input.task.title}`,
       `开发者声明文件：${input.task.fileClaims.join(', ')}`,
       `测试是否通过：${input.testPassed}`,
       '独立审查以下 git diff，检查逻辑、安全、范围、测试覆盖。',
-      '返回 JSON：{"approved":true|false,"findings":[{"severity":"Critical|High|Medium|Low","file":"...","line":1,"issueType":"security|logic|test|scope|quality","explanation":"...","suggestedFix":"..."}]}',
-      'Critical/High 不得 approved。',
+      '返回严格 JSON Schema：',
+      '{"approved":boolean,"issues":["file:line: issue"],"findings":[{"severity":"Critical|High|Medium|Low","file":"...","line":1,"issueType":"security|logic|test|scope|quality","explanation":"...","suggestedFix":"..."}]}',
+      '严重性定义：Critical=安全漏洞/注入/严重数据风险；High=真实功能错误/测试失败/严重逻辑；Medium=有实际影响但不阻止核心功能；Low=风格/命名/格式/普通文档。',
+      '只有 Critical/High 阻止合并；Medium/Low 必须记录但不得随意升级为 High。',
+      '不能修改测试或声明范围。',
       '--- DIFF ---',
       input.diff.slice(0, 120000),
     ].join('\n');
-    const result = await this.complete('你是独立代码审查官，只输出 JSON。', prompt);
-    const parsed = JSON.parse(stripFence(result.content)) as {
-      approved?: boolean;
-      issues?: string[];
-      findings?: ReviewFinding[];
+    let raw = '';
+    let lastError = '';
+    let inputTokens = 0;
+    let outputTokens = 0;
+    const maxAttempts = 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const correction = attempt === 1
+        ? ''
+        : `\n\n上一次输出未通过 JSON Schema 校验：${lastError}\n只返回合法 JSON，不要 Markdown。`;
+      const result = await this.complete('你是独立代码审查员，只输出严格 JSON。', `${prompt}${correction}`);
+      raw = result.content;
+      inputTokens += result.usage?.inputTokens || 0;
+      outputTokens += result.usage?.outputTokens || 0;
+      try {
+        const parsed = parseReviewerResponse(raw);
+        this.lastUsage = {
+          inputTokens: inputTokens || undefined,
+          outputTokens: outputTokens || undefined,
+          calls: attempt,
+        };
+        return {
+          approved: approvalFromFindings(parsed.approved, parsed.findings, parsed.issues),
+          issues: parsed.issues.length ? parsed.issues : parsed.findings.map(formatFinding),
+          findings: parsed.findings,
+          rawResponse: raw,
+          repairAttempts: attempt - 1,
+        };
+      } catch (error) {
+        lastError = (error as Error).message;
+      }
+    }
+    this.lastUsage = {
+      inputTokens: inputTokens || undefined,
+      outputTokens: outputTokens || undefined,
+      calls: maxAttempts,
     };
-    const findings = Array.isArray(parsed.findings) ? parsed.findings.map(calibrateFinding) : undefined;
-    const issues = Array.isArray(parsed.issues) ? parsed.issues.map(String)
-      : (findings || []).map((finding) => `${finding.file || ''}${finding.line ? `:${finding.line}` : ''}: ${finding.explanation}`);
-    const blocking = (findings || []).some((finding) => finding.severity === 'Critical' || finding.severity === 'High');
-    const onlyNonBlocking = Boolean(findings?.length) && findings!.every((finding) => finding.severity === 'Low' || finding.severity === 'Medium');
-    return {
-      approved: !blocking && (parsed.approved === true || onlyNonBlocking),
-      issues,
-      findings,
-    };
+    throw new ReviewOutputError(
+      `Qwen Reviewer JSON 校验失败: ${lastError}`,
+      raw,
+      lastError,
+      maxAttempts - 1,
+    );
   }
 }
