@@ -133,6 +133,10 @@ export class WorkerSupervisor extends EventEmitter {
     const pid = this.workerPid;
     if (pid) process.kill(pid, 'SIGKILL');
   }
+  async crashNatural(exitCode = 7): Promise<void> {
+    this.child.stdin?.write(`${JSON.stringify({ type: 'crash', exitCode })}\n`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
   injectIpcMessage(message: WorkerMessage): void { this.handleMessage(message); }
   controlRecords(): Array<Record<string, unknown>> { return this.control.recordsSnapshot() as unknown as Array<Record<string, unknown>>; }
 

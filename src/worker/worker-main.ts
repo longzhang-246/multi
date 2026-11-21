@@ -14,6 +14,7 @@ type WorkerCommand =
   | { type: 'resume'; id?: string }
   | { type: 'cancel'; id?: string }
   | { type: 'ping' }
+  | { type: 'crash'; exitCode?: number }
   | { type: 'shutdown' };
 
 let workerId = process.env.MDC_WORKER_ID || `worker-${process.pid}`;
@@ -128,6 +129,7 @@ function handle(command: WorkerCommand): void {
   if (command.type === 'resume') { paused = false; phase = 'Idle'; send({ type: 'resumed', id: command.id, pid: process.pid }); return; }
   if (command.type === 'cancel') { currentAbort?.abort(); send({ type: 'cancelled', id: command.id, requestId: command.id, pid: process.pid }); return; }
   if (command.type === 'ping') { send({ type: 'pong', pid: process.pid }); return; }
+  if (command.type === 'crash') { process.exit(command.exitCode ?? 7); }
   if (command.type === 'shutdown') { phase = 'Completed'; send({ type: 'bye', pid: process.pid }); stopHeartbeat(); setTimeout(() => process.exit(0), 20); }
 }
 
