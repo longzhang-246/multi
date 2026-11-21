@@ -97,6 +97,20 @@ export class WorkerSupervisor extends EventEmitter {
     return this.send({ type: 'execute', id, command, ...payload }, 30000);
   }
 
+  async executeTask(payload: {
+    task: Record<string, unknown>;
+    workspacePath: string;
+    artifactDir: string;
+    provider: 'deepseek' | 'qwen' | 'openai';
+    taskId: string;
+  }): Promise<WorkerMessage> {
+    if (this.status !== 'ready' && this.status !== 'running' && this.status !== 'paused') {
+      throw new Error(`Worker 不可执行: ${this.status}`);
+    }
+    const id = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    return this.send({ type: 'executeTask', id, ...payload }, 300000);
+  }
+
   async pause(): Promise<void> {
     await this.send({ type: 'pause' }, 5000);
     this.status = 'paused';
@@ -234,7 +248,7 @@ export class WorkerSupervisor extends EventEmitter {
       this.phase = message.phase || this.phase;
       this.status = 'running';
     }
-    if (message.type === 'result' || message.type === 'paused' || message.type === 'resumed' || message.type === 'bye') {
+    if (message.type === 'result' || message.type === 'task.result' || message.type === 'task.error' || message.type === 'paused' || message.type === 'resumed' || message.type === 'bye') {
       const id = String(message.id || '');
       const pending = this.pending.get(id);
       if (pending) {

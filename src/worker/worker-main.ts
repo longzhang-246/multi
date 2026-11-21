@@ -1,8 +1,14 @@
 import { createInterface } from 'node:readline';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createProvider } from '../core/providers';
+import { assertInside } from '../core/security';
 
 type WorkerCommand =
   | { type: 'init'; workerId: string; runId?: string; taskId?: string }
   | { type: 'execute'; id: string; command: 'sleep' | 'echo'; sleepMs?: number; text?: string }
+  | { type: 'executeTask'; id: string; task: Record<string, unknown>; workspacePath: string; artifactDir: string; provider: 'deepseek' | 'qwen' | 'openai'; prompt?: string }
   | { type: 'pause'; id?: string }
   | { type: 'resume'; id?: string }
   | { type: 'cancel'; id?: string }
@@ -51,6 +57,77 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask' }>): Promise<void> {
+  const task = command.task as any;
+  const workspacePath = command.workspacePath;
+  const artifactDir = command.artifactDir;
+  fs.mkdirSync(artifactDir, { recursive: true });
+  const resolve = (relativePath: string) => {
+    const target = path.resolve(workspacePath, relativePath);
+    assertInside(workspacePath, target);
+    return target;
+  };
+  const provider = createProvider(command.provider);
+  const log = (event: Record<string, unknown>) => {
+    fs.appendFileSync(path.join(artifactDir, 'worker.log'), `${JSON.stringify(event)}\n`, 'utf8');
+    send({ type: 'task.progress', taskId: task.id, workerId, phase: 'Running', event, at: new Date().toISOString() });
+  };
+  const started = Date.now();
+  let usage: { inputTokens?: number; outputTokens?: number; calls?: number } | undefined;
+  try {
+    const result = await provider.run({
+      task,
+      workspace: { path: workspacePath },
+      runId: task.id,
+      workspacePath,
+      artifactDir,
+      prompt: command.prompt || task.title,
+      handoffPrompt: '',
+      signal: currentAbort?.signal || new AbortController().signal,
+      tools: {
+        readFile: async (relativePath: string) => fs.readFileSync(resolve(relativePath), 'utf8'),
+        writeFile: async (relativePath: string, content: string) => {
+          const target = resolve(relativePath);
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, content, 'utf8');
+        },
+        listFiles: async (relativeDir = '.') => {
+          const dir = resolve(relativeDir);
+          return fs.readdirSync(dir).filter((name) => !name.startsWith('.'));
+        },
+      },
+      log: (event: any) => log(event),
+      reportUsage: (value: any) => { usage = value; send({ type: 'task.usage', taskId: task.id, workerId, usage: value, at: new Date().toISOString() }); },
+      checkpoint: async (phase: string, summary: string, data?: unknown) => {
+        send({ type: 'task.progress', taskId: task.id, workerId, phase, summary, data, at: new Date().toISOString() });
+      },
+    } as any);
+    if (!result.ok) {
+      send({ type: 'task.error', id: command.id, taskId: task.id, workerId, errorCode: result.errorCode, summary: result.summary, at: new Date().toISOString() });
+      return;
+    }
+    const testArgs = task.acceptance?.args || ['--test'];
+    const testFile = task.acceptance?.file || process.execPath;
+    const test = testFile.endsWith('node') || testFile.endsWith('node.exe')
+      ? spawnSync(process.execPath, testArgs, { cwd: workspacePath, encoding: 'utf8', timeout: task.timeoutMs || 120000 })
+      : spawnSync(testFile, testArgs, { cwd: workspacePath, encoding: 'utf8', timeout: task.timeoutMs || 120000 });
+    if (test.status !== 0) {
+      send({ type: 'task.error', taskId: task.id, workerId, errorCode: 'test_failed', summary: `test exit ${test.status}`, at: new Date().toISOString() });
+      return;
+    }
+    spawnSync('git', ['-C', workspacePath, 'add', '-A'], { encoding: 'utf8' });
+    const commit = spawnSync('git', ['-C', workspacePath, 'commit', '-m', `worker: ${task.title}`], { encoding: 'utf8' });
+    send({
+      type: 'task.result', id: command.id, taskId: task.id, workerId, requestId: command.id,
+      ok: commit.status === 0, exitCode: test.status, summary: result.summary,
+      usage, durationMs: Date.now() - started,
+      evidence: { changedFiles: task.fileClaims, testExitCode: test.status, commit: commit.status === 0 },
+      pid: process.pid, at: new Date().toISOString(),
+    });
+  } catch (error) {
+    send({ type: 'task.error', id: command.id, taskId: task.id, workerId, errorCode: 'provider_error', summary: (error as Error).message, at: new Date().toISOString() });
+  }
+}
 async function execute(command: Extract<WorkerCommand, { type: 'execute' }>): Promise<void> {
   if (paused) {
     send({ type: 'result', id: command.id, ok: false, errorCode: 'paused', summary: 'worker is paused' });
@@ -96,6 +173,10 @@ function handle(command: WorkerCommand): void {
   }
   if (command.type === 'execute') {
     void execute(command);
+    return;
+  }
+  if (command.type === 'executeTask') {
+    void executeTask(command);
     return;
   }
   if (command.type === 'pause') {

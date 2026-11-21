@@ -1,0 +1,185 @@
+{
+  "startedAt": "2026-11-21T08:14:32.701Z",
+  "endedAt": "2026-11-21T08:14:38.439Z",
+  "workers": [
+    {
+      "workerId": "worker-deepseek",
+      "hostPid": 36372,
+      "workerPid": 36104,
+      "jobStatus": "managed",
+      "status": "running",
+      "phase": "Idle",
+      "heartbeatAt": "2026-11-21T08:14:36.707Z"
+    },
+    {
+      "workerId": "worker-qwen",
+      "hostPid": 14972,
+      "workerPid": 37628,
+      "jobStatus": "managed",
+      "status": "running",
+      "phase": "Idle",
+      "heartbeatAt": "2026-11-21T08:14:36.722Z"
+    },
+    {
+      "workerId": "worker-openai",
+      "hostPid": 30780,
+      "workerPid": 30192,
+      "jobStatus": "managed",
+      "status": "running",
+      "phase": "Idle",
+      "heartbeatAt": "2026-11-21T08:14:36.706Z"
+    }
+  ],
+  "results": [
+    {
+      "type": "task.result",
+      "id": "req_1795248872702_ipvos5",
+      "taskId": "task_deepseek",
+      "workerId": "worker-deepseek",
+      "requestId": "req_1795248872702_ipvos5",
+      "ok": true,
+      "exitCode": 0,
+      "summary": "实现 formatUpper：将输入转为字符串并返回大写形式",
+      "usage": {
+        "inputTokens": 197,
+        "outputTokens": 68,
+        "calls": 1
+      },
+      "durationMs": 852,
+      "evidence": {
+        "changedFiles": [
+          "src/moduleA.js"
+        ],
+        "testExitCode": 0,
+        "commit": true
+      },
+      "pid": 36104,
+      "at": "2026-11-21T08:14:33.555Z"
+    },
+    {
+      "type": "task.result",
+      "id": "req_1795248872702_hcp3bl",
+      "taskId": "task_qwen",
+      "workerId": "worker-qwen",
+      "requestId": "req_1795248872702_hcp3bl",
+      "ok": true,
+      "exitCode": 0,
+      "summary": "实现了sumRange函数",
+      "usage": {
+        "inputTokens": 507,
+        "outputTokens": 128,
+        "calls": 1
+      },
+      "durationMs": 3770,
+      "evidence": {
+        "changedFiles": [
+          "src/moduleB.js"
+        ],
+        "testExitCode": 0,
+        "commit": true
+      },
+      "pid": 37628,
+      "at": "2026-11-21T08:14:36.473Z"
+    },
+    {
+      "type": "task.result",
+      "id": "req_1795248872702_erjxi6",
+      "taskId": "task_openai",
+      "workerId": "worker-openai",
+      "requestId": "req_1795248872702_erjxi6",
+      "ok": true,
+      "exitCode": 0,
+      "summary": "实现 isPalindrome：忽略大小写和非字母数字字符，判断文本是否为回文。",
+      "usage": {
+        "inputTokens": 220,
+        "outputTokens": 253,
+        "calls": 1
+      },
+      "durationMs": 5735,
+      "evidence": {
+        "changedFiles": [
+          "src/moduleC.js"
+        ],
+        "testExitCode": 0,
+        "commit": true
+      },
+      "pid": 30192,
+      "at": "2026-11-21T08:14:38.438Z"
+    }
+  ],
+  "distinctWorkerPids": 3,
+  "distinctHostPids": 3,
+  "files": [
+    {
+      "task": "task_deepseek",
+      "file": "src/moduleA.js",
+      "content": "'use strict';\n\nfunction formatUpper(text) {\n  return String(text).toUpperCase();\n}\n\nmodule.exports = { formatUpper };\n"
+    },
+    {
+      "task": "task_qwen",
+      "file": "src/moduleB.js",
+      "content": "'use strict';\n\nfunction sumRange(n) {\n  if (n < 0) {\n    throw new Error('Input must be a non-negative integer');\n  }\n  let sum = 0;\n  for (let i = 1; i <= n; i++) {\n    sum += i;\n  }\n  return sum;\n}\n\nmodule.exports = { sumRange };"
+    },
+    {
+      "task": "task_openai",
+      "file": "src/moduleC.js",
+      "content": "'use strict';\n\nfunction isPalindrome(text) {\n  if (typeof text !== 'string') return false;\n\n  const characters = Array.from(\n    text.normalize('NFC').toLowerCase().replace(/[^\\p{L}\\p{N}]/gu, '')\n  );\n\n  for (let left = 0, right = characters.length - 1; left < right; left++, right--) {\n    if (characters[left] !== characters[right]) return false;\n  }\n\n  return true;\n}\n\nmodule.exports = { isPalindrome };\n"
+    }
+  ],
+  "tests": [
+    {
+      "changedFiles": [
+        "src/moduleA.js"
+      ],
+      "testExitCode": 0,
+      "commit": true
+    },
+    {
+      "changedFiles": [
+        "src/moduleB.js"
+      ],
+      "testExitCode": 0,
+      "commit": true
+    },
+    {
+      "changedFiles": [
+        "src/moduleC.js"
+      ],
+      "testExitCode": 0,
+      "commit": true
+    }
+  ],
+  "usage": [
+    {
+      "inputTokens": 197,
+      "outputTokens": 68,
+      "calls": 1
+    },
+    {
+      "inputTokens": 507,
+      "outputTokens": 128,
+      "calls": 1
+    },
+    {
+      "inputTokens": 220,
+      "outputTokens": 253,
+      "calls": 1
+    }
+  ],
+  "commits": [
+    {
+      "task": "task_deepseek",
+      "log": "5322e41 worker: implement formatUpper"
+    },
+    {
+      "task": "task_qwen",
+      "log": "291b79a worker: implement sumRange"
+    },
+    {
+      "task": "task_openai",
+      "log": "ad308aa worker: implement isPalindrome"
+    }
+  ],
+  "taskExecutorIntegrated": false,
+  "note": "Worker executes real Provider + local test + commit; TaskExecutor/host StateStore/Consensus not wired in this proof."
+}
