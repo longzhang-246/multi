@@ -14,7 +14,7 @@ const { createProvider } = require('../dist/src/core/providers');
 const { ModelRegistry } = require('../dist/src/core/model-registry');
 
 const root = path.join(__dirname, '..');
-const baseDir = path.join(root, 'runs', 'real-gpt-orchestrator');
+const baseDir = path.join(root, 'runs', process.env.MDC_GPT_ACCEPTANCE_DIR || 'real-gpt-orchestrator');
 const projectRoot = path.join(baseDir, 'project');
 const fixture = path.join(root, 'test-projects', 'gpt-acceptance');
 const mode = process.env.QWEN_ACCEPTANCE_MODE || 'gpt';
@@ -135,11 +135,21 @@ async function main() {
       ? (_task, developerProvider) => (developerProvider === 'qwen' ? gptReviewer : qwenCommander)
       : undefined,
     fixerProvider: process.env.QWEN_FIXER_FAULT === '1' ? 'openai' : undefined,
+    planTransform: process.env.SINGLE_TASK === '1'
+      ? (plan) => ({
+          ...plan,
+          tasks: plan.tasks.filter((task) => task.fileClaims.includes('src/greeting.js')).slice(0, 1),
+        })
+      : undefined,
     providerFactory: (kind) => {
       const inner = createProvider(kind);
       if (process.env.QWEN_FIXER_FAULT === '1' && kind === 'qwen') return new FlakyQwen(inner);
-      if (process.env.QWEN_FIXER_FAIL === '1' && kind === 'openai') return new FlakyGptFixer(inner);
-      if (process.env.GPT_WORKER_FAULT === '1' && kind === 'openai') return new FlakyGptWorker(inner);
+      if (kind === 'openai') {
+        let wrapped = inner;
+        if (process.env.GPT_WORKER_FAULT === '1') wrapped = new FlakyGptWorker(wrapped);
+        if (process.env.QWEN_FIXER_FAIL === '1') wrapped = new FlakyGptFixer(wrapped);
+        return wrapped;
+      }
       return inner;
     },
   });

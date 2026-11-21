@@ -100,6 +100,7 @@ export class OpenAiProvider implements Provider {
         ctx.signal,
       );
       ctx.reportUsage?.({ inputTokens: result.usage?.inputTokens, outputTokens: result.usage?.outputTokens, calls: 1 });
+      fs.writeFileSync(path.join(ctx.artifactDir, 'openai-response.json'), result.rawResponse || result.content, 'utf8');
       let edit: { summary?: string; files?: Array<{ path?: string; content?: string }> };
       try {
         edit = parseJsonLoose(result.content) as typeof edit;
