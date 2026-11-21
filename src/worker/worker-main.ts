@@ -111,8 +111,18 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
     const test = testFile.endsWith('node') || testFile.endsWith('node.exe')
       ? spawnSync(process.execPath, testArgs, { cwd: workspacePath, encoding: 'utf8', timeout: task.timeoutMs || 120000 })
       : spawnSync(testFile, testArgs, { cwd: workspacePath, encoding: 'utf8', timeout: task.timeoutMs || 120000 });
-    if (test.status !== 0) {
-      send({ type: 'task.error', taskId: task.id, workerId, errorCode: 'test_failed', summary: `test exit ${test.status}`, at: new Date().toISOString() });
+    const testPassed = test.status === 0;
+    const testResult = {
+      id: `test-${task.id}`, taskId: task.id, command: testArgs.join(' '),
+      passed: testPassed, exitCode: test.status ?? 1,
+      stdoutPath: path.join(artifactDir, 'test.stdout.log'),
+      stderrPath: path.join(artifactDir, 'test.stderr.log'),
+      startedAt: new Date().toISOString(), endedAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(testResult.stdoutPath, test.stdout || '', 'utf8');
+    fs.writeFileSync(testResult.stderrPath, test.stderr || '', 'utf8');
+    if (!testPassed) {
+      send({ type: 'task.error', id: command.id, taskId: task.id, workerId, errorCode: 'test_failed', summary: `test exit ${test.status}`, at: new Date().toISOString() });
       return;
     }
     spawnSync('git', ['-C', workspacePath, 'add', '-A'], { encoding: 'utf8' });
@@ -121,7 +131,7 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
       type: 'task.result', id: command.id, taskId: task.id, workerId, requestId: command.id,
       ok: commit.status === 0, exitCode: test.status, summary: result.summary,
       usage, durationMs: Date.now() - started,
-      evidence: { changedFiles: task.fileClaims, testExitCode: test.status, commit: commit.status === 0 },
+      evidence: { changedFiles: task.fileClaims, testResult, testExitCode: test.status, commit: commit.status === 0 },
       pid: process.pid, at: new Date().toISOString(),
     });
   } catch (error) {

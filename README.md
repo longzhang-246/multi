@@ -178,3 +178,4 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-14-04 Worker 进程审计](docs/P3_14_04_FINAL_REPORT.md)
 - [P3-14-04-A Provider Worker](docs/P3_14_04_A_FINAL_REPORT.md)
 - [P3-14-04-A-R1 TaskExecutor Worker](docs/P3_14_04_A_R1_FINAL_REPORT.md)
+- [P3-14-04-A-R2 Worker 主链路](docs/P3_14_04_A_R2_FINAL_REPORT.md)

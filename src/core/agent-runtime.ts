@@ -4,11 +4,12 @@ import { StateStore, newId, nowIso } from './store';
 import { WorkspaceManager } from './workspace';
 import { runAcceptance, verifyChangedFiles } from './test-runner';
 import { createProvider } from './providers';
-import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, Agent, Provider } from './types';
+import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, ExecutionEvidence, Agent, Provider } from './types';
 import { redactSecrets } from './security';
 import { BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
 import { BudgetManager } from './budget-manager';
 import { TaskExecutor } from './task-executor';
+import { WorkerSupervisor } from './worker/worker-supervisor';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
@@ -19,11 +20,13 @@ export interface AgentRuntimeOptions {
   contextManager?: import('./context-manager').ContextManager;
   /** 默认 legacy，显式 extracted 才使用新 TaskExecutor；便于随时回滚。 */
   taskExecutorMode?: 'legacy' | 'extracted';
+  workerMode?: boolean;
 }
 
 export class AgentRuntime {
   private readonly budget: BudgetGuard | BudgetManager;
   private readonly taskExecutorMode: 'legacy' | 'extracted';
+  private readonly workerMode: boolean;
 
   constructor(
     private readonly store: StateStore,
@@ -34,6 +37,7 @@ export class AgentRuntime {
     this.budget = options.budget || BudgetManager.fromStore(store, baseDir);
     this.taskExecutorMode = options.taskExecutorMode
       || (process.env.MDC_TASK_EXECUTOR === 'extracted' ? 'extracted' : 'legacy');
+    this.workerMode = options.workerMode ?? process.env.MDC_WORKER_MODE === 'worker';
   }
 
   private recordUsage(input: {
@@ -156,6 +160,10 @@ export class AgentRuntime {
       }
     }, 5000);
     heartbeat.unref();
+
+    if (this.workerMode) {
+      return this.executeWorkerTask(task, agent, workspace, runId, artifactDir, logPath, signal);
+    }
 
     const provider = this.options.providerFactory
       ? this.options.providerFactory(task.provider)
@@ -435,6 +443,76 @@ export class AgentRuntime {
     }
   }
 
+  private async executeWorkerTask(
+    task: Task,
+    agent: Agent,
+    workspace: Workspace,
+    runId: string,
+    artifactDir: string,
+    logPath: string,
+    signal: AbortSignal,
+  ): Promise<ExecutionOutcome> {
+    const env: Record<string, string> = {
+      PATH: process.env.PATH || '', SystemRoot: process.env.SystemRoot || '',
+      TEMP: process.env.TEMP || '', TMP: process.env.TMP || '',
+      USERPROFILE: process.env.USERPROFILE || '', APPDATA: process.env.APPDATA || '',
+      LOCALAPPDATA: process.env.LOCALAPPDATA || '',
+    };
+    if (task.provider === 'deepseek') env.DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
+    if (task.provider === 'qwen') {
+      env.DASHSCOPE_API_KEY = process.env.DASHSCOPE_API_KEY || '';
+      env.QWEN_MODEL = process.env.QWEN_MODEL || 'qwen-max';
+      if (process.env.QWEN_BASE_URL) env.QWEN_BASE_URL = process.env.QWEN_BASE_URL;
+    }
+    if (task.provider === 'openai') {
+      env.OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
+      if (process.env.OPENAI_BASE_URL) env.OPENAI_BASE_URL = process.env.OPENAI_BASE_URL;
+      if (process.env.OPENAI_MODEL) env.OPENAI_MODEL = process.env.OPENAI_MODEL;
+    }
+    let worker: WorkerSupervisor;
+    try {
+      worker = await WorkerSupervisor.start({
+        workerId: `worker-${task.id}`, taskId: task.id, cwd: workspace.path,
+        isolateEnv: true, env, readyTimeoutMs: 15000,
+      });
+    } catch (error) {
+      return { ok: false, summary: `Worker 启动失败: ${(error as Error).message}`, errorCode: 'internal', retryable: false, blocked: true };
+    }
+    const snapshot = worker.snapshot();
+    this.store.updateRun(runId, { pid: snapshot.workerPid, status: 'running', heartbeatAt: nowIso() });
+    this.appendLog(logPath, { type: 'worker.started', hostPid: snapshot.hostPid, workerPid: snapshot.workerPid });
+    const onMessage = (message: Record<string, unknown>) => {
+      if (message.type === 'task.usage' && message.usage) {
+        this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
+      }
+      if (message.type === 'task.progress' && message.phase) {
+        this.store.updateRun(runId, { heartbeatAt: nowIso(), status: message.phase === 'testing' ? 'testing' : 'running' });
+      }
+      this.appendLog(logPath, message);
+    };
+    worker.on('message', onMessage);
+    const onAbort = () => { void worker.terminate(); };
+    signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai', taskId: task.id });
+      if (!message.ok) {
+        this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: String(message.errorCode || 'provider_error'), errorMessage: String(message.summary || 'worker failed') });
+        return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: true };
+      }
+      const evidence = message.evidence as ExecutionEvidence | undefined;
+      if (evidence?.testResult) this.store.addTestResult(evidence.testResult);
+      this.store.updateRun(runId, { status: 'completed', endedAt: nowIso(), exitCode: 0, summary: String(message.summary || '') });
+      return { ok: true, summary: String(message.summary || 'worker completed'), evidence };
+    } catch (error) {
+      this.store.updateRun(runId, { status: signal.aborted ? 'timed_out' : 'crashed', endedAt: nowIso(), errorCode: signal.aborted ? 'timeout' : 'internal', errorMessage: (error as Error).message });
+      return { ok: false, summary: (error as Error).message, errorCode: signal.aborted ? 'timeout' : 'internal', retryable: true };
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+      worker.removeListener('message', onMessage);
+      await worker.terminate().catch(() => undefined);
+    }
+  }
+
   private async executeExtracted(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
     const project = this.store.getProject(task.projectId);
     if (!project) return { ok: false, summary: '项目不存在', errorCode: 'internal', retryable: false };
@@ -486,6 +564,10 @@ export class AgentRuntime {
       try { this.store.updateRun(runId, { heartbeatAt: nowIso() }); } catch { /* ignore */ }
     }, 5000);
     heartbeat.unref();
+
+    if (this.workerMode) {
+      return this.executeWorkerTask(task, agent, workspace, runId, artifactDir, logPath, signal);
+    }
 
     const provider = this.options.providerFactory
       ? this.options.providerFactory(task.provider)

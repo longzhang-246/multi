@@ -15,6 +15,7 @@ export interface WorkerSupervisorOptions {
   env?: Record<string, string>;
   readyTimeoutMs?: number;
   heartbeatTimeoutMs?: number;
+  isolateEnv?: boolean;
 }
 
 export interface WorkerMessage {
@@ -158,7 +159,9 @@ export class WorkerSupervisor extends EventEmitter {
   private async spawn(): Promise<void> {
     this.child = spawn(this.launcher, [process.execPath, this.mainPath], {
       cwd: this.options.cwd || process.cwd(),
-      env: { ...process.env, ...(this.options.env || {}), MDC_WORKER_ID: this.options.workerId },
+      env: this.options.isolateEnv
+        ? { ...(this.options.env || {}), MDC_WORKER_ID: this.options.workerId }
+        : { ...process.env, ...(this.options.env || {}), MDC_WORKER_ID: this.options.workerId },
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
