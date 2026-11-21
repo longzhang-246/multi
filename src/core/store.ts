@@ -373,7 +373,6 @@ export class StateStore extends EventEmitter {
       projectId: run.projectId,
       data: { runId: run.id, goal: run.goal, status: run.status },
     });
-    this.save();
     return run;
   }
 
