@@ -432,7 +432,7 @@ async function loadAiRoster() {
         <div class="ai-card-top"><i class="status-dot ${card.cls}"></i><b>${escapeHtml(card.name)}</b><span class="pill">${escapeHtml(card.status)}</span></div>
         <p>${escapeHtml(card.role)}</p>
         <span class="tag">${escapeHtml(card.detail || '')}</span>
-        ${metrics ? `<span class="tag">calls ${metrics.calls} · tokens ${(metrics.inputTokens || 0) + (metrics.outputTokens || 0)} · cost $${Number(metrics.costUsd || 0).toFixed(4)} · success ${Math.round((metrics.successRate || 0) * 100)}%</span>` : ''}
+        ${metrics ? `<span class="tag">calls ${metrics.calls} · tokens ${(metrics.inputTokens || 0) + (metrics.outputTokens || 0)} · cost ${metrics.costStatus === 'actual' ? `$${Number(metrics.costUsd || 0).toFixed(4)}` : 'unknown'} · success ${Math.round((metrics.successRate || 0) * 100)}%</span>` : ''}
       </div>`;
     }).join('');
   } catch (error) {

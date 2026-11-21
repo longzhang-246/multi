@@ -1,0 +1,74 @@
+import { OpenAiGptProvider } from './supervisor/gpt-supervisor';
+import { Task, ProviderKind } from './types';
+import {
+  approvalFromFindings,
+  formatFinding,
+  parseReviewerResponse,
+  ReviewOutputError,
+} from './review-schema';
+
+/** GPT 独立 Reviewer/Final Reviewer；不接管 Qwen Commander。 */
+export class GptReviewer {
+  readonly provider = 'openai' as const;
+  readonly model: string;
+  lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+
+  constructor(private readonly client = new OpenAiGptProvider()) {
+    this.model = client.model;
+  }
+
+  async review(input: { task: Task; diff: string; testPassed: boolean }): Promise<{
+    approved: boolean;
+    issues: string[];
+    findings?: import('./types').ReviewFinding[];
+    rawResponse?: string;
+    parseError?: string;
+    repairAttempts?: number;
+  }> {
+    const prompt = [
+      `任务：${input.task.title}`,
+      `声明文件：${input.task.fileClaims.join(', ')}`,
+      `测试通过：${input.testPassed}`,
+      '独立审查以下 git diff，检查逻辑、安全、范围、测试覆盖。',
+      '返回严格 JSON Schema：',
+      '{"approved":boolean,"issues":["file:line: issue"],"findings":[{"severity":"Critical|High|Medium|Low","file":"...","line":1,"issueType":"security|logic|test|scope|quality","explanation":"...","suggestedFix":"..."}]}',
+      'Critical/High 阻止合并；Medium/Low 记录但不阻止；风格/格式不得随意升级为 High。',
+      '--- DIFF ---',
+      input.diff.slice(0, 120000),
+    ].join('\n');
+    let raw = '';
+    let lastError = '';
+    let inputTokens = 0;
+    let outputTokens = 0;
+    const maxAttempts = 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const correction = attempt === 1
+        ? ''
+        : `\n\n上一次输出未通过 JSON Schema 校验：${lastError}\n只返回合法 JSON。`;
+      const result = await this.client.completeWithUsage(
+        '你是独立代码审查员，只输出严格 JSON。',
+        `${prompt}${correction}`,
+      );
+      raw = result.content;
+      inputTokens += result.usage?.inputTokens || 0;
+      outputTokens += result.usage?.outputTokens || 0;
+      try {
+        const parsed = parseReviewerResponse(raw);
+        this.lastUsage = { inputTokens: inputTokens || undefined, outputTokens: outputTokens || undefined, calls: attempt };
+        return {
+          approved: approvalFromFindings(parsed.approved, parsed.findings, parsed.issues),
+          issues: parsed.issues.length ? parsed.issues : parsed.findings.map(formatFinding),
+          findings: parsed.findings,
+          rawResponse: raw,
+          repairAttempts: attempt - 1,
+        };
+      } catch (error) {
+        lastError = (error as Error).message;
+      }
+    }
+    this.lastUsage = { inputTokens: inputTokens || undefined, outputTokens: outputTokens || undefined, calls: maxAttempts };
+    throw new ReviewOutputError(`GPT Reviewer JSON 校验失败: ${lastError}`, raw, lastError, maxAttempts - 1);
+  }
+}
+
+export type GptReviewerProvider = Extract<ProviderKind, 'openai'>;

@@ -1,0 +1,38 @@
+﻿{
+  "configured": true,
+  "chatOk": true,
+  "model": "gpt-6.2-sol",
+  "responseValidJson": true,
+  "responsePreview": "{\"ok\":true,\"purpose\":\"gpt-minimal\"}",
+  "usage": {
+    "inputTokens": 42,
+    "outputTokens": 18
+  },
+  "usageStatus": "actual",
+  "costUsd": null,
+  "budget": {
+    "dailyCostLimitUsd": 5,
+    "dailyCallsLimit": 100,
+    "thisRequestCalls": 1,
+    "capacity": {
+      "allowed": true,
+      "warnings": [
+        {
+          "provider": "qwen",
+          "percent": 0
+        },
+        {
+          "provider": "deepseek",
+          "percent": 0
+        },
+        {
+          "provider": "codex",
+          "percent": 0
+        }
+      ]
+    },
+    "note": "calls 有硬上限；costUsd 未由 Provider 返回时保持 null，不伪造费用"
+  },
+  "credentialSource": "OPENAI_API_KEY",
+  "baseUrlConfigured": true
+}

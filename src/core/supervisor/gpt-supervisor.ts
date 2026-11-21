@@ -41,6 +41,8 @@ export class OpenAiGptProvider {
   private readonly baseUrl: string;
   readonly model: string;
   readonly maxOutputTokens: number;
+  private readonly tokenLimitParam: 'max_tokens' | 'max_completion_tokens';
+  private readonly temperature: number | undefined;
   private readonly fetchImpl: FetchLike;
   private checked: { at: number; value: GptHealth } | null = null;
 
@@ -49,12 +51,24 @@ export class OpenAiGptProvider {
     baseUrl?: string;
     model?: string;
     maxOutputTokens?: number;
+    tokenLimitParam?: 'max_tokens' | 'max_completion_tokens';
+    temperature?: number;
     fetchImpl?: FetchLike;
   } = {}) {
     this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY ?? '';
     this.baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.model = options.model ?? process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
     this.maxOutputTokens = Math.max(1, Math.min(4096, options.maxOutputTokens ?? Number(process.env.OPENAI_MAX_OUTPUT_TOKENS || 256)));
+    const configured = options.tokenLimitParam || process.env.OPENAI_TOKEN_LIMIT_PARAM;
+    this.tokenLimitParam = configured === 'max_tokens' || configured === 'max_completion_tokens'
+      ? configured
+      : (/^(gpt-6|gpt-5|o\d)/i.test(this.model) ? 'max_completion_tokens' : 'max_tokens');
+    const envTemperature = process.env.OPENAI_TEMPERATURE;
+    this.temperature = options.temperature !== undefined
+      ? options.temperature
+      : envTemperature !== undefined
+        ? Number(envTemperature)
+        : (/^(gpt-6|gpt-5|o\d)/i.test(this.model) ? undefined : 0);
     this.fetchImpl = options.fetchImpl
       ?? ((input, init) => (globalThis.fetch as unknown as FetchLike)(input, init));
   }
@@ -148,8 +162,8 @@ export class OpenAiGptProvider {
           { role: 'system', content: system },
           { role: 'user', content: user },
         ],
-        temperature: 0,
-        max_tokens: this.maxOutputTokens,
+        temperature: this.temperature,
+        [this.tokenLimitParam]: this.maxOutputTokens,
         response_format: { type: 'json_object' },
       }),
       signal,

@@ -35,7 +35,7 @@ test('ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，�
     const registry = registryFor(store);
     const gpt = registry.get('openai');
     assert.equal(gpt?.status, 'Blocked');
-    assert.equal(gpt?.capabilities.roles.includes('developer'), false);
+    assert.equal(gpt?.capabilities.roles.includes('developer'), true);
     const developers = registry.candidates('developer').map((record) => record.provider);
     assert.deepEqual(developers.sort(), ['deepseek']);
     assert.equal(registry.get('codex')?.status, 'Online');

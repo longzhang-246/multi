@@ -1,0 +1,31 @@
+﻿{
+    "checkedAt":  "2026-11-21T14:01:49.4352116+08:00",
+    "provider":  "openai",
+    "model":  "gpt-6.2-sol",
+    "status":  "Online",
+    "quota":  "ok",
+    "authenticated":  true,
+    "roles":  [
+                  "planner",
+                  "developer",
+                  "reviewer",
+                  "fixer",
+                  "tester",
+                  "integrator"
+              ],
+    "metrics":  {
+                    "calls":  1,
+                    "inputTokens":  42,
+                    "outputTokens":  18,
+                    "costUsd":  0,
+                    "successRate":  0,
+                    "averageResponseMs":  0,
+                    "concurrency":  0
+                },
+    "gptConfigured":  true,
+    "gptAvailable":  true,
+    "gptAuthenticated":  true,
+    "gptReason":  "OpenAI /models 真实请求成功",
+    "qwenCommander":  "qwen",
+    "supervisorPid":  32844
+}

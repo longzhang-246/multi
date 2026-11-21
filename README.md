@@ -150,3 +150,5 @@ node dist/src/cli.js demo --provider codex
 $env:DEEPSEEK_API_KEY = "sk-..."
 ```
 - [P3-11 GPT API 配置](docs/P3_11_GPT_API_CONFIG.md)
+- [P3-12 GPT 接入](docs/P3_12_GPT_INTEGRATION.md)
+- [P3-11-02-R3 追踪报告](docs/P3_11_02_R3_TRACE_REPORT.md)

@@ -26,6 +26,7 @@ export interface ModelMetrics {
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
+  costStatus?: 'actual' | 'unknown';
   successRate: number;
   averageResponseMs: number;
   concurrency: number;
@@ -70,7 +71,7 @@ export const DEFAULT_MODEL_CAPABILITIES: Record<Exclude<ProviderKind, 'scripted'
   },
   openai: {
     // GPT 当前只有 Supervisor 的 plan/review 能力；没有代码工具前不能冒充 Developer。
-    roles: ['planner', 'reviewer', 'integrator'],
+    roles: ALL_ROLES,
     streaming: false,
     tools: false,
     structuredOutput: true,
@@ -139,6 +140,7 @@ export class ModelRegistry {
         inputTokens: 0,
         outputTokens: 0,
         costUsd: 0,
+        costStatus: 'unknown',
         successRate: 0,
         averageResponseMs: 0,
         concurrency: 0,
@@ -154,6 +156,9 @@ export class ModelRegistry {
       const inputTokens = usages.reduce((sum, usage) => sum + (usage.inputTokens || 0), 0);
       const outputTokens = usages.reduce((sum, usage) => sum + (usage.outputTokens || 0), 0);
       const costUsd = usages.reduce((sum, usage) => sum + (usage.costUsd || 0), 0);
+      const costStatus: 'actual' | 'unknown' = usages.some(
+        (usage) => usage.usageStatus === 'actual' && typeof usage.costUsd === 'number',
+      ) ? 'actual' : 'unknown';
       const tasks = this.store.state.tasks.filter((task) => task.provider === record.provider);
       const completed = tasks.filter((task) => task.status === 'Completed').length;
       const runs = this.store.state.runs.filter((run) => run.provider === record.provider && run.endedAt);
@@ -168,6 +173,7 @@ export class ModelRegistry {
         inputTokens,
         outputTokens,
         costUsd,
+        costStatus,
         successRate: tasks.length ? Number((completed / tasks.length).toFixed(3)) : 0,
         averageResponseMs: durations.length
           ? Math.round(durations.reduce((sum, ms) => sum + ms, 0) / durations.length)

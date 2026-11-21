@@ -23,6 +23,7 @@ import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
 import { CodexReviewer } from './core/codex-reviewer';
 import { GptSupervisor, OpenAiGptProvider } from './core/supervisor/gpt-supervisor';
+import { GptReviewer } from './core/gpt-reviewer';
 import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
 import { RunQueue } from './core/run-queue';
@@ -165,6 +166,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     reason: gptHealth.reason,
   };
   const gptSupervisor = new GptSupervisor(gptProvider, BudgetManager.fromStore(store, baseDir));
+  const gptReviewer = new GptReviewer(gptProvider);
   const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
   const modelRegistry = new ModelRegistry(store, {
     deepseek: { health: deepseek, model: process.env.DEEPSEEK_MODEL || 'deepseek-chat', quota: 'ok' },
@@ -183,7 +185,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         reason: gptStatus.reason,
       },
       model: gptStatus.model || 'gpt-4o-mini',
-      quota: 'unknown',
+      quota: gptStatus.available ? 'ok' : 'unknown',
     },
   });
   orchestrationService.setModelRegistry(modelRegistry);
@@ -404,7 +406,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
                   aiPlanner: planner,
                   aiReviewer: reviewer,
-                  aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer },
+                  aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer, openai: gptReviewer },
                   payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
                   fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
                 } as Record<string, unknown>,
@@ -425,7 +427,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
                   aiPlanner: planner,
                   aiReviewer: reviewer,
-                  aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer },
+                  aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer, openai: gptReviewer },
                   payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
                   fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
                 },
@@ -526,7 +528,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           maxRepairCycles: Number(body.maxRepairCycles ?? 2),
           finalReview: !testMode,
           aiPlanner: planner,
-          aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined },
+          aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
         });
         const report = await orchestrator.run(projectId, goal);
