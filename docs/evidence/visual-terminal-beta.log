@@ -1,5 +1,8 @@
 [?9001h[?1004h[?25l[2J[m[HMicrosoft Windows [版本 10.0.26100.4061]]0;C:\Windows\system32\cmd.exe[?25h[?25l
-(c) Microsoft Corporation。保留所有权利。[4;1HE:\codex\Multi-AI-Dev-Console>[?25hecho BETA_ONLY
-[?25lBETA_ONLY[7;1HE:\codex\Multi-AI-Dev-Console>[?25hecho HUMAN_TAKEOVER
-[?25lHUMAN_TAKEOVER[10;1HE:\codex\Multi-AI-Dev-Console>[?25hecho password=***REDACTED*** api_key=***REDACTED***
-[?25lpassword=***REDACTED*** api_key=***REDACTED***;1HE:\codex\Multi-AI-Dev-Console>[?25h[?9001l[?1004l
+(c) Microsoft Corporation。保留所有权利。[4;1HE:\codex\Multi-AI-Dev-Console>[?25he[?25lcho BETA_ONLY
+BETA_ONLY[7;1HE:\codex\Multi-AI-Dev-Console>[?25he[?25lcho HUMAN_TAKEOVER
+HUMAN_TAKEOVER[10;1HE:\codex\Multi-AI-Dev-Console>[?25hnode tests/fixtures/ansi-colors.js
+]0;C:\Windows\system32\cmd.exe - node  tests/fixtures/ansi-colors.js[31mANSI_RED [32mANSI_GREEN [34mANSI_BLUE
+[m
+E:\codex\Multi-AI-Dev-Console>]0;C:\Windows\system32\cmd.exee[?25lcho password=***REDACTED*** api_key=***REDACTED***
+password=***REDACTED*** api_key=***REDACTED***;1HE:\codex\Multi-AI-Dev-Console>[?25h

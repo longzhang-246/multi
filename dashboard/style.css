@@ -198,3 +198,10 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
   .main { padding: 22px 18px; }
   .head { flex-direction: column; }
 }
+
+.approval-list { display: flex; flex-direction: column; gap: 7px; }
+.approval-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.02); }
+.approval-row b { display: block; font-size: 10px; color: var(--text); }
+.approval-row span { display: block; margin-top: 2px; font-size: 8.5px; color: var(--dim); }
+.approval-row.pending { border-color: rgba(251,191,36,.28); }
+.approval-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }

@@ -17,6 +17,8 @@
     "desktop": "npm run build && node scripts/run-desktop.js",
     "desktop:capture": "npm run build && node scripts/run-desktop.js --capture",
     "visual:test": "npm run build && node scripts/run-desktop.js --visual-test",
+    "dashboard:test": "npm run build && node scripts/dashboard-e2e.js",
+    "restart:test": "npm run build && node scripts/cross-restart-test.js",
     "status": "npm run build && node dist/src/cli.js status"
   },
   "devDependencies": {
@@ -25,6 +27,8 @@
     "typescript": "5.6.3"
   },
   "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
     "node-pty": "^1.1.0"
   }
 }

@@ -289,10 +289,10 @@ P2-03 与 P2-04 可以并行；P2-05/P2-06 可以并行；P2-07 依赖两者。
 
 - P2-V00：✅ 已完成（`docs/P2_V00_INTERFACE_REVIEW.md`）。
 - P2-V01：✅ 已完成（SessionManager/InputBroker/WindowManager + 单测）。
-- P2-V02：✅ 基线完成（node-pty ConPTY、独立窗口、detach/attach、Dashboard 打开终端）；xterm.js、跨应用重启恢复、resize 待补。
+- P2-V02：✅ 已完成（xterm.js、ANSI、resize、历史、跨 Electron 重启、Dashboard E2E）。
 - P2-V03/V05：未开始（C2/C3）。
-- P2-V04：部分（可视化窗口 + ActionLog 已完成；Dashboard 会话列表/审批待补）。
-- P2-02/P2-05 未被修改。
+- P2-V04：部分（可视化窗口 + ActionLog + 审批面板已完成；C2 鼠标/键盘/文件日志待补）。
+- P2-02 未修改；P2-05 本轮已实现（Job Object、看门狗、孤儿清理、预算、审批）。
 
 ### 10.3 排期约束
 

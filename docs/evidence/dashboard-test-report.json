@@ -1,0 +1,51 @@
+{
+  "startedAt": "2026-11-21T01:53:24.741Z",
+  "assertions": {
+    "buttonAvailable": true,
+    "visualWindowOpened": true,
+    "sessionCreated": true,
+    "windowClosed": true,
+    "sessionDetachedNotStopped": true,
+    "backendStillRunning": true
+  },
+  "errors": [],
+  "windowId": "2",
+  "sessionId": "vs_e82718b36ad149a3",
+  "session": {
+    "id": "vs_e82718b36ad149a3",
+    "identity": {
+      "agentId": "ag_82ffaf15aa874b34",
+      "agentName": "Agent Beta",
+      "provider": "scripted",
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121011324_308897\\fixture"
+    },
+    "kind": "terminal",
+    "backend": "conpty",
+    "state": "running",
+    "capabilities": {
+      "observeFrames": false,
+      "observeTerminal": true,
+      "injectKeyboard": true,
+      "injectMouse": false,
+      "independentInput": true,
+      "parallelSafe": true
+    },
+    "pid": 28516,
+    "supervised": true,
+    "jobKeeperPid": 32248,
+    "startedAt": "2026-11-21T01:53:27.615Z",
+    "lastSeenAt": "2026-11-21T01:53:27.761Z",
+    "lastAction": "session.attach",
+    "autoInputPaused": false,
+    "contextUsage": {
+      "usedTokens": null,
+      "limitTokens": null,
+      "percent": null,
+      "status": "not_tracked"
+    },
+    "historyBytes": 251,
+    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_e82718b36ad149a3\\actions.jsonl"
+  },
+  "ok": true,
+  "finishedAt": "2026-11-21T01:53:29.285Z"
+}

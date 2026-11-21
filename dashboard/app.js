@@ -78,8 +78,42 @@ function render() {
   renderBoard();
   renderAgents();
   renderEvidence();
+  renderApprovals();
   renderNotice();
   $('#providerTime').textContent = `state @ ${fmtTime(state.data.at)}`;
+}
+
+function renderApprovals() {
+  const approvals = (state.data?.approvals || []).slice().reverse();
+  const pending = approvals.filter((approval) => approval.status === 'pending').length;
+  $('#approvalBadge').textContent = `${pending} pending`;
+  $('#approvalList').innerHTML = approvals.length ? approvals.slice(0, 8).map((approval) => `
+    <div class="approval-row ${escapeHtml(approval.status)}">
+      <div><b>${escapeHtml(approval.action)}</b><span>${escapeHtml(approval.risk)} · ${escapeHtml(approval.reason || '')}</span></div>
+      <div class="approval-actions">
+        ${approval.status === 'pending' ? `
+          <button class="btn tiny" data-approval="${escapeHtml(approval.id)}" data-decision="approve">批准</button>
+          <button class="btn tiny ghost" data-approval="${escapeHtml(approval.id)}" data-decision="deny">拒绝</button>
+        ` : `<span class="pill">${escapeHtml(approval.status)}</span>`}
+      </div>
+    </div>
+  `).join('') : '<div class="empty">暂无审批</div>';
+}
+
+async function decideApproval(id, approved) {
+  try {
+    const response = await fetch(`/api/approvals/${encodeURIComponent(id)}/decision`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ approved, by: 'dashboard-user', reason: approved ? 'dashboard approve' : 'dashboard deny' }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    toast(approved ? '审批已批准' : '审批已拒绝');
+    fetchState();
+  } catch (error) {
+    toast(`审批失败: ${error.message}`, true);
+  }
 }
 
 function renderNotice() {
@@ -343,6 +377,10 @@ $('#runDemo').addEventListener('click', startDemo);
 $('#agentGrid').addEventListener('click', (event) => {
   const button = event.target.closest('[data-agent-id]');
   if (button) openAgentVisual(button.dataset.agentId);
+});
+$('#approvalList').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-approval]');
+  if (button) decideApproval(button.dataset.approval, button.dataset.decision === 'approve');
 });
 $('#clearLogs').addEventListener('click', () => {
   state.events = [];

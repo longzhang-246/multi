@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visual Session</title>
+  <link rel="stylesheet" href="/vendor/xterm.css">
   <link rel="stylesheet" href="/visual.css">
 </head>
 <body>
@@ -35,16 +36,14 @@
   <div class="banner" id="banner">观察窗口关闭不会停止后台 Agent / PTY；可随时重新打开。</div>
 
   <main class="terminal-wrap">
-    <pre id="terminal" aria-live="polite"></pre>
-    <form id="inputForm" class="composer">
-      <span class="prompt">$</span>
-      <input id="command" type="text" autocomplete="off" placeholder="输入命令后回车，发送到该 Agent 的 ConPTY…">
-      <button type="submit" class="btn primary">发送</button>
-    </form>
+    <div id="terminal"></div>
+    <div class="term-hint">点击终端后直接输入；输入会发送到该 Agent 的 ConPTY。关闭观察窗口不会停止后台任务。</div>
   </main>
 
   <footer class="foot"><span>Independent ConPTY · session <span id="sessionId">—</span></span><span id="updated">—</span></footer>
   <div id="toast" class="toast" hidden></div>
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
   <script src="/visual.js"></script>
 </body>
 </html>

@@ -1,21 +1,83 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-let serverHandle = null;
-let mainWindow = null;
-let visualWindows = null;
+const root = path.join(__dirname, '..');
 const visualTest = process.argv.includes('--visual-test');
 const capture = process.argv.includes('--capture');
+const dashboardTest = process.argv.includes('--dashboard-test');
+const attachTestArg = process.argv.find((arg) => arg.startsWith('--attach-test='));
+const attachTestSessionId = attachTestArg ? attachTestArg.slice('--attach-test='.length) : '';
 const windows = new Map();
+const remoteSessions = new Map(); // windowId -> { win, sessionId }
 
-const root = path.join(__dirname, '..');
+let serverHandle = null;
+let serverUrl = null;
+let mainWindow = null;
+let visualWindows = null;
+let supervisorChild = null;
+let supervisorOwned = false;
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function createVisualWindowManager() {
+function supervisorStatePath() {
+  return path.join(root, 'data', 'supervisor.json');
+}
+
+async function healthy(url) {
+  try {
+    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1500) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureSupervisor() {
+  const statePath = supervisorStatePath();
+  try {
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    if (state.url && (await healthy(state.url))) {
+      console.log(`using supervisor pid=${state.pid} ${state.url}`);
+      return state.url;
+    }
+  } catch {
+    /* no existing supervisor */
+  }
+
+  const script = path.join(root, 'dist', 'src', 'supervisor-main.js');
+  if (!fs.existsSync(script)) throw new Error(`Supervisor 脚本不存在: ${script}`);
+  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+  supervisorChild = spawn(process.execPath, [script], {
+    cwd: root,
+    env,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  supervisorChild.unref();
+  supervisorOwned = true;
+
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    await delay(250);
+    try {
+      const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      if (state.url && (await healthy(state.url))) {
+        console.log(`supervisor started pid=${state.pid} ${state.url}`);
+        return state.url;
+      }
+    } catch {
+      /* not ready */
+    }
+  }
+  throw new Error('Supervisor 启动超时，请查看 logs/supervisor.log');
+}
+
+function createVisualWindowManager(server) {
   const { VisualWindowManager } = require(path.join(root, 'dist', 'src', 'core', 'visual', 'window-manager.js'));
   const host = {
     async open(session, title, url) {
@@ -40,7 +102,7 @@ function createVisualWindowManager() {
         windows.delete(windowId);
         visualWindows?.handleWindowClosed(windowId).catch(() => {});
       });
-      await win.loadURL(`${serverHandle.url}${url}`);
+      await win.loadURL(`${server.url}${url}`);
       win.show();
       return windowId;
     },
@@ -60,23 +122,116 @@ function createVisualWindowManager() {
       win.focus();
     },
   };
-  return new VisualWindowManager(host, serverHandle.visual, (sessionId) => `/visual.html?session=${encodeURIComponent(sessionId)}`);
+  return new VisualWindowManager(host, server.visual, (sessionId) => `/visual.html?session=${encodeURIComponent(sessionId)}`);
 }
 
-async function runVisualTest() {
-  const visual = serverHandle.visual;
+async function openRemoteSession(sessionId) {
+  const existing = [...remoteSessions.entries()].find(([, value]) => value.sessionId === sessionId);
+  if (existing) {
+    const win = existing[1].win;
+    if (win && !win.isDestroyed()) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+      return existing[0];
+    }
+  }
+
+  const response = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, {
+    method: 'POST',
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || `attach HTTP ${response.status}`);
+  const session = body.session;
+
+  const win = new BrowserWindow({
+    width: 980,
+    height: 660,
+    minWidth: 720,
+    minHeight: 480,
+    title: `${session.identity.agentName} · ${session.identity.provider}`,
+    backgroundColor: '#070b10',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  const windowId = String(win.id);
+  remoteSessions.set(windowId, { win, sessionId });
+  windows.set(windowId, win);
+  win.on('closed', () => {
+    windows.delete(windowId);
+    remoteSessions.delete(windowId);
+    fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(sessionId)}/detach`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ windowId }),
+    }).catch(() => {});
+  });
+  await win.loadURL(`${serverUrl}/visual.html?session=${encodeURIComponent(sessionId)}`);
+  win.show();
+  return windowId;
+}
+
+async function closeRemoteWindow(windowId) {
+  const entry = remoteSessions.get(windowId);
+  const win = windows.get(windowId);
+  if (!win || win.isDestroyed()) return;
+  await new Promise((resolve) => {
+    win.once('closed', resolve);
+    win.close();
+  });
+  if (entry) {
+    remoteSessions.delete(windowId);
+    windows.delete(windowId);
+  }
+}
+
+function registerRemoteIpc() {
+  ipcMain.handle('visual:open', (_event, sessionId) => openRemoteSession(String(sessionId)));
+  ipcMain.handle('visual:list', () =>
+    [...remoteSessions.entries()].map(([windowId, value]) => ({
+      windowId,
+      sessionId: value.sessionId,
+      title: value.win.getTitle(),
+    })),
+  );
+}
+
+function createDashboard() {
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 1100,
+    minHeight: 720,
+    backgroundColor: '#080b11',
+    title: 'Multi-AI Dev Console',
+    icon: path.join(root, 'assets', 'icon.png'),
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  mainWindow.loadURL(serverUrl);
+  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+async function runVisualTest(server) {
+  const visual = server.visual;
   const dir = path.join(root, 'runs', 'visual-test');
   fs.mkdirSync(dir, { recursive: true });
-  const report = {
-    startedAt: new Date().toISOString(),
-    windows: {},
-    sessions: {},
-    assertions: {},
-    logs: {},
-    errors: [],
-  };
+  const report = { startedAt: new Date().toISOString(), windows: {}, sessions: {}, assertions: {}, logs: {}, errors: [] };
   try {
-    const a = visual.create({
+    const a = await visual.create({
       identity: {
         agentId: 'agent_alpha',
         agentName: 'Agent Alpha',
@@ -87,7 +242,7 @@ async function runVisualTest() {
         cwd: root,
       },
     });
-    const b = visual.create({
+    const b = await visual.create({
       identity: {
         agentId: 'agent_beta',
         agentName: 'Agent Beta',
@@ -98,8 +253,8 @@ async function runVisualTest() {
         cwd: root,
       },
     });
-    report.sessions.a = { id: a.id, pid: a.pid };
-    report.sessions.b = { id: b.id, pid: b.pid };
+    report.sessions.a = { id: a.id, pid: a.pid, supervised: a.supervised, jobKeeperPid: a.jobKeeperPid };
+    report.sessions.b = { id: b.id, pid: b.pid, supervised: b.supervised, jobKeeperPid: b.jobKeeperPid };
 
     const winA = await visualWindows.attach(a.id);
     const winB = await visualWindows.attach(b.id);
@@ -117,10 +272,7 @@ async function runVisualTest() {
       betaHistory.includes('BETA_ONLY') &&
       !alphaHistory.includes('BETA_ONLY') &&
       !betaHistory.includes('ALPHA_ONLY');
-    report.sessions.a.stateBeforeClose = visual.get(a.id)?.state;
-    report.sessions.b.stateBeforeClose = visual.get(b.id)?.state;
 
-    // 关闭第一个窗口；后台 PTY 必须继续
     await visualWindows.closeWindow(winA);
     await delay(250);
     report.sessions.a.stateAfterClose = visual.get(a.id)?.state;
@@ -138,7 +290,6 @@ async function runVisualTest() {
     report.assertions.reopenRestoresHistory =
       visual.get(a.id)?.state === 'running' && visual.history(a.id).includes('ALPHA_ONLY');
 
-    // 人工接管：Agent 输入必须被拒绝，人工输入允许
     const takeover = visual.takeover(b.id, 'task-beta');
     report.sessions.b.takeover = takeover;
     let agentRejected = false;
@@ -153,13 +304,14 @@ async function runVisualTest() {
     report.assertions.humanInputAllowed = visual.history(b.id).includes('HUMAN_TAKEOVER');
     report.assertions.agentInputDidNotRun = !visual.history(b.id).includes('AGENT_MUST_NOT_WRITE');
     visual.releaseTakeover(b.id);
-    report.sessions.b.stateAfterRelease = visual.get(b.id)?.state;
 
-    // 敏感输入：终端会回显，但 ActionLog / terminal.log 必须脱敏
+    visual.writeInput(b.id, 'node tests/fixtures/ansi-colors.js\r', 'human');
+    await delay(800);
+    report.assertions.ansiColorOutput = visual.history(b.id).includes('ANSI_RED') && visual.history(b.id).includes('ANSI_GREEN');
+
     visual.writeInput(b.id, 'echo password=SuperSecret123 api_key=sk-test-should-not-log\r', 'human', true);
     await delay(900);
-    const actionFile = visual.actions(b.id);
-    const actionText = JSON.stringify(actionFile);
+    const actionText = JSON.stringify(visual.actions(b.id));
     const terminalLogPath = path.join(path.dirname(visual.get(b.id)?.logPath || ''), 'terminal.log');
     const terminalLogText = fs.existsSync(terminalLogPath) ? fs.readFileSync(terminalLogPath, 'utf8') : '';
     report.assertions.actionLogHasNoSecret =
@@ -171,15 +323,9 @@ async function runVisualTest() {
     report.logs.b = visual.get(b.id)?.logPath;
     report.logs.terminalB = terminalLogPath;
 
-    // 截图证据
     const shotDir = path.join(root, 'shots');
     fs.mkdirSync(shotDir, { recursive: true });
-    report.windowUrls = {};
     report.windowDebug = [];
-    for (const [name, windowId] of [['a2', winA2], ['b', winB]]) {
-      const win = windows.get(windowId);
-      report.windowUrls[name] = win ? win.webContents.getURL() : 'missing';
-    }
     for (const [key, win] of windows.entries()) {
       if (!win.isDestroyed()) {
         report.windowDebug.push({
@@ -195,8 +341,8 @@ async function runVisualTest() {
     }
     const debugById = new Map(report.windowDebug.map((entry) => [entry.jsSessionId, entry]));
     report.assertions.windowIdentityIsolation =
-      debugById.get(a.id)?.header === 'Agent Alpha' &&
-      debugById.get(b.id)?.header === 'Agent Beta';
+      debugById.get(a.id)?.header === 'Agent Alpha' && debugById.get(b.id)?.header === 'Agent Beta';
+
     for (const [name, windowId] of [['visual-alpha', winA2], ['visual-beta', winB]]) {
       const win = windows.get(windowId);
       if (win && !win.isDestroyed()) {
@@ -222,38 +368,120 @@ async function runVisualTest() {
   }
 }
 
-async function createWindow() {
-  const { startServer } = require(path.join(root, 'dist', 'src', 'server.js'));
-  serverHandle = await startServer({ port: 0, baseDir: root });
-  visualWindows = createVisualWindowManager();
+async function runAttachTest(sessionId) {
+  const dir = path.join(root, 'runs', 'restart-test');
+  fs.mkdirSync(dir, { recursive: true });
+  const report = { sessionId, startedAt: new Date().toISOString() };
+  try {
+    const winId = await openRemoteSession(sessionId);
+    await delay(1500);
+    const win = windows.get(winId);
+    if (!win || win.isDestroyed()) throw new Error('可视化窗口未创建');
+    const image = await win.webContents.capturePage();
+    fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'shots', 'restart-attach.png'), image.toPNG());
+    const response = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, { method: 'POST' });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `attach HTTP ${response.status}`);
+    report.ok = true;
+    report.session = body.session;
+    report.historyHasBeforeRestart = String(body.session.history || '').includes('BEFORE_RESTART');
+    report.windowId = winId;
+    report.title = win.getTitle();
+    report.finishedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(dir, 'attach-report.json'), JSON.stringify(report, null, 2), 'utf8');
+    console.log(JSON.stringify(report, null, 2));
+    app.exit(report.historyHasBeforeRestart ? 0 : 2);
+  } catch (error) {
+    report.error = (error && error.stack) || String(error);
+    fs.writeFileSync(path.join(dir, 'attach-report.json'), JSON.stringify(report, null, 2), 'utf8');
+    console.error(report.error);
+    app.exit(1);
+  }
+}
 
-  ipcMain.handle('visual:open', (_event, sessionId) => visualWindows.attach(String(sessionId)));
-  ipcMain.handle('visual:list', () => visualWindows.list());
+async function runDashboardTest() {
+  const dir = path.join(root, 'runs', 'dashboard-test');
+  fs.mkdirSync(dir, { recursive: true });
+  const report = { startedAt: new Date().toISOString(), assertions: {}, errors: [] };
+  try {
+    await delay(2800);
+    const buttonAvailable = await mainWindow.webContents.executeJavaScript(
+      'Boolean(document.querySelector(".visual-open"))',
+    );
+    report.assertions.buttonAvailable = buttonAvailable === true;
+    if (!buttonAvailable) throw new Error('Dashboard 没有找到终端按钮（可能没有 Agent 数据）');
+    await mainWindow.webContents.executeJavaScript('document.querySelector(".visual-open").click()');
+
+    const deadline = Date.now() + 12000;
+    while (Date.now() < deadline && remoteSessions.size === 0) await delay(250);
+    report.assertions.visualWindowOpened = remoteSessions.size > 0;
+    if (remoteSessions.size === 0) throw new Error('点击终端按钮后没有打开可视化窗口');
+    const [windowId, entry] = [...remoteSessions.entries()][0];
+    report.windowId = windowId;
+    report.sessionId = entry.sessionId;
+    const sessionResponse = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(entry.sessionId)}`);
+    const sessionBody = await sessionResponse.json();
+    report.assertions.sessionCreated = Boolean(sessionResponse.ok && sessionBody.session);
+    report.session = sessionBody.session;
+
+    await delay(800);
+    const win = windows.get(windowId);
+    if (win && !win.isDestroyed()) {
+      const image = await win.webContents.capturePage();
+      fs.writeFileSync(path.join(root, 'shots', 'dashboard-visual.png'), image.toPNG());
+    }
+
+    await closeRemoteWindow(windowId);
+    await delay(600);
+    const detachedResponse = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(entry.sessionId)}`);
+    const detachedBody = await detachedResponse.json();
+    report.assertions.windowClosed = remoteSessions.size === 0;
+    report.assertions.sessionDetachedNotStopped = detachedBody.session?.state === 'detached';
+    report.assertions.backendStillRunning = detachedBody.session?.state !== 'stopped';
+
+    await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(entry.sessionId)}/stop`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ reason: 'dashboard-test-end' }),
+    });
+    report.ok = Object.values(report.assertions).every(Boolean);
+    report.finishedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2), 'utf8');
+    console.log(JSON.stringify(report, null, 2));
+    app.exit(report.ok ? 0 : 2);
+  } catch (error) {
+    report.errors.push((error && error.stack) || String(error));
+    report.finishedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2), 'utf8');
+    console.error(report.errors.join('\n'));
+    app.exit(1);
+  }
+}
+
+async function start() {
+  const { startServer } = require(path.join(root, 'dist', 'src', 'server.js'));
 
   if (visualTest) {
-    await runVisualTest();
+    serverHandle = await startServer({ port: 0, baseDir: root });
+    serverUrl = serverHandle.url;
+    visualWindows = createVisualWindowManager(serverHandle);
+    await runVisualTest(serverHandle);
     return;
   }
 
+  serverUrl = await ensureSupervisor();
+  registerRemoteIpc();
+  if (attachTestSessionId) {
+    await runAttachTest(attachTestSessionId);
+    return;
+  }
   Menu.setApplicationMenu(null);
-  mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 920,
-    minWidth: 1100,
-    minHeight: 720,
-    backgroundColor: '#080b11',
-    title: 'Multi-AI Dev Console',
-    icon: path.join(root, 'assets', 'icon.png'),
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-  mainWindow.loadURL(serverHandle.url);
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  createDashboard();
+  if (dashboardTest) {
+    await runDashboardTest();
+    return;
+  }
 
   if (capture) {
     mainWindow.webContents.once('did-finish-load', async () => {
@@ -261,16 +489,24 @@ async function createWindow() {
       const image = await mainWindow.webContents.capturePage();
       fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
       fs.writeFileSync(path.join(root, 'shots', 'dashboard.png'), image.toPNG());
+      // capture 是开发/验收模式；如果 Supervisor 是本进程启动的，结束它，
+      // 避免 detached 子进程持有 stdout 让 npm 管道不退出。
+      if (supervisorOwned) {
+        try {
+          const state = JSON.parse(fs.readFileSync(supervisorStatePath(), 'utf8'));
+          spawn('taskkill', ['/PID', String(state.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+          await delay(400);
+          fs.rmSync(supervisorStatePath(), { force: true });
+        } catch {
+          /* ignore */
+        }
+      }
       app.exit(0);
     });
   }
-
-  mainWindow.on('closed', () => {
-    mainWindow = null;
-  });
 }
 
-app.whenReady().then(createWindow).catch((error) => {
+app.whenReady().then(start).catch((error) => {
   console.error('启动失败:', error);
   app.exit(1);
 });

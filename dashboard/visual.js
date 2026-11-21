@@ -4,19 +4,11 @@ const $ = (selector) => document.querySelector(selector);
 const sessionId = new URLSearchParams(location.search).get('session') || '';
 window.__visualSessionId = sessionId;
 let session = null;
-let terminalText = '';
 let pollTimer = null;
-
-function stripAnsi(value) {
-  return String(value)
-    .replace(/\u001b\][^\u0007]*(?:\u0007|\u001b\\)/g, '')
-    .replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, '')
-    .replace(/\r/g, '');
-}
-
-function escapeText(value) {
-  return String(value ?? '');
-}
+let term = null;
+let fitAddon = null;
+let suppressResize = false;
+let sawLiveData = false;
 
 function toast(message, error = false) {
   const node = $('#toast');
@@ -27,19 +19,72 @@ function toast(message, error = false) {
   toast.timer = setTimeout(() => { node.hidden = true; }, 3600);
 }
 
+function initTerminal() {
+  if (!window.Terminal || !window.FitAddon) {
+    throw new Error('xterm.js 资源未加载');
+  }
+  term = new window.Terminal({
+    cursorBlink: true,
+    cursorStyle: 'bar',
+    fontFamily: '"Cascadia Code", "Consolas", "SFMono-Regular", monospace',
+    fontSize: 12,
+    lineHeight: 1.25,
+    scrollback: 8000,
+    convertEol: false,
+    theme: {
+      background: '#05090d',
+      foreground: '#b9c8d2',
+      cursor: '#5eead4',
+      selectionBackground: 'rgba(94,234,212,.25)',
+      black: '#0b1118',
+      red: '#fb7185',
+      green: '#34d399',
+      yellow: '#fbbf24',
+      blue: '#60a5fa',
+      magenta: '#c084fc',
+      cyan: '#5eead4',
+      white: '#dbe7ee',
+    },
+  });
+  fitAddon = new window.FitAddon.FitAddon();
+  term.loadAddon(fitAddon);
+  term.open($('#terminal'));
+  fitAddon.fit();
+  term.focus();
+
+  term.onData((data) => {
+    if (!session) return;
+    if (session.state === 'stopped') return;
+    // xterm 的 focus in/out 不是用户命令，过滤掉，避免 cmd.exe 回显 [I。
+    const payload = data.replace(/\x1b\[[IO]/g, '');
+    if (!payload) return;
+    postInput(payload, false);
+  });
+  term.onResize(({ cols, rows }) => {
+    if (!session || suppressResize) return;
+    fetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/resize`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ cols, rows }),
+    }).catch(() => {});
+  });
+  window.addEventListener('resize', () => {
+    if (!fitAddon) return;
+    suppressResize = true;
+    fitAddon.fit();
+    suppressResize = false;
+  });
+}
+
 function setTerminal(text) {
-  terminalText = text;
-  const node = $('#terminal');
-  node.textContent = text;
-  node.scrollTop = node.scrollHeight;
+  if (!term) return;
+  term.reset();
+  term.write(text || '');
 }
 
 function appendTerminal(text) {
-  const node = $('#terminal');
-  const nearBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
-  terminalText += text;
-  node.textContent = terminalText;
-  if (nearBottom) node.scrollTop = node.scrollHeight;
+  if (!term) return;
+  term.write(text || '');
 }
 
 function uptime(startedAt) {
@@ -84,7 +129,7 @@ function renderMeta() {
   $('#lease').textContent = owner;
   $('#lease').title = owner;
   $('#banner').textContent = session.autoInputPaused
-    ? '人工接管中：Agent 自动输入已暂停；发送命令以人工身份执行。'
+    ? '人工接管中：Agent 自动输入已暂停；终端键入以人工身份执行。'
     : '观察窗口关闭不会停止后台 Agent / PTY；可随时重新打开。';
   $('#banner').classList.toggle('paused', Boolean(session.autoInputPaused));
   $('#updated').textContent = `updated ${new Date().toLocaleTimeString()}`;
@@ -98,18 +143,31 @@ async function api(path, options = {}) {
   return body;
 }
 
-async function refreshSession() {
-  if (!sessionId) throw new Error('缺少 session 参数');
-  const result = await api(`/api/visual/sessions/${encodeURIComponent(sessionId)}`);
-  session = result.session;
-  renderMeta();
+async function postInput(data, sensitive) {
+  try {
+    await api(`/api/visual/sessions/${encodeURIComponent(sessionId)}/input`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data, source: 'human', sensitive }),
+    });
+  } catch (error) {
+    toast(error.message, true);
+  }
 }
 
 async function attach() {
   const result = await api(`/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, { method: 'POST' });
   session = result.session;
-  setTerminal(stripAnsi(session.history || ''));
+  setTerminal(session.history || '');
   renderMeta();
+  setTimeout(() => {
+    if (fitAddon) {
+      suppressResize = true;
+      fitAddon.fit();
+      suppressResize = false;
+    }
+    term?.focus();
+  }, 80);
 }
 
 function connectEvents() {
@@ -122,36 +180,20 @@ function connectEvents() {
         session = event.session;
         renderMeta();
       }
-      setTerminal(stripAnsi(event.data || ''));
+      // attach() 已经渲染过历史；SSE snapshot 若晚于实时数据到达，不能 reset 覆盖新输出。
+      if (!sawLiveData) setTerminal(event.data || '');
     } else if (event.type === 'data') {
-      appendTerminal(stripAnsi(event.data || ''));
+      sawLiveData = true;
+      appendTerminal(event.data || '');
       $('#updated').textContent = `updated ${new Date().toLocaleTimeString()}`;
     } else if (event.type === 'state' && event.event?.session) {
       session = event.event.session;
       renderMeta();
-    } else if (event.type === 'action') {
-      if (session && event.event?.action) {
-        session.lastAction = event.event.action.type;
-        renderMeta();
-      }
+    } else if (event.type === 'action' && session && event.event?.action) {
+      session.lastAction = event.event.action.type;
+      renderMeta();
     }
   };
-}
-
-async function sendCommand() {
-  const input = $('#command');
-  const text = input.value;
-  if (!text.trim()) return;
-  input.value = '';
-  try {
-    await api(`/api/visual/sessions/${encodeURIComponent(sessionId)}/input`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ data: `${text}\r`, source: 'human' }),
-    });
-  } catch (error) {
-    toast(error.message, true);
-  }
 }
 
 async function takeover() {
@@ -202,10 +244,6 @@ async function stopSession() {
 }
 
 async function main() {
-  $('#inputForm').addEventListener('submit', (event) => {
-    event.preventDefault();
-    sendCommand();
-  });
   $('#takeover').addEventListener('click', takeover);
   $('#release').addEventListener('click', releaseTakeover);
   $('#stop').addEventListener('click', stopSession);
@@ -216,12 +254,11 @@ async function main() {
     return;
   }
   try {
+    initTerminal();
     await attach();
     connectEvents();
     pollTimer = setInterval(() => {
-      if (session) {
-        $('#uptime').textContent = uptime(session.startedAt);
-      }
+      if (session) $('#uptime').textContent = uptime(session.startedAt);
     }, 1000);
   } catch (error) {
     toast(error.message, true);
