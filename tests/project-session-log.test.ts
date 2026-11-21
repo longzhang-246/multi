@@ -14,8 +14,9 @@ test('项目会话日志自动追加、去重、脱敏', () => {
   const summary = log.close();
   assert.equal(summary.eventCount, 2);
   const files = fs.readdirSync(path.join(dir, 'sessions', 'project-a'));
-  assert.ok(files.includes('session-001.jsonl'));
-  const text = fs.readFileSync(path.join(dir, 'sessions', 'project-a', 'session-001.jsonl'), 'utf8');
+  const sessionFiles = files.filter((file) => file.startsWith('session-') && file.endsWith('.jsonl'));
+  assert.equal(sessionFiles.length, 1);
+  const text = fs.readFileSync(path.join(dir, 'sessions', 'project-a', sessionFiles[0]), 'utf8');
   assert.ok(!text.includes('secret'));
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -28,8 +29,26 @@ test('项目会话日志不覆盖历史，第二会话关联第一会话', () =>
   const second = ProjectSessionLog.open(dir, 'project-a');
   second.append({ seq: 2, type: 'b' });
   const summary = second.close();
-  assert.equal(summary.sessionId, 'session-002');
-  assert.equal(summary.previousSessionId, 'session-001');
-  assert.ok(fs.existsSync(path.join(dir, 'sessions', 'project-a', 'session-001.jsonl')));
+  assert.match(summary.sessionId, /^session-/);
+  assert.equal(summary.previousSessionId, first.sessionId);
+  assert.ok(fs.existsSync(path.join(dir, 'sessions', 'project-a', `${first.sessionId}.jsonl`)));
+  assert.ok(fs.existsSync(path.join(dir, 'sessions', 'project-a', `${summary.sessionId}.jsonl`)));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('R26：四个真实进程并发创建 Session，index 不覆盖', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-session-race-'));
+  const { spawn } = await import('node:child_process');
+  const run = (i: number): Promise<void> => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts', 'session-worker.js'), dir, 'p', String(i)], { stdio: 'ignore' });
+    child.on('exit', (code) => code === 0 ? resolve() : reject(new Error(`exit ${code}`)));
+  });
+  await Promise.all([0, 1, 2, 3].map(run));
+  const sessionDir = path.join(dir, 'sessions', 'p');
+  const files = fs.readdirSync(sessionDir).filter((file) => file.startsWith('session-') && file.endsWith('.jsonl'));
+  assert.equal(files.length, 4);
+  const index = JSON.parse(fs.readFileSync(path.join(sessionDir, 'index.json'), 'utf8')) as Array<{ sessionId: string }>;
+  assert.equal(index.length, 4);
+  assert.equal(new Set(index.map((item) => item.sessionId)).size, 4);
   fs.rmSync(dir, { recursive: true, force: true });
 });
