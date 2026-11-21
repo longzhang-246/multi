@@ -353,6 +353,7 @@ export type ProviderErrorCode =
   | 'timeout'
   | 'network'
   | 'provider_error'
+  | 'file_validation'
   | 'policy'
   | 'config'
   | 'budget';

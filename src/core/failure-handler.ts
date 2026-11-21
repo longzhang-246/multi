@@ -69,6 +69,9 @@ export class ProviderFailureHandler {
     if (/exit|crash|killed|process.*(died|exit)|进程/.test(text)) {
       return { type: 'process_exit', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: 'Agent 进程异常退出' };
     }
+    if (/file_validation/.test(code)) {
+      return { type: 'provider_unavailable', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: '文件内容校验失败，拒绝写入并可有限重生成/切换模型' };
+    }
     if (/timeout|timed out|etimedout|abort/.test(text) || code === 'timeout') {
       return { type: 'timeout', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: 'API/执行超时' };
     }

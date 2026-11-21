@@ -172,3 +172,4 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-14-02-R4 Codex 状态](docs/P3_14_02_R4_CODEX_STATUS.md)
 - [P3-14-02-R4 最终报告](docs/P3_14_02_R4_FINAL_REPORT.md)
 - [P3-14-03 六向接管](docs/P3_14_03_FINAL_REPORT.md)
+- [P3-14-03-R1 NUL 整改](docs/P3_14_03_R1_FINAL_REPORT.md)

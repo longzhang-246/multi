@@ -1,0 +1,259 @@
+{
+  "id": "orch_979a7300d32b4580",
+  "projectId": "prj_d8df82d10c7e4410",
+  "goal": "唯一任务 executor=deepseek：实现 src/greeting.js 的 formatGreeting(name)，返回 Hello, <name>!；不要修改 tests。",
+  "startedAt": "2026-11-21T07:47:11.282Z",
+  "finishedAt": "2026-11-21T07:47:25.071Z",
+  "ok": false,
+  "realAi": true,
+  "providerHealth": {
+    "deepseek": {
+      "id": "deepseek",
+      "kind": "deepseek",
+      "available": true,
+      "authenticated": true,
+      "reason": "已配置 Key（deepseek-chat）"
+    },
+    "codex": {
+      "id": "codex",
+      "kind": "codex",
+      "available": true,
+      "authenticated": true,
+      "version": "codex-cli 0.166.0-alpha.6",
+      "reason": "已登录 ChatGPT"
+    },
+    "scripted": {
+      "id": "scripted",
+      "kind": "scripted",
+      "available": true,
+      "authenticated": true,
+      "reason": "scripted provider：不调用 AI，仅用于验证控制平面"
+    }
+  },
+  "plannerMode": "ai",
+  "reviewerMode": "ai",
+  "scheduler": [
+    {
+      "total": 1,
+      "completed": 0,
+      "failed": 1,
+      "blocked": 0,
+      "cancelled": 0
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_7c5ae0c166d3478b",
+      "key": "plan_0c4a9f8a27994608:work-1",
+      "title": "实现 formatGreeting 函数",
+      "role": "worker",
+      "status": "Failed",
+      "provider": "deepseek",
+      "agentId": "ag_b39be163ddf24845",
+      "tests": []
+    }
+  ],
+  "agents": [
+    {
+      "id": "ag_32230a01755c455f",
+      "name": "Planner-0",
+      "role": "planner",
+      "provider": "deepseek",
+      "status": "idle",
+      "createdAt": "2026-11-21T07:47:18.838Z",
+      "updatedAt": "2026-11-21T07:47:18.840Z"
+    },
+    {
+      "id": "ag_b39be163ddf24845",
+      "name": "Developer-1",
+      "role": "worker",
+      "provider": "deepseek",
+      "status": "idle",
+      "createdAt": "2026-11-21T07:47:18.844Z",
+      "updatedAt": "2026-11-21T07:47:25.066Z"
+    }
+  ],
+  "reviews": [],
+  "handoffs": [
+    {
+      "id": "ho_01e7181237134694",
+      "taskId": "task_7c5ae0c166d3478b",
+      "projectId": "prj_d8df82d10c7e4410",
+      "goal": "实现 formatGreeting 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "injected deepseek timeout for failover"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 31,
+        "limitTokens": 20000,
+        "percent": 0.15,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_a8ef64e8bb5349cc",
+      "kind": "failure",
+      "failedProvider": "deepseek",
+      "failureType": "timeout",
+      "errorMessage": "injected deepseek timeout for failover",
+      "gitHead": "a227e60aede4478660e4c3d7062207c3e48e3596",
+      "baseCommit": "a227e60aede4478660e4c3d7062207c3e48e3596",
+      "diff": "",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T07:47:19.286Z"
+    },
+    {
+      "id": "ho_3ec597fc9d724247",
+      "taskId": "task_7c5ae0c166d3478b",
+      "projectId": "prj_d8df82d10c7e4410",
+      "goal": "实现 formatGreeting 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "文件内容包含 NUL 字符: src/greeting.js"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 499,
+        "limitTokens": 20000,
+        "percent": 2.5,
+        "status": "actual"
+      },
+      "checkpointId": "cp_6bb7b8b51cdc4627",
+      "kind": "failure",
+      "failedProvider": "openai",
+      "failureType": "provider_unavailable",
+      "errorMessage": "文件内容包含 NUL 字符: src/greeting.js",
+      "gitHead": "a227e60aede4478660e4c3d7062207c3e48e3596",
+      "baseCommit": "a227e60aede4478660e4c3d7062207c3e48e3596",
+      "diff": "",
+      "takeoverCount": 2,
+      "createdAt": "2026-11-21T07:47:25.008Z"
+    }
+  ],
+  "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\runs\\orch_979a7300d32b4580\\orchestrator.log",
+  "provider": "deepseek",
+  "plan": {
+    "id": "plan_0c4a9f8a27994608",
+    "projectId": "prj_d8df82d10c7e4410",
+    "goal": "唯一任务 executor=deepseek：实现 src/greeting.js 的 formatGreeting(name)，返回 Hello, <name>!；不要修改 tests。",
+    "summary": "实现 src/greeting.js 中的 formatGreeting(name) 函数，使其返回 'Hello, <name>!' 格式的问候语。保持 tests 文件不变。",
+    "assumptions": [
+      "项目中已经存在了测试文件 tests/greeting.test.js 来验证功能正确性。",
+      "开发环境已配置好，可以直接运行 node --test 命令来执行测试。"
+    ],
+    "risks": [
+      "如果对 greeting.test.js 进行了意外修改，可能会导致测试失败或不准确。",
+      "可能存在的其他依赖或配置问题未被发现，影响函数的正常运行。"
+    ],
+    "scan": {
+      "rootPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\project",
+      "branch": "main",
+      "files": [
+        "package.json",
+        "src/greeting.js",
+        "tests/greeting.test.js"
+      ],
+      "languages": [
+        ".js",
+        ".json"
+      ],
+      "packageScripts": {},
+      "testCommand": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000
+      },
+      "hasTests": true
+    },
+    "tasks": [
+      {
+        "key": "work-1",
+        "title": "实现 formatGreeting 函数",
+        "description": "在 src/greeting.js 中定义一个名为 formatGreeting 的函数，该函数接收一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+        "role": "worker",
+        "provider": "deepseek",
+        "providerLocked": true,
+        "dependsOn": [],
+        "fileClaims": [
+          "src/greeting.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "tests/greeting.test.js"
+          ],
+          "display": "node --test tests/greeting.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "src/greeting.js"
+          ]
+        },
+        "payload": {
+          "notes": "通过运行 `node --test tests/greeting.test.js` 测试命令，确保所有与 formatGreeting 相关的测试都能通过。"
+        }
+      }
+    ],
+    "createdAt": "2026-11-21T07:47:18.837Z",
+    "aiBacked": true,
+    "maxRepairCycles": 0
+  },
+  "blockedReason": "初始开发任务未全部完成",
+  "modelRoutes": [
+    {
+      "taskId": "task_7c5ae0c166d3478b",
+      "taskKey": "plan_0c4a9f8a27994608:work-1",
+      "role": "developer",
+      "executor": "deepseek",
+      "reason": "commander_assigned_locked",
+      "alternatives": [],
+      "strategy": "specified"
+    }
+  ],
+  "takeovers": [
+    {
+      "taskId": "task_7c5ae0c166d3478b",
+      "from": "deepseek",
+      "to": "openai",
+      "mode": "cross_model",
+      "reason": "cross_model: deepseek → openai; API/执行超时",
+      "handoffId": "ho_01e7181237134694",
+      "checkpointId": "cp_a8ef64e8bb5349cc",
+      "gitHead": "a227e60aede4478660e4c3d7062207c3e48e3596",
+      "failureType": "timeout"
+    },
+    {
+      "taskId": "task_7c5ae0c166d3478b",
+      "from": "openai",
+      "to": "deepseek",
+      "mode": "cross_model",
+      "reason": "cross_model: openai → deepseek; 文件内容校验失败，拒绝写入并可有限重生成/切换模型",
+      "handoffId": "ho_3ec597fc9d724247",
+      "checkpointId": "cp_6bb7b8b51cdc4627",
+      "gitHead": "a227e60aede4478660e4c3d7062207c3e48e3596",
+      "failureType": "provider_unavailable"
+    }
+  ],
+  "parallel": {
+    "workerRuns": 3,
+    "startDeltaMs": 263,
+    "overlapping": true
+  },
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\runs\\orch_979a7300d32b4580\\report.json"
+}

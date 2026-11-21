@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
+import { FileContentValidationError, validateTextFileEdit } from '../file-content-validator';
 import { OpenAiGptProvider } from '../supervisor/gpt-supervisor';
 
 function stripCodeFence(text: string): string {
@@ -118,6 +119,19 @@ export class OpenAiProvider implements Provider {
           return { ok: false, summary: 'GPT 文件修改缺少 path/content', errorCode: 'provider_error', retryable: true };
         }
         const normalized = normalizeClaimPath(file.path);
+        try {
+          validateTextFileEdit({
+            path: normalized,
+            content: file.content,
+            existingContent: files.find((candidate) => normalizeClaimPath(candidate.path) === normalized)?.content,
+            existingExists: files.some((candidate) => normalizeClaimPath(candidate.path) === normalized),
+            allowedPaths: ctx.task.fileClaims,
+          });
+        } catch (error) {
+          const message = error instanceof FileContentValidationError ? error.message : String(error);
+          ctx.log({ type: 'openai.file_rejected', message, at: new Date().toISOString() });
+          return { ok: false, summary: message, errorCode: 'file_validation', retryable: true };
+        }
         if (!ctx.task.fileClaims.map(normalizeClaimPath).includes(normalized)) {
           return {
             ok: false,

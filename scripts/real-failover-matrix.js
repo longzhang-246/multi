@@ -37,6 +37,20 @@ class FailOnce {
     return this.inner.run(ctx);
   }
 }
+class RetryValidation {
+  constructor(inner) { this.inner = inner; }
+  get id() { return this.inner.id; }
+  get kind() { return this.inner.kind; }
+  health() { return this.inner.health(); }
+  async run(ctx) {
+    let result = await this.inner.run(ctx);
+    if (!result.ok && result.errorCode === 'file_validation') {
+      ctx.log({ type: 'file_validation_retry', message: result.summary, at: new Date().toISOString() });
+      result = await this.inner.run(ctx);
+    }
+    return result;
+  }
+}
 
 async function main() {
   fs.rmSync(baseDir, { recursive: true, force: true });
@@ -89,7 +103,9 @@ async function main() {
     },
     providerFactory: (kind) => {
       const inner = createProvider(kind);
-      return kind === from ? new FailOnce(inner, from) : inner;
+      if (kind === from) return new FailOnce(inner, from);
+      if (kind === 'openai') return new RetryValidation(inner);
+      return inner;
     },
   });
   const report = await orchestrator.run(
