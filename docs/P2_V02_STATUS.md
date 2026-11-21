@@ -124,3 +124,8 @@ npm run restart:test
 - xterm 历史来自内存快照 + terminal.log；没有伪造旧输出。
 - 终端策略不是 OS 文件沙箱；`node relative.js` 仍可能访问用户文件，需 C3/低权限账户。
 - C2（共享桌面键鼠）与 C3（隔离桌面）未开发。
+
+## 5. Git 检查点
+
+- `0a9288e` P2-05 core
+- `018e71a` P2-V02 xterm / Dashboard E2E / cross-restart

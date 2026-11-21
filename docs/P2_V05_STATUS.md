@@ -168,3 +168,9 @@
 4. node-pty `AttachConsole failed` 辅助进程噪音仍在（不影响退出码）。
 5. 审批 UI 已接入 Dashboard；审批通过后不会自动重放终端命令，需要人工重新输入。
 6. Supervisor 首次由 Electron 启动时，detached 子进程可能持有开发环境 npm 管道；`desktop:capture` 已做显式清理，正常 GUI 启动不受影响。
+
+## 11. Git 检查点
+
+- `0a9288e` feat(supervisor): P2-05 Job Object, watchdog, recovery, budget and approvals
+- `018e71a` feat(visual): P2-V02 xterm terminal, dashboard E2E and cross-restart
+- 本文件后续提交：docs: record P2-05/P2-V02 evidence（以 `git log` 最新为准）
