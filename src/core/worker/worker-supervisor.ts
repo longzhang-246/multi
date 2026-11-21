@@ -1,0 +1,268 @@
+import { spawn, ChildProcess } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
+import { findSuspendedLauncher } from '../exec';
+
+export type WorkerProcessStatus = 'starting' | 'ready' | 'running' | 'paused' | 'exited' | 'failed';
+
+export interface WorkerSupervisorOptions {
+  workerId: string;
+  runId?: string;
+  taskId?: string;
+  mainPath?: string;
+  cwd?: string;
+  env?: Record<string, string>;
+  readyTimeoutMs?: number;
+  heartbeatTimeoutMs?: number;
+}
+
+export interface WorkerMessage {
+  type: string;
+  workerId?: string;
+  pid?: number;
+  phase?: string;
+  at?: string;
+  startedAt?: string;
+  id?: string;
+  ok?: boolean;
+  errorCode?: string;
+  summary?: string;
+  exitCode?: number;
+  [key: string]: unknown;
+}
+
+export interface WorkerSnapshot {
+  workerId: string;
+  hostPid?: number;
+  workerPid?: number;
+  jobStatus: 'managed' | 'unknown' | 'exited';
+  status: WorkerProcessStatus;
+  phase: string;
+  heartbeatAt?: string;
+  lastError?: string;
+}
+
+/** WorkerHost PoC: SuspendedLauncher 持有 Job，Node Worker 通过 JSONL stdio 通信。 */
+export class WorkerSupervisor extends EventEmitter {
+  private child!: ChildProcess;
+  private hostPid: number | undefined;
+  private workerPid: number | undefined;
+  private status: WorkerProcessStatus = 'starting';
+  private phase = 'Starting';
+  private heartbeatAt: string | undefined;
+  private lastError: string | undefined;
+  private readonly pending = new Map<string, { resolve: (value: WorkerMessage) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
+  private stdoutBuffer = '';
+  private stderr = '';
+  private exited = false;
+
+  private constructor(
+    private readonly options: WorkerSupervisorOptions,
+    private readonly launcher: string,
+    private readonly mainPath: string,
+  ) {
+    super();
+  }
+
+  static async start(options: WorkerSupervisorOptions): Promise<WorkerSupervisor> {
+    const launcher = findSuspendedLauncher();
+    if (!launcher) throw new Error('SuspendedLauncher.exe 不存在');
+    const mainPath = options.mainPath || path.resolve(__dirname, '..', '..', 'worker', 'worker-main.js');
+    if (!fs.existsSync(mainPath)) throw new Error(`Worker main 不存在: ${mainPath}`);
+    const worker = new WorkerSupervisor(options, launcher, mainPath);
+    await worker.spawn();
+    return worker;
+  }
+
+  snapshot(): WorkerSnapshot {
+    this.checkAlive();
+    return {
+      workerId: this.options.workerId,
+      hostPid: this.hostPid,
+      workerPid: this.workerPid,
+      jobStatus: this.status === 'exited' || this.status === 'failed' ? 'exited' : 'managed',
+      status: this.status,
+      phase: this.phase,
+      heartbeatAt: this.heartbeatAt,
+      lastError: this.lastError,
+    };
+  }
+
+  async execute(command: 'sleep' | 'echo', payload: { sleepMs?: number; text?: string } = {}): Promise<WorkerMessage> {
+    if (this.status !== 'ready' && this.status !== 'running' && this.status !== 'paused') {
+      throw new Error(`Worker 不可执行: ${this.status}`);
+    }
+    const id = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    return this.send({ type: 'execute', id, command, ...payload }, 30000);
+  }
+
+  async pause(): Promise<void> {
+    await this.send({ type: 'pause' }, 5000);
+    this.status = 'paused';
+    this.phase = 'Paused';
+  }
+
+  async resume(): Promise<void> {
+    await this.send({ type: 'resume' }, 5000);
+    this.status = 'ready';
+    this.phase = 'Idle';
+  }
+
+  async restart(): Promise<void> {
+    await this.terminate();
+    this.exited = false;
+    this.status = 'starting';
+    this.phase = 'Starting';
+    this.stdoutBuffer = '';
+    this.stderr = '';
+    await this.spawn();
+  }
+
+  async terminate(): Promise<void> {
+    if (this.exited) return;
+    const pid = this.hostPid;
+    this.status = 'exited';
+    this.phase = 'Completed';
+    try {
+      if (pid) {
+        const killer = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+        await new Promise<void>((resolve) => killer.on('close', () => resolve()));
+      } else {
+        this.child.kill();
+      }
+    } finally {
+      this.exited = true;
+      for (const item of this.pending.values()) {
+        clearTimeout(item.timer);
+        item.reject(new Error('worker terminated'));
+      }
+      this.pending.clear();
+    }
+  }
+
+  private async spawn(): Promise<void> {
+    this.child = spawn(this.launcher, [process.execPath, this.mainPath], {
+      cwd: this.options.cwd || process.cwd(),
+      env: { ...process.env, ...(this.options.env || {}), MDC_WORKER_ID: this.options.workerId },
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    this.hostPid = this.child.pid;
+    this.child.stdout?.on('data', (chunk: Buffer) => this.onStdout(chunk.toString('utf8')));
+    this.child.stderr?.on('data', (chunk: Buffer) => {
+      this.stderr += chunk.toString('utf8');
+      if (this.stderr.length > 16000) this.stderr = this.stderr.slice(-16000);
+    });
+    this.child.on('error', (error) => {
+      this.fail(error.message);
+    });
+    this.child.stdin?.write(`${JSON.stringify({
+      type: 'init',
+      workerId: this.options.workerId,
+      runId: this.options.runId,
+      taskId: this.options.taskId,
+    })}\n`);
+    this.child.on('close', (code) => {
+      if (this.exited) return;
+      this.exited = true;
+      this.status = code === 0 ? 'exited' : 'failed';
+      this.phase = this.status === 'failed' ? 'Failed' : 'Completed';
+      if (code !== 0) this.lastError = `worker host exited ${code}: ${this.stderr.trim()}`;
+      this.emit('exit', { code, workerPid: this.workerPid, hostPid: this.hostPid });
+      for (const item of this.pending.values()) {
+        clearTimeout(item.timer);
+        item.reject(new Error(this.lastError || 'worker exited'));
+      }
+      this.pending.clear();
+    });
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('worker ready timeout')), this.options.readyTimeoutMs ?? 15000);
+      const onReady = (message: WorkerMessage) => {
+        if (message.type !== 'ready') return;
+        clearTimeout(timer);
+        this.off('message', onReady);
+        this.workerPid = message.pid;
+        this.status = 'ready';
+        this.phase = 'Idle';
+        this.heartbeatAt = typeof message.startedAt === 'string' ? message.startedAt : undefined;
+        this.emit('ready', message);
+        resolve();
+      };
+      this.on('message', onReady);
+    });
+    this.child.on('exit', () => { /* close handles */ });
+  }
+
+  private send(message: Record<string, unknown>, timeoutMs: number): Promise<WorkerMessage> {
+    return new Promise((resolve, reject) => {
+      const id = String(message.id || `req_${Date.now()}`);
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`worker request timeout: ${message.type}`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      this.child.stdin?.write(`${JSON.stringify({ ...message, id })}\n`);
+    });
+  }
+
+  private onStdout(text: string): void {
+    this.stdoutBuffer += text;
+    let index = this.stdoutBuffer.indexOf('\n');
+    while (index >= 0) {
+      const line = this.stdoutBuffer.slice(0, index).trim();
+      this.stdoutBuffer = this.stdoutBuffer.slice(index + 1);
+      if (line) {
+        try {
+          const message = JSON.parse(line) as WorkerMessage;
+          this.handleMessage(message);
+        } catch {
+          this.lastError = `invalid worker stdout: ${line.slice(0, 200)}`;
+        }
+      }
+      index = this.stdoutBuffer.indexOf('\n');
+    }
+  }
+
+  private handleMessage(message: WorkerMessage): void {
+    if (message.type === 'heartbeat') {
+      this.heartbeatAt = message.at;
+      this.status = message.paused ? 'paused' : 'running';
+      this.phase = message.phase || this.phase;
+    }
+    if (message.type === 'phase') {
+      this.phase = message.phase || this.phase;
+      this.status = 'running';
+    }
+    if (message.type === 'result' || message.type === 'paused' || message.type === 'resumed' || message.type === 'bye') {
+      const id = String(message.id || '');
+      const pending = this.pending.get(id);
+      if (pending) {
+        clearTimeout(pending.timer);
+        this.pending.delete(id);
+        pending.resolve(message);
+      }
+    }
+    this.emit('message', message);
+  }
+
+  private checkAlive(): void {
+    if (this.workerPid) {
+      try { process.kill(this.workerPid, 0); }
+      catch { this.status = 'exited'; }
+    }
+  }
+
+  private fail(message: string): void {
+    this.status = 'failed';
+    this.phase = 'Failed';
+    this.lastError = message;
+    this.exited = true;
+    this.emit('error', new Error(message));
+    for (const item of this.pending.values()) {
+      clearTimeout(item.timer);
+      item.reject(new Error(message));
+    }
+    this.pending.clear();
+  }
+}
