@@ -63,6 +63,9 @@ export class WorkerSupervisor extends EventEmitter {
   private readonly completedRequests = new Set<string>();
   private readonly seenResults = new Set<string>();
   private readonly control = new ControlChannelAdapter();
+  private instanceId = `gen_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  private readonly droppedAcks = new Set<string>();
+  private readonly ipcLog: Array<Record<string, unknown>> = [];
   private stderr = '';
   private exited = false;
 
@@ -120,20 +123,33 @@ export class WorkerSupervisor extends EventEmitter {
     return this.send({ type: 'executeTask', id, ...payload }, 300000);
   }
 
-  async pause(): Promise<void> {
-    await this.control.request('pause', (message, timeoutMs) => this.send(message, timeoutMs), { timeoutMs: 5000, maxAttempts: 2 });
+  getInstanceId(): string { return this.instanceId; }
+  dropNextControlAck(requestId: string): void { this.droppedAcks.add(requestId); }
+  ipcLogSnapshot(): Array<Record<string, unknown>> { return this.ipcLog.map((item) => ({ ...item })); }
+
+  async pause(requestId?: string): Promise<void> {
+    if (requestId && !requestId.startsWith(`${this.instanceId}:`)) throw new Error('stale control request generation');
+    await this.control.request('pause', (message, timeoutMs) => this.send(message, timeoutMs), {
+      timeoutMs: 5000, maxAttempts: 2, requestId: requestId || `${this.instanceId}:pause:${Date.now()}`,
+    });
     this.status = 'paused';
     this.phase = 'Paused';
   }
 
-  async resume(): Promise<void> {
-    await this.control.request('resume', (message, timeoutMs) => this.send(message, timeoutMs), { timeoutMs: 5000, maxAttempts: 2 });
+  async resume(requestId?: string): Promise<void> {
+    if (requestId && !requestId.startsWith(`${this.instanceId}:`)) throw new Error('stale control request generation');
+    await this.control.request('resume', (message, timeoutMs) => this.send(message, timeoutMs), {
+      timeoutMs: 5000, maxAttempts: 2, requestId: requestId || `${this.instanceId}:resume:${Date.now()}`,
+    });
     this.status = 'ready';
     this.phase = 'Idle';
   }
 
-  async cancel(): Promise<void> {
-    await this.control.request('cancel', (message, timeoutMs) => this.send(message, timeoutMs), { timeoutMs: 5000, maxAttempts: 1 });
+  async cancel(requestId?: string): Promise<void> {
+    if (requestId && !requestId.startsWith(`${this.instanceId}:`)) throw new Error('stale control request generation');
+    await this.control.request('cancel', (message, timeoutMs) => this.send(message, timeoutMs), {
+      timeoutMs: 5000, maxAttempts: 1, requestId: requestId || `${this.instanceId}:cancel:${Date.now()}`,
+    });
   }
 
   async restart(): Promise<void> {
@@ -232,7 +248,8 @@ export class WorkerSupervisor extends EventEmitter {
         reject(new Error(`worker request timeout: ${message.type}`));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
-      this.child.stdin?.write(`${JSON.stringify({ ...message, id })}\n`);
+      this.ipcLog.push({ direction: 'send', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
+      this.child.stdin?.write(`${JSON.stringify({ ...message, id, instanceId: this.instanceId })}\n`);
     });
   }
 
@@ -267,6 +284,12 @@ export class WorkerSupervisor extends EventEmitter {
     if (message.type === 'result' || message.type === 'task.result' || message.type === 'task.error' || message.type === 'paused' || message.type === 'resumed' || message.type === 'bye') {
       const id = String(message.requestId || message.id || '');
       if (!id) return;
+      this.ipcLog.push({ direction: 'recv', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
+      if (this.droppedAcks.has(id)) {
+        this.droppedAcks.delete(id);
+        this.ipcLog.push({ direction: 'drop-ack', requestId: id, instanceId: this.instanceId, at: new Date().toISOString() });
+        return;
+      }
       if (this.seenResults.has(id)) return;
       this.seenResults.add(id);
       const pending = this.pending.get(id);
