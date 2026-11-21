@@ -101,3 +101,15 @@ test('R25：同项目两个 Run 的 Session 按 runId 隔离', async () => {
   }
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('R26：无 orchestrationId 的终态任务拒绝使用其他 Run Guard', () => {
+  const dir = tempDir();
+  const store = new StateStore(path.join(dir, 'data'));
+  store.load();
+  const project = store.createProject({ name: 'P', rootPath: path.join(dir, 'p'), baseBranch: 'main' });
+  store.createTask({ id: 't', projectId: project.id, taskKey: 't', inputHash: 't', title: 't', description: '', status: 'Running', provider: 'scripted', role: 'worker', priority: 1, dependsOn: [], fileClaims: [], attempts: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } as never);
+  store.setTaskStatus('t', 'Review');
+  store.registerStatusGuard('run-a', () => undefined);
+  assert.throws(() => store.setTaskStatus('t', 'Completed'), /no orchestrationId/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

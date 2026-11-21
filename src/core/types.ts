@@ -323,6 +323,7 @@ export interface EventRecord {
   at: string;
   type: string;
   projectId?: string;
+  orchestrationId?: string;
   taskId?: string;
   runId?: string;
   agentId?: string;

@@ -64,3 +64,18 @@ test('项目索引：重复 eventId 恢复时去重', () => {
   assert.equal(index.eventCount, 1);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('R26：ProjectLog 死进程残留锁可恢复，活进程锁不回收', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-log-lock-'));
+  const store = new ProjectLogStore(dir, 'p');
+  const lock = path.join(dir, 'projects', 'p', 'events.lock');
+  fs.writeFileSync(lock, JSON.stringify({ pid: 999999, createdAt: new Date(0).toISOString() }), 'utf8');
+  const old = new Date(Date.now() - 30_000);
+  fs.utimesSync(lock, old, old);
+  store.append({ eventId: 'after-stale', type: 'probe' });
+  assert.ok(fs.readFileSync(path.join(dir, 'projects', 'p', 'events.jsonl'), 'utf8').includes('after-stale'));
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }), 'utf8');
+  fs.utimesSync(lock, old, old);
+  assert.throws(() => store.append({ eventId: 'must-timeout', type: 'probe' }), /lock timeout/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -201,6 +201,7 @@ export class AutonomousOrchestrator {
   private auditGuardUnregister?: () => void;
   private auditOrchestrationId?: string;
   private activeRun = false;
+  private activeOrchestrationId?: string;
   private readonly finishedReportIds = new Set<string>();
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
@@ -1099,7 +1100,7 @@ export class AutonomousOrchestrator {
       timeoutMs: 120000,
       createdAt: now,
       updatedAt: now,
-      orchestrationId: this.options.orchestrationId,
+      orchestrationId: this.options.orchestrationId || this.activeOrchestrationId,
     };
     this.store.createTask(integrationTask);
     this.store.upsertAgent({
@@ -1190,6 +1191,7 @@ export class AutonomousOrchestrator {
     this.activeRun = true;
     try {
     this.openProductionAudit(projectId, this.options.orchestrationId || 'local');
+    this.activeOrchestrationId = this.options.orchestrationId || 'local';
     } catch (error) { this.activeRun = false; throw error; }
     const id = newId('orch');
     const startedAt = nowIso();
@@ -1318,6 +1320,7 @@ export class AutonomousOrchestrator {
     this.activeRun = true;
     try {
     this.openProductionAudit(projectId, this.options.orchestrationId || 'local');
+    this.activeOrchestrationId = this.options.orchestrationId || 'local';
     } catch (error) { this.activeRun = false; throw error; }
     const id = newId('orch');
     const startedAt = nowIso();
@@ -1430,8 +1433,8 @@ export class AutonomousOrchestrator {
       const tasks = plannerImpl.materialize(workerPlan, this.store);
       this.assignModelProviders(tasks, state, 'developer');
       for (const task of tasks) {
-        if (this.options.orchestrationId) {
-          this.store.updateTask(task.id, { orchestrationId: this.options.orchestrationId });
+        if (this.activeOrchestrationId) {
+          this.store.updateTask(task.id, { orchestrationId: this.activeOrchestrationId });
         }
         const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1);
         state.agentsByTask.set(task.id, agent);
@@ -1526,7 +1529,7 @@ export class AutonomousOrchestrator {
       report.blockedReason = (error as Error).message;
       report.finishedAt = nowIso();
       write({ type: 'orchestrator.error', error: (error as Error).stack || String(error) });
-      this.store.appendEvent('orchestrator_failed', { projectId, runId: this.options.orchestrationId, data: { error: report.blockedReason } });
+      this.store.appendEvent('orchestrator_failed', { projectId, orchestrationId: this.options.orchestrationId, runId: this.options.orchestrationId, data: { error: report.blockedReason } });
       return this.finish(report, logDir);
     }
   }

@@ -126,6 +126,7 @@ export class StateStore extends EventEmitter {
       at: nowIso(),
       type,
       projectId: fields.projectId,
+      orchestrationId: fields.orchestrationId,
       taskId: fields.taskId,
       runId: fields.runId,
       agentId: fields.agentId,
@@ -241,7 +242,9 @@ export class StateStore extends EventEmitter {
     if (!task) throw new Error(`任务不存在: ${id}`);
     assertTransition(task.status, to);
     if (to === 'Completed' || to === 'Failed' || to === 'Blocked') {
-      const guard = this.statusGuards.get(task.orchestrationId || '') || this.statusGuard;
+      let guard = this.statusGuard;
+      if (task.orchestrationId) guard = this.statusGuards.get(task.orchestrationId);
+      else if (this.statusGuards.size > 0) throw new Error('terminal task has no orchestrationId; refusal to use another run guard');
       guard?.(task, to, patch);
     }
     const from = task.status;

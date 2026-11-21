@@ -52,3 +52,19 @@ test('R26：四个真实进程并发创建 Session，index 不覆盖', async () 
   assert.equal(new Set(index.map((item) => item.sessionId)).size, 4);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('R26：Session append 失败后同 eventId 可重试', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-session-retry-'));
+  const log = ProjectSessionLog.open(dir, 'p');
+  const file = path.join(dir, 'sessions', 'p', `${log.sessionId}.jsonl`);
+  const content = fs.readFileSync(file);
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  assert.throws(() => log.append({ eventId: 'same-event', seq: 1, type: 'probe' }));
+  fs.rmSync(file, { recursive: true, force: true });
+  fs.writeFileSync(file, content);
+  log.append({ eventId: 'same-event', seq: 1, type: 'probe' });
+  const lines = fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean);
+  assert.equal(lines.length, 1);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -129,12 +129,29 @@ export class ProjectLogStore {
   private acquire(): number {
     const started = Date.now();
     while (true) {
-      try { return fs.openSync(this.lock, 'wx'); }
-      catch (error) {
+      try {
+        const fd = fs.openSync(this.lock, 'wx');
+        try { fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }), 'utf8'); } catch { /* lock still held */ }
+        return fd;
+      } catch (error) {
         if (Date.now() - started > LOCK_TIMEOUT_MS) throw new Error(`project log lock timeout: ${String(error)}`);
+        this.reclaimStaleLock();
         const until = Date.now() + LOCK_RETRY_MS;
         while (Date.now() < until) { /* bounded retry */ }
       }
     }
+  }
+
+  private reclaimStaleLock(): void {
+    try {
+      const stat = fs.statSync(this.lock);
+      if (Date.now() - stat.mtimeMs < 10_000) return;
+      let ownerPid = 0;
+      try { ownerPid = Number((JSON.parse(fs.readFileSync(this.lock, 'utf8')) as { pid?: number }).pid || 0); } catch { ownerPid = 0; }
+      if (ownerPid > 0) {
+        try { process.kill(ownerPid, 0); return; } catch { /* dead owner */ }
+      }
+      fs.unlinkSync(this.lock);
+    } catch { /* lock changed or vanished */ }
   }
 }
