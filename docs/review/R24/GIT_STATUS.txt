@@ -1,0 +1,49 @@
+﻿# R24 Git status (captured 2026-11-21T18:36:45.6111411+08:00)
+## git status --short
+?? docs/review/R24/GIT_STATUS.txt
+?? docs/review/R24/R24_DIFF.patch
+?? docs/review/R24/R24_DIFF_STAT.txt
+?? docs/review/R24/R24_RESUME_TEST.txt
+?? docs/review/R24/r24-lifecycle-events.jsonl
+?? docs/review/R24/r24-lifecycle-test.txt
+?? docs/review/R24/source/
+?? docs/review/R24/tests/
+?? docs/review/R24/unit-tests-p3-14-04-c-r24.txt
+
+## git branch --show-current
+p3-14-04-c-r24
+
+## git rev-parse HEAD
+c8f7adbc97b5792e3b77b41d60bd202dc91a4ed4
+
+## git log -5 --oneline
+c8f7adb fix(p3-14-04-c-r24): transactional production audit lifecycle and fault tests
+e2836a8 docs(p3-14-04-c-r23): preserve R22 independent review materials
+af9b8e1 fix(p3-14-04-c-r23): close production audit in finish and test run/resume lifecycle
+620d0f6 fix(p3-14-04-c-r22): wire audit guard and atomic integrator claim
+d8439f8 test(p3-14-04-c-r21): atomic integrator claim and file hash reconciliation
+
+## git diff e2836a8..HEAD --stat
+ docs/P3_14_04_C_R24_LIFECYCLE.md                 |  88 +++
+ docs/evidence/r24-lifecycle-events.jsonl         |  58 ++
+ docs/evidence/r24-lifecycle-test.txt             | Bin 0 -> 1586 bytes
+ docs/evidence/unit-tests-p3-14-04-c-r24.txt      | Bin 0 -> 42870 bytes
+ docs/review/R23/R23_CLAIM_TEST.txt               | Bin 0 -> 1156 bytes
+ docs/review/R23/R23_CODE_REVIEW_PACKET.md        | 119 ++++
+ docs/review/R23/R23_DIFF.patch                   | 740 +++++++++++++++++++++++
+ docs/review/R23/R23_ORCHESTRATOR_RESUME_TEST.txt | Bin 0 -> 1636 bytes
+ docs/review/R23/R23_ORCHESTRATOR_RUN_TEST.txt    | Bin 0 -> 614 bytes
+ docs/review/R23/integrator-claim.test.ts         |  54 ++
+ docs/review/R23/orchestrator-resume.test.ts      |  36 ++
+ docs/review/R23/orchestrator.test.ts             |  96 +++
+ docs/review/R23/unit-tests-p3-14-04-c-r23.txt    | Bin 0 -> 41516 bytes
+ docs/review/R24/pre-test-flaky.txt               | Bin 0 -> 42674 bytes
+ src/core/orchestrator.ts                         |  76 ++-
+ tests/orchestrator-lifecycle.test.ts             |  98 +++
+ 16 files changed, 1337 insertions(+), 28 deletions(-)
+
+## refs
+R21=d8439f8
+R22=620d0f6
+R23=e2836a8
+main=db227ca

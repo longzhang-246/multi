@@ -72,13 +72,10 @@ export class ProjectSessionLog {
 
   append(event: Record<string, unknown>): void {
     const seq = Number(event.seq);
-    if (Number.isFinite(seq)) {
-      if (this.seen.has(seq)) return;
-      this.seen.add(seq);
-      this.summary.lastEventSeq = seq;
-    }
+    if (Number.isFinite(seq) && this.seen.has(seq)) return;
     const record = sanitize({ ...event, sessionId: this.summary.sessionId, loggedAt: new Date().toISOString() });
     fs.appendFileSync(this.sessionPath, `${redactSecrets(JSON.stringify(record))}\n`, 'utf8');
+    if (Number.isFinite(seq)) { this.seen.add(seq); this.summary.lastEventSeq = seq; }
     this.summary.eventCount += 1;
     this.saveIndex();
   }

@@ -198,6 +198,9 @@ export class AutonomousOrchestrator {
   private consistency?: LogConsistencyGuard;
   private sessionListener?: (event: Record<string, unknown>) => void;
   private auditCloseError?: string;
+  private auditGuardUnregister?: () => void;
+  private auditOrchestrationId?: string;
+  private activeRun = false;
   private readonly finishedReportIds = new Set<string>();
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
@@ -283,8 +286,9 @@ export class AutonomousOrchestrator {
     if (files.length) this.store.updateTask(task.id, { payload: { files } });
   }
 
-  private openProductionAudit(projectId: string): void {
+  private openProductionAudit(projectId: string, orchestrationId: string): void {
     this.closeProductionAudit();
+    this.auditOrchestrationId = orchestrationId;
     let session: ProjectSessionLog | undefined;
     let project: ProjectLogStore | undefined;
     try {
@@ -292,6 +296,10 @@ export class AutonomousOrchestrator {
       project = new ProjectLogStore(this.runsDir, projectId);
       const guard = new LogConsistencyGuard(project, this.runsDir);
       const listener = (event: Record<string, unknown>) => {
+        if (event.projectId && event.projectId !== projectId) return;
+        const task = event.taskId ? this.store.getTask(String(event.taskId)) : undefined;
+        if (task?.orchestrationId && task.orchestrationId !== orchestrationId) return;
+        if (event.runId && event.runId !== orchestrationId) return;
         session!.append(event);
         project!.append({
           eventId: `store_${String(event.seq || Date.now())}_${String(event.type)}`,
@@ -308,17 +316,21 @@ export class AutonomousOrchestrator {
       this.consistency = guard;
       this.sessionListener = listener;
       this.store.on('event', listener);
-      this.store.setStatusGuard((task, to, patch) => {
+      this.auditGuardUnregister = this.store.registerStatusGuard(orchestrationId, (task, to, patch) => {
         if (to === 'Completed') guard.persistCritical(task.id, { type: 'task.completed', status: 'Completed', taskId: task.id, data: { commit: (patch as Record<string, unknown>).commit } });
         else if (to === 'Failed') guard.persistCritical(task.id, { type: 'task.failed', status: 'Failed', taskId: task.id, data: { reason: task.lastError || task.blockedReason } });
         else if (to === 'Blocked') guard.persistCritical(task.id, { type: 'task.blocked', status: 'Blocked', taskId: task.id, data: { reason: task.blockedReason || task.lastError } });
       });
     } catch (error) {
+      const failedListener = this.sessionListener;
       this.sessionListener = undefined;
+      if (failedListener) { try { this.store.off('event', failedListener); } catch { /* preserve init error */ } }
+      try { this.auditGuardUnregister?.(); } catch { /* preserve init error */ }
+      this.auditGuardUnregister = undefined;
       this.sessionLog = undefined;
       this.projectLog = undefined;
       this.consistency = undefined;
-      this.store.setStatusGuard(undefined);
+      try { this.store.setStatusGuard(undefined); } catch { /* preserve init error */ }
       try { session?.close(); } catch { /* preserve original init error */ }
       try { project?.rebuildIndex(); } catch { /* preserve original init error */ }
       throw new Error(`production audit init failed: ${(error as Error).message}`);
@@ -334,6 +346,9 @@ export class AutonomousOrchestrator {
       try { this.store.off('event', listener); } catch (error) { errors.push(`listener remove: ${(error as Error).message}`); }
     }
     try { this.store.setStatusGuard(undefined); } catch (error) { errors.push(`status guard: ${(error as Error).message}`); }
+    try { this.auditGuardUnregister?.(); } catch (error) { errors.push(`registered guard: ${(error as Error).message}`); }
+    this.auditGuardUnregister = undefined;
+    this.auditOrchestrationId = undefined;
     try { this.sessionLog?.close(); } catch (error) { errors.push(`session close: ${(error as Error).message}`); }
     try { this.projectLog?.rebuildIndex(); } catch (error) { errors.push(`project index: ${(error as Error).message}`); }
     this.sessionLog = undefined;
@@ -1171,11 +1186,15 @@ export class AutonomousOrchestrator {
   async resume(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
-    this.openProductionAudit(projectId);
+    if (this.activeRun) throw new Error('Orchestrator instance is not reentrant');
+    this.activeRun = true;
+    try {
+    this.openProductionAudit(projectId, this.options.orchestrationId || 'local');
+    } catch (error) { this.activeRun = false; throw error; }
     const id = newId('orch');
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
-    fs.mkdirSync(logDir, { recursive: true });
+    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeProductionAudit(); } catch { /* preserve mkdir error */ } this.activeRun = false; throw error; }
     const logPath = path.join(logDir, 'orchestrator.log');
     const tasks = this.ownTasks(projectId);
     const scan = new DynamicPlanner({ provider: tasks[0]?.provider || 'scripted' }).scan(project.rootPath);
@@ -1295,11 +1314,15 @@ export class AutonomousOrchestrator {
   async run(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
-    this.openProductionAudit(projectId);
+    if (this.activeRun) throw new Error('Orchestrator instance is not reentrant');
+    this.activeRun = true;
+    try {
+    this.openProductionAudit(projectId, this.options.orchestrationId || 'local');
+    } catch (error) { this.activeRun = false; throw error; }
     const id = newId('orch');
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
-    fs.mkdirSync(logDir, { recursive: true });
+    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeProductionAudit(); } catch { /* preserve mkdir error */ } this.activeRun = false; throw error; }
     const logPath = path.join(logDir, 'orchestrator.log');
     const report: OrchestrationReport = {
       id,
@@ -1503,7 +1526,7 @@ export class AutonomousOrchestrator {
       report.blockedReason = (error as Error).message;
       report.finishedAt = nowIso();
       write({ type: 'orchestrator.error', error: (error as Error).stack || String(error) });
-      this.store.appendEvent('orchestrator_failed', { projectId, data: { error: report.blockedReason } });
+      this.store.appendEvent('orchestrator_failed', { projectId, runId: this.options.orchestrationId, data: { error: report.blockedReason } });
       return this.finish(report, logDir);
     }
   }
@@ -1532,6 +1555,7 @@ export class AutonomousOrchestrator {
         } catch { /* close failure already retained in auditCloseError */ }
       }
     }
+    this.activeRun = false;
     return report;
   }
 }

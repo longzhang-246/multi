@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test dist/tests/",
+    "test": "npm run build && node --test --test-concurrency=1 dist/tests/",
     "doctor": "npm run build && node dist/src/cli.js doctor",
     "demo": "npm run build && node dist/src/cli.js demo",
     "demo:codex": "npm run build && node dist/src/cli.js demo --provider codex",

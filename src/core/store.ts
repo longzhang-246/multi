@@ -65,6 +65,7 @@ export class StateStore extends EventEmitter {
   private data: StoreData = emptyState();
   private loaded = false;
   private statusGuard?: (task: Task, to: TaskStatus, patch: Partial<Task>) => void;
+  private readonly statusGuards = new Map<string, (task: Task, to: TaskStatus, patch: Partial<Task>) => void>();
 
   constructor(dataDir: string) {
     super();
@@ -230,11 +231,19 @@ export class StateStore extends EventEmitter {
 
   setStatusGuard(guard?: (task: Task, to: TaskStatus, patch: Partial<Task>) => void): void { this.statusGuard = guard; }
 
+  registerStatusGuard(orchestrationId: string, guard: (task: Task, to: TaskStatus, patch: Partial<Task>) => void): () => void {
+    this.statusGuards.set(orchestrationId, guard);
+    return () => { if (this.statusGuards.get(orchestrationId) === guard) this.statusGuards.delete(orchestrationId); };
+  }
+
   setTaskStatus(id: string, to: TaskStatus, patch: Partial<Task> = {}): Task {
     const task = this.getTask(id);
     if (!task) throw new Error(`任务不存在: ${id}`);
     assertTransition(task.status, to);
-    if (to === 'Completed' || to === 'Failed' || to === 'Blocked') this.statusGuard?.(task, to, patch);
+    if (to === 'Completed' || to === 'Failed' || to === 'Blocked') {
+      const guard = this.statusGuards.get(task.orchestrationId || '') || this.statusGuard;
+      guard?.(task, to, patch);
+    }
     const from = task.status;
     task.status = to;
     task.updatedAt = nowIso();

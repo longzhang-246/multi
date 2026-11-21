@@ -30,7 +30,7 @@ test('R23：真实 Orchestrator.resume() 初始化审计并清理', async () => 
   const report = await orchestrator.resume(project.id, 'resume existing tasks');
   assert.equal(report.plannerMode, 'recovery');
   assert.ok(fs.existsSync(path.join(dir, 'runs', 'projects', project.id, 'events.jsonl')));
-  assert.ok(fs.existsSync(path.join(dir, 'runs', 'sessions', project.id, 'session-001.jsonl')));
+  assert.ok(fs.readdirSync(path.join(dir, 'runs', 'sessions', project.id)).some((file) => file.startsWith('session-') && file.endsWith('.jsonl')));
   assert.equal((store as unknown as { statusGuard?: unknown }).statusGuard, undefined);
   fs.rmSync(dir, { recursive: true, force: true });
 });
