@@ -18,7 +18,9 @@ import { ContextManager } from './core/context-manager';
 import { WorkspaceManager } from './core/workspace';
 import { ReviewGate } from './core/review';
 import { AutonomousOrchestrator } from './core/orchestrator';
+import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
+import { CodexReviewer } from './core/codex-reviewer';
 
 export interface ServerOptions {
   port?: number;
@@ -126,6 +128,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       : undefined,
   });
   const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
+  const orchestrationService = new OrchestrationService(store, {
+    baseDir,
+    runsDir: path.join(baseDir, 'runs'),
+    workspacesDir: path.join(baseDir, 'workspaces'),
+    concurrency: 2,
+    plannerMode: 'ai',
+    reviewerMode: 'ai',
+    requireRealProvider: true,
+    maxDurationMs: 15 * 60 * 1000,
+  });
+  orchestrationService.recover();
 
   const [codex, deepseek, scripted] = await Promise.all([
     new CodexProvider().health(),
@@ -246,8 +259,93 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { handoffs: contextManager.list(url.searchParams.get('taskId') || undefined) });
       }
 
-      if (req.method === 'POST' && pathname === '/api/autonomous/run') {
-        const body = await readBody(req);
+      const orchestratorMatch = pathname.match(
+        /^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|pause|resume|cancel))?$/,
+      );
+      if (orchestratorMatch) {
+        const runId = orchestratorMatch[1] ? decodeURIComponent(orchestratorMatch[1]) : '';
+        const action = orchestratorMatch[2] || '';
+        if (req.method === 'GET' && !runId) {
+          return writeJson(res, 200, { runs: orchestrationService.list() });
+        }
+        if (req.method === 'POST' && !runId) {
+          const body = await readBody(req);
+          const projectId = String(body.projectId || '');
+          const goal = String(body.goal || '').trim();
+          if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
+          if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+          const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
+          const client = new DeepSeekPlanningClient();
+          const reviewer = process.env.MDC_REVIEWER_PROVIDER === 'codex'
+            ? new CodexReviewer()
+            : (client.available ? new DeepSeekReviewer(client) : undefined);
+          const run = orchestrationService.create({
+            projectId,
+            goal,
+            options: {
+              concurrency: Number(body.concurrency || 2),
+              plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
+              reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
+              requireRealProvider: !testMode,
+              allowScriptedForTests: testMode,
+              providerOverride: testMode ? 'scripted' : undefined,
+              maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+              maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
+              aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
+              aiReviewer: reviewer,
+              payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
+              fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
+            },
+          });
+          return writeJson(res, 202, { runId: run.id, run });
+        }
+        if (!runId) return writeJson(res, 404, { error: '未知的编排操作' });
+        if (req.method === 'GET' && !action) {
+          const run = orchestrationService.get(runId);
+          if (!run) return writeJson(res, 404, { error: '运行不存在' });
+          return writeJson(res, 200, { run });
+        }
+        if (req.method === 'GET' && action === 'events') {
+          const run = orchestrationService.get(runId);
+          if (!run) return writeJson(res, 404, { error: '运行不存在' });
+          res.writeHead(200, {
+            'content-type': 'text/event-stream; charset=utf-8',
+            'cache-control': 'no-store',
+            connection: 'keep-alive',
+          });
+          const send = (payload: unknown) => {
+            if (!res.writableEnded) res.write(`data: ${JSON.stringify(payload)}\n\n`);
+          };
+          send({ type: 'snapshot', run });
+          const listener = (payload: { runId: string; event: unknown }) => {
+            if (payload.runId === runId) send({ type: 'event', event: payload.event });
+          };
+          orchestrationService.on('event', listener);
+          const heartbeat = setInterval(() => {
+            if (!res.writableEnded) res.write(': ping\n\n');
+          }, 15000);
+          req.on('close', () => {
+            clearInterval(heartbeat);
+            orchestrationService.off('event', listener);
+          });
+          return;
+        }
+        if (req.method === 'POST' && ['pause', 'resume', 'cancel'].includes(action)) {
+          try {
+            const run = action === 'pause'
+              ? await orchestrationService.pause(runId)
+              : action === 'resume'
+                ? await orchestrationService.resume(runId)
+                : await orchestrationService.cancel(runId);
+            return writeJson(res, 200, { run });
+          } catch (error) {
+            return writeJson(res, 404, { error: (error as Error).message });
+          }
+        }
+        return writeJson(res, 404, { error: '未知的编排操作' });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/autonomous/run') {        const body = await readBody(req);
         const goal = String(body.goal || '').trim();
         const projectId = String(body.projectId || '');
         if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
@@ -501,10 +599,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     url: `http://127.0.0.1:${actualPort}`,
     store,
     visual,
-    close: () =>
-      new Promise<void>((resolve) => {
-        visual.stopAll();
+    close: async () => {
+      await orchestrationService.stop();
+      visual.stopAll();
+      await new Promise<void>((resolve) => {
         server.close(() => resolve());
-      }),
+      });
+    },
   };
 }

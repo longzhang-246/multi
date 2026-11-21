@@ -18,6 +18,7 @@ class UsageProvider implements Provider {
   }
   async run(ctx: ProviderRunContext): Promise<ProviderResult> {
     await ctx.tools.writeFile('src/feature.js', "'use strict';\nmodule.exports = { feature: () => 42 };\n");
+    ctx.reportUsage?.({ inputTokens: 9000, outputTokens: 1000, calls: 1 });
     return {
       ok: true,
       summary: 'wrote feature',
@@ -64,7 +65,7 @@ test('真实 AgentRuntime 读取 Handoff checkpoint 续接任务', async () => {
       display: 'node --test tests/feature.test.js',
       expectedFiles: ['src/feature.js'],
     },
-    provider: 'scripted',
+    provider: 'deepseek',
     payload: { files: [{ path: 'src/feature.js', content: 'placeholder' }] },
     attempts: 0,
     maxAttempts: 1,
@@ -77,24 +78,27 @@ test('真实 AgentRuntime 读取 Handoff checkpoint 续接任务', async () => {
   store.createTask(task);
   const agent = store.upsertAgent({ id: newId('ag'), name: 'Agent', role: 'worker', provider: 'scripted', status: 'idle' });
   const workspaces = new WorkspaceManager(path.join(dir, 'workspaces'));
-  const runtime = new AgentRuntime(store, workspaces, {
-    runsDir: path.join(dir, 'runs'),
-    workspacesDir: path.join(dir, 'workspaces'),
-    providerFactory: () => new UsageProvider(),
-  });
-  const first = await runtime.execute(task, agent, new AbortController().signal);
-  assert.equal(first.ok, true, first.summary);
-  store.setTaskStatus(task.id, 'Ready');
-  store.setTaskStatus(task.id, 'Running');
-  store.setTaskStatus(task.id, 'Review');
-  store.setTaskStatus(task.id, 'Completed');
-
   const context = new ContextManager(store, {
     workspaces,
     contextLimitTokens: 10000,
     warningThreshold: 0.8,
   });
-  const handoff = context.build(task.id, { createContinuation: true });
+  const runtime = new AgentRuntime(store, workspaces, {
+    runsDir: path.join(dir, 'runs'),
+    workspacesDir: path.join(dir, 'workspaces'),
+    providerFactory: () => new UsageProvider(),
+    contextManager: context,
+  });
+  const first = await runtime.execute(task, agent, new AbortController().signal);
+  assert.equal(first.ok, true, first.summary);
+  assert.ok(store.state.handoffs.some((handoff) => handoff.taskId === task.id));
+  store.setTaskStatus(task.id, 'Ready');
+  store.setTaskStatus(task.id, 'Running');
+  store.setTaskStatus(task.id, 'Review');
+  store.setTaskStatus(task.id, 'Completed');
+
+  const handoff = context.list(task.id)[0];
+  assert.ok(handoff);
   assert.equal(handoff.contextUsage.status, 'actual');
   assert.equal(handoff.contextUsage.percent, 100);
   assert.ok(handoff.continuationTaskId);

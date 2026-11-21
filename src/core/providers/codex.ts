@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { runProcess } from '../exec';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 
-function findExecutable(): string | null {
+export function findExecutable(): string | null {
   const explicit = process.env.CODEX_EXE;
   if (explicit && fs.existsSync(explicit)) return explicit;
 
@@ -172,6 +172,7 @@ export class CodexProvider implements Provider {
           outputTokens: anyEvent.usage.output_tokens,
           calls: 1,
         };
+        ctx.reportUsage?.(usage);
       }
       ctx.log({
         type: `codex.${event.type || 'event'}`,

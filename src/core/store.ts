@@ -10,6 +10,7 @@ import {
   Checkpoint,
   EventRecord,
   Handoff,
+  OrchestrationRun,
   Project,
   ProviderUsage,
   Review,
@@ -44,6 +45,7 @@ function emptyState(): StoreData {
     usage: [],
     handoffs: [],
     reviews: [],
+    orchestratorRuns: [],
     lastEventSeq: 0,
   };
 }
@@ -347,6 +349,32 @@ export class StateStore extends EventEmitter {
       data: { reviewId: review.id, approved: review.approved, reviewer: review.reviewerAgentId, issues: review.issues },
     });
     return review;
+  }
+
+  createOrchestrationRun(run: OrchestrationRun): OrchestrationRun {
+    this.data.orchestratorRuns.push(run);
+    this.appendEvent('orchestration_run_created', {
+      projectId: run.projectId,
+      data: { runId: run.id, goal: run.goal, status: run.status },
+    });
+    this.save();
+    return run;
+  }
+
+  getOrchestrationRun(id: string): OrchestrationRun | undefined {
+    return this.data.orchestratorRuns.find((run) => run.id === id);
+  }
+
+  updateOrchestrationRun(id: string, patch: Partial<OrchestrationRun>): OrchestrationRun {
+    const run = this.getOrchestrationRun(id);
+    if (!run) throw new Error(`编排运行不存在: ${id}`);
+    Object.assign(run, patch);
+    this.save();
+    return run;
+  }
+
+  listOrchestrationRuns(): OrchestrationRun[] {
+    return [...this.data.orchestratorRuns];
   }
 
   latestCheckpoint(taskId: string): Checkpoint | undefined {

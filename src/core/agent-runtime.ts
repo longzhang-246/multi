@@ -7,17 +7,19 @@ import { createProvider } from './providers';
 import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, Agent, Provider } from './types';
 import { redactSecrets } from './security';
 import { BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
+import { BudgetManager } from './budget-manager';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
   workspacesDir: string;
-  budget?: BudgetGuard;
+  budget?: BudgetGuard | BudgetManager;
   /** 测试/扩展可注入 Provider；生产默认 createProvider。 */
   providerFactory?: (kind: Task['provider']) => Provider;
+  contextManager?: import('./context-manager').ContextManager;
 }
 
 export class AgentRuntime {
-  private readonly budget: BudgetGuard;
+  private readonly budget: BudgetGuard | BudgetManager;
 
   constructor(
     private readonly store: StateStore,
@@ -25,7 +27,38 @@ export class AgentRuntime {
     private readonly options: AgentRuntimeOptions,
   ) {
     const baseDir = path.resolve(options.runsDir, '..');
-    this.budget = options.budget || new BudgetGuard(store, loadBudgetConfig(baseDir));
+    this.budget = options.budget || BudgetManager.fromStore(store, baseDir);
+  }
+
+  private recordUsage(input: {
+    provider: Task['provider'];
+    model?: string;
+    taskId: string;
+    runId: string;
+    agentId: string;
+    purpose: string;
+    usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; calls?: number };
+  }): void {
+    if (this.budget instanceof BudgetManager) {
+      this.budget.record({ ...input, usage: input.usage });
+      return;
+    }
+    if (!input.usage) return;
+    this.store.addUsage({
+      id: newId('use'),
+      provider: input.provider,
+      model: input.model,
+      taskId: input.taskId,
+      runId: input.runId,
+      agentId: input.agentId,
+      purpose: input.purpose,
+      inputTokens: input.usage.inputTokens,
+      outputTokens: input.usage.outputTokens,
+      costUsd: input.usage.costUsd,
+      calls: input.usage.calls ?? 1,
+      usageStatus: 'actual',
+      createdAt: nowIso(),
+    });
   }
 
   private findActiveWorkspace(taskId: string): Workspace | undefined {
@@ -100,6 +133,7 @@ export class AgentRuntime {
     const provider = this.options.providerFactory
       ? this.options.providerFactory(task.provider)
       : createProvider(task.provider);
+    let usageReported = false;
     const log = (event: ProviderEvent) => {
       this.appendLog(logPath, event);
       try {
@@ -163,6 +197,21 @@ export class AgentRuntime {
           listFiles: async (relativeDir) => this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir),
         },
         log,
+        reportUsage: (usage) => {
+          usageReported = true;
+          if (task.provider !== 'scripted') {
+            this.recordUsage({
+              provider: task.provider,
+              model: task.model,
+              taskId: task.id,
+              runId,
+              agentId: agent.id,
+              purpose: task.role,
+              usage,
+            });
+          }
+          this.options.contextManager?.observeUsage({ taskId: task.id, agentId: agent.id, usage });
+        },
         checkpoint: async (phase, summary, data) => {
           const checkpoint = {
             id: newId('cp'),
@@ -180,19 +229,23 @@ export class AgentRuntime {
       };
 
       const providerResult = await provider.run(context);
-      if (providerResult.usage) {
-        this.store.addUsage({
-          id: newId('use'),
+      if (task.provider !== 'scripted' && !usageReported) {
+        this.recordUsage({
           provider: task.provider,
           model: task.model,
           taskId: task.id,
           runId,
-          inputTokens: providerResult.usage.inputTokens,
-          outputTokens: providerResult.usage.outputTokens,
-          costUsd: providerResult.usage.costUsd,
-          calls: providerResult.usage.calls ?? 1,
-          createdAt: nowIso(),
+          agentId: agent.id,
+          purpose: task.role,
+          usage: providerResult.usage,
         });
+        if (this.options.contextManager && providerResult.usage) {
+          this.options.contextManager.observeUsage({
+            taskId: task.id,
+            agentId: agent.id,
+            usage: providerResult.usage,
+          });
+        }
       }
 
       if (!providerResult.ok) {
@@ -354,12 +407,33 @@ export class AgentRuntime {
   }
 
   private buildPrompt(task: Task): string {
+    const handoff = task.handoffId
+      ? this.store.state.handoffs.find((candidate) => candidate.id === task.handoffId)
+      : undefined;
+    const context = handoff
+      ? [
+          '',
+          '这是一次上下文续接任务；必须读取以下 Handoff，不要重复已完成工作：',
+          JSON.stringify({
+            goal: handoff.goal,
+            completed: handoff.completed,
+            filesChanged: handoff.filesChanged,
+            tests: handoff.tests,
+            unresolved: handoff.unresolved,
+            nextSteps: handoff.nextSteps,
+            parentTaskId: handoff.parentTaskId,
+            checkpointId: handoff.checkpointId,
+            contextUsage: handoff.contextUsage,
+          }, null, 2),
+        ].join('\n')
+      : '';
     return [
       `目标：${task.title}`,
       task.description,
       `允许修改：${task.fileClaims.join(', ')}`,
       `验收：${task.acceptance.display}`,
       '不要修改验收测试；不要访问工作区之外。',
+      context,
     ].join('\n');
   }
 }

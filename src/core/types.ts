@@ -93,6 +93,8 @@ export interface Task {
   /** 续接/修复任务的父任务；用于 Handoff 和修复轮次追踪。 */
   parentTaskId?: string;
   handoffId?: string;
+  /** 后台自主编排运行 ID；同一项目多次 run 必须隔离。 */
+  orchestrationId?: string;
   timeoutMs: number;
   blockedReason?: string;
   lastError?: string;
@@ -189,10 +191,14 @@ export interface ProviderUsage {
   model?: string;
   taskId?: string;
   runId?: string;
+  agentId?: string;
+  purpose?: string;
   inputTokens?: number;
   outputTokens?: number;
   costUsd?: number;
   calls: number;
+  /** actual=Provider 返回真实 usage；unknown=未返回，不得伪造 token/cost。 */
+  usageStatus?: 'actual' | 'unknown';
   meta?: unknown;
   createdAt: string;
 }
@@ -204,8 +210,7 @@ export interface ContextUsage {
   status: 'actual' | 'not_tracked';
 }
 
-export interface Handoff {
-  id: string;
+export interface Handoff {  id: string;
   taskId: string;
   parentTaskId?: string;
   projectId: string;
@@ -233,6 +238,45 @@ export interface Review {
   createdAt: string;
 }
 
+export type OrchestrationStatus =
+  | 'queued'
+  | 'running'
+  | 'paused'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'timed_out'
+  | 'interrupted';
+
+export interface OrchestrationEvent {
+  at: string;
+  stage: string;
+  status: 'started' | 'completed' | 'failed' | 'info' | 'paused' | 'cancelled';
+  message?: string;
+  data?: unknown;
+}
+
+export interface OrchestrationRun {
+  id: string;
+  projectId: string;
+  goal: string;
+  status: OrchestrationStatus;
+  realAi: boolean;
+  provider?: ProviderKind;
+  currentStage?: string;
+  createdAt: string;
+  startedAt?: string;
+  finishedAt?: string;
+  pausedAt?: string;
+  resumedAt?: string;
+  maxDurationMs?: number;
+  error?: string;
+  blockedReason?: string;
+  reportPath?: string;
+  reportSummary?: Record<string, unknown>;
+  events: OrchestrationEvent[];
+}
+
 export interface EventRecord {
   seq: number;
   at: string;
@@ -258,6 +302,7 @@ export interface StoreData {
   usage: ProviderUsage[];
   handoffs: Handoff[];
   reviews: Review[];
+  orchestratorRuns: OrchestrationRun[];
   lastEventSeq: number;
 }
 
@@ -322,6 +367,8 @@ export interface ProviderRunContext {
   signal: AbortSignal;
   tools: AgentTools;
   log: (event: ProviderEvent) => void;
+  /** Provider 支持时在流式事件中上报真实 usage；不支持则不要调用。 */
+  reportUsage?: (usage: ProviderUsageInput) => void;
   checkpoint: (phase: string, summary: string, data?: unknown) => Promise<void>;
 }
 
@@ -355,6 +402,7 @@ export interface SchedulerOptions {
   retryMaxDelayMs?: number;
   heartbeatTimeoutMs?: number;
   watchdogIntervalMs?: number;
+  signal?: AbortSignal;
 }
 
 export interface SchedulerSummary {

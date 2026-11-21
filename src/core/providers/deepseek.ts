@@ -162,6 +162,11 @@ export class DeepSeekProvider implements Provider {
       if (!content) {
         return { ok: false, summary: 'DeepSeek 响应缺少 content', errorCode: 'provider_error', retryable: true };
       }
+      ctx.reportUsage?.({
+        inputTokens: parsed.usage?.prompt_tokens,
+        outputTokens: parsed.usage?.completion_tokens,
+        calls: 1,
+      });
 
       let edit: { summary?: string; files?: Array<{ path?: string; content?: string }> };
       try {

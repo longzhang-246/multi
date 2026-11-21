@@ -83,6 +83,8 @@ function stripFence(text: string): string {
 }
 
 export class DeepSeekPlanner {
+  lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+
   constructor(private readonly client = new DeepSeekPlanningClient()) {}
 
   async plan(input: { project: Project; goal: string; scan: RepoScan }): Promise<DevelopmentPlan> {
@@ -101,6 +103,11 @@ export class DeepSeekPlanner {
       '你是 Strict JSON 软件开发规划器，只输出 JSON。',
       prompt,
     );
+    this.lastUsage = {
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      calls: 1,
+    };
     let parsed: {
       summary?: string;
       assumptions?: string[];
@@ -161,6 +168,8 @@ export class DeepSeekPlanner {
 }
 
 export class DeepSeekReviewer {
+  lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+
   constructor(private readonly client = new DeepSeekPlanningClient()) {}
 
   async review(input: { task: Task; diff: string; testPassed: boolean }): Promise<{ approved: boolean; issues: string[] }> {
@@ -175,6 +184,11 @@ export class DeepSeekReviewer {
       input.diff.slice(0, 120000),
     ].join('\n');
     const result = await this.client.complete('你是独立代码审查员，只输出 JSON。', prompt);
+    this.lastUsage = {
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      calls: 1,
+    };
     let parsed: { approved?: boolean; issues?: string[] };
     try {
       parsed = JSON.parse(stripFence(result.content));

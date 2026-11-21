@@ -92,7 +92,7 @@
 - `tests/orchestrator.test.ts`
 - `tests/ai-planner.test.ts`
 - `tests/context-continuation.test.ts`
-- `npm test` 48/48
+- `npm test` 50/50
 - `npm run autonomous:demo` exit 0
 
 ## 7. 已知限制

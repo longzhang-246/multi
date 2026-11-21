@@ -111,8 +111,12 @@ function renderApprovals() {
 
 function renderAutonomy(report) {
   if (!report) return;
-  $('#autonomyState').textContent = report.ok ? 'completed' : (report.blockedReason ? 'blocked' : 'failed');
-  const tasks = (report.tasks || []).map((task) => `
+  const summary = report.reportSummary || report;
+  const status = report.status || (summary.ok ? 'completed' : (summary.blockedReason ? 'failed' : 'running'));
+  $('#autonomyState').textContent = status;
+  const taskList = Array.isArray(summary.tasks) ? summary.tasks : (Array.isArray(report.tasks) ? report.tasks : []);
+  const reviewList = Array.isArray(summary.reviews) ? summary.reviews : (Array.isArray(report.reviews) ? report.reviews : []);
+  const tasks = taskList.map((task) => `
     <div class="autonomy-task">
       <span class="pill">${escapeHtml(task.role)}</span>
       <b>${escapeHtml(task.title)}</b>
@@ -120,16 +124,23 @@ function renderAutonomy(report) {
       <span>${task.reviewApproved === undefined ? 'review —' : task.reviewApproved ? 'review ✅' : 'review ❌'}</span>
     </div>
   `).join('');
-  const reviews = (report.reviews || []).filter((review) => !review.approved).map((review) => `
+  const reviews = reviewList.filter((review) => !review.approved).map((review) => `
     <div class="autonomy-issue">❌ ${escapeHtml((review.issues || []).join('；'))}</div>
   `).join('');
+  const events = (report.events || []).slice(-8).map((event) => `
+    <div class="autonomy-task"><span class="pill">${escapeHtml(event.stage)}</span><span>${escapeHtml(event.status)}</span><span>${escapeHtml(event.message || '')}</span></div>
+  `).join('');
   $('#autonomyResult').innerHTML = `
-    <div class="autonomy-summary">realAi=<b>${report.realAi ? 'true' : 'false'}</b> · provider=${escapeHtml(report.provider || '—')} · ${escapeHtml(report.blockedReason || '')}</div>
-    ${tasks || '<div class="empty">没有任务</div>'}
+    <div class="autonomy-summary">realAi=<b>${summary.realAi ? 'true' : 'false'}</b> · provider=${escapeHtml(summary.provider || '—')} · ${escapeHtml(summary.blockedReason || report.error || '')}</div>
+    ${tasks || '<div class="empty">等待计划</div>'}
     ${reviews}
-    <div class="autonomy-summary">integration: ${report.integration?.passed ? '✅ passed' : '—'} ${report.integration?.commit ? `· ${escapeHtml(report.integration.commit.slice(0, 10))}` : ''}</div>
+    <div class="autonomy-summary">integration: ${summary.integration?.passed ? '✅ passed' : '—'} ${summary.integration?.commit ? `· ${escapeHtml(summary.integration.commit.slice(0, 10))}` : ''}</div>
+    ${events}
   `;
 }
+
+let autonomyRunId = '';
+let autonomySource = null;
 
 async function runAutonomy() {
   const goal = $('#autonomyGoal').value.trim();
@@ -137,23 +148,57 @@ async function runAutonomy() {
   const project = state.data?.projects?.[0];
   if (!project) { toast('没有项目，请先运行 demo', true); return; }
   $('#runAutonomy').disabled = true;
-  $('#autonomyState').textContent = 'running';
   try {
-    const response = await authFetch('/api/autonomous/run', {
+    const response = await authFetch('/api/orchestrator/runs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ goal, projectId: project.id }),
     });
     const body = await response.json();
-    if (!response.ok) throw new Error(body.error || body.report?.blockedReason || `HTTP ${response.status}`);
-    renderAutonomy(body.report);
-    toast(body.report.ok ? '自主开发完成' : `自主开发结束: ${body.report.blockedReason || '未完成'}`, !body.report.ok);
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    autonomyRunId = body.runId;
+    renderAutonomy(body.run);
+    connectAutonomyRun(autonomyRunId);
+    toast(`后台运行已创建: ${autonomyRunId}`);
   } catch (error) {
-    $('#autonomyState').textContent = 'blocked';
+    $('#autonomyState').textContent = 'failed';
     $('#autonomyResult').innerHTML = `<div class="autonomy-summary">${escapeHtml(error.message)}</div>`;
-    toast(`自主开发失败: ${error.message}`, true);
+    toast(`创建失败: ${error.message}`, true);
   } finally {
     $('#runAutonomy').disabled = false;
+  }
+}
+
+function connectAutonomyRun(runId) {
+  if (autonomySource) autonomySource.close();
+  const source = new EventSource(`/api/orchestrator/runs/${encodeURIComponent(runId)}/events${authToken ? `?token=${encodeURIComponent(authToken)}` : ''}`);
+  autonomySource = source;
+  source.onmessage = async (message) => {
+    let payload;
+    try { payload = JSON.parse(message.data); } catch { return; }
+    if (payload.type === 'snapshot') renderAutonomy(payload.run);
+    if (payload.type === 'event') {
+      const current = await authFetch(`/api/orchestrator/runs/${encodeURIComponent(runId)}`).then((r) => r.json()).catch(() => null);
+      if (current?.run) renderAutonomy(current.run);
+      if (payload.event?.stage === 'finish') {
+        source.close();
+        autonomySource = null;
+      }
+    }
+  };
+  source.onerror = () => { /* EventSource 自动重连 */ };
+}
+
+async function controlAutonomy(action) {
+  if (!autonomyRunId) { toast('还没有后台运行', true); return; }
+  try {
+    const response = await authFetch(`/api/orchestrator/runs/${encodeURIComponent(autonomyRunId)}/${action}`, { method: 'POST' });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    renderAutonomy(body.run);
+    toast(`${action} 已提交`);
+  } catch (error) {
+    toast(`${action} 失败: ${error.message}`, true);
   }
 }
 
@@ -439,6 +484,9 @@ $('#approvalList').addEventListener('click', (event) => {
   if (button) decideApproval(button.dataset.approval, button.dataset.decision === 'approve');
 });
 $('#runAutonomy').addEventListener('click', runAutonomy);
+$('#pauseAutonomy').addEventListener('click', () => controlAutonomy('pause'));
+$('#resumeAutonomy').addEventListener('click', () => controlAutonomy('resume'));
+$('#cancelAutonomy').addEventListener('click', () => controlAutonomy('cancel'));
 $('#clearLogs').addEventListener('click', () => {
   state.events = [];
   state.eventSeqs = new Set();

@@ -55,8 +55,36 @@ export class ContextManager {
     return [];
   }
 
-  build(taskId: string, options: { createContinuation?: boolean } = {}): Handoff {
-    const task = this.store.getTask(taskId);
+  /** Provider 返回真实 usage 后调用；不会在有真实 token 前伪造百分比。 */
+  observeUsage(input: {
+    taskId: string;
+    agentId?: string;
+    usage: { inputTokens?: number; outputTokens?: number };
+  }): ContextUsage {
+    const usage = this.actualUsage(input.taskId);
+    this.store.appendEvent('context_usage_observed', {
+      taskId: input.taskId,
+      agentId: input.agentId,
+      data: { ...input.usage, contextUsage: usage },
+    });
+    const threshold = this.options.warningThreshold ?? 0.8;
+    if (
+      usage.status === 'actual' &&
+      usage.percent !== null &&
+      usage.percent >= threshold * 100 &&
+      !this.store.state.handoffs.some((handoff) => handoff.taskId === input.taskId)
+    ) {
+      this.store.appendEvent('context_warning', {
+        taskId: input.taskId,
+        agentId: input.agentId,
+        data: { threshold: threshold * 100, contextUsage: usage },
+      });
+      this.build(input.taskId, { createContinuation: true });
+    }
+    return usage;
+  }
+
+  build(taskId: string, options: { createContinuation?: boolean } = {}): Handoff {    const task = this.store.getTask(taskId);
     if (!task) throw new Error(`任务不存在: ${taskId}`);
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
     const tests = this.store.state.testResults

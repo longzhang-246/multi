@@ -22,6 +22,12 @@ export class Scheduler {
   private resumeWaiters: Array<() => void> = [];
   private progressWaiters: Array<() => void> = [];
   private watchdog: NodeJS.Timeout | null = null;
+  private taskScope: Set<string> | null = null;
+
+  private tasks(projectId: string): Task[] {
+    const tasks = this.store.listTasks(projectId);
+    return this.taskScope ? tasks.filter((task) => this.taskScope?.has(task.id)) : tasks;
+  }
 
   constructor(
     private readonly store: StateStore,
@@ -29,6 +35,9 @@ export class Scheduler {
     options: Partial<SchedulerOptions> = {},
   ) {
     this.options = { ...defaultOptions(), ...options };
+    if (this.options.signal) {
+      this.options.signal.addEventListener('abort', () => this.cancelAll(), { once: true });
+    }
   }
 
   isPaused(): boolean {
@@ -63,8 +72,14 @@ export class Scheduler {
     }
   }
 
+  cancelAll(projectId?: string): void {
+    for (const task of projectId ? this.tasks(projectId) : this.store.listTasks()) {
+      if (!isTerminal(task.status)) this.cancel(task.id);
+    }
+  }
+
   validateGraph(projectId: string): void {
-    const tasks = this.store.listTasks(projectId);
+    const tasks = this.tasks(projectId);
     const byId = new Map(tasks.map((task) => [task.id, task]));
     for (const task of tasks) {
       for (const dependency of task.dependsOn) {
@@ -107,7 +122,8 @@ export class Scheduler {
     return task.dependsOn.some((dependency) => this.isAncestor(ancestorId, dependency, byId));
   }
 
-  async run(projectId: string): Promise<SchedulerSummary> {
+  async run(projectId: string, taskIds?: string[]): Promise<SchedulerSummary> {
+    this.taskScope = taskIds ? new Set(taskIds) : null;
     this.validateGraph(projectId);
     this.store.appendEvent('scheduler_started', { projectId, data: { concurrency: this.options.concurrency } });
     this.startWatchdog();
@@ -121,7 +137,7 @@ export class Scheduler {
       this.promoteReady(projectId);
       this.launchReady(projectId);
 
-      const tasks = this.store.listTasks(projectId);
+      const tasks = this.tasks(projectId);
       if (tasks.every((task) => isTerminal(task.status))) break;
 
       if (this.running.size === 0) {
@@ -138,7 +154,7 @@ export class Scheduler {
       await this.waitForProgress(250);
     }
 
-    const tasks = this.store.listTasks(projectId);
+    const tasks = this.tasks(projectId);
     const summary: SchedulerSummary = {
       total: tasks.length,
       completed: tasks.filter((task) => task.status === 'Completed').length,
@@ -191,7 +207,7 @@ export class Scheduler {
   }
 
   private promoteReady(projectId: string): void {
-    const tasks = this.store.listTasks(projectId);
+    const tasks = this.tasks(projectId);
     const byId = new Map(tasks.map((task) => [task.id, task]));
     const now = Date.now();
     for (const task of tasks) {
@@ -206,7 +222,7 @@ export class Scheduler {
   }
 
   private launchReady(projectId: string): void {
-    const tasks = this.store.listTasks(projectId).filter((task) => task.status === 'Ready');
+    const tasks = this.tasks(projectId).filter((task) => task.status === 'Ready');
     tasks.sort((a, b) => b.priority - a.priority || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     for (const task of tasks) {
       if (this.running.size >= this.options.concurrency) break;
@@ -283,6 +299,15 @@ export class Scheduler {
   private finish(taskId: string, outcome: ExecutionOutcome, controller: AbortController): void {
     if (!this.running.has(taskId)) return;
     this.running.delete(taskId);
+    if (this.cancelled.has(taskId)) {
+      this.cancelled.delete(taskId);
+      const task = this.store.getTask(taskId);
+      if (task && !isTerminal(task.status)) {
+        this.store.setTaskStatus(taskId, 'Cancelled', { lastError: '编排/用户取消' });
+      }
+      this.notify();
+      return;
+    }
     this.progressWaiters.splice(0).forEach((resolve) => resolve());
     const task = this.store.getTask(taskId);
     if (!task) return;
@@ -345,7 +370,7 @@ export class Scheduler {
   }
 
   private hasRetryDueSoon(projectId: string): boolean {
-    const tasks = this.store.listTasks(projectId);
+    const tasks = this.tasks(projectId);
     return tasks.some((task) => task.status === 'Retrying');
   }
 
