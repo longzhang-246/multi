@@ -70,9 +70,10 @@ export class ConPtyTerminal extends EventEmitter {
     this.pid = this.proc.pid;
 
     this.proc.onData((rawData) => {
-      // 敏感输入期间，终端回显也要脱敏；日志文件始终脱敏。
-      const data = Date.now() < this.redactUntil ? redactSecrets(rawData) : rawData;
-      const logData = redactSecrets(rawData);
+      // 敏感输入期间不只是正则替换：整段回显/输出直接抑制，避免未知格式密码落盘。
+      const sensitiveWindow = Date.now() < this.redactUntil;
+      const data = sensitiveWindow ? '[敏感输入回显已隐藏]\r\n' : rawData;
+      const logData = sensitiveWindow ? '[敏感输入回显已隐藏]\r\n' : redactSecrets(rawData);
       this.history += data;
       if (this.history.length > this.maxHistoryChars) {
         this.history = this.history.slice(this.history.length - this.maxHistoryChars);

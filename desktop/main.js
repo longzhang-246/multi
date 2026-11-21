@@ -311,6 +311,8 @@ async function runVisualTest(server) {
 
     visual.writeInput(b.id, 'echo password=SuperSecret123 api_key=sk-test-should-not-log\r', 'human', true);
     await delay(900);
+    visual.writeInput(b.id, 'echo TOPSECRET_ARBITRARY_FORMAT_9f3c\r', 'human', true);
+    await delay(900);
     const actionText = JSON.stringify(visual.actions(b.id));
     const terminalLogPath = path.join(path.dirname(visual.get(b.id)?.logPath || ''), 'terminal.log');
     const terminalLogText = fs.existsSync(terminalLogPath) ? fs.readFileSync(terminalLogPath, 'utf8') : '';
@@ -318,6 +320,10 @@ async function runVisualTest(server) {
       !actionText.includes('SuperSecret123') && !actionText.includes('sk-test-should-not-log');
     report.assertions.terminalLogHasNoSecret =
       !terminalLogText.includes('SuperSecret123') && !terminalLogText.includes('sk-test-should-not-log');
+    report.assertions.arbitrarySensitiveTextHidden =
+      !visual.history(b.id).includes('TOPSECRET_ARBITRARY_FORMAT_9f3c') &&
+      !actionText.includes('TOPSECRET_ARBITRARY_FORMAT_9f3c') &&
+      !terminalLogText.includes('TOPSECRET_ARBITRARY_FORMAT_9f3c');
     report.assertions.actionLogChainValid = visual.verifyLog(a.id) && visual.verifyLog(b.id);
     report.logs.a = visual.get(a.id)?.logPath;
     report.logs.b = visual.get(b.id)?.logPath;

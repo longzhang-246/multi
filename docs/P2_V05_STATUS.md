@@ -128,7 +128,8 @@
 - `git` 只允许 status/diff/log/show/rev-parse；
 - Agent 不得 `type` 文件、不得 `exit`、不得 `set/whoami`；
 - 人工与 Agent 使用不同策略；
-- 违规：发送 Ctrl+C，写 `terminal_policy_blocked` ActionLog，API 返回错误。
+- 违规：发送 Ctrl+C，写 `terminal_policy_blocked` ActionLog，并创建 pending 审批；
+- **敏感输入采用上下文抑制**：标记 sensitive 后的一小段回显/输出整段替换为“敏感输入回显已隐藏”，不依赖密码格式正则；普通输出再做正则 best-effort 脱敏。
 
 **重要限制**：ConPTY 是真实用户 shell，命令白名单不能构成文件系统沙箱；`node relative.js` 仍可执行任意代码。要满足“文件访问限制”，需要 OS 级低权限账户/AppContainer/VM（C3 前置）。当前已禁止最直接的绕过路径，但不能宣称完整文件隔离。
 
@@ -145,7 +146,7 @@
 
 测试：
 
-- `npm run visual:test`：13/13 断言，含 ANSI。
+- `npm run visual:test`：14/14 断言，含 ANSI 与任意格式敏感文本抑制。
 - `npm run dashboard:test`：Dashboard 按钮真实点击 E2E，6/6。
 - `npm run restart:test`：跨 Electron 重启 12/12。
 - `npm test`：35/35。

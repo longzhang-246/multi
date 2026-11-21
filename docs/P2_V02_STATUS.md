@@ -36,7 +36,7 @@ npm test
 ```text
 npm run visual:test
 # ok=true
-# 13/13 assertions
+# 14/14 assertions
 ```
 
 断言：
@@ -52,6 +52,7 @@ npm run visual:test
 - ansiColorOutput
 - actionLogHasNoSecret
 - terminalLogHasNoSecret
+- arbitrarySensitiveTextHidden
 - actionLogChainValid
 - windowIdentityIsolation
 
