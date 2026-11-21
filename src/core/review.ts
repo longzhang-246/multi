@@ -64,7 +64,11 @@ export class ReviewGate {
     try {
       const workspace = this.store.state.workspaces.find(
         (candidate) => candidate.taskId === task.id && candidate.status === 'active',
-      );
+      ) || (task.parentTaskId
+        ? this.store.state.workspaces.find(
+            (candidate) => candidate.taskId === task.parentTaskId && candidate.status === 'active',
+          )
+        : undefined);
       return this.workspaces.changedFilesSince(run.workspacePath, workspace?.baseCommit);
     } catch {
       return [];

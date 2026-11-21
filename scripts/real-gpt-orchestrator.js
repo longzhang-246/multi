@@ -45,6 +45,21 @@ class FlakyQwen {
     return result;
   }
 }
+class FlakyGptFixer {
+  constructor(inner) { this.inner = inner; }
+  get id() { return this.inner.id; }
+  get kind() { return this.inner.kind; }
+  health() { return this.inner.health(); }
+  async run(ctx) {
+    const result = await this.inner.run(ctx);
+    if (process.env.QWEN_FIXER_FAIL === '1' && ctx.task.role === 'fixer' && result.ok) {
+      let content = await ctx.tools.readFile('src/greeting.js').catch(() => '');
+      content += "\nconst password = 'gpt-fixer-still-present';\n";
+      await ctx.tools.writeFile('src/greeting.js', content);
+    }
+    return result;
+  }
+}
 
 async function main() {
   fs.rmSync(baseDir, { recursive: true, force: true });
@@ -107,7 +122,9 @@ async function main() {
     fixerProvider: process.env.QWEN_FIXER_FAULT === '1' ? 'openai' : undefined,
     providerFactory: (kind) => {
       const inner = createProvider(kind);
-      return process.env.QWEN_FIXER_FAULT === '1' && kind === 'qwen' ? new FlakyQwen(inner) : inner;
+      if (process.env.QWEN_FIXER_FAULT === '1' && kind === 'qwen') return new FlakyQwen(inner);
+      if (process.env.QWEN_FIXER_FAIL === '1' && kind === 'openai') return new FlakyGptFixer(inner);
+      return inner;
     },
   });
   const report = await orchestrator.run(

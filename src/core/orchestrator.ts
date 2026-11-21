@@ -400,6 +400,19 @@ export class AutonomousOrchestrator {
     return this.options.aiReviewer;
   }
 
+  private workspaceForTask(task: Task): import('./types').Workspace | undefined {
+    const direct = this.store.state.workspaces.find(
+      (candidate) => candidate.taskId === task.id && candidate.status === 'active',
+    );
+    if (direct) return direct;
+    if (task.parentTaskId) {
+      return this.store.state.workspaces.find(
+        (candidate) => candidate.taskId === task.parentTaskId && candidate.status === 'active',
+      );
+    }
+    return undefined;
+  }
+
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<boolean> {
     const gate = new ReviewGate(this.store, this.workspaces);
     // ContextManager 可能已在 Provider usage 回调中创建续接任务；
@@ -455,9 +468,7 @@ export class AutonomousOrchestrator {
         } | null = null;
         if (this.aiReviewEnabled()) {
           if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
-          const workspace = this.store.state.workspaces.find(
-            (candidate) => candidate.taskId === task.id && candidate.status === 'active',
-          );
+          const workspace = this.workspaceForTask(task);
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
           const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
           this.budget.preflightCall({ provider: reviewerProvider, taskId: task.id });
@@ -597,12 +608,12 @@ export class AutonomousOrchestrator {
     }
     const diffs: string[] = [];
     const changedFiles = new Set<string>();
+    const seenWorkspacePaths = new Set<string>();
     for (const task of tasks) {
-      const workspace = this.store.state.workspaces.find(
-        (candidate) => candidate.taskId === task.id && candidate.status === 'active',
-      );
+      const workspace = this.workspaceForTask(task);
       const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
-      if (!workspace || !run) continue;
+      if (!workspace || !run || seenWorkspacePaths.has(workspace.path)) continue;
+      seenWorkspacePaths.add(workspace.path);
       try {
         diffs.push(this.workspaces.diffSince(run.workspacePath, workspace.baseCommit));
         for (const file of this.workspaces.changedFilesSince(run.workspacePath, workspace.baseCommit)) {
@@ -773,7 +784,7 @@ export class AutonomousOrchestrator {
     });
     try {
       const branches = leafTasks
-        .map((task) => this.store.state.workspaces.find((workspace) => workspace.taskId === task.id))
+        .map((task) => this.workspaceForTask(task))
         .filter((workspace): workspace is NonNullable<typeof workspace> => Boolean(workspace))
         .map((workspace) => workspace.branch);
       if (branches.length) this.workspaces.merge(integrationWorkspace, branches);

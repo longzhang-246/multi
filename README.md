@@ -155,3 +155,4 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-12-08 GPT E2E](docs/P3_12_08_GPT_E2E.md)
 - [P3-12-09 三模型交叉审查](docs/P3_12_09_CROSS_REVIEW.md)
 - [P3-13 GPT Reviewer 稳定性](docs/P3_13_GPT_REVIEWER_FIX.md)
+- [P3-13-R1 GPT Fixer 根因修复](docs/P3_13_R1_GPT_FIXER.md)

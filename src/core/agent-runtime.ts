@@ -71,6 +71,19 @@ export class AgentRuntime {
     return this.store.state.workspaces.find((workspace) => workspace.taskId === taskId && workspace.status === 'active');
   }
 
+  /** Fixer 必须在父任务的原 worktree 串行续接，不能从 base 再建一个看不到父 diff 的副本。 */
+  private findExecutionWorkspace(task: Task): Workspace | undefined {
+    const direct = this.findActiveWorkspace(task.id);
+    if (direct) return direct;
+    if (task.role === 'fixer' && task.parentTaskId) {
+      const parent = this.findActiveWorkspace(task.parentTaskId);
+      if (parent) {
+        return { ...parent, taskId: task.id, fileClaims: task.fileClaims };
+      }
+    }
+    return undefined;
+  }
+
   private appendLog(file: string, event: ProviderEvent | Record<string, unknown>): void {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, `${redactSecrets(JSON.stringify(event))}\n`, 'utf8');
@@ -90,7 +103,7 @@ export class AgentRuntime {
       return { ok: false, summary: '项目不存在', errorCode: 'internal', retryable: false };
     }
 
-    let workspace = this.findActiveWorkspace(task.id);
+    let workspace = this.findExecutionWorkspace(task);
     if (!workspace) {
       try {
         workspace = this.workspaces.createTaskWorktree(project, task);
@@ -426,7 +439,7 @@ export class AgentRuntime {
     const project = this.store.getProject(task.projectId);
     if (!project) return { ok: false, summary: '项目不存在', errorCode: 'internal', retryable: false };
 
-    let workspace = this.findActiveWorkspace(task.id);
+    let workspace = this.findExecutionWorkspace(task);
     if (!workspace) {
       try {
         workspace = this.workspaces.createTaskWorktree(project, task);
