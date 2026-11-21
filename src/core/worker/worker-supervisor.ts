@@ -129,6 +129,11 @@ export class WorkerSupervisor extends EventEmitter {
   delayNextControlAck(requestId: string, delayMs: number): void { this.delayedAcks.set(requestId, Math.max(0, delayMs)); }
   ipcLogSnapshot(): Array<Record<string, unknown>> { return this.ipcLog.map((item) => ({ ...item })); }
   pendingCount(): number { return this.pending.size; }
+  async crash(): Promise<void> {
+    const pid = this.workerPid;
+    if (pid) process.kill(pid, 'SIGKILL');
+  }
+  injectIpcMessage(message: WorkerMessage): void { this.handleMessage(message); }
   controlRecords(): Array<Record<string, unknown>> { return this.control.recordsSnapshot() as unknown as Array<Record<string, unknown>>; }
 
   async pause(requestId?: string): Promise<void> {
@@ -248,6 +253,7 @@ export class WorkerSupervisor extends EventEmitter {
   }
 
   private send(message: Record<string, unknown>, timeoutMs: number): Promise<WorkerMessage> {
+    if (this.exited) return Promise.reject(new Error('worker exited'));
     return new Promise((resolve, reject) => {
       const id = String(message.id || `req_${Date.now()}`);
       const timer = setTimeout(() => {
@@ -279,6 +285,10 @@ export class WorkerSupervisor extends EventEmitter {
   }
 
   private handleMessage(message: WorkerMessage): void {
+    if (message.instanceId && message.instanceId !== this.instanceId) {
+      this.ipcLog.push({ direction: 'drop-stale-instance', instanceId: message.instanceId, expected: this.instanceId, message, at: new Date().toISOString() });
+      return;
+    }
     if (message.type === 'heartbeat') {
       this.heartbeatAt = message.at;
       this.status = message.paused ? 'paused' : 'running';
@@ -295,6 +305,13 @@ export class WorkerSupervisor extends EventEmitter {
       if (this.droppedAcks.has(id)) {
         this.droppedAcks.delete(id);
         this.ipcLog.push({ direction: 'drop-ack', requestId: id, instanceId: this.instanceId, at: new Date().toISOString() });
+        return;
+      }
+      const delayed = this.delayedAcks.get(id);
+      if (delayed !== undefined) {
+        this.delayedAcks.delete(id);
+        this.ipcLog.push({ direction: 'delay-ack', requestId: id, instanceId: this.instanceId, delayMs: delayed, at: new Date().toISOString() });
+        setTimeout(() => this.handleMessage(message), delayed);
         return;
       }
       if (this.seenResults.has(id)) return;
