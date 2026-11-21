@@ -1,5 +1,7 @@
 # P3-06-00 最新代码审计
 
+> 后续更新：审计时 `DASHSCOPE_API_KEY=False` 是当时真实状态。用户随后完成配置；P3-06-01 真实预检已通过（HTTP 200、qwen-max、usage 20/6）。Qwen Provider/Commander 已实现，但真实 Commander 完整闭环仍有失败，见 `docs/P3_06_02_QWEN_COMMANDER.md`。
+
 审计时间：2026-11-21
 实际检查：
 

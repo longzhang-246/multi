@@ -97,5 +97,5 @@ API：
 
 ## 5. 测试证据
 
-- `npm test` 64/64（包含 planner/context/review/auth/conpty）。
+- `npm test` 69/69（包含 planner/context/review/auth/conpty）。
 - `docs/evidence/unit-tests-p2-security.txt`

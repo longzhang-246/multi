@@ -82,8 +82,8 @@
 
 ```text
 npm test
-# tests 64
-# pass 64
+# tests 69
+# pass 69
 # fail 0
 ```
 

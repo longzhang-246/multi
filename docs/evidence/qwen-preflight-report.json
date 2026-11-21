@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-11-21T04:09:17.579Z",
+  "environmentDetected": true,
+  "supervisorReloaded": true,
+  "provider": {
+    "id": "qwen",
+    "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "model": "qwen-max",
+    "requestFormat": "OpenAI compatible POST /chat/completions"
+  },
+  "apiConnected": true,
+  "realModelResponse": true,
+  "usageAvailable": true,
+  "budgetPreflightPassed": true,
+  "budgetEnforced": true,
+  "overallPassed": true,
+  "httpStatus": 200,
+  "modelIdentity": "qwen-max",
+  "content": "QWEN_PREFLIGHT_OK",
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 6,
+    "totalTokens": 26
+  },
+  "errorType": null,
+  "errorMessage": null,
+  "budgetError": null,
+  "finishedAt": "2026-11-21T04:09:18.159Z"
+}
