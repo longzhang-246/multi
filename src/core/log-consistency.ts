@@ -1,0 +1,108 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { ProjectLogStore, ProjectLogEvent } from './project-log';
+
+export type TaskTruth = 'Completed' | 'Failed' | 'Blocked' | 'OUTCOME_UNKNOWN' | 'RECONCILIATION_REQUIRED';
+
+export interface ReconcileInput {
+  taskId: string;
+  expectedCommit?: string;
+  worktreePath?: string;
+  expectedFiles?: string[];
+  workerResult?: 'success' | 'failed' | 'unknown';
+}
+
+export interface ReconcileResult {
+  taskId: string;
+  truth: TaskTruth;
+  evidence: string[];
+  reason: string;
+}
+
+export class LogPersistenceError extends Error {
+  constructor(message: string) { super(message); this.name = 'LogPersistenceError'; }
+}
+
+/**
+ * 关键状态守卫：
+ * 1. 先写审计 intent；2. 写结果；3. 读回验证；4. 失败即未知。
+ */
+export class LogConsistencyGuard {
+  constructor(private readonly logs: ProjectLogStore, private readonly runsDir: string) {}
+
+  persistCritical(taskId: string, event: Omit<ProjectLogEvent, 'eventId' | 'timestamp' | 'projectId'> & { eventId?: string }): ProjectLogEvent {
+    try {
+      const written = this.logs.append({ ...event, taskId, eventId: event.eventId || `critical_${taskId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}` });
+      const found = this.logs.readAll().some((item) => item.eventId === written.eventId);
+      if (!found) throw new Error('audit event not readable after write');
+      return written;
+    } catch (error) {
+      throw new LogPersistenceError(`critical audit write failed for ${taskId}: ${(error as Error).message}`);
+    }
+  }
+
+  markUnknown(taskId: string, reason: string): ProjectLogEvent {
+    return this.persistCritical(taskId, { type: 'outcome.unknown', status: 'OUTCOME_UNKNOWN', data: { reason } });
+  }
+
+  markBlocked(taskId: string, reason: string): ProjectLogEvent {
+    return this.persistCritical(taskId, { type: 'task.blocked', status: 'Blocked', data: { reason } });
+  }
+
+  reconcile(input: ReconcileInput): ReconcileResult {
+    const evidence: string[] = [];
+    let events: ProjectLogEvent[] = [];
+    try { events = this.logs.readAll(); }
+    catch (error) { return { taskId: input.taskId, truth: 'OUTCOME_UNKNOWN', evidence, reason: `log unreadable: ${(error as Error).message}` }; }
+    const related = events.filter((event) => event.taskId === input.taskId);
+    const completed = related.some((event) => event.type === 'task.completed' && event.status !== 'OUTCOME_UNKNOWN');
+    const failed = related.some((event) => event.type === 'task.failed');
+    const unknown = related.some((event) => event.type === 'outcome.unknown' || event.status === 'OUTCOME_UNKNOWN');
+    const loggedCommit = related.filter((event) => event.type === 'git.commit' || typeof event.data?.commit === 'string').map((event) => String(event.data?.commit || '')).filter(Boolean).at(-1);
+    evidence.push(`events=${related.length}`, `completed=${completed}`, `failed=${failed}`, `unknown=${unknown}`, `loggedCommit=${loggedCommit || 'none'}`);
+
+    let actualCommit = '';
+    if (input.expectedCommit && input.worktreePath) {
+      try { actualCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: input.worktreePath, encoding: 'utf8' }).trim(); }
+      catch (error) { evidence.push(`gitError=${(error as Error).message}`); }
+      evidence.push(`actualCommit=${actualCommit || 'unknown'}`);
+    }
+    const filesPresent = (input.expectedFiles || []).every((file) => !input.worktreePath || fs.existsSync(path.join(input.worktreePath, file)));
+    if (input.expectedFiles?.length) evidence.push(`filesPresent=${filesPresent}`);
+
+    if (unknown) return { taskId: input.taskId, truth: 'OUTCOME_UNKNOWN', evidence, reason: 'explicit unknown audit present' };
+    if (failed) return { taskId: input.taskId, truth: 'Failed', evidence, reason: 'failed audit present' };
+    if (completed && loggedCommit && actualCommit && loggedCommit !== actualCommit) {
+      return { taskId: input.taskId, truth: 'RECONCILIATION_REQUIRED', evidence, reason: 'logged commit differs from git HEAD' };
+    }
+    if (completed && (!input.expectedCommit || actualCommit === input.expectedCommit) && filesPresent) {
+      return { taskId: input.taskId, truth: 'Completed', evidence, reason: 'log, git and files agree' };
+    }
+    if (completed && input.expectedCommit && actualCommit && actualCommit !== input.expectedCommit) {
+      return { taskId: input.taskId, truth: 'RECONCILIATION_REQUIRED', evidence, reason: 'log commit differs from git HEAD' };
+    }
+    if (!completed && (actualCommit || loggedCommit)) {
+      return { taskId: input.taskId, truth: 'OUTCOME_UNKNOWN', evidence, reason: 'git/worker evidence without completed audit' };
+    }
+    return { taskId: input.taskId, truth: 'OUTCOME_UNKNOWN', evidence, reason: 'insufficient evidence' };
+  }
+
+  /**
+   * 集成幂等：同一 task+commit 只允许一次；第二次返回 alreadyIntegrated，不执行 Git。
+   */
+  claimIntegration(taskId: string, commit: string): { claimed: boolean; path: string } {
+    const dir = path.join(this.runsDir, 'integration-claims');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${taskId}.json`);
+    if (fs.existsSync(file)) {
+      const existing = JSON.parse(fs.readFileSync(file, 'utf8')) as { commit?: string };
+      if (existing.commit === commit) return { claimed: false, path: file };
+      throw new Error(`task ${taskId} already integrated with different commit ${existing.commit || 'unknown'}`);
+    }
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ taskId, commit, at: new Date().toISOString() }), 'utf8');
+    fs.renameSync(tmp, file);
+    return { claimed: true, path: file };
+  }
+}
