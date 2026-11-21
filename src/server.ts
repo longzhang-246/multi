@@ -22,7 +22,7 @@ import { AutonomousOrchestrator } from './core/orchestrator';
 import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
 import { CodexReviewer } from './core/codex-reviewer';
-import { GptSupervisor } from './core/supervisor/gpt-supervisor';
+import { GptSupervisor, OpenAiGptProvider } from './core/supervisor/gpt-supervisor';
 import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
 import { RunQueue } from './core/run-queue';
@@ -155,7 +155,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     new ScriptedProvider().health(),
   ]);
   const providers: Record<string, ProviderHealth> = { codex, deepseek, qwen, scripted };
-  const gptStatus = new GptSupervisor().status();
+  const gptProvider = new OpenAiGptProvider();
+  const gptHealth = await gptProvider.checkConnection();
+  providers.openai = {
+    id: 'openai',
+    kind: 'openai',
+    available: gptHealth.available,
+    authenticated: gptHealth.authenticated,
+    reason: gptHealth.reason,
+  };
+  const gptSupervisor = new GptSupervisor(gptProvider, BudgetManager.fromStore(store, baseDir));
+  const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
   const modelRegistry = new ModelRegistry(store, {
     deepseek: { health: deepseek, model: process.env.DEEPSEEK_MODEL || 'deepseek-chat', quota: 'ok' },
     codex: { health: codex, model: 'codex-cli', quota: 'unknown' },
@@ -265,7 +275,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/gpt/status') {
         const supervisor = new GptSupervisor();
-        return writeJson(res, 200, { status: supervisor.status() });
+        const checked = await supervisor.provider.checkConnection();
+        return writeJson(res, 200, { status: { ...supervisor.status(), ...checked } });
       }
 
       if (req.method === 'GET' && pathname === '/api/qwen/status') {

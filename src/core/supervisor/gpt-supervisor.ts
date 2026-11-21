@@ -8,6 +8,7 @@ export interface GptHealth {
   configured: boolean;
   reason: string;
   model?: string;
+  checkedAt?: string;
 }
 
 export interface GptPlanDecision {
@@ -39,17 +40,21 @@ export class OpenAiGptProvider {
   private readonly apiKey: string;
   private readonly baseUrl: string;
   readonly model: string;
+  readonly maxOutputTokens: number;
   private readonly fetchImpl: FetchLike;
+  private checked: { at: number; value: GptHealth } | null = null;
 
   constructor(options: {
     apiKey?: string;
     baseUrl?: string;
     model?: string;
+    maxOutputTokens?: number;
     fetchImpl?: FetchLike;
   } = {}) {
     this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY ?? '';
     this.baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.model = options.model ?? process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
+    this.maxOutputTokens = Math.max(1, Math.min(4096, options.maxOutputTokens ?? Number(process.env.OPENAI_MAX_OUTPUT_TOKENS || 256)));
     this.fetchImpl = options.fetchImpl
       ?? ((input, init) => (globalThis.fetch as unknown as FetchLike)(input, init));
   }
@@ -71,6 +76,54 @@ export class OpenAiGptProvider {
       reason: '已配置 GPT API Key',
       model: this.model,
     };
+  }
+
+  /** 真实 GET /models 检查；不消耗 chat token，不把 Key 存在当成可用。 */
+  async checkConnection(): Promise<GptHealth> {
+    if (!this.apiKey) return this.health();
+    if (this.checked && Date.now() - this.checked.at < 60000) return this.checked.value;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await this.fetchImpl(`${this.baseUrl}/models`, {
+        method: 'GET',
+        headers: { authorization: `Bearer ${this.apiKey}` },
+        signal: controller.signal,
+      });
+      const text = await response.text();
+      const value: GptHealth = response.ok
+        ? {
+            available: true,
+            authenticated: true,
+            configured: true,
+            reason: 'OpenAI /models 真实请求成功',
+            model: this.model,
+            checkedAt: new Date().toISOString(),
+          }
+        : {
+            available: false,
+            authenticated: false,
+            configured: true,
+            reason: `OpenAI /models HTTP ${response.status}: ${text.slice(0, 300)}`,
+            model: this.model,
+            checkedAt: new Date().toISOString(),
+          };
+      this.checked = { at: Date.now(), value };
+      return value;
+    } catch (error) {
+      const value: GptHealth = {
+        available: false,
+        authenticated: false,
+        configured: true,
+        reason: `OpenAI 连接失败: ${(error as Error).message}`,
+        model: this.model,
+        checkedAt: new Date().toISOString(),
+      };
+      this.checked = { at: Date.now(), value };
+      return value;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async complete(system: string, user: string, signal?: AbortSignal): Promise<string> {
@@ -96,6 +149,7 @@ export class OpenAiGptProvider {
           { role: 'user', content: user },
         ],
         temperature: 0,
+        max_tokens: this.maxOutputTokens,
         response_format: { type: 'json_object' },
       }),
       signal,
