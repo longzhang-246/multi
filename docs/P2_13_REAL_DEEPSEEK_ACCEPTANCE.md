@@ -90,7 +90,7 @@ function slugify(text) {
 ```text
 integration.attempted = true
 integration.passed = true
-integration.commit = d5b980d9aec81ec703267f3979b2368a9ee37c11
+integration.commit = 6c326985e800a455a6ed366a10a0ff398e741254
 test.exitCode = 0
 ```
 
