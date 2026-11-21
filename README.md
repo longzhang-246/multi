@@ -101,6 +101,13 @@ node dist/src/cli.js demo --provider deepseek
 
 见 `docs/PROJECT_STATUS.md` 第 6 节，逐项回答并行、真实编辑、冲突保护、恢复、无限循环、付费误调用、破坏其他项目、Windows 独立运行、扩展模型、真实日志十项检查。
 
+## 第二阶段审计
+
+第二阶段开始前先做了只读审计，未改核心代码：
+
+- `docs/AUDIT_PHASE2.md`：8 项能力审计、A–J 验收状态、风险清单
+- `docs/PHASE2_PLAN.md`：P2-01 至 P2-10 任务、依赖、验收门槛
+
 ## 安全边界
 
 - 每个任务独立 worktree，禁止两个 Agent 直接共享工作区
