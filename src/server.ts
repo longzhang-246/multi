@@ -166,7 +166,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     reason: gptHealth.reason,
   };
   const gptSupervisor = new GptSupervisor(gptProvider, BudgetManager.fromStore(store, baseDir));
-  const gptReviewer = new GptReviewer(gptProvider);
+  const gptReviewer = new GptReviewer(new OpenAiGptProvider({ maxOutputTokens: 1024 }));
   const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
   const modelRegistry = new ModelRegistry(store, {
     deepseek: { health: deepseek, model: process.env.DEEPSEEK_MODEL || 'deepseek-chat', quota: 'ok' },

@@ -25,6 +25,31 @@ export class GptUnavailableError extends Error {
   }
 }
 
+export class GptResponseError extends Error {
+  readonly rawResponse: string;
+  readonly httpStatus: number;
+  readonly finishReason?: string;
+  readonly refusal?: string;
+  readonly classification: 'truncated' | 'refused' | 'no_choices' | 'empty_content' | 'invalid_json';
+
+  constructor(
+    message: string,
+    rawResponse: string,
+    httpStatus: number,
+    classification: 'truncated' | 'refused' | 'no_choices' | 'empty_content' | 'invalid_json',
+    finishReason?: string,
+    refusal?: string,
+  ) {
+    super(message);
+    this.name = 'GptResponseError';
+    this.rawResponse = rawResponse;
+    this.httpStatus = httpStatus;
+    this.classification = classification;
+    this.finishReason = finishReason;
+    this.refusal = refusal;
+  }
+}
+
 type FetchLike = (input: string, init?: Record<string, unknown>) => Promise<{
   ok: boolean;
   status: number;
@@ -148,7 +173,12 @@ export class OpenAiGptProvider {
     system: string,
     user: string,
     signal?: AbortSignal,
-  ): Promise<{ content: string; usage?: { inputTokens?: number; outputTokens?: number } }> {
+  ): Promise<{
+    content: string;
+    usage?: { inputTokens?: number; outputTokens?: number };
+    rawResponse?: string;
+    finishReason?: string;
+  }> {
     if (!this.apiKey) throw new GptUnavailableError('GPT API 未配置，不能模拟总指挥');
     const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
@@ -171,23 +201,47 @@ export class OpenAiGptProvider {
     const text = await response.text();
     if (!response.ok) throw new Error(`GPT HTTP ${response.status}: ${text.slice(0, 500)}`);
     let parsed: {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{
+        finish_reason?: string;
+        message?: { content?: string | null; refusal?: string | null };
+      }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
     try {
       parsed = JSON.parse(text) as typeof parsed;
     } catch {
-      throw new Error('GPT 响应不是 JSON');
+      throw new GptResponseError('GPT 响应不是 JSON', text, response.status, 'invalid_json');
     }
-    const content = parsed.choices?.[0]?.message?.content;
-    if (!content) throw new Error('GPT 响应缺少 content');
+    const choice = parsed.choices?.[0];
+    if (!choice) {
+      throw new GptResponseError('GPT 响应没有 choices', text, response.status, 'no_choices');
+    }
+    const content = choice.message?.content;
+    if (choice.message?.refusal) {
+      throw new GptResponseError(
+        `GPT refusal: ${choice.message.refusal}`,
+        text,
+        response.status,
+        'refused',
+        choice.finish_reason,
+        choice.message.refusal,
+      );
+    }
+    if (!content) {
+      throw new GptResponseError(
+        `GPT 响应缺少 content (finish_reason=${choice.finish_reason || 'unknown'})`,
+        text,
+        response.status,
+        choice.finish_reason === 'length' ? 'truncated' : 'empty_content',
+        choice.finish_reason,
+      );
+    }
     const usage = typeof parsed.usage?.prompt_tokens === 'number' || typeof parsed.usage?.completion_tokens === 'number'
       ? { inputTokens: parsed.usage?.prompt_tokens, outputTokens: parsed.usage?.completion_tokens }
       : undefined;
-    return { content, usage };
+    return { content, usage, rawResponse: text, finishReason: choice.finish_reason };
   }
 }
-
 export class GptSupervisor {
   readonly role = 'commander' as const;
   constructor(

@@ -28,6 +28,24 @@ function git(args) {
   return execFileSync('git', ['-C', projectRoot, ...args], { encoding: 'utf8', windowsHide: true }).trim();
 }
 
+let qwenBugInjected = false;
+class FlakyQwen {
+  constructor(inner) { this.inner = inner; }
+  get id() { return this.inner.id; }
+  get kind() { return this.inner.kind; }
+  health() { return this.inner.health(); }
+  async run(ctx) {
+    const result = await this.inner.run(ctx);
+    if (process.env.QWEN_FIXER_FAULT === '1' && !qwenBugInjected && ctx.task.role === 'worker' && result.ok) {
+      qwenBugInjected = true;
+      let content = await ctx.tools.readFile('src/greeting.js').catch(() => '');
+      content += "\nconst password = 'gpt-fixer-proof';\n";
+      await ctx.tools.writeFile('src/greeting.js', content);
+    }
+    return result;
+  }
+}
+
 async function main() {
   fs.rmSync(baseDir, { recursive: true, force: true });
   fs.mkdirSync(baseDir, { recursive: true });
@@ -44,7 +62,7 @@ async function main() {
   const qwenCommander = new QwenCommander(new QwenProvider());
   const deepseekClient = new DeepSeekPlanningClient();
   const gptProvider = new OpenAiGptProvider();
-  const gptReviewer = new GptReviewer(gptProvider);
+  const gptReviewer = new GptReviewer(new OpenAiGptProvider({ maxOutputTokens: 1024 }));
   const registry = new ModelRegistry(store, {
     qwen: {
       health: { id: 'qwen', kind: 'qwen', available: true, authenticated: true, reason: 'Key' },
@@ -83,11 +101,18 @@ async function main() {
       deepseek: new DeepSeekReviewer(deepseekClient),
       openai: gptReviewer,
     },
-    providerFactory: (kind) => createProvider(kind),
+    aiReviewerForTask: process.env.QWEN_FORCE_GPT_REVIEW === '1'
+      ? (_task, developerProvider) => (developerProvider === 'qwen' ? gptReviewer : qwenCommander)
+      : undefined,
+    fixerProvider: process.env.QWEN_FIXER_FAULT === '1' ? 'openai' : undefined,
+    providerFactory: (kind) => {
+      const inner = createProvider(kind);
+      return process.env.QWEN_FIXER_FAULT === '1' && kind === 'qwen' ? new FlakyQwen(inner) : inner;
+    },
   });
   const report = await orchestrator.run(
     project.id,
-    '这是 GPT 独立开发验收。唯一任务必须分配给 openai（GPT Developer），实现 src/greeting.js 的 formatGreeting(name)：去掉首尾空格并返回 Hello, <name>!；不要修改 tests。文件声明只能是 src/greeting.js。',
+    process.env.QWEN_GOAL || '这是 GPT 独立开发验收。唯一任务必须分配给 openai（GPT Developer），实现 src/greeting.js 的 formatGreeting(name)：去掉首尾空格并返回 Hello, <name>!；不要修改 tests。文件声明只能是 src/greeting.js。',
   );
   const summary = {
     ok: report.ok,

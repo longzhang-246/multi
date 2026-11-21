@@ -70,6 +70,8 @@ export interface OrchestratorOptions {
   /** 按 Registry 选择与开发者不同的 Reviewer；不可用则回退 aiReviewer 并标记 single_model。 */
   aiReviewers?: Partial<Record<ProviderKind, AiReviewer>>;
   aiReviewerForTask?: (task: Task, developerProvider?: ProviderKind) => AiReviewer | undefined;
+  /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
+  fixerProvider?: ProviderKind;
   registry?: ModelRegistry;
   routingStrategy?: RoutingStrategy;
   finalReview?: boolean;
@@ -325,6 +327,19 @@ export class AutonomousOrchestrator {
   ): void {
     if (!this.registry || this.options.providerOverride) return;
     for (const task of tasks) {
+      if (role === 'fixer' && this.options.fixerProvider) {
+        this.store.updateTask(task.id, { provider: this.options.fixerProvider });
+        state.modelRoutes.push({
+          taskId: task.id,
+          taskKey: task.taskKey,
+          role,
+          executor: this.options.fixerProvider,
+          reason: 'explicit_fixer_provider',
+          alternatives: [],
+          strategy: 'specified',
+        });
+        continue;
+      }
       if (task.providerLocked) {
         state.modelRoutes.push({
           taskId: task.id,

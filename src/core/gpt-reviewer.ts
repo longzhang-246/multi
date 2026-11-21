@@ -1,4 +1,4 @@
-import { OpenAiGptProvider } from './supervisor/gpt-supervisor';
+import { OpenAiGptProvider, GptResponseError } from './supervisor/gpt-supervisor';
 import { Task, ProviderKind } from './types';
 import {
   approvalFromFindings,
@@ -13,7 +13,9 @@ export class GptReviewer {
   readonly model: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
 
-  constructor(private readonly client = new OpenAiGptProvider()) {
+  constructor(private readonly client = new OpenAiGptProvider({
+    maxOutputTokens: Number(process.env.OPENAI_REVIEW_MAX_OUTPUT_TOKENS || 1024),
+  })) {
     this.model = client.model;
   }
 
@@ -48,7 +50,15 @@ export class GptReviewer {
       const result = await this.client.completeWithUsage(
         '你是独立代码审查员，只输出严格 JSON。',
         `${prompt}${correction}`,
-      );
+      ).catch((error: unknown) => {
+        if (error instanceof GptResponseError) {
+          raw = error.rawResponse;
+          lastError = `${error.classification}: ${error.message}`;
+          return null;
+        }
+        throw error;
+      });
+      if (!result) continue;
       raw = result.content;
       inputTokens += result.usage?.inputTokens || 0;
       outputTokens += result.usage?.outputTokens || 0;
