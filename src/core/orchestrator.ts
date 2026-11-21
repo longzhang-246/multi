@@ -7,6 +7,7 @@ import { DynamicPlanner, DevelopmentPlan, PlannedTask, RepoScan } from './planne
 import { ReviewGate } from './review';
 import { toReviewFindings } from './review';
 import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
+import { ProjectSessionLog } from './project-session-log';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
@@ -189,6 +190,8 @@ export class AutonomousOrchestrator {
   private readonly runsDir: string;
   private readonly workspacesDir: string;
   private readonly concurrency: number;
+  private sessionLog?: ProjectSessionLog;
+  private sessionListener?: (event: Record<string, unknown>) => void;
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
   private readonly consensusReviewers?: ProviderKind[];
