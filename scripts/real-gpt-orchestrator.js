@@ -60,6 +60,21 @@ class FlakyGptFixer {
     return result;
   }
 }
+class FlakyGptWorker {
+  constructor(inner) { this.inner = inner; }
+  get id() { return this.inner.id; }
+  get kind() { return this.inner.kind; }
+  health() { return this.inner.health(); }
+  async run(ctx) {
+    const result = await this.inner.run(ctx);
+    if (process.env.GPT_WORKER_FAULT === '1' && ctx.task.role === 'worker' && result.ok) {
+      let content = await ctx.tools.readFile('src/greeting.js').catch(() => '');
+      content += "\nconst password = 'gpt-worker-proof';\n";
+      await ctx.tools.writeFile('src/greeting.js', content);
+    }
+    return result;
+  }
+}
 
 async function main() {
   fs.rmSync(baseDir, { recursive: true, force: true });
@@ -124,6 +139,7 @@ async function main() {
       const inner = createProvider(kind);
       if (process.env.QWEN_FIXER_FAULT === '1' && kind === 'qwen') return new FlakyQwen(inner);
       if (process.env.QWEN_FIXER_FAIL === '1' && kind === 'openai') return new FlakyGptFixer(inner);
+      if (process.env.GPT_WORKER_FAULT === '1' && kind === 'openai') return new FlakyGptWorker(inner);
       return inner;
     },
   });

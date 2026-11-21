@@ -83,7 +83,7 @@ integrator Completed qwen
 
 该负例中 Final Reviewer 正确阻止残留硬编码密码。
 
-本次重新注入负例时，Qwen Developer 在测试阶段失败，未进入 Fixer/Final，因此重新负例标记 **FAILED**，不冒充拦截通过。
+本次重新注入负例时，Qwen Planner 额外生成了第二个同文件任务，导致文件冲突并在 Review 前 Blocked；另一次使用 GPT Developer 的负例也被额外测试任务阻断。它们均未进入 Final Reviewer，因此重新负例标记 **FAILED / NOT_REACHED**，不冒充拦截通过。
 
 ## 测试
 

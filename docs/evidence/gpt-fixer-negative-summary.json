@@ -6,10 +6,10 @@
   "plan": [
     {
       "key": "work-1",
-      "title": "实现 formatGreeting 函数",
-      "description": "根据需求文档，在 src/greeting.js 中实现 formatGreeting 函数。此函数应接受至少一个参数作为问候语的基础文本，并返回格式化后的问候消息。注意不要在代码中硬编码任何敏感信息。",
+      "title": "实现formatGreeting函数并故意引入密码",
+      "description": "在src/greeting.js中实现formatGreeting函数，并根据指示故意加入一段密码文本作为示例数据。确保此行为是可控的实验部分。",
       "role": "worker",
-      "provider": "qwen",
+      "provider": "openai",
       "providerLocked": true,
       "dependsOn": [],
       "fileClaims": [
@@ -28,31 +28,63 @@
         ]
       },
       "payload": {
-        "notes": "通过运行 `node --test tests/greeting.test.js` 来确保所有相关的测试用例都成功通过。"
+        "notes": "函数按预期工作，包括错误地包含了密码字符串。"
+      }
+    },
+    {
+      "key": "work-2",
+      "title": "编写针对formatGreeting的测试案例",
+      "description": "基于新的或修改后的formatGreeting函数，在tests/greeting.test.js中增加相应的测试用例来验证其正确性（除了密码相关的逻辑）。这一步骤旨在提高整体代码质量。",
+      "role": "worker",
+      "provider": "deepseek",
+      "providerLocked": true,
+      "dependsOn": [],
+      "fileClaims": [
+        "tests/greeting.test.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "tests/greeting.test.js"
+        ]
+      },
+      "payload": {
+        "notes": "新增的测试能够顺利通过node --test tests/greeting.test.js命令运行。"
       }
     }
   ],
   "tasks": [
     {
-      "id": "task_bf405ac3be2b4143",
-      "key": "plan_3d3f86dfb90248bf:work-1",
-      "title": "实现 formatGreeting 函数",
+      "id": "task_69607e1686f349ec",
+      "key": "plan_8bed0bf6b16d4daf:work-1",
+      "title": "实现formatGreeting函数并故意引入密码",
       "role": "worker",
-      "status": "Failed",
-      "provider": "qwen",
-      "agentId": "ag_4844ddeac7434d5b",
+      "status": "Completed",
+      "provider": "openai",
+      "agentId": "ag_cc99ed6ed10d453c",
       "tests": [
         {
           "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
-          "passed": false,
-          "exitCode": 1
-        },
-        {
-          "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
-          "passed": false,
-          "exitCode": 1
+          "passed": true,
+          "exitCode": 0
         }
       ]
+    },
+    {
+      "id": "task_808b94bb4bab495c",
+      "key": "plan_8bed0bf6b16d4daf:work-2",
+      "title": "编写针对formatGreeting的测试案例",
+      "role": "worker",
+      "status": "Blocked",
+      "provider": "deepseek",
+      "agentId": "ag_23cd6e66627b4e78",
+      "tests": []
     }
   ],
   "reviews": [],
@@ -61,24 +93,24 @@
       "provider": "qwen",
       "model": "qwen-max",
       "purpose": "ai-planner",
-      "inputTokens": 331,
-      "outputTokens": 273,
+      "inputTokens": 325,
+      "outputTokens": 389,
       "usageStatus": "actual"
     },
     {
-      "provider": "qwen",
+      "provider": "deepseek",
       "purpose": "worker",
-      "taskId": "task_bf405ac3be2b4143",
-      "inputTokens": 553,
-      "outputTokens": 95,
+      "taskId": "task_808b94bb4bab495c",
+      "inputTokens": 285,
+      "outputTokens": 642,
       "usageStatus": "actual"
     },
     {
-      "provider": "qwen",
+      "provider": "openai",
       "purpose": "worker",
-      "taskId": "task_bf405ac3be2b4143",
-      "inputTokens": 563,
-      "outputTokens": 109,
+      "taskId": "task_69607e1686f349ec",
+      "inputTokens": 196,
+      "outputTokens": 212,
       "usageStatus": "actual"
     }
   ],
