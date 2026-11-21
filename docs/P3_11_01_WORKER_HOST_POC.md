@@ -33,7 +33,7 @@
 ## 真实测试
 
 ```text
-npm test = 80/80
+npm test = 84/84
 worker-host-poc = 1/1
 ```
 

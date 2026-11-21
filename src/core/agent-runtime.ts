@@ -8,6 +8,7 @@ import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, A
 import { redactSecrets } from './security';
 import { BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
 import { BudgetManager } from './budget-manager';
+import { TaskExecutor } from './task-executor';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
@@ -16,10 +17,13 @@ export interface AgentRuntimeOptions {
   /** 测试/扩展可注入 Provider；生产默认 createProvider。 */
   providerFactory?: (kind: Task['provider']) => Provider;
   contextManager?: import('./context-manager').ContextManager;
+  /** 默认 legacy，显式 extracted 才使用新 TaskExecutor；便于随时回滚。 */
+  taskExecutorMode?: 'legacy' | 'extracted';
 }
 
 export class AgentRuntime {
   private readonly budget: BudgetGuard | BudgetManager;
+  private readonly taskExecutorMode: 'legacy' | 'extracted';
 
   constructor(
     private readonly store: StateStore,
@@ -28,6 +32,8 @@ export class AgentRuntime {
   ) {
     const baseDir = path.resolve(options.runsDir, '..');
     this.budget = options.budget || BudgetManager.fromStore(store, baseDir);
+    this.taskExecutorMode = options.taskExecutorMode
+      || (process.env.MDC_TASK_EXECUTOR === 'extracted' ? 'extracted' : 'legacy');
   }
 
   private recordUsage(input: {
@@ -71,6 +77,14 @@ export class AgentRuntime {
   }
 
   async execute(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
+    if (this.taskExecutorMode === 'extracted') {
+      return this.executeExtracted(task, agent, signal);
+    }
+    return this.executeLegacy(task, agent, signal);
+  }
+
+  /** 保留原始 InProcess 执行路径，作为默认和回滚路径。 */
+  private async executeLegacy(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
     const project = this.store.getProject(task.projectId);
     if (!project) {
       return { ok: false, summary: '项目不存在', errorCode: 'internal', retryable: false };
@@ -402,6 +416,196 @@ export class AgentRuntime {
         errorCode: signal.aborted ? 'timeout' : 'internal',
         retryable: true,
       };
+    } finally {
+      clearInterval(heartbeat);
+      this.store.upsertAgent({ ...agent, status: 'idle', currentTaskId: undefined, currentRunId: undefined });
+    }
+  }
+
+  private async executeExtracted(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
+    const project = this.store.getProject(task.projectId);
+    if (!project) return { ok: false, summary: '项目不存在', errorCode: 'internal', retryable: false };
+
+    let workspace = this.findActiveWorkspace(task.id);
+    if (!workspace) {
+      try {
+        workspace = this.workspaces.createTaskWorktree(project, task);
+        this.store.addWorkspace(workspace);
+      } catch (error) {
+        return {
+          ok: false,
+          summary: `创建工作区失败: ${(error as Error).message}`,
+          errorCode: 'internal',
+          retryable: false,
+          blocked: true,
+        };
+      }
+    }
+
+    const headBefore = this.workspaces.head(workspace.path);
+    const runToken = `${task.id}:${task.attempts}:${task.provider}:${headBefore}`;
+    const existingRun = this.store.state.runs.find((run) => run.runToken === runToken);
+    if (existingRun?.status === 'completed') {
+      return { ok: true, summary: '检测到同一 runToken 已完成，跳过重复执行', evidence: {} };
+    }
+
+    const runId = newId('run');
+    const artifactDir = path.join(this.options.runsDir, runId);
+    fs.mkdirSync(artifactDir, { recursive: true });
+    const logPath = path.join(artifactDir, 'agent.log');
+    this.store.createRun({
+      id: runId,
+      taskId: task.id,
+      agentId: agent.id,
+      provider: task.provider,
+      model: task.model,
+      status: 'starting',
+      runToken,
+      workspacePath: workspace.path,
+      startedAt: nowIso(),
+      logPath,
+    });
+    this.store.upsertAgent({ ...agent, status: 'running', currentTaskId: task.id, currentRunId: runId });
+    this.store.updateRun(runId, { status: 'running', heartbeatAt: nowIso() });
+    this.appendLog(logPath, { type: 'run.started', runId, taskId: task.id, workspace: workspace.path });
+
+    const heartbeat = setInterval(() => {
+      try { this.store.updateRun(runId, { heartbeatAt: nowIso() }); } catch { /* ignore */ }
+    }, 5000);
+    heartbeat.unref();
+
+    const provider = this.options.providerFactory
+      ? this.options.providerFactory(task.provider)
+      : createProvider(task.provider);
+    const log = (event: import('./types').ProviderEvent) => {
+      this.appendLog(logPath, event);
+      try {
+        this.store.appendEvent('provider_event', {
+          taskId: task.id,
+          runId,
+          agentId: agent.id,
+          data: { type: event.type, message: event.message },
+        });
+      } catch { /* ignore logging failure */ }
+    };
+
+    try {
+      const executor = new TaskExecutor({
+        task,
+        workspace,
+        runId,
+        artifactDir,
+        prompt: this.buildPrompt(task),
+        handoffPrompt: task.handoffId ? this.buildPrompt(task) : '',
+        provider,
+        signal,
+        ports: {
+          preflight: () => {
+            if (task.provider === 'scripted') return;
+            if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
+            this.budget.preflight(task.provider, task.id);
+          },
+          head: () => this.workspaces.head(workspace!.path),
+          writeFile: async (relativePath, content) => {
+            this.workspaces.writeClaimedFile(workspace as Workspace, relativePath, content);
+          },
+          readFile: async (relativePath) => this.workspaces.readWorkspaceFile(workspace as Workspace, relativePath),
+          listFiles: async (relativeDir) => this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir || '.'),
+          verifyChangedFiles: () => verifyChangedFiles(workspace as Workspace, this.workspaces, task.acceptance.allowTestEdits === true),
+          runAcceptance: (abortSignal) => runAcceptance(
+            task.id, workspace as Workspace, runId, this.store, this.workspaces, artifactDir, abortSignal, task.acceptance,
+          ),
+          commit: () => this.workspaces.commit(workspace as Workspace, `feat(${task.taskKey}): ${task.title}`),
+          log,
+          checkpoint: (phase, summary, data) => {
+            this.store.addCheckpoint({
+              id: newId('cp'),
+              taskId: task.id,
+              runId,
+              phase,
+              gitHead: this.workspaces.head(workspace!.path),
+              summary,
+              data: data ?? {},
+              createdAt: nowIso(),
+            });
+          },
+          reportUsage: (usage) => {
+            if (task.provider !== 'scripted') {
+              this.recordUsage({
+                provider: task.provider,
+                model: task.model,
+                taskId: task.id,
+                runId,
+                agentId: agent.id,
+                purpose: task.role,
+                usage,
+              });
+            }
+            if (usage) this.options.contextManager?.observeUsage({ taskId: task.id, agentId: agent.id, usage });
+          },
+          phase: (phase) => {
+            this.store.updateRun(runId, { status: phase });
+            this.appendLog(logPath, { type: `${phase}.started`, at: nowIso() });
+          },
+        },
+      });
+      const result = await executor.execute();
+      if (!result.ok) {
+        this.store.updateRun(runId, {
+          status: result.errorCode === 'timeout' ? 'timed_out' : 'failed',
+          endedAt: nowIso(),
+          errorCode: result.errorCode,
+          errorMessage: result.summary,
+          summary: result.summary,
+          exitCode: result.evidence?.testResult?.exitCode,
+        });
+        if (result.errorCode === 'file_claim_violation') {
+          this.store.addApproval({
+            id: newId('ap'),
+            taskId: task.id,
+            runId,
+            action: 'file_policy_violation',
+            risk: 'high',
+            status: 'pending',
+            requestedAt: nowIso(),
+            reason: result.summary,
+            payload: { changedFiles: result.evidence?.changedFiles || [] },
+          });
+        }
+        this.appendLog(logPath, { type: 'run.failed', summary: result.summary, errorCode: result.errorCode });
+        return {
+          ok: false,
+          summary: result.summary,
+          errorCode: result.errorCode as ExecutionOutcome['errorCode'],
+          retryable: result.retryable,
+          blocked: result.blocked,
+          evidence: result.evidence,
+        };
+      }
+      this.store.updateRun(runId, {
+        status: 'completed',
+        endedAt: nowIso(),
+        exitCode: 0,
+        summary: result.summary,
+      });
+      return {
+        ok: true,
+        summary: result.summary,
+        evidence: {
+          testResult: result.evidence?.testResult,
+          changedFiles: result.evidence?.changedFiles,
+          gitHead: result.evidence?.gitHead,
+        },
+      };
+    } catch (error) {
+      const message = (error as Error).message || String(error);
+      this.store.updateRun(runId, {
+        status: signal.aborted ? 'timed_out' : 'crashed',
+        endedAt: nowIso(),
+        errorCode: signal.aborted ? 'timeout' : 'internal',
+        errorMessage: message,
+      });
+      return { ok: false, summary: message, errorCode: signal.aborted ? 'timeout' : 'internal', retryable: true };
     } finally {
       clearInterval(heartbeat);
       this.store.upsertAgent({ ...agent, status: 'idle', currentTaskId: undefined, currentRunId: undefined });
