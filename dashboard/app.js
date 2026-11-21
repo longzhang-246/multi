@@ -188,6 +188,7 @@ function renderAgents() {
     return;
   }
   const recent = [...agents].slice(-6).reverse();
+  const canVisual = Boolean(window.visualConsole);
   $('#agentGrid').innerHTML = recent.map((agent) => `
     <div class="agent-card">
       <div class="agent-avatar">${escapeHtml((agent.name || 'A').slice(0, 1))}</div>
@@ -198,9 +199,45 @@ function renderAgents() {
       <div class="right">
         <div class="status-text ${agent.status === 'idle' ? 'idle' : ''}">${escapeHtml(agent.status)}</div>
         <span>${agent.currentTaskId ? escapeHtml(agent.currentTaskId.slice(-6)) : 'no task'}</span>
+        ${canVisual ? `<button class="btn tiny ghost visual-open" data-agent-id="${escapeHtml(agent.id)}" title="打开独立 ConPTY 终端">终端</button>` : ''}
       </div>
     </div>
   `).join('');
+}
+
+async function openAgentVisual(agentId) {
+  if (!window.visualConsole) {
+    toast('可视化窗口只能在 Electron 桌面应用中使用', true);
+    return;
+  }
+  const agent = (state.data?.agents || []).find((entry) => entry.id === agentId);
+  if (!agent) {
+    toast('找不到 Agent', true);
+    return;
+  }
+  const project = state.data?.projects?.[0];
+  const task = (state.data?.tasks || []).find((entry) => entry.id === agent.currentTaskId);
+  try {
+    const response = await fetch('/api/visual/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        agentId: agent.id,
+        agentName: agent.name,
+        provider: agent.provider,
+        model: agent.model || null,
+        taskId: task?.id || null,
+        taskTitle: task?.title || null,
+        cwd: project?.rootPath || '',
+      }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    await window.visualConsole.open(body.session.id);
+    toast(`已打开 ${agent.name} 的独立终端窗口`);
+  } catch (error) {
+    toast(`打开终端失败: ${error.message}`, true);
+  }
 }
 
 function renderEvidence() {
@@ -303,6 +340,10 @@ async function startDemo() {
 
 $('#refresh').addEventListener('click', fetchState);
 $('#runDemo').addEventListener('click', startDemo);
+$('#agentGrid').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-agent-id]');
+  if (button) openAgentVisual(button.dataset.agentId);
+});
 $('#clearLogs').addEventListener('click', () => {
   state.events = [];
   state.eventSeqs = new Set();

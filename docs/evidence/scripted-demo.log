@@ -1,0 +1,9 @@
+Multi-AI Dev Console demo demo_20261121010733_1d288d
+provider=scripted (Scripted（非 AI，仅用于调度验证）)
+scheduler={"total":2,"completed":2,"failed":0,"blocked":0,"cancelled":0}
+parallel=true overlapMs=1602 startedDeltaMs=222
+tasks=实现 greet():Completed, 实现 sum():Completed
+tests=node --test tests/greet.test.js (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test tests/greet.test.js):0 | node --test tests/sum.test.js (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test tests/sum.test.js):0
+integration={"attempted":true,"passed":true,"logPath":"E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010733_1d288d\\integration-artifacts\\test-1795223257215.stdout.log"}
+blockers=none
+summary=E:\codex\Multi-AI-Dev-Console\runs\demo_20261121010733_1d288d\summary.json

@@ -8,5 +8,6 @@ workspaces/
 .env
 .env.*
 *.log
+!docs/evidence/*.log
 .DS_Store
 Thumbs.db

@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: greet returns a friendly message
+ok 1 - greet returns a friendly message
+  ---
+  duration_ms: 0.7709
+  ...
+# Subtest: sum adds numbers
+ok 2 - sum adds numbers
+  ---
+  duration_ms: 0.6944
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48.4115

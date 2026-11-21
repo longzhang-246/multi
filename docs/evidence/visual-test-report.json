@@ -1,0 +1,76 @@
+{
+  "startedAt": "2026-11-21T01:27:44.077Z",
+  "windows": {
+    "a": "1",
+    "b": "2",
+    "a2": "3"
+  },
+  "sessions": {
+    "a": {
+      "id": "vs_d17187171ee047a6",
+      "pid": 15412,
+      "stateBeforeClose": "running",
+      "stateAfterClose": "detached"
+    },
+    "b": {
+      "id": "vs_7b1a864d70224f9b",
+      "pid": 21464,
+      "stateBeforeClose": "running",
+      "stateAfterClose": "running",
+      "takeover": {
+        "sessionId": "vs_7b1a864d70224f9b",
+        "agentId": "agent_beta",
+        "lease": null,
+        "pausedTaskId": "task-beta",
+        "previousAgentState": "running"
+      },
+      "stateAfterRelease": "running"
+    }
+  },
+  "assertions": {
+    "independentOutput": true,
+    "closeDoesNotStop": true,
+    "otherWindowUnaffected": true,
+    "backgroundContinues": true,
+    "reopenRestoresHistory": true,
+    "agentInputRejectedDuringTakeover": true,
+    "humanInputAllowed": true,
+    "agentInputDidNotRun": true,
+    "actionLogHasNoSecret": true,
+    "terminalLogHasNoSecret": true,
+    "actionLogChainValid": true,
+    "windowIdentityIsolation": true
+  },
+  "logs": {
+    "a": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_d17187171ee047a6\\actions.jsonl",
+    "b": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_7b1a864d70224f9b\\actions.jsonl",
+    "terminalB": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_7b1a864d70224f9b\\terminal.log"
+  },
+  "errors": [],
+  "windowUrls": {
+    "a2": "http://127.0.0.1:58686/visual.html?session=vs_d17187171ee047a6",
+    "b": "http://127.0.0.1:58686/visual.html?session=vs_7b1a864d70224f9b"
+  },
+  "windowDebug": [
+    {
+      "key": "2",
+      "url": "http://127.0.0.1:58686/visual.html?session=vs_7b1a864d70224f9b",
+      "search": "?session=vs_7b1a864d70224f9b",
+      "jsSessionId": "vs_7b1a864d70224f9b",
+      "title": "Agent Beta · Visual Session",
+      "header": "Agent Beta",
+      "footer": "vs_7b1a864d70224f9b"
+    },
+    {
+      "key": "3",
+      "url": "http://127.0.0.1:58686/visual.html?session=vs_d17187171ee047a6",
+      "search": "?session=vs_d17187171ee047a6",
+      "jsSessionId": "vs_d17187171ee047a6",
+      "title": "Agent Alpha · Visual Session",
+      "header": "Agent Alpha",
+      "footer": "vs_d17187171ee047a6"
+    }
+  ],
+  "finishedAt": "2026-11-21T01:27:49.965Z",
+  "ok": true
+}

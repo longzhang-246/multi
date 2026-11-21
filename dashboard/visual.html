@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visual Session</title>
+  <link rel="stylesheet" href="/visual.css">
+</head>
+<body>
+  <header class="head">
+    <div class="identity">
+      <div class="agent-avatar" id="avatar">A</div>
+      <div>
+        <div class="line"><h1 id="agentName">Agent</h1><span class="badge" id="state">loading</span></div>
+        <div class="sub"><span id="agentId">—</span><i>·</i><span id="provider">—</span><i>·</i><span id="model">—</span></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="takeover">人工接管</button>
+      <button class="btn ghost" id="release" disabled>释放接管</button>
+      <button class="btn danger" id="stop">停止会话</button>
+      <button class="btn ghost" id="closeWindow">关闭观察窗口</button>
+    </div>
+  </header>
+
+  <section class="meta">
+    <div><label>当前任务</label><b id="task">—</b></div>
+    <div><label>运行时间</label><b id="uptime">—</b></div>
+    <div><label>工作目录</label><b id="cwd" class="mono">—</b></div>
+    <div><label>上下文</label><b id="context">未统计</b></div>
+    <div><label>最近操作</label><b id="lastAction">—</b></div>
+    <div><label>输入租约</label><b id="lease">无（ConPTY 不需要物理输入）</b></div>
+  </section>
+
+  <div class="banner" id="banner">观察窗口关闭不会停止后台 Agent / PTY；可随时重新打开。</div>
+
+  <main class="terminal-wrap">
+    <pre id="terminal" aria-live="polite"></pre>
+    <form id="inputForm" class="composer">
+      <span class="prompt">$</span>
+      <input id="command" type="text" autocomplete="off" placeholder="输入命令后回车，发送到该 Agent 的 ConPTY…">
+      <button type="submit" class="btn primary">发送</button>
+    </form>
+  </main>
+
+  <footer class="foot"><span>Independent ConPTY · session <span id="sessionId">—</span></span><span id="updated">—</span></footer>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/visual.js"></script>
+</body>
+</html>

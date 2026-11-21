@@ -8,6 +8,8 @@ import { CodexProvider } from './core/providers/codex';
 import { DeepSeekProvider } from './core/providers/deepseek';
 import { ScriptedProvider } from './core/providers/scripted';
 import { ProviderHealth } from './core/types';
+import { VisualSessionManager } from './core/visual/session-manager';
+import { VisualSessionSpec } from './core/visual/types';
 
 export interface ServerOptions {
   port?: number;
@@ -19,6 +21,7 @@ export interface ConsoleServer {
   server: http.Server;
   url: string;
   store: StateStore;
+  visual: VisualSessionManager;
   close(): Promise<void>;
 }
 
@@ -108,6 +111,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     new ScriptedProvider().health(),
   ]);
   const providers: Record<string, ProviderHealth> = { codex, deepseek, scripted };
+  const visual = new VisualSessionManager({
+    runsDir: path.join(baseDir, 'runs'),
+    defaultCwd: baseDir,
+  });
 
   let demoRunning = false;
   let latestDemo: { demoId: string; summaryPath: string; finishedAt: string } | null = null;
@@ -118,11 +125,124 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
     try {
       if (req.method === 'GET' && pathname === '/api/state') {
-        return writeJson(res, 200, { ...((publicState(store, providers, demoRunning) as object) || {}), latestDemo });
+        return writeJson(res, 200, {
+          ...((publicState(store, providers, demoRunning) as object) || {}),
+          latestDemo,
+          visualSessions: visual.list(),
+        });
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
         return writeJson(res, 200, { providers, at: nowIso() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/visual/sessions') {
+        return writeJson(res, 200, { sessions: visual.list() });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/visual/sessions') {
+        const body = await readBody(req);
+        const identity = {
+          agentId: String(body.agentId || ''),
+          agentName: String(body.agentName || body.agentId || 'Agent'),
+          provider: String(body.provider || 'unknown'),
+          model: body.model ? String(body.model) : undefined,
+          taskId: body.taskId ? String(body.taskId) : undefined,
+          taskTitle: body.taskTitle ? String(body.taskTitle) : undefined,
+          cwd: String(body.cwd || baseDir),
+        };
+        if (!identity.agentId) return writeJson(res, 400, { error: 'agentId 必填' });
+        const spec: VisualSessionSpec = {
+          identity,
+          kind: 'terminal',
+          backend: 'conpty',
+          cols: Number(body.cols || 100),
+          rows: Number(body.rows || 30),
+        };
+        const session = visual.create(spec);
+        return writeJson(res, 201, { session });
+      }
+
+      const visualMatch = pathname.match(/^\/api\/visual\/sessions\/([^/]+)(?:\/([a-z-]+))?$/);
+      if (visualMatch) {
+        const sessionId = decodeURIComponent(visualMatch[1]);
+        const action = visualMatch[2] || '';
+        if (req.method === 'GET' && !action) {
+          const session = visual.get(sessionId);
+          if (!session) return writeJson(res, 404, { error: '会话不存在' });
+          return writeJson(res, 200, { session });
+        }
+        if (req.method === 'GET' && action === 'events') {
+          res.writeHead(200, {
+            'content-type': 'text/event-stream; charset=utf-8',
+            'cache-control': 'no-cache, no-transform',
+            connection: 'keep-alive',
+            'x-accel-buffering': 'no',
+          });
+          const send = (event: unknown) => {
+            if (!res.writableEnded) res.write(`data: ${JSON.stringify(event)}\n\n`);
+          };
+          const snapshot = visual.attach(sessionId);
+          send({ type: 'snapshot', session: snapshot, data: snapshot.history || '' });
+          const onData = (event: { sessionId: string; data: string; at: string }) => {
+            if (event.sessionId === sessionId) send({ type: 'data', data: event.data, at: event.at });
+          };
+          const onState = (event: { sessionId?: string }) => {
+            if (event.sessionId === sessionId) send({ type: 'state', event });
+          };
+          const onAction = (event: { sessionId?: string }) => {
+            if (event.sessionId === sessionId) send({ type: 'action', event });
+          };
+          visual.on('data', onData);
+          visual.on('state', onState);
+          visual.on('action', onAction);
+          const heartbeat = setInterval(() => {
+            if (!res.writableEnded) res.write(': ping\n\n');
+          }, 15000);
+          res.on('close', () => {
+            clearInterval(heartbeat);
+            visual.off('data', onData);
+            visual.off('state', onState);
+            visual.off('action', onAction);
+            try {
+              visual.detach(sessionId, 'sse-closed');
+            } catch {
+              /* ignore */
+            }
+          });
+          return;
+        }
+        if (req.method === 'GET' && action === 'actions') {
+          return writeJson(res, 200, { actions: visual.actions(sessionId), verified: visual.verifyLog(sessionId) });
+        }
+        if (req.method === 'POST' && action === 'attach') {
+          return writeJson(res, 200, { session: visual.attach(sessionId) });
+        }
+        if (req.method === 'POST' && action === 'detach') {
+          const body = await readBody(req);
+          return writeJson(res, 200, { session: visual.detach(sessionId, body.windowId ? String(body.windowId) : undefined) });
+        }
+        if (req.method === 'POST' && action === 'input') {
+          const body = await readBody(req);
+          const data = String(body.data || '');
+          if (!data) return writeJson(res, 400, { error: 'data 必填' });
+          const source = body.source === 'agent' ? 'agent' : 'human';
+          visual.writeInput(sessionId, data.slice(0, 65536), source, body.sensitive === true);
+          return writeJson(res, 200, { ok: true });
+        }
+        if (req.method === 'POST' && action === 'takeover') {
+          const body = await readBody(req);
+          return writeJson(res, 200, visual.takeover(sessionId, body.taskId ? String(body.taskId) : undefined));
+        }
+        if (req.method === 'POST' && action === 'release') {
+          visual.releaseTakeover(sessionId);
+          return writeJson(res, 200, { ok: true });
+        }
+        if (req.method === 'POST' && action === 'stop') {
+          const body = await readBody(req);
+          return writeJson(res, 200, { session: visual.stop(sessionId, String(body.reason || 'user')) });
+        }
+        return writeJson(res, 404, { error: '未知的可视化操作' });
       }
 
       if (req.method === 'GET' && pathname === '/api/events') {
@@ -190,8 +310,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     server,
     url: `http://127.0.0.1:${actualPort}`,
     store,
+    visual,
     close: () =>
       new Promise<void>((resolve) => {
+        visual.stopAll();
         server.close(() => resolve());
       }),
   };

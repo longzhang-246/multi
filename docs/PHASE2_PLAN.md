@@ -285,6 +285,15 @@ P2-03 与 P2-04 可以并行；P2-05/P2-06 可以并行；P2-07 依赖两者。
 | P2-V04 | 操作日志 + Dashboard 可视化会话 | P2-V03 | 鼠标/键盘/终端/文件日志可追溯 |
 | P2-V05 | 隔离会话后端可行性（RDS/Hyper-V） | P2-V03 | 单 VM 真并行验证或明确不可用 |
 
+**实施状态（2026-11-21）：**
+
+- P2-V00：✅ 已完成（`docs/P2_V00_INTERFACE_REVIEW.md`）。
+- P2-V01：✅ 已完成（SessionManager/InputBroker/WindowManager + 单测）。
+- P2-V02：✅ 基线完成（node-pty ConPTY、独立窗口、detach/attach、Dashboard 打开终端）；xterm.js、跨应用重启恢复、resize 待补。
+- P2-V03/V05：未开始（C2/C3）。
+- P2-V04：部分（可视化窗口 + ActionLog 已完成；Dashboard 会话列表/审批待补）。
+- P2-02/P2-05 未被修改。
+
 ### 10.3 排期约束
 
 - P2-02/P2-05 不因 C 模式改接口；
