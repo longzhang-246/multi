@@ -21,7 +21,7 @@ async function healthy(url) {
 async function ensureSupervisor() {
   try {
     const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-    if (state.url && (await healthy(state.url))) return { ...state, spawned: false };
+    if (state.url && state.token && (await healthy(state.url))) return { ...state, spawned: false };
   } catch {
     /* start */
   }
@@ -37,7 +37,7 @@ async function ensureSupervisor() {
     await wait(250);
     try {
       const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-      if (state.url && (await healthy(state.url))) return { ...state, spawned: true };
+      if (state.url && state.token && (await healthy(state.url))) return { ...state, spawned: true };
     } catch {
       /* waiting */
     }

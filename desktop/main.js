@@ -16,6 +16,8 @@ const remoteSessions = new Map(); // windowId -> { win, sessionId }
 
 let serverHandle = null;
 let serverUrl = null;
+let supervisorToken = '';
+let dashboardToken = '';
 let mainWindow = null;
 let visualWindows = null;
 let supervisorChild = null;
@@ -40,9 +42,9 @@ async function ensureSupervisor() {
   const statePath = supervisorStatePath();
   try {
     const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-    if (state.url && (await healthy(state.url))) {
+    if (state.url && state.token && (await healthy(state.url))) {
       console.log(`using supervisor pid=${state.pid} ${state.url}`);
-      return state.url;
+      return state;
     }
   } catch {
     /* no existing supervisor */
@@ -66,15 +68,44 @@ async function ensureSupervisor() {
     await delay(250);
     try {
       const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-      if (state.url && (await healthy(state.url))) {
+      if (state.url && state.token && (await healthy(state.url))) {
         console.log(`supervisor started pid=${state.pid} ${state.url}`);
-        return state.url;
+        return state;
       }
     } catch {
       /* not ready */
     }
   }
   throw new Error('Supervisor 启动超时，请查看 logs/supervisor.log');
+}
+
+function adminHeaders(extra = {}) {
+  return {
+    ...extra,
+    ...(supervisorToken ? { authorization: `Bearer ${supervisorToken}` } : {}),
+  };
+}
+
+function adminFetch(pathname, options = {}) {
+  return fetch(`${serverUrl}${pathname}`, {
+    ...options,
+    headers: adminHeaders(options.headers || {}),
+  });
+}
+
+function tokenQuery(token) {
+  return token ? `&token=${encodeURIComponent(token)}` : '';
+}
+
+async function issueCredential(scope, sessionId) {
+  const response = await adminFetch('/api/auth/session', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(scope === 'session' ? { scope, sessionId } : { scope: 'dashboard' }),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || `auth HTTP ${response.status}`);
+  return body.credential;
 }
 
 function createVisualWindowManager(server) {
@@ -137,12 +168,14 @@ async function openRemoteSession(sessionId) {
     }
   }
 
-  const response = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, {
+  const response = await adminFetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, {
     method: 'POST',
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || `attach HTTP ${response.status}`);
   const session = body.session;
+  const credential = await issueCredential('session', sessionId);
+  const pageToken = credential?.token || '';
 
   const win = new BrowserWindow({
     width: 980,
@@ -165,13 +198,13 @@ async function openRemoteSession(sessionId) {
   win.on('closed', () => {
     windows.delete(windowId);
     remoteSessions.delete(windowId);
-    fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(sessionId)}/detach`, {
+    adminFetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/detach`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ windowId }),
     }).catch(() => {});
   });
-  await win.loadURL(`${serverUrl}/visual.html?session=${encodeURIComponent(sessionId)}`);
+  await win.loadURL(`${serverUrl}/visual.html?session=${encodeURIComponent(sessionId)}${tokenQuery(pageToken)}`);
   win.show();
   return windowId;
 }
@@ -201,7 +234,9 @@ function registerRemoteIpc() {
   );
 }
 
-function createDashboard() {
+async function createDashboard() {
+  const credential = await issueCredential('dashboard');
+  dashboardToken = credential?.token || '';
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -218,7 +253,7 @@ function createDashboard() {
       sandbox: true,
     },
   });
-  mainWindow.loadURL(serverUrl);
+  mainWindow.loadURL(`${serverUrl}/?token=${encodeURIComponent(dashboardToken)}`);
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -386,7 +421,7 @@ async function runAttachTest(sessionId) {
     const image = await win.webContents.capturePage();
     fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
     fs.writeFileSync(path.join(root, 'shots', 'restart-attach.png'), image.toPNG());
-    const response = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, { method: 'POST' });
+    const response = await adminFetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/attach`, { method: 'POST' });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || `attach HTTP ${response.status}`);
     report.ok = true;
@@ -426,7 +461,7 @@ async function runDashboardTest() {
     const [windowId, entry] = [...remoteSessions.entries()][0];
     report.windowId = windowId;
     report.sessionId = entry.sessionId;
-    const sessionResponse = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(entry.sessionId)}`);
+    const sessionResponse = await adminFetch(`/api/visual/sessions/${encodeURIComponent(entry.sessionId)}`);
     const sessionBody = await sessionResponse.json();
     report.assertions.sessionCreated = Boolean(sessionResponse.ok && sessionBody.session);
     report.session = sessionBody.session;
@@ -440,13 +475,13 @@ async function runDashboardTest() {
 
     await closeRemoteWindow(windowId);
     await delay(600);
-    const detachedResponse = await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(entry.sessionId)}`);
+    const detachedResponse = await adminFetch(`/api/visual/sessions/${encodeURIComponent(entry.sessionId)}`);
     const detachedBody = await detachedResponse.json();
     report.assertions.windowClosed = remoteSessions.size === 0;
     report.assertions.sessionDetachedNotStopped = detachedBody.session?.state === 'detached';
     report.assertions.backendStillRunning = detachedBody.session?.state !== 'stopped';
 
-    await fetch(`${serverUrl}/api/visual/sessions/${encodeURIComponent(entry.sessionId)}/stop`, {
+    await adminFetch(`/api/visual/sessions/${encodeURIComponent(entry.sessionId)}/stop`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ reason: 'dashboard-test-end' }),
@@ -476,14 +511,16 @@ async function start() {
     return;
   }
 
-  serverUrl = await ensureSupervisor();
+  const supervisor = await ensureSupervisor();
+  serverUrl = supervisor.url;
+  supervisorToken = supervisor.token;
   registerRemoteIpc();
   if (attachTestSessionId) {
     await runAttachTest(attachTestSessionId);
     return;
   }
   Menu.setApplicationMenu(null);
-  createDashboard();
+  await createDashboard();
   if (dashboardTest) {
     await runDashboardTest();
     return;

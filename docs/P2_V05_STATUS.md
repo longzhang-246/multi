@@ -32,12 +32,13 @@
 
 - `runProcess`（验收测试、Codex CLI、真实命令）默认先启动 JobKeeper，再 spawn 子进程并立即 `assign`；
 - 若 JobKeeper 不可用或 assign 失败：返回 126 / 终止子进程，**fail closed**；
-- ConPTY VisualSession 每个会话启动独立 JobKeeper，并 assign node-pty pid；
-- `VisualSession.supervised=true`、`jobKeeperPid` 可在 API/窗口看到；
+- ConPTY VisualSession 使用 **suspended ConPtyHost**：`CreateProcessW(CREATE_SUSPENDED)` → `AssignProcessToJobObject` → `ResumeThread`，不存在创建后 assign 的 ConPTY 竞态；
+- `VisualSession.supervised=true`、`jobKeeperPid` 显示 ConPTY host 进程；
+- Host 退出/Node 断开 TCP：Job 关闭，shell 及后代被杀。
 - `stop` 先 `TerminateJobObject`，再关闭 terminal；
 - `detach` 不关闭 JobKeeper，后台继续。
 
-**残留竞态**：node-pty 的 shell 由 node-pty 自己创建，Node 只能在创建后 assign；如果 shell 在 assign 前瞬间派生后代，极短窗口内可能先行逃逸。真实测试覆盖的是 assign 后的后代继承。要彻底消除该窗口，需要由 Job 创建 suspended 进程的 ConPTY host（P2-V03 前置工作）。
+**残留竞态**：`runProcess` 的普通命令仍是 spawn 后 assign；如果命令在 assign 前瞬间派生后代，极短窗口内可能先行逃逸。ConPTY 已通过 suspended host 消除该竞态；普通命令的 suspended launcher 仍需后续实现。
 
 ## 3. 异常退出与跨应用重启
 
@@ -149,7 +150,7 @@
 - `npm run visual:test`：14/14 断言，含 ANSI 与任意格式敏感文本抑制。
 - `npm run dashboard:test`：Dashboard 按钮真实点击 E2E，6/6。
 - `npm run restart:test`：跨 Electron 重启 12/12。
-- `npm test`：35/35。
+- `npm test`：44/44。
 
 证据：
 
@@ -163,7 +164,7 @@
 
 ## 10. 已知限制
 
-1. Job assign 存在创建后极短竞态（见 §2）。
+1. `runProcess` 普通命令仍存在 spawn 后 assign 的极短竞态（ConPTY 已消除，见 §2）。
 2. 终端策略不是 OS 文件沙箱。
 3. xterm 历史在内存 + terminal.log；跨 Supervisor 重启不恢复旧 PTY（JobKeeper 会清理，不会假装恢复）。
 4. node-pty `AttachConsole failed` 辅助进程噪音仍在（不影响退出码）。

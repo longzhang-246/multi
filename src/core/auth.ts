@@ -1,0 +1,127 @@
+import crypto from 'node:crypto';
+
+export type AuthRole = 'admin' | 'dashboard' | 'session';
+
+export interface Principal {
+  id: string;
+  role: AuthRole;
+  sessionId?: string;
+  agentId?: string;
+  expiresAt?: number;
+}
+
+export interface IssuedCredential {
+  token: string;
+  expiresAt: string;
+  role: AuthRole;
+  sessionId?: string;
+  agentId?: string;
+}
+
+interface StoredToken {
+  principal: Principal;
+  expiresAt: number;
+}
+
+const DEFAULT_TTL_MS = 15 * 60 * 1000;
+
+/**
+ * Supervisor 内网 API 的短期凭据。
+ * - admin token 每次 Supervisor 启动随机生成，不持久化到日志；
+ * - dashboard/session token 只在内存，重启全部失效；
+ * - session token 绑定唯一 sessionId/agentId，不能跨 Agent。
+ */
+export class AuthService {
+  private readonly tokens = new Map<string, StoredToken>();
+  private readonly adminToken: string | null;
+  private readonly ttlMs: number;
+
+  constructor(adminToken?: string, ttlMs = DEFAULT_TTL_MS) {
+    this.adminToken = adminToken && adminToken.length >= 32 ? adminToken : null;
+    this.ttlMs = ttlMs;
+  }
+
+  get enabled(): boolean {
+    return Boolean(this.adminToken);
+  }
+
+  verify(token: string | undefined | null): Principal | null {
+    if (!this.adminToken || !token) return null;
+    if (token === this.adminToken) {
+      return { id: 'admin', role: 'admin', expiresAt: Number.MAX_SAFE_INTEGER };
+    }
+    const stored = this.tokens.get(token);
+    if (!stored) return null;
+    if (stored.expiresAt <= Date.now()) {
+      this.tokens.delete(token);
+      return null;
+    }
+    return { ...stored.principal };
+  }
+
+  issue(scope: 'dashboard' | 'session', input: { sessionId?: string; agentId?: string } = {}): IssuedCredential {
+    if (!this.adminToken) throw new Error('认证未启用');
+    if (scope === 'session' && !input.sessionId) throw new Error('session scope 必须绑定 sessionId');
+    const token = crypto.randomBytes(32).toString('base64url');
+    const expiresAt = Date.now() + this.ttlMs;
+    const principal: Principal = {
+      id: `tok_${crypto.randomBytes(6).toString('hex')}`,
+      role: scope,
+      sessionId: input.sessionId,
+      agentId: input.agentId,
+      expiresAt,
+    };
+    this.tokens.set(token, { principal, expiresAt });
+    return {
+      token,
+      expiresAt: new Date(expiresAt).toISOString(),
+      role: scope,
+      sessionId: input.sessionId,
+      agentId: input.agentId,
+    };
+  }
+
+  authorize(principal: Principal | null, method: string, pathname: string): boolean {
+    if (!principal) return false;
+    if (principal.role === 'admin') return true;
+    if (principal.role === 'dashboard') {
+      if (pathname === '/api/state' || pathname === '/api/events') return true;
+      if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/')) return true;
+      if (pathname === '/api/planner/preview' || pathname === '/api/planner/apply') return true;
+      if (pathname === '/api/handoffs' || /^\/api\/tasks\/[^/]+\/handoff$/.test(pathname)) return true;
+      if (/^\/api\/tasks\/[^/]+\/(review|merge-gate)$/.test(pathname)) return true;
+      if (pathname === '/api/demo' && method === 'POST') return true;
+      if (pathname === '/api/visual/sessions' && (method === 'GET' || method === 'POST')) return true;
+      // dashboard 可以列出会话，但不能直接控制终端；控制必须换取 session token。
+      if (/^\/api\/visual\/sessions\/[^/]+$/.test(pathname) && method === 'GET') return true;
+      return false;
+    }
+    // session token 只能访问绑定的那一个会话，且路径中的 sessionId 必须一致。
+    const match = pathname.match(/^\/api\/visual\/sessions\/([^/]+)(?:\/[a-z-]+)?$/);
+    if (!match) return false;
+    return decodeURIComponent(match[1]) === principal.sessionId;
+  }
+
+  cleanup(): void {
+    const now = Date.now();
+    for (const [token, stored] of this.tokens) {
+      if (stored.expiresAt <= now) this.tokens.delete(token);
+    }
+  }
+}
+
+export function extractToken(
+  headers: Record<string, string | string[] | undefined>,
+  url: URL,
+): string | undefined {
+  const auth = headers.authorization;
+  const value = Array.isArray(auth) ? auth[0] : auth;
+  if (value?.startsWith('Bearer ')) return value.slice('Bearer '.length).trim();
+  const header = headers['x-mdc-token'];
+  if (typeof header === 'string' && header) return header;
+  return url.searchParams.get('token') || undefined;
+}
+
+export function newAdminToken(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}

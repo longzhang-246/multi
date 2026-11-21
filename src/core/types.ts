@@ -9,7 +9,7 @@ export type TaskStatus =
   | 'Failed'
   | 'Cancelled';
 
-export type AgentRole = 'orchestrator' | 'worker' | 'tester' | 'reviewer' | 'integrator';
+export type AgentRole = 'orchestrator' | 'planner' | 'worker' | 'fixer' | 'tester' | 'reviewer' | 'integrator';
 export type AgentStatus = 'idle' | 'assigned' | 'running' | 'offline' | 'error';
 export type ProviderKind = 'codex' | 'deepseek' | 'scripted';
 export type RunStatus =
@@ -90,6 +90,9 @@ export interface Task {
   maxAttempts: number;
   repairCycles: number;
   maxRepairCycles: number;
+  /** 续接/修复任务的父任务；用于 Handoff 和修复轮次追踪。 */
+  parentTaskId?: string;
+  handoffId?: string;
   timeoutMs: number;
   blockedReason?: string;
   lastError?: string;
@@ -194,6 +197,42 @@ export interface ProviderUsage {
   createdAt: string;
 }
 
+export interface ContextUsage {
+  usedTokens: number | null;
+  limitTokens: number | null;
+  percent: number | null;
+  status: 'actual' | 'not_tracked';
+}
+
+export interface Handoff {
+  id: string;
+  taskId: string;
+  parentTaskId?: string;
+  projectId: string;
+  goal: string;
+  completed: string[];
+  filesChanged: string[];
+  tests: Array<{ command: string; passed: boolean; exitCode: number }>;
+  unresolved: string[];
+  nextSteps: string[];
+  contextUsage: ContextUsage;
+  continuationTaskId?: string;
+  checkpointId?: string;
+  createdAt: string;
+}
+
+export interface Review {
+  id: string;
+  taskId: string;
+  reviewerAgentId: string;
+  developerAgentId?: string;
+  approved: boolean;
+  issues: string[];
+  testPassed: boolean;
+  changedFiles: string[];
+  createdAt: string;
+}
+
 export interface EventRecord {
   seq: number;
   at: string;
@@ -217,6 +256,8 @@ export interface StoreData {
   testResults: TestResult[];
   approvals: Approval[];
   usage: ProviderUsage[];
+  handoffs: Handoff[];
+  reviews: Review[];
   lastEventSeq: number;
 }
 

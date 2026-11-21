@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { buildSafeEnv, assertCommandAllowed, CommandSpec } from './security';
 import { JobKeeperClient } from './supervisor/job-keeper';
+import { isProcessElevated } from './security/elevation';
 
 export interface ProcessResult {
   exitCode: number;
@@ -23,6 +24,8 @@ export interface RunProcessOptions {
   enforceAllowlist?: boolean;
   /** 默认 true：加入 Windows Job Object；失败时 fail closed */
   useJobObject?: boolean;
+  /** 只允许显式测试/管理命令在提升权限下运行；Agent 默认拒绝。 */
+  allowElevated?: boolean;
 }
 
 export function killProcessTree(pid: number | undefined): void {
@@ -45,6 +48,17 @@ export function killProcessTree(pid: number | undefined): void {
 export async function runProcess(spec: CommandSpec, options: RunProcessOptions): Promise<ProcessResult> {
   if (options.enforceAllowlist !== false) assertCommandAllowed(spec);
   const started = Date.now();
+  if (options.allowElevated !== true && isProcessElevated()) {
+    return {
+      exitCode: 126,
+      stdout: '',
+      stderr: '[security] 拒绝在提升权限/管理员进程中执行 Agent 命令；请以普通用户启动控制台',
+      durationMs: 0,
+      timedOut: false,
+      aborted: false,
+      supervised: false,
+    };
+  }
   const maxBytes = options.maxOutputBytes ?? 2 * 1024 * 1024;
   let keeper: JobKeeperClient | null = null;
   let keeperClosed = false;

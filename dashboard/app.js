@@ -1,6 +1,15 @@
 'use strict';
 
 const $ = (selector) => document.querySelector(selector);
+const authToken = new URLSearchParams(location.search).get('token') || '';
+
+function authHeaders(extra = {}) {
+  return { ...extra, ...(authToken ? { 'x-mdc-token': authToken } : {}) };
+}
+
+function authFetch(path, options = {}) {
+  return fetch(path, { ...options, headers: authHeaders(options.headers || {}) });
+}
 
 const state = {
   data: null,
@@ -48,7 +57,7 @@ function toast(message, error = false) {
 
 async function fetchState() {
   try {
-    const response = await fetch('/api/state');
+    const response = await authFetch('/api/state');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     state.data = await response.json();
     render();
@@ -102,7 +111,7 @@ function renderApprovals() {
 
 async function decideApproval(id, approved) {
   try {
-    const response = await fetch(`/api/approvals/${encodeURIComponent(id)}/decision`, {
+    const response = await authFetch(`/api/approvals/${encodeURIComponent(id)}/decision`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ approved, by: 'dashboard-user', reason: approved ? 'dashboard approve' : 'dashboard deny' }),
@@ -252,7 +261,7 @@ async function openAgentVisual(agentId) {
   const project = state.data?.projects?.[0];
   const task = (state.data?.tasks || []).find((entry) => entry.id === agent.currentTaskId);
   try {
-    const response = await fetch('/api/visual/sessions', {
+    const response = await authFetch('/api/visual/sessions', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -327,7 +336,7 @@ function scheduleRefresh() {
 }
 
 function connectEvents() {
-  const source = new EventSource('/api/events?after=0');
+  const source = new EventSource(`/api/events?after=0${authToken ? `&token=${encodeURIComponent(authToken)}` : ''}`);
   source.onmessage = (message) => {
     try {
       const event = JSON.parse(message.data);
@@ -354,7 +363,7 @@ async function startDemo() {
   button.disabled = true;
   button.textContent = '启动中…';
   try {
-    const response = await fetch('/api/demo', {
+    const response = await authFetch('/api/demo', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ provider: 'scripted' }),

@@ -9,8 +9,10 @@ import {
   Approval,
   Checkpoint,
   EventRecord,
+  Handoff,
   Project,
   ProviderUsage,
+  Review,
   Run,
   StoreData,
   Task,
@@ -40,6 +42,8 @@ function emptyState(): StoreData {
     testResults: [],
     approvals: [],
     usage: [],
+    handoffs: [],
+    reviews: [],
     lastEventSeq: 0,
   };
 }
@@ -319,6 +323,29 @@ export class StateStore extends EventEmitter {
       data: { provider: usage.provider, calls: usage.calls, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens },
     });
     return usage;
+  }
+
+  addHandoff(handoff: Handoff): Handoff {
+    this.data.handoffs.push(handoff);
+    this.appendEvent('handoff_created', {
+      taskId: handoff.taskId,
+      projectId: handoff.projectId,
+      data: {
+        handoffId: handoff.id,
+        continuationTaskId: handoff.continuationTaskId,
+        contextUsage: handoff.contextUsage,
+      },
+    });
+    return handoff;
+  }
+
+  addReview(review: Review): Review {
+    this.data.reviews.push(review);
+    this.appendEvent('review_recorded', {
+      taskId: review.taskId,
+      data: { reviewId: review.id, approved: review.approved, reviewer: review.reviewerAgentId, issues: review.issues },
+    });
+    return review;
   }
 
   latestCheckpoint(taskId: string): Checkpoint | undefined {

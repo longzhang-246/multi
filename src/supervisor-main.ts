@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { startServer } from './server';
+import { newAdminToken } from './core/auth';
 
 const baseDir = path.resolve(__dirname, '..', '..');
 const dataDir = path.join(baseDir, 'data');
@@ -22,13 +23,15 @@ function log(message: string): void {
 
 async function main(): Promise<void> {
   fs.mkdirSync(dataDir, { recursive: true });
-  const server = await startServer({ port: 0, baseDir, dataDir });
+  const adminToken = newAdminToken();
+  const server = await startServer({ port: 0, baseDir, dataDir, authToken: adminToken });
   fs.writeFileSync(
     statePath,
     JSON.stringify(
       {
         pid: process.pid,
         url: server.url,
+        token: adminToken,
         startedAt: new Date().toISOString(),
         baseDir,
       },

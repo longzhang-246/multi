@@ -16,9 +16,17 @@ const SAFE_FIRST = new Set(['echo', 'dir', 'cls', 'type', 'node', 'npm', 'git', 
  * 人工输入比 Agent 输入多允许 type/whoami 等只读命令。
  */
 export class TerminalCommandPolicy {
+  constructor(
+    private readonly protectedPaths: string[] = [],
+  ) {}
+
   validate(line: string, source: 'agent' | 'human'): TerminalPolicyResult {
     const command = line.trim();
     if (!command) return { allowed: true };
+    const lower = command.toLowerCase();
+    if (this.protectedPaths.some((entry) => entry && lower.includes(entry.toLowerCase()))) {
+      return { allowed: false, reason: '命令触及受保护项目/数据路径' };
+    }
     if (SHELL_META.test(command)) return { allowed: false, reason: '禁止管道、重定向和命令串联' };
     if (ABSOLUTE_PATH.test(command)) return { allowed: false, reason: '禁止绝对路径和 .. 路径' };
     if (DANGEROUS_WORDS.test(command)) return { allowed: false, reason: '命中危险命令策略' };

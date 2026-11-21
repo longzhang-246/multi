@@ -5,8 +5,8 @@ import { newId, nowIso } from '../store';
 import { VisualActionLog } from './action-log';
 import { InputBroker, InputLeaseError } from './input-broker';
 import { ConPtyTerminal } from './terminal';
-import { JobKeeperClient } from '../supervisor/job-keeper';
 import { TerminalCommandPolicy } from './terminal-policy';
+import { WorkspaceBoundary } from '../workspace-guard';
 import {
   InputDevice,
   TakeoverResult,
@@ -20,7 +20,6 @@ interface InternalSession {
   session: VisualSession;
   terminal: ConPtyTerminal;
   log: VisualActionLog;
-  keeper: JobKeeperClient;
   lineBuffer: string;
   escapeMode: boolean;
   policy: TerminalCommandPolicy;
@@ -32,6 +31,8 @@ export interface VisualSessionManagerOptions {
   shell?: string;
   cols?: number;
   rows?: number;
+  workspaceRoot?: string;
+  protectedPaths?: string[];
   onPolicyViolation?: (violation: {
     session: VisualSession;
     command: string;
@@ -78,22 +79,27 @@ export class VisualSessionManager extends EventEmitter {
     const dir = path.join(this.options.runsDir, id);
     fs.mkdirSync(dir, { recursive: true });
     const log = new VisualActionLog(path.join(dir, 'actions.jsonl'), id, agentId);
-    const keeper = await JobKeeperClient.start();
+    const sessionCwd = spec.identity.cwd || this.options.defaultCwd || process.cwd();
+    const boundary = new WorkspaceBoundary(
+      [this.options.workspaceRoot || this.options.defaultCwd || process.cwd()],
+      this.options.protectedPaths || [],
+    );
+    boundary.assertAllowed(sessionCwd);
     let terminal!: ConPtyTerminal;
     try {
       terminal = new ConPtyTerminal({
         shell: spec.shell || this.options.shell,
         shellArgs: spec.shellArgs,
-        cwd: spec.identity.cwd || this.options.defaultCwd || process.cwd(),
+        cwd: sessionCwd,
         cols: spec.cols ?? this.options.cols ?? 100,
         rows: spec.rows ?? this.options.rows ?? 30,
         env: spec.env,
         historyPath: path.join(dir, 'terminal.log'),
       });
-      await keeper.assign(terminal.pid);
+      // ConPtyHost 在 CreateProcessW(CREATE_SUSPENDED) 内完成 Job 加入后才 Resume，
+      // 这里等待 READY 握手，确保 shell 已经处于受监管状态。
+      await terminal.ready;
     } catch (error) {
-      keeper.kill().catch(() => {});
-      keeper.close().catch(() => {});
       try {
         terminal?.kill();
       } catch {
@@ -118,10 +124,10 @@ export class VisualSessionManager extends EventEmitter {
       },
       pid: terminal.pid,
       supervised: true,
-      jobKeeperPid: keeper.keeperPid,
+      jobKeeperPid: terminal.hostPid,
       startedAt: nowIso(),
       lastSeenAt: nowIso(),
-      lastAction: '终端已创建（Job Object 监管）',
+      lastAction: '终端已创建（suspended ConPTY + Job Object）',
       autoInputPaused: this.pausedAgents.has(agentId),
       contextUsage: {
         usedTokens: null,
@@ -136,10 +142,9 @@ export class VisualSessionManager extends EventEmitter {
       session,
       terminal,
       log,
-      keeper,
       lineBuffer: '',
       escapeMode: false,
-      policy: new TerminalCommandPolicy(),
+      policy: new TerminalCommandPolicy(this.options.protectedPaths || []),
     };
     this.sessions.set(id, internal);
 
@@ -161,8 +166,6 @@ export class VisualSessionManager extends EventEmitter {
         this.record(internal, 'session.exit', event);
         this.emitState(internal);
       }
-      // 终端退出后关闭 Job Object，清理可能残留的后代进程。
-      internal.keeper.close().catch(() => {});
       this.emit('exit', { sessionId: id, ...event });
     });
 
@@ -336,7 +339,6 @@ export class VisualSessionManager extends EventEmitter {
   stop(sessionId: string, reason = 'user'): VisualSession {
     const entry = this.require(sessionId);
     if (entry.session.state === 'stopped') return this.publicSession(entry, false);
-    entry.keeper.kill().catch(() => {});
     entry.terminal.kill();
     entry.session.state = 'stopped';
     entry.session.lastSeenAt = nowIso();
@@ -344,7 +346,6 @@ export class VisualSessionManager extends EventEmitter {
     const lease = this.inputBroker.current();
     if (lease && lease.ownerSessionId === sessionId) this.inputBroker.release(lease.id, 'session-stop');
     this.record(entry, 'session.stop', { reason });
-    entry.keeper.close().catch(() => {});
     this.emitState(entry);
     return this.publicSession(entry, false);
   }

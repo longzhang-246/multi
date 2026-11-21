@@ -1,8 +1,19 @@
 'use strict';
 
 const $ = (selector) => document.querySelector(selector);
-const sessionId = new URLSearchParams(location.search).get('session') || '';
+const params = new URLSearchParams(location.search);
+const sessionId = params.get('session') || '';
+const authToken = params.get('token') || '';
 window.__visualSessionId = sessionId;
+
+function authHeaders(extra = {}) {
+  return { ...extra, ...(authToken ? { 'x-mdc-token': authToken } : {}) };
+}
+
+function authFetch(path, options = {}) {
+  return fetch(path, { ...options, headers: authHeaders(options.headers || {}) });
+}
+
 let session = null;
 let pollTimer = null;
 let term = null;
@@ -62,7 +73,7 @@ function initTerminal() {
   });
   term.onResize(({ cols, rows }) => {
     if (!session || suppressResize) return;
-    fetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/resize`, {
+    authFetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/resize`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ cols, rows }),
@@ -137,7 +148,7 @@ function renderMeta() {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, options);
+  const response = await authFetch(path, options);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
   return body;
@@ -171,7 +182,7 @@ async function attach() {
 }
 
 function connectEvents() {
-  const source = new EventSource(`/api/visual/sessions/${encodeURIComponent(sessionId)}/events`);
+  const source = new EventSource(`/api/visual/sessions/${encodeURIComponent(sessionId)}/events${authToken ? `?token=${encodeURIComponent(authToken)}` : ''}`);
   source.onmessage = (message) => {
     let event;
     try { event = JSON.parse(message.data); } catch { return; }

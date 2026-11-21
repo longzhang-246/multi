@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /**
  * 跨 Electron 重启验收：
@@ -18,6 +18,7 @@ const electronExe = path.join(root, 'node_modules', 'electron', 'dist', 'electro
 const statePath = path.join(root, 'data', 'supervisor.json');
 const reportPath = path.join(root, 'runs', 'restart-test', 'report.json');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let adminToken = '';
 
 async function healthy(url) {
   try {
@@ -31,7 +32,7 @@ async function healthy(url) {
 async function ensureSupervisor() {
   try {
     const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-    if (state.url && (await healthy(state.url))) return { ...state, spawned: false };
+    if (state.url && state.token && (await healthy(state.url))) return { ...state, spawned: false };
   } catch {
     /* start new */
   }
@@ -47,7 +48,7 @@ async function ensureSupervisor() {
     await wait(250);
     try {
       const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
-      if (state.url && (await healthy(state.url))) return { ...state, spawned: true };
+      if (state.url && state.token && (await healthy(state.url))) return { ...state, spawned: true };
     } catch {
       /* waiting */
     }
@@ -56,9 +57,12 @@ async function ensureSupervisor() {
 }
 
 async function api(base, method, pathname, body) {
+  const headers = {};
+  if (adminToken) headers.authorization = `Bearer ${adminToken}`;
+  if (body) headers['content-type'] = 'application/json';
   const response = await fetch(`${base}${pathname}`, {
     method,
-    headers: body ? { 'content-type': 'application/json' } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await response.json().catch(() => ({}));
@@ -104,6 +108,7 @@ async function main() {
   let session = null;
   try {
     supervisorState = await ensureSupervisor();
+    adminToken = supervisorState.token;
     const base = supervisorState.url;
     report.supervisor = { pid: supervisorState.pid, url: base, spawned: supervisorState.spawned };
 

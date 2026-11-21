@@ -12,11 +12,18 @@ import { VisualSessionManager } from './core/visual/session-manager';
 import { VisualSessionSpec } from './core/visual/types';
 import { ApprovalService } from './core/approvals';
 import { recover } from './core/recovery';
+import { AuthService, extractToken } from './core/auth';
+import { DynamicPlanner } from './core/planner';
+import { ContextManager } from './core/context-manager';
+import { WorkspaceManager } from './core/workspace';
+import { ReviewGate } from './core/review';
 
 export interface ServerOptions {
   port?: number;
   baseDir?: string;
   dataDir?: string;
+  /** Supervisor 模式下必须提供；未提供时用于单元测试/内嵌演示，关闭认证。 */
+  authToken?: string;
 }
 
 export interface ConsoleServer {
@@ -109,6 +116,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
   recover(store);
   const approvals = new ApprovalService(store);
+  const auth = new AuthService(options.authToken);
+  const contextManager = new ContextManager(store, {
+    workspaces: new WorkspaceManager(path.join(baseDir, 'workspaces')),
+    contextLimitTokens: process.env.MDC_CONTEXT_LIMIT_TOKENS
+      ? Number(process.env.MDC_CONTEXT_LIMIT_TOKENS)
+      : undefined,
+  });
+  const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
 
   const [codex, deepseek, scripted] = await Promise.all([
     new CodexProvider().health(),
@@ -116,9 +131,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     new ScriptedProvider().health(),
   ]);
   const providers: Record<string, ProviderHealth> = { codex, deepseek, scripted };
+  const protectedPaths = (process.env.MDC_PROTECTED_PATHS || '')
+    .split(';')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
   const visual = new VisualSessionManager({
     runsDir: path.join(baseDir, 'runs'),
     defaultCwd: baseDir,
+    workspaceRoot: baseDir,
+    protectedPaths,
     onPolicyViolation: ({ session, command, source, reason }) => {
       approvals.request({
         taskId: session.identity.taskId,
@@ -138,12 +159,40 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const pathname = url.pathname;
 
     try {
+      // 健康检查不要求凭据（只用于 Electron/守护进程探活，不含任务/终端数据）。
+      if (pathname.startsWith('/api/') && pathname !== '/api/health' && auth.enabled) {
+        const principal = auth.verify(extractToken(req.headers, url));
+        if (!principal) return writeJson(res, 401, { error: 'unauthorized' });
+        if (!auth.authorize(principal, req.method || 'GET', pathname)) {
+          return writeJson(res, 403, { error: 'forbidden' });
+        }
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/session') {
+        if (!auth.enabled) return writeJson(res, 503, { error: '认证未启用' });
+        const body = await readBody(req);
+        const scope = body.scope === 'session' ? 'session' : 'dashboard';
+        if (scope === 'session') {
+          const sessionId = String(body.sessionId || '');
+          const session = visual.get(sessionId);
+          if (!session) return writeJson(res, 404, { error: '会话不存在' });
+          const credential = auth.issue('session', {
+            sessionId,
+            agentId: session.identity.agentId,
+          });
+          return writeJson(res, 200, { credential });
+        }
+        return writeJson(res, 200, { credential: auth.issue('dashboard') });
+      }
+
       if (req.method === 'GET' && pathname === '/api/state') {
         return writeJson(res, 200, {
           ...((publicState(store, providers, demoRunning) as object) || {}),
           latestDemo,
           visualSessions: visual.list(),
           approvals: approvals.list(),
+          handoffs: store.state.handoffs,
+          reviews: store.state.reviews,
         });
       }
 
@@ -153,6 +202,76 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/approvals') {
         return writeJson(res, 200, { approvals: approvals.list() });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/planner/preview') {
+        const body = await readBody(req);
+        const goal = String(body.goal || '').trim();
+        if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
+        const project = body.projectId
+          ? store.getProject(String(body.projectId))
+          : store.state.projects[0];
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const availableProviders = [
+          codex.available && codex.authenticated ? 'codex' : null,
+          deepseek.available && deepseek.authenticated ? 'deepseek' : null,
+          'scripted',
+        ].filter((value): value is 'codex' | 'deepseek' | 'scripted' => Boolean(value));
+        const planner = new DynamicPlanner({ availableProviders });
+        return writeJson(res, 200, { plan: planner.plan(project, goal) });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/planner/apply') {
+        const body = await readBody(req);
+        const goal = String(body.goal || '').trim();
+        const project = body.projectId
+          ? store.getProject(String(body.projectId))
+          : store.state.projects[0];
+        if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const availableProviders = [
+          codex.available && codex.authenticated ? 'codex' : null,
+          deepseek.available && deepseek.authenticated ? 'deepseek' : null,
+          'scripted',
+        ].filter((value): value is 'codex' | 'deepseek' | 'scripted' => Boolean(value));
+        const planner = new DynamicPlanner({ availableProviders });
+        const plan = planner.plan(project, goal);
+        const tasks = planner.materialize(plan, store);
+        return writeJson(res, 201, { plan, tasks });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/handoffs') {
+        return writeJson(res, 200, { handoffs: contextManager.list(url.searchParams.get('taskId') || undefined) });
+      }
+
+      const handoffMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/handoff$/);
+      if (req.method === 'POST' && handoffMatch) {
+        const body = await readBody(req);
+        try {
+          const handoff = contextManager.build(decodeURIComponent(handoffMatch[1]), {
+            createContinuation: body.createContinuation === true,
+          });
+          return writeJson(res, 201, { handoff });
+        } catch (error) {
+          return writeJson(res, 404, { error: (error as Error).message });
+        }
+      }
+
+      const reviewMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/(review|merge-gate)$/);
+      if (reviewMatch) {
+        const taskId = decodeURIComponent(reviewMatch[1]);
+        if (req.method === 'GET' && reviewMatch[2] === 'merge-gate') {
+          return writeJson(res, 200, reviewGate.canMerge(taskId));
+        }
+        if (req.method === 'POST' && reviewMatch[2] === 'review') {
+          const body = await readBody(req);
+          try {
+            const result = reviewGate.review(taskId, body.reviewerAgentId ? String(body.reviewerAgentId) : undefined);
+            return writeJson(res, 201, result);
+          } catch (error) {
+            return writeJson(res, 400, { error: (error as Error).message });
+          }
+        }
       }
 
       const approvalMatch = pathname.match(/^\/api\/approvals\/([^/]+)\/decision$/);
