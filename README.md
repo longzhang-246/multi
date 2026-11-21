@@ -41,6 +41,13 @@ npm run serve         # http://127.0.0.1:7791
 npm run desktop       # Electron 控制台
 ```
 
+如果 `registry.npmjs.org` 不通（本机实测），改用镜像：
+
+```powershell
+npm install --registry=https://registry.npmmirror.com
+$env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+```
+
 运行测试：
 
 ```powershell
