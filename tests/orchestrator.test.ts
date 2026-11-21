@@ -84,6 +84,13 @@ test('Autonomous Orchestrator：并行开发 → 独立 Review 发现错误 → 
   const branches = git(projectRoot, ['branch', '--list']);
   assert.match(branches, /agent\//);
   assert.ok(git(projectRoot, ['log', '--oneline', '-1']).length > 0);
+  const projectLog = path.join(dir, 'runs', 'projects', project.id, 'events.jsonl');
+  assert.ok(fs.existsSync(projectLog), 'project unified log missing');
+  const projectEvents = fs.readFileSync(projectLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+  assert.ok(projectEvents.some((event) => event.type === 'task.completed'));
+  assert.ok(fs.existsSync(path.join(dir, 'runs', 'sessions', project.id, 'session-001.jsonl')), 'project session log missing');
+  assert.ok(fs.readdirSync(path.join(dir, 'runs', 'integration-claims')).some((file) => file.endsWith('.json')), 'integration claim missing');
+  assert.equal((store as unknown as { statusGuard?: unknown }).statusGuard, undefined, 'store guard must be cleared after finish');
 
   fs.rmSync(dir, { recursive: true, force: true });
 });

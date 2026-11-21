@@ -197,6 +197,7 @@ export class AutonomousOrchestrator {
   private projectLog?: ProjectLogStore;
   private consistency?: LogConsistencyGuard;
   private sessionListener?: (event: Record<string, unknown>) => void;
+  private auditCloseError?: string;
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
   private readonly consensusReviewers?: ProviderKind[];
@@ -310,14 +311,20 @@ export class AutonomousOrchestrator {
   }
 
   private closeProductionAudit(): void {
-    if (this.sessionListener) this.store.off('event', this.sessionListener);
-    this.store.setStatusGuard(undefined);
-    try { this.sessionLog?.close(); } catch { /* best effort */ }
-    try { this.projectLog?.rebuildIndex(); } catch { /* best effort */ }
+    const listener = this.sessionListener;
     this.sessionListener = undefined;
+    if (listener) this.store.off('event', listener);
+    this.store.setStatusGuard(undefined);
+    const errors: string[] = [];
+    try { this.sessionLog?.close(); } catch (error) { errors.push(`session close: ${(error as Error).message}`); }
+    try { this.projectLog?.rebuildIndex(); } catch (error) { errors.push(`project index: ${(error as Error).message}`); }
     this.sessionLog = undefined;
     this.projectLog = undefined;
     this.consistency = undefined;
+    if (errors.length) {
+      this.auditCloseError = errors.join('; ');
+      throw new Error(`production audit cleanup failed: ${this.auditCloseError}`);
+    }
   }
 
   private async runScheduler(projectId: string, state: RunState): Promise<SchedulerSummary> {
@@ -1486,11 +1493,25 @@ export class AutonomousOrchestrator {
   private finish(report: OrchestrationReport, logDir: string): OrchestrationReport {
     report.finishedAt = report.finishedAt || nowIso();
     report.reportPath = path.join(logDir, 'report.json');
-    fs.writeFileSync(report.reportPath, JSON.stringify(report, null, 2), 'utf8');
-    this.store.appendEvent('orchestrator_finished', {
-      projectId: report.projectId,
-      data: { orchestrationId: report.id, ok: report.ok, realAi: report.realAi, blockedReason: report.blockedReason },
-    });
+    try {
+      fs.writeFileSync(report.reportPath, JSON.stringify(report, null, 2), 'utf8');
+      this.store.appendEvent('orchestrator_finished', {
+        projectId: report.projectId,
+        data: { orchestrationId: report.id, ok: report.ok, realAi: report.realAi, blockedReason: report.blockedReason },
+      });
+    } finally {
+      try {
+        this.closeProductionAudit();
+      } catch (error) {
+        this.auditCloseError = (error as Error).message;
+        try {
+          this.store.appendEvent('production_audit_close_failed', {
+            projectId: report.projectId,
+            data: { orchestrationId: report.id, error: this.auditCloseError },
+          });
+        } catch { /* close failure already retained in auditCloseError */ }
+      }
+    }
     return report;
   }
 }
