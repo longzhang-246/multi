@@ -29,12 +29,68 @@ export class BudgetManager extends BudgetGuard {
     return new BudgetManager(store, loadBudgetConfig(baseDir));
   }
 
-  preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId'>): void {
+  preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>): void {
+    if (input.runId) this.preflightRun(input.runId);
+    if (input.model) this.preflightModel(input.model);
     if (!input.taskId) {
       this.preflightDaily(input.provider);
       return;
     }
     super.preflight(input.provider, input.taskId);
+  }
+
+  /** 单 Run 预算；未配置 maxRun* 时不限制。 */
+  preflightRun(runId: string): void {
+    if (!this.config.enabled || (!this.config.maxRunCalls && !this.config.maxRunCostUsd)) return;
+    const usage = this.usageForRun(runId);
+    if (this.config.maxRunCalls && usage.calls >= this.config.maxRunCalls) {
+      throw new Error(`Run ${runId} 调用已达上限 ${this.config.maxRunCalls}`);
+    }
+    if (this.config.maxRunCostUsd && usage.costUsd >= this.config.maxRunCostUsd) {
+      throw new Error(`Run ${runId} 费用已达上限 $${this.config.maxRunCostUsd}`);
+    }
+  }
+
+  /** 单模型预算；未配置 maxModel* 时不限制。 */
+  preflightModel(model: string): void {
+    if (!this.config.enabled || (!this.config.maxModelCalls && !this.config.maxModelCostUsd)) return;
+    const usage = this.usageForModel(model);
+    if (this.config.maxModelCalls && usage.calls >= this.config.maxModelCalls) {
+      throw new Error(`模型 ${model} 调用已达上限 ${this.config.maxModelCalls}`);
+    }
+    if (this.config.maxModelCostUsd && usage.costUsd >= this.config.maxModelCostUsd) {
+      throw new Error(`模型 ${model} 费用已达上限 $${this.config.maxModelCostUsd}`);
+    }
+  }
+
+  usageForRun(runId: string): { calls: number; costUsd: number } {
+    let calls = 0;
+    let costUsd = 0;
+    for (const usage of this.usageStore.state.usage) {
+      if (usage.runId !== runId) continue;
+      calls += usage.calls || 1;
+      costUsd += usage.costUsd || 0;
+    }
+    return { calls, costUsd };
+  }
+
+  usageForModel(model: string): { calls: number; costUsd: number } {
+    let calls = 0;
+    let costUsd = 0;
+    for (const usage of this.usageStore.state.usage) {
+      if (usage.model !== model) continue;
+      calls += usage.calls || 1;
+      costUsd += usage.costUsd || 0;
+    }
+    return { calls, costUsd };
+  }
+
+  warnings(provider?: ProviderKind): { percent: number; warning: boolean } {
+    const daily = this.usageToday(provider);
+    const percent = this.config.dailyCostUsd > 0
+      ? Math.min(100, Number(((daily.costUsd / this.config.dailyCostUsd) * 100).toFixed(1)))
+      : 0;
+    return { percent, warning: percent >= (this.config.warningPercent ?? 80) };
   }
 
   preflightDaily(provider: ProviderKind): void {

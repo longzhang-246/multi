@@ -30,7 +30,31 @@ function git(args) {
 }
 
 let faultInjected = false;
+let qwenFaultInjected = false;
 const mode = process.env.QWEN_ACCEPTANCE_MODE || 'takeover';
+class FlakyQwen {
+  constructor(inner) { this.inner = inner; }
+  get id() { return this.inner.id; }
+  get kind() { return this.inner.kind; }
+  health() { return this.inner.health(); }
+  async run(ctx) {
+    const result = await this.inner.run(ctx);
+    if (!qwenFaultInjected && ctx.task.role === 'worker' && result.ok) {
+      qwenFaultInjected = true;
+      let content = await ctx.tools.readFile(ctx.task.fileClaims[0]).catch(() => '');
+      content += "\nconst qwenFailureMarker = true;\n";
+      await ctx.tools.writeFile(ctx.task.fileClaims[0], content);
+      return {
+        ...result,
+        ok: false,
+        summary: 'injected Qwen timeout for reverse cross-model takeover',
+        errorCode: 'timeout',
+        retryable: true,
+      };
+    }
+    return result;
+  }
+}
 class FlakyDeepSeek {
   constructor(inner) { this.inner = inner; }
   get id() { return this.inner.id; }
@@ -110,7 +134,9 @@ async function main() {
     aiReviewers: { qwen: qwenCommander, deepseek: new DeepSeekReviewer(deepseekClient) },
     providerFactory: (kind) => mode === 'parallel'
       ? createProvider(kind)
-      : (kind === 'deepseek' ? new FlakyDeepSeek(createProvider(kind)) : createProvider(kind)),
+      : mode === 'takeover-qwen'
+        ? (kind === 'qwen' ? new FlakyQwen(createProvider(kind)) : createProvider(kind))
+        : (kind === 'deepseek' ? new FlakyDeepSeek(createProvider(kind)) : createProvider(kind)),
   });
   const report = await orchestrator.run(
     project.id,

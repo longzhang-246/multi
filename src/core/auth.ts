@@ -92,6 +92,9 @@ export class AuthService {
       if (pathname === '/api/gpt/status') return true;
       if (pathname === '/api/qwen/status') return true;
       if (pathname === '/api/models') return true;
+      if (pathname === '/api/queue') return true;
+      if (pathname === '/api/queue/tick') return true;
+      if (pathname === '/api/agents/health') return true;
       if (pathname === '/api/orchestrator/runs' || pathname.startsWith('/api/orchestrator/runs/')) return true;
       if (pathname === '/api/handoffs' || /^\/api\/tasks\/[^/]+\/handoff$/.test(pathname)) return true;
       if (/^\/api\/tasks\/[^/]+\/(review|merge-gate)$/.test(pathname)) return true;

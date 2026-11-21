@@ -168,6 +168,7 @@ export class AgentRuntime {
 
       if (task.provider !== 'scripted') {
         try {
+          if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
           this.budget.preflight(task.provider, task.id);
         } catch (error) {
           const message = error instanceof BudgetExceededError ? error.message : String(error);

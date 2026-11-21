@@ -297,6 +297,10 @@ export interface OrchestrationRun {
   pausedAt?: string;
   resumedAt?: string;
   maxDurationMs?: number;
+  /** 队列模式：defer=true 时 create 只入队，由 RunQueue 启动。 */
+  defer?: boolean;
+  priority?: number;
+  maxConcurrent?: number;
   plannerMode?: 'rules' | 'ai';
   reviewerMode?: 'deterministic' | 'ai';
   allowScripted?: boolean;

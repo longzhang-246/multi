@@ -25,6 +25,8 @@ import { CodexReviewer } from './core/codex-reviewer';
 import { GptSupervisor } from './core/supervisor/gpt-supervisor';
 import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
+import { RunQueue } from './core/run-queue';
+import { AgentHealthMonitor } from './core/agent-health';
 
 export interface ServerOptions {
   port?: number;
@@ -174,6 +176,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     },
   });
   orchestrationService.setModelRegistry(modelRegistry);
+  const runQueue = new RunQueue(orchestrationService, {
+    maxConcurrent: Number(process.env.MDC_QUEUE_CONCURRENCY || 2),
+  });
+  if (process.env.MDC_RUN_QUEUE_CONTINUOUS === '1') {
+    runQueue.startContinuous(Number(process.env.MDC_QUEUE_INTERVAL_MS || 5000));
+  }
+  const healthMonitor = new AgentHealthMonitor(store, {
+    heartbeatTimeoutMs: Number(process.env.MDC_AGENT_HEARTBEAT_TIMEOUT_MS || 30000),
+  });
   const protectedPaths = (process.env.MDC_PROTECTED_PATHS || '')
     .split(';')
     .map((entry) => entry.trim())
@@ -264,6 +275,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { models: modelRegistry.list() });
       }
 
+      if (req.method === 'GET' && pathname === '/api/queue') {
+        return writeJson(res, 200, {
+          queue: runQueue.status(),
+          runs: orchestrationService.list().filter((run) => ['queued', 'running', 'paused'].includes(run.status)),
+        });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/queue/tick') {
+        const started = runQueue.tick();
+        return writeJson(res, 202, { started: started.map((run) => run.id), queue: runQueue.status() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/agents/health') {
+        return writeJson(res, 200, { agents: healthMonitor.snapshot(), summary: healthMonitor.summary() });
+      }
+
       if (req.method === 'GET' && pathname === '/api/approvals') {
         return writeJson(res, 200, { approvals: approvals.list() });
       }
@@ -337,26 +364,48 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const reviewer = process.env.MDC_REVIEWER_PROVIDER === 'codex'
             ? (codexReviewer || new CodexReviewer())
             : (qwenCommander || deepseekReviewer);
-          const run = orchestrationService.create({
-            projectId,
-            goal,
-            options: {
-              concurrency: Number(body.concurrency || 2),
-              plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
-              reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
-              requireRealProvider: !testMode,
-              allowScriptedForTests: testMode,
-              providerOverride: testMode ? 'scripted' : undefined,
-              maxRepairCycles: Number(body.maxRepairCycles ?? 2),
-              maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
-              routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
-              aiPlanner: planner,
-              aiReviewer: reviewer,
-              aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer },
-              payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
-              fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
-            },
-          });
+          const run = body.queue === true
+            ? runQueue.enqueue({
+                projectId,
+                goal,
+                priority: Number(body.priority || 0),
+                options: {
+                  concurrency: Number(body.concurrency || 2),
+                  plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
+                  reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
+                  requireRealProvider: !testMode,
+                  allowScriptedForTests: testMode,
+                  providerOverride: testMode ? 'scripted' : undefined,
+                  maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+                  maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
+                  routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
+                  aiPlanner: planner,
+                  aiReviewer: reviewer,
+                  aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer },
+                  payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
+                  fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
+                } as Record<string, unknown>,
+              })
+            : orchestrationService.create({
+                projectId,
+                goal,
+                options: {
+                  concurrency: Number(body.concurrency || 2),
+                  plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
+                  reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
+                  requireRealProvider: !testMode,
+                  allowScriptedForTests: testMode,
+                  providerOverride: testMode ? 'scripted' : undefined,
+                  maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+                  maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
+                  routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
+                  aiPlanner: planner,
+                  aiReviewer: reviewer,
+                  aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer },
+                  payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
+                  fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
+                },
+              });
           return writeJson(res, 202, { runId: run.id, run });
         }
         if (!runId) return writeJson(res, 404, { error: '未知的编排操作' });

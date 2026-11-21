@@ -81,6 +81,14 @@
         <div class="dag-wrap"><div class="dag-list" id="taskDag"><div class="empty">暂无任务</div></div><div class="timeline-list" id="parallelTimeline"><div class="empty">暂无运行</div></div></div>
       </section>
 
+      <section class="panel" id="opsPanel">
+        <div class="panel-head"><div><h2>Agent 健康 · Run 队列</h2><p>真实 heartbeat / run 状态 / 队列并发；无 heartbeat 不误判死机</p></div><span class="mono" id="queueState">—</span></div>
+        <div class="ops-grid">
+          <div><div class="takeover-head">Agent Health</div><div class="health-list" id="agentHealth"><div class="empty">读取中</div></div></div>
+          <div><div class="takeover-head">Queue</div><div class="queue-list" id="queueList"><div class="empty">读取中</div></div></div>
+        </div>
+      </section>
+
       <section class="panel" id="tasks">
         <div class="panel-head">
           <div><h2>任务板</h2><p id="boardMeta">等待运行</p></div>

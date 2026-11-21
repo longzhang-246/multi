@@ -42,7 +42,7 @@ npm run dashboard:test # Dashboard 终端按钮真实 E2E
 npm run restart:test  # 关闭/强杀 Electron 后 Supervisor/PTY 存活 + 重新 attach
 npm run autonomous:demo # Autonomous 编排框架：并行开发→Review→Fixer→集成（scripted，realAi=false）
 npm run deepseek:preflight # 最小真实 DeepSeek 请求（需要用户环境变量，不输出 Key）
-npm test              # 72 项
+npm test              # 76 项
 ```
 
 npm 镜像（本机实测 registry.npmjs.org 不通）：
@@ -108,6 +108,15 @@ tests/               node:test 单元/集成测试
 - [P3-07-02 交叉审查](docs/P3_07_02_CROSS_REVIEW.md)
 - [P3-07-03 Dashboard](docs/P3_07_03_DASHBOARD.md)
 - [P3-07-04 Codex 准备](docs/P3_07_04_CODEX_READINESS.md)
+- [P3-08 稳定性与自动化增强](docs/P3_08_STATUS.md)
+- [P3-08-00 审计](docs/P3_08_00_AUDIT.md)
+- [P3-08-01 RunQueue](docs/P3_08_01_RUN_QUEUE.md)
+- [P3-08-02 Agent 健康](docs/P3_08_02_AGENT_HEALTH.md)
+- [P3-08-03 双向接管](docs/P3_08_03_TAKEOVER.md)
+- [P3-08-06 预算](docs/P3_08_06_BUDGET.md)
+- [P3-08-07 Dashboard](docs/P3_08_07_DASHBOARD.md)
+- [P3-08-08 安全边界](docs/P3_08_08_SECURITY.md)
+- [P3-08-09 验收](docs/P3_08_09_ACCEPTANCE.md)
 - [P2-V02 状态](docs/P2_V02_STATUS.md)
 - [P2-V01 状态](docs/P2_V01_STATUS.md)
 - [C 模式架构](docs/C_MODE_ARCHITECTURE.md)

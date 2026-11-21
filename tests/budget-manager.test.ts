@@ -51,3 +51,30 @@ test('统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
   assert.equal(today.costUsd, 0.01);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用', () => {
+  const dir = tempDir();
+  const store = new StateStore(path.join(dir, 'data'));
+  store.load();
+  const manager = new BudgetManager(store, {
+    enabled: true, dailyCalls: 100, dailyCostUsd: 1,
+    maxCallsPerTask: 20, maxCostPerTask: 1,
+    maxRunCalls: 2, maxRunCostUsd: 1, maxModelCalls: 1, maxModelCostUsd: 1,
+    warningPercent: 50,
+  });
+  manager.record({
+    provider: 'qwen', model: 'qwen-max', runId: 'run-1', taskId: 'task-1', purpose: 'worker',
+    usage: { inputTokens: 10, outputTokens: 5, costUsd: 0.5, calls: 1 },
+  });
+  manager.record({
+    provider: 'qwen', model: 'qwen-max', runId: 'run-1', taskId: 'task-2', purpose: 'worker',
+    usage: { inputTokens: 10, outputTokens: 5, costUsd: 0.2, calls: 1 },
+  });
+  assert.equal(manager.usageForRun('run-1').calls, 2);
+  assert.equal(manager.usageForModel('qwen-max').calls, 2);
+  assert.equal(manager.warnings('qwen').percent, 70);
+  assert.equal(manager.warnings('qwen').warning, true);
+  assert.throws(() => manager.preflightRun('run-1'), /Run run-1 调用已达上限/);
+  assert.throws(() => manager.preflightModel('qwen-max'), /模型 qwen-max 调用已达上限/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

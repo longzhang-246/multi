@@ -1,0 +1,224 @@
+{
+  "ok": true,
+  "realAi": true,
+  "provider": "deepseek",
+  "commander": "qwen",
+  "planner": "ai",
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_bf3b4db967fd4981",
+    "commit": "1fff134b6c9d68a3c7e34a91a30f2ee996ff9d61",
+    "test": {
+      "command": "node --test tests/math.test.js tests/slug.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "takeovers": [
+    {
+      "taskId": "task_15326867d17b4eca",
+      "from": "deepseek",
+      "to": "deepseek",
+      "mode": "cross_model",
+      "reason": "cross_model: qwen → deepseek; API/执行超时",
+      "handoffId": "ho_19ede996cfeb44ee",
+      "checkpointId": "cp_3122aa7ba64e44b3",
+      "gitHead": "80e07428f12f88ea6f4276c00513efccb969622d",
+      "failureType": "timeout"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_02e7cf8d3b1f4be7",
+      "key": "plan_3491afd18dc7432b:work-1",
+      "title": "实现 src/slug.js 中的 slugify(text) 函数",
+      "role": "worker",
+      "status": "Completed",
+      "provider": "deepseek",
+      "agentId": "ag_68d5d230845340e2",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_15326867d17b4eca",
+      "key": "plan_3491afd18dc7432b:work-2",
+      "title": "实现 src/math.js 中的 add(a, b) 函数",
+      "role": "worker",
+      "status": "Completed",
+      "provider": "deepseek",
+      "agentId": "ag_2bc4d4736b3d4621",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_bf3b4db967fd4981",
+      "key": "plan_3491afd18dc7432b:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "provider": "deepseek",
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "parallel": {
+    "workerRuns": 3,
+    "startDeltaMs": 220,
+    "overlapping": true
+  },
+  "reviews": [
+    {
+      "taskId": "task_02e7cf8d3b1f4be7",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    },
+    {
+      "taskId": "task_02e7cf8d3b1f4be7",
+      "reviewerProvider": "qwen",
+      "reviewerModel": "qwen-max",
+      "reviewMode": "cross_model",
+      "approved": true,
+      "issues": [
+        "src/slug.js:7: The regular expression /[^a-z0-9]+/g could potentially be more efficient or specific, depending on the use case. It currently replaces any sequence of non-alphanumeric characters with a single dash. This may or may not be the desired behavior, as it also removes underscores and other special characters that might be useful in some contexts."
+      ],
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "src/slug.js",
+          "line": 7,
+          "issueType": "quality",
+          "explanation": "The regular expression /[^a-z0-9]+/g could potentially be more efficient or specific, depending on the use case. It currently replaces any sequence of non-alphanumeric characters with a single dash. This may or may not be the desired behavior, as it also removes underscores and other special characters that might be useful in some contexts.",
+          "suggestedFix": "Consider refining the regular expression to match only the characters you want to remove, or document this behavior if it is intended."
+        }
+      ]
+    },
+    {
+      "taskId": "task_15326867d17b4eca",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    },
+    {
+      "taskId": "task_15326867d17b4eca",
+      "reviewerProvider": "deepseek",
+      "reviewerModel": "deepseek-chat",
+      "reviewMode": "cross_model",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "purpose": "ai-planner",
+      "inputTokens": 262,
+      "outputTokens": 380,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "purpose": "worker",
+      "taskId": "task_02e7cf8d3b1f4be7",
+      "inputTokens": 267,
+      "outputTokens": 127,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "worker",
+      "taskId": "task_15326867d17b4eca",
+      "inputTokens": 542,
+      "outputTokens": 86,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "purpose": "worker",
+      "taskId": "task_15326867d17b4eca",
+      "inputTokens": 221,
+      "outputTokens": 78,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "purpose": "ai-reviewer",
+      "taskId": "task_02e7cf8d3b1f4be7",
+      "inputTokens": 314,
+      "outputTokens": 158,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "ai-reviewer",
+      "taskId": "task_15326867d17b4eca",
+      "inputTokens": 229,
+      "outputTokens": 9,
+      "usageStatus": "actual"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_19ede996cfeb44ee",
+      "taskId": "task_15326867d17b4eca",
+      "projectId": "prj_af2f449a4951421b",
+      "goal": "实现 src/math.js 中的 add(a, b) 函数",
+      "completed": [
+        "已修改文件: src/math.js"
+      ],
+      "filesChanged": [
+        "src/math.js"
+      ],
+      "tests": [],
+      "unresolved": [
+        "injected Qwen timeout for reverse cross-model takeover"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 628,
+        "limitTokens": 20000,
+        "percent": 3.14,
+        "status": "actual"
+      },
+      "checkpointId": "cp_3122aa7ba64e44b3",
+      "kind": "failure",
+      "failedProvider": "qwen",
+      "failureType": "timeout",
+      "errorMessage": "injected Qwen timeout for reverse cross-model takeover",
+      "gitHead": "80e07428f12f88ea6f4276c00513efccb969622d",
+      "baseCommit": "4a7a022aabd5691fcbf3ae223edf5bc71c35146e",
+      "diff": "diff --git a/src/math.js b/src/math.js\nindex 058d911..7b4648e 100644\n--- a/src/math.js\n+++ b/src/math.js\n@@ -1,8 +1,9 @@\n-﻿'use strict';\n+'use strict';\n \n-// TODO: AI should replace this with a clean implementation.\n+// 实现了简单的数学加法函数\n function add(a, b) {\n   return a + b;\n }\n \n module.exports = { add };\n+const qwenFailureMarker = true;",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T04:49:43.468Z"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-qwen-deepseek\\report.json"
+}

@@ -9,6 +9,12 @@ export interface BudgetConfig {
   dailyCostUsd: number;
   maxCallsPerTask: number;
   maxCostPerTask: number;
+  /** 可选：单个 Run / 单模型的额外硬限制。 */
+  maxRunCalls?: number;
+  maxRunCostUsd?: number;
+  maxModelCalls?: number;
+  maxModelCostUsd?: number;
+  warningPercent?: number;
 }
 
 export class BudgetExceededError extends Error {
@@ -26,6 +32,11 @@ export function loadBudgetConfig(baseDir: string): BudgetConfig {
     dailyCostUsd: Number(process.env.MDC_DAILY_COST_USD || 5),
     maxCallsPerTask: Number(process.env.MDC_TASK_CALLS || 20),
     maxCostPerTask: Number(process.env.MDC_TASK_COST_USD || 2),
+    maxRunCalls: process.env.MDC_RUN_CALLS ? Number(process.env.MDC_RUN_CALLS) : undefined,
+    maxRunCostUsd: process.env.MDC_RUN_COST_USD ? Number(process.env.MDC_RUN_COST_USD) : undefined,
+    maxModelCalls: process.env.MDC_MODEL_CALLS ? Number(process.env.MDC_MODEL_CALLS) : undefined,
+    maxModelCostUsd: process.env.MDC_MODEL_COST_USD ? Number(process.env.MDC_MODEL_COST_USD) : undefined,
+    warningPercent: process.env.MDC_BUDGET_WARNING_PERCENT ? Number(process.env.MDC_BUDGET_WARNING_PERCENT) : 80,
   };
   const file = path.join(baseDir, 'config', 'budget.json');
   if (fs.existsSync(file)) {

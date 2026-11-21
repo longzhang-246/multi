@@ -240,3 +240,10 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
 .timeline-row { display:grid; grid-template-columns: 58px 88px 1fr auto; gap:5px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:6px; font-size:8px; }
 .timeline-row b { color:var(--text); }
 @media (max-width:1100px){ .dag-wrap{grid-template-columns:1fr;} .dag-list{grid-template-columns:1fr;} }
+
+.ops-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:12px; }
+.health-list,.queue-list { display:grid; gap:5px; margin-top:6px; }
+.health-row { display:grid; grid-template-columns:auto 110px auto 1fr; align-items:center; gap:6px; border:1px solid var(--line); border-radius:6px; padding:6px; font-size:8px; }
+.health-row b { color:var(--text); }
+.health-row .tag { color:var(--dim); }
+@media (max-width:1100px){ .ops-grid{grid-template-columns:1fr;} }

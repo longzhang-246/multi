@@ -55,6 +55,8 @@ export class OrchestrationService extends EventEmitter {
     projectId: string;
     goal: string;
     options?: Partial<OrchestrationServiceOptions>;
+    defer?: boolean;
+    priority?: number;
   }): OrchestrationRun {
     const effectiveOptions = {
       ...(input.options || {}),
@@ -74,11 +76,25 @@ export class OrchestrationService extends EventEmitter {
       providerOverride: input.options?.providerOverride,
       events: [{ at: nowIso(), stage: 'queue', status: 'info', message: '已创建，等待后台执行' }],
     };
+    (run as OrchestrationRun & { priority?: number }).priority = input.priority ?? 0;
     this.store.createOrchestrationRun(run);
     this.runOptions.set(id, { ...effectiveOptions });
     this.emit('event', { runId: id, event: run.events[0] });
-    setImmediate(() => void this.execute(run.id, effectiveOptions, 'run'));
+    if (!input.defer) setImmediate(() => void this.execute(run.id, effectiveOptions, 'run'));
     return run;
+  }
+
+  /** 队列模式启动一个已存在的 queued Run。 */
+  start(runId: string): OrchestrationRun | undefined {
+    const run = this.store.getOrchestrationRun(runId);
+    if (!run || run.status !== 'queued' || this.active.has(runId)) return run;
+    const options = this.runOptions.get(runId) || this.options;
+    setImmediate(() => void this.execute(runId, options, 'run'));
+    return run;
+  }
+
+  activeCount(): number {
+    return this.active.size;
   }
 
   get(runId: string): OrchestrationRun | undefined {
