@@ -95,6 +95,8 @@ export class OpenAiProvider implements Provider {
       '返回协议：',
       '{"summary":"一句话","files":[{"path":"src/x.js","content":"完整文件内容"}]}',
       'path 必须在允许列表中；不要修改测试文件。',
+      'content 必须是完整、可运行的源码；禁止输出 NUL（U+0000）、\\u0000 转义、占位符或空白内容。',
+      '输出前自检 files[].content 是否包含真实实现；校验失败会被拒绝，不会写入。',
     ].join('\n');
 
     try {
