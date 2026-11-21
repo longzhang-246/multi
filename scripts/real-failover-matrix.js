@@ -19,7 +19,8 @@ const to = process.env.FAIL_TO;
 const allowed = ['qwen', 'deepseek', 'openai'];
 if (!allowed.includes(from) || !allowed.includes(to) || from === to) throw new Error('FAIL_FROM/FAIL_TO must be distinct qwen|deepseek|openai');
 const mode = `${from}-to-${to}`;
-const baseDir = path.join(root, 'runs', `failover-${mode}`);
+const exceptionMode = process.env.EXCEPTION_MODE || 'timeout';
+const baseDir = path.join(root, 'runs', `failover-${mode}-${exceptionMode}`);
 const projectRoot = path.join(baseDir, 'project');
 const fixture = path.join(root, 'test-projects', 'gpt-acceptance');
 function git(args) { return execFileSync('git', ['-C', projectRoot, ...args], { encoding: 'utf8', windowsHide: true }).trim(); }
@@ -32,10 +33,39 @@ class FailOnce {
   async run(ctx) {
     if (!this.failed && ctx.task.role === 'worker') {
       this.failed = true;
-      return { ok: false, summary: `injected ${this.provider} timeout for failover`, errorCode: 'timeout', retryable: true };
+      const summary = {
+        timeout: 'injected timeout',
+        empty: 'injected empty response',
+        refusal: 'injected model refusal',
+        http429: 'injected HTTP 429 rate limit',
+        http500: 'injected HTTP 500',
+        http502: 'injected HTTP 502',
+        http503: 'injected HTTP 503',
+        offline: 'injected provider offline',
+        invalid_json: 'injected invalid JSON',
+        truncated: 'injected truncated response',
+      }[exceptionMode] || 'injected provider failure';
+      const errorCode = exceptionMode === 'timeout' ? 'timeout'
+        : exceptionMode === 'offline' ? 'network'
+          : exceptionMode === 'refusal' ? 'policy'
+            : 'provider_error';
+      return {
+        ok: false,
+        summary,
+        errorCode,
+        retryable: !['refusal'].includes(exceptionMode),
+        blocked: exceptionMode === 'refusal',
+      };
     }
     return this.inner.run(ctx);
   }
+}
+class AlwaysFail {
+  constructor(inner) { this.inner = inner; }
+  get id() { return this.inner.id; }
+  get kind() { return this.inner.kind; }
+  health() { return this.inner.health(); }
+  async run() { return { ok: false, summary: 'all candidate providers failed', errorCode: 'provider_error', retryable: false, blocked: true }; }
 }
 class RetryValidation {
   constructor(inner) { this.inner = inner; }
@@ -103,6 +133,7 @@ async function main() {
     },
     providerFactory: (kind) => {
       const inner = createProvider(kind);
+      if (exceptionMode === 'all_fail') return new AlwaysFail(inner);
       if (kind === from) return new FailOnce(inner, from);
       if (kind === 'openai') return new RetryValidation(inner);
       return inner;
