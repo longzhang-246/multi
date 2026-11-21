@@ -138,6 +138,14 @@ export class WorkerSupervisor extends EventEmitter {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   injectIpcMessage(message: WorkerMessage): void { this.handleMessage(message); }
+  closeStdout(): void { this.child.stdout?.destroy(); }
+  interruptInput(): void { this.child.stdin?.destroy(); }
+  triggerUncaught(): void { this.child.stdin?.write(`${JSON.stringify({ type: 'uncaught' })}\n`); }
+  triggerUnhandled(): void { this.child.stdin?.write(`${JSON.stringify({ type: 'unhandled' })}\n`); }
+  exportIpcLog(filePath: string): void {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, this.ipcLog.map((item) => JSON.stringify(item)).join('\n') + '\n', 'utf8');
+  }
   controlRecords(): Array<Record<string, unknown>> { return this.control.recordsSnapshot() as unknown as Array<Record<string, unknown>>; }
 
   async pause(requestId?: string): Promise<void> {

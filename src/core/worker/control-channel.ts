@@ -15,9 +15,12 @@ export interface ControlRequestOptions {
   requestId?: string;
 }
 
+export type ControlOutcomeState = 'PENDING' | 'RUNNING' | 'ACKNOWLEDGED' | 'FAILED' | 'BLOCKED' | 'OUTCOME_UNKNOWN' | 'RECONCILIATION_REQUIRED';
+
 export interface ControlRecord {
   requestId: string;
   type: string;
+  state?: ControlOutcomeState;
   attempts: number;
   startedAt: string;
   endedAt?: string;
@@ -46,11 +49,12 @@ export class ControlChannelAdapter {
     if (cached) return cached;
     const maxAttempts = Math.max(1, Math.min(3, options.maxAttempts ?? 1));
     const timeoutMs = Math.max(100, options.timeoutMs ?? 5000);
-    const record: ControlRecord = { requestId, type, attempts: 0, startedAt: new Date().toISOString(), ok: false };
+    const record: ControlRecord = { requestId, type, attempts: 0, state: 'PENDING', startedAt: new Date().toISOString(), ok: false };
     this.records.push(record);
     let lastError = '';
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       record.attempts = attempt;
+      record.state = 'RUNNING';
       try {
         const response = await send({ type, requestId, id: requestId }, timeoutMs);
         if ((response.requestId || response.id) !== requestId) {
@@ -58,6 +62,7 @@ export class ControlChannelAdapter {
         }
         this.cache.set(requestId, response);
         record.ok = true;
+        record.state = 'ACKNOWLEDGED';
         record.endedAt = new Date().toISOString();
         return response;
       } catch (error) {
@@ -67,6 +72,7 @@ export class ControlChannelAdapter {
     }
     record.endedAt = new Date().toISOString();
     record.error = lastError;
+    record.state = 'OUTCOME_UNKNOWN';
     throw new Error(`Control ${type} failed/timeout: ${lastError}`);
   }
 }

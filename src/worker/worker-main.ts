@@ -15,6 +15,8 @@ type WorkerCommand =
   | { type: 'cancel'; id?: string }
   | { type: 'ping' }
   | { type: 'crash'; exitCode?: number }
+  | { type: 'uncaught' }
+  | { type: 'unhandled' }
   | { type: 'shutdown' };
 
 let workerId = process.env.MDC_WORKER_ID || `worker-${process.pid}`;
@@ -130,6 +132,8 @@ function handle(command: WorkerCommand): void {
   if (command.type === 'cancel') { currentAbort?.abort(); send({ type: 'cancelled', id: command.id, requestId: command.id, pid: process.pid }); return; }
   if (command.type === 'ping') { send({ type: 'pong', pid: process.pid }); return; }
   if (command.type === 'crash') { process.exit(command.exitCode ?? 7); }
+  if (command.type === 'uncaught') { setTimeout(() => { throw new Error('worker uncaught exception'); }, 0); return; }
+  if (command.type === 'unhandled') { void Promise.reject(new Error('worker unhandled rejection')); return; }
   if (command.type === 'shutdown') { phase = 'Completed'; send({ type: 'bye', pid: process.pid }); stopHeartbeat(); setTimeout(() => process.exit(0), 20); }
 }
 
