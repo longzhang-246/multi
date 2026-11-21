@@ -88,6 +88,36 @@ export class LogConsistencyGuard {
     return { taskId: input.taskId, truth: 'OUTCOME_UNKNOWN', evidence, reason: 'insufficient evidence' };
   }
 
+  private claimFile(taskKey: string): string {
+    const safe = taskKey.replace(/[^a-zA-Z0-9_.-]/g, '_');
+    const dir = path.join(this.runsDir, 'integration-claims');
+    fs.mkdirSync(dir, { recursive: true });
+    return path.join(dir, `${safe}.json`);
+  }
+
+  reserveIntegration(taskKey: string): { claimed: boolean; commit?: string; state?: string } {
+    const file = this.claimFile(taskKey);
+    if (fs.existsSync(file)) {
+      const existing = JSON.parse(fs.readFileSync(file, 'utf8')) as { commit?: string; state?: string };
+      return { claimed: false, commit: existing.commit, state: existing.state };
+    }
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ taskKey, state: 'reserved', at: new Date().toISOString() }), 'utf8');
+    try { fs.renameSync(tmp, file); } catch { try { fs.unlinkSync(tmp); } catch { /* ignore */ } return { claimed: false, state: 'race' }; }
+    return { claimed: true, state: 'reserved' };
+  }
+
+  completeIntegration(taskKey: string, commit: string): void {
+    const file = this.claimFile(taskKey);
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ taskKey, commit, state: 'completed', at: new Date().toISOString() }), 'utf8');
+    fs.renameSync(tmp, file);
+  }
+
+  releaseIntegration(taskKey: string): void {
+    try { fs.unlinkSync(this.claimFile(taskKey)); } catch { /* already released */ }
+  }
+
   /**
    * 集成幂等：同一 task+commit 只允许一次；第二次返回 alreadyIntegrated，不执行 Git。
    */

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
 import { AgentRuntime } from './agent-runtime';
@@ -985,6 +986,11 @@ export class AutonomousOrchestrator {
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
+    const integrationKey = `${projectId}:${plan.id}`;
+    const reservation = this.consistency?.reserveIntegration(integrationKey);
+    if (reservation && !reservation.claimed) {
+      return { attempted: false, passed: true, taskId: "", commit: reservation.commit, reason: `already integrated: ${reservation.commit || reservation.state || "reserved"}` };
+    }
     const integrationWorkspace = this.store.state.workspaces.find(
       (workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active',
     ) || this.workspaces.createIntegrationWorktree(project);
@@ -1048,6 +1054,7 @@ export class AutonomousOrchestrator {
         createdAt: nowIso(),
       });
       if (result.exitCode !== 0) {
+        this.consistency?.releaseIntegration(integrationKey);
         this.store.setTaskStatus(integrationTask.id, 'Failed', {
           lastError: `集成测试失败: exit ${result.exitCode}`,
         });
@@ -1060,6 +1067,13 @@ export class AutonomousOrchestrator {
         };
       }
       const commit = this.workspaces.commit(integrationWorkspace, `integration: ${plan.summary}`);
+      const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: integrationWorkspace.path, encoding: "utf8" }).trim();
+      this.consistency?.completeIntegration(integrationKey, commit);
+      if (head !== commit) {
+        this.consistency?.markBlocked(integrationTask.id, `Git HEAD mismatch: ${head} != ${commit}`);
+        return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: "RECONCILIATION_REQUIRED: Git HEAD mismatch" };
+      }
+      this.consistency?.persistCritical(integrationTask.id, { type: "task.completed", status: "Completed", taskId: integrationTask.id, data: { commit } });
       this.store.setTaskStatus(integrationTask.id, 'Review');
       this.store.setTaskStatus(integrationTask.id, 'Completed');
       return {
