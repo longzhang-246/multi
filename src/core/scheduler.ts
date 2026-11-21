@@ -21,6 +21,7 @@ export class Scheduler {
   private paused = false;
   private resumeWaiters: Array<() => void> = [];
   private progressWaiters: Array<() => void> = [];
+  private watchdog: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly store: StateStore,
@@ -109,6 +110,7 @@ export class Scheduler {
   async run(projectId: string): Promise<SchedulerSummary> {
     this.validateGraph(projectId);
     this.store.appendEvent('scheduler_started', { projectId, data: { concurrency: this.options.concurrency } });
+    this.startWatchdog();
 
     while (true) {
       if (this.paused) {
@@ -145,7 +147,47 @@ export class Scheduler {
       cancelled: tasks.filter((task) => task.status === 'Cancelled').length,
     };
     this.store.appendEvent('scheduler_finished', { projectId, data: summary });
+    this.stopWatchdog();
     return summary;
+  }
+
+  private startWatchdog(): void {
+    this.stopWatchdog();
+    const interval = Math.max(250, this.options.watchdogIntervalMs || 1000);
+    this.watchdog = setInterval(() => this.checkHeartbeats(), interval);
+    this.watchdog.unref();
+  }
+
+  private stopWatchdog(): void {
+    if (this.watchdog) clearInterval(this.watchdog);
+    this.watchdog = null;
+  }
+
+  private checkHeartbeats(): void {
+    const threshold = Math.max(500, this.options.heartbeatTimeoutMs || 30000);
+    const now = Date.now();
+    for (const [taskId, running] of this.running.entries()) {
+      const task = this.store.getTask(taskId);
+      if (!task) continue;
+      const run = [...this.store.state.runs]
+        .filter((candidate) => candidate.taskId === taskId)
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+      if (!run) continue; // fake executors in unit tests may not create runs
+      const last = new Date(run.heartbeatAt || run.startedAt).getTime();
+      if (now - last <= threshold) continue;
+      this.store.appendEvent('task_heartbeat_timeout', {
+        taskId,
+        projectId: task.projectId,
+        data: { threshold, lastHeartbeatAt: run.heartbeatAt, runId: run.id },
+      });
+      running.controller.abort();
+      this.finish(taskId, {
+        ok: false,
+        summary: `心跳超时（${threshold}ms 无心跳）`,
+        errorCode: 'timeout',
+        retryable: true,
+      }, running.controller);
+    }
   }
 
   private promoteReady(projectId: string): void {
@@ -239,6 +281,7 @@ export class Scheduler {
   }
 
   private finish(taskId: string, outcome: ExecutionOutcome, controller: AbortController): void {
+    if (!this.running.has(taskId)) return;
     this.running.delete(taskId);
     this.progressWaiters.splice(0).forEach((resolve) => resolve());
     const task = this.store.getTask(taskId);

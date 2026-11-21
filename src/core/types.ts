@@ -227,7 +227,8 @@ export type ProviderErrorCode =
   | 'network'
   | 'provider_error'
   | 'policy'
-  | 'config';
+  | 'config'
+  | 'budget';
 
 export interface ProviderHealth {
   id: string;
@@ -312,6 +313,7 @@ export interface SchedulerOptions {
   retryBaseDelayMs?: number;
   retryMaxDelayMs?: number;
   heartbeatTimeoutMs?: number;
+  watchdogIntervalMs?: number;
 }
 
 export interface SchedulerSummary {

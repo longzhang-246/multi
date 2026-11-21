@@ -10,6 +10,8 @@ import { ScriptedProvider } from './core/providers/scripted';
 import { ProviderHealth } from './core/types';
 import { VisualSessionManager } from './core/visual/session-manager';
 import { VisualSessionSpec } from './core/visual/types';
+import { ApprovalService } from './core/approvals';
+import { recover } from './core/recovery';
 
 export interface ServerOptions {
   port?: number;
@@ -104,6 +106,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const dashboardDir = path.join(baseDir, 'dashboard');
   const store = new StateStore(dataDir);
   store.load();
+  // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
+  recover(store);
+  const approvals = new ApprovalService(store);
 
   const [codex, deepseek, scripted] = await Promise.all([
     new CodexProvider().health(),
@@ -114,6 +119,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const visual = new VisualSessionManager({
     runsDir: path.join(baseDir, 'runs'),
     defaultCwd: baseDir,
+    onPolicyViolation: ({ session, command, source, reason }) => {
+      approvals.request({
+        taskId: session.identity.taskId,
+        action: 'terminal_command',
+        risk: 'high',
+        reason: `${source} 终端命令被拒绝：${reason}`,
+        payload: { sessionId: session.id, command, source },
+      });
+    },
   });
 
   let demoRunning = false;
@@ -129,11 +143,33 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           ...((publicState(store, providers, demoRunning) as object) || {}),
           latestDemo,
           visualSessions: visual.list(),
+          approvals: approvals.list(),
         });
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
         return writeJson(res, 200, { providers, at: nowIso() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/approvals') {
+        return writeJson(res, 200, { approvals: approvals.list() });
+      }
+
+      const approvalMatch = pathname.match(/^\/api\/approvals\/([^/]+)\/decision$/);
+      if (req.method === 'POST' && approvalMatch) {
+        const body = await readBody(req);
+        if (typeof body.approved !== 'boolean') return writeJson(res, 400, { error: 'approved 必须为布尔值' });
+        try {
+          const approval = approvals.decide(
+            decodeURIComponent(approvalMatch[1]),
+            body.approved,
+            String(body.by || 'local-user'),
+            body.reason ? String(body.reason) : undefined,
+          );
+          return writeJson(res, 200, { approval });
+        } catch (error) {
+          return writeJson(res, 400, { error: (error as Error).message });
+        }
       }
 
       if (req.method === 'GET' && pathname === '/api/visual/sessions') {
@@ -159,7 +195,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           cols: Number(body.cols || 100),
           rows: Number(body.rows || 30),
         };
-        const session = visual.create(spec);
+        const session = await visual.create(spec);
         return writeJson(res, 201, { session });
       }
 
@@ -228,6 +264,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (!data) return writeJson(res, 400, { error: 'data 必填' });
           const source = body.source === 'agent' ? 'agent' : 'human';
           visual.writeInput(sessionId, data.slice(0, 65536), source, body.sensitive === true);
+          return writeJson(res, 200, { ok: true });
+        }
+        if (req.method === 'POST' && action === 'resize') {
+          const body = await readBody(req);
+          const cols = Number(body.cols || 100);
+          const rows = Number(body.rows || 30);
+          visual.resize(sessionId, cols, rows);
           return writeJson(res, 200, { ok: true });
         }
         if (req.method === 'POST' && action === 'takeover') {

@@ -57,6 +57,9 @@ export interface VisualSession {
   windowId?: string;
   capabilities: VisualCapabilities;
   pid?: number;
+  /** 是否已纳入 Windows Job Object 监管 */
+  supervised: boolean;
+  jobKeeperPid?: number;
   startedAt: string;
   lastSeenAt: string;
   lastAction: string;

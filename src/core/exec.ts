@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { buildSafeEnv, assertCommandAllowed, CommandSpec } from './security';
+import { JobKeeperClient } from './supervisor/job-keeper';
 
 export interface ProcessResult {
   exitCode: number;
@@ -9,6 +10,7 @@ export interface ProcessResult {
   timedOut: boolean;
   aborted: boolean;
   pid?: number;
+  supervised: boolean;
 }
 
 export interface RunProcessOptions {
@@ -19,6 +21,8 @@ export interface RunProcessOptions {
   maxOutputBytes?: number;
   /** 默认 true，执行前做命令白名单校验 */
   enforceAllowlist?: boolean;
+  /** 默认 true：加入 Windows Job Object；失败时 fail closed */
+  useJobObject?: boolean;
 }
 
 export function killProcessTree(pid: number | undefined): void {
@@ -38,10 +42,27 @@ export function killProcessTree(pid: number | undefined): void {
  * 无 shell 执行命令，带超时/取消/输出上限。
  * 不使用 shell:true，避免命令注入。
  */
-export function runProcess(spec: CommandSpec, options: RunProcessOptions): Promise<ProcessResult> {
+export async function runProcess(spec: CommandSpec, options: RunProcessOptions): Promise<ProcessResult> {
   if (options.enforceAllowlist !== false) assertCommandAllowed(spec);
   const started = Date.now();
   const maxBytes = options.maxOutputBytes ?? 2 * 1024 * 1024;
+  let keeper: JobKeeperClient | null = null;
+  let keeperClosed = false;
+  if (options.useJobObject !== false) {
+    try {
+      keeper = await JobKeeperClient.start();
+    } catch (error) {
+      return {
+        exitCode: 126,
+        stdout: '',
+        stderr: `[security] Job Object 监管不可用，拒绝执行: ${(error as Error).message}`,
+        durationMs: Date.now() - started,
+        timedOut: false,
+        aborted: false,
+        supervised: false,
+      };
+    }
+  }
 
   return new Promise((resolve) => {
     let stdout = '';
@@ -50,6 +71,7 @@ export function runProcess(spec: CommandSpec, options: RunProcessOptions): Promi
     let timedOut = false;
     let aborted = false;
     let childPid: number | undefined;
+    let supervised = false;
 
     const child = spawn(spec.file, spec.args, {
       cwd: options.cwd,
@@ -59,6 +81,12 @@ export function runProcess(spec: CommandSpec, options: RunProcessOptions): Promi
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     childPid = child.pid;
+
+    const closeKeeper = () => {
+      if (!keeper || keeperClosed) return;
+      keeperClosed = true;
+      keeper.close().catch(() => {});
+    };
 
     const append = (current: string, chunk: Buffer): string => {
       if (current.length >= maxBytes) return current;
@@ -78,6 +106,7 @@ export function runProcess(spec: CommandSpec, options: RunProcessOptions): Promi
       settled = true;
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', onAbort);
+      closeKeeper();
       resolve({
         exitCode,
         stdout,
@@ -86,20 +115,22 @@ export function runProcess(spec: CommandSpec, options: RunProcessOptions): Promi
         timedOut,
         aborted,
         pid: childPid,
+        supervised,
       });
     };
 
-    const terminate = (reason: 'timeout' | 'abort') => {
+    const terminate = (reason: 'timeout' | 'abort' | 'supervisor') => {
       if (settled) return;
       if (reason === 'timeout') timedOut = true;
-      else aborted = true;
+      else if (reason === 'abort') aborted = true;
+      if (keeper) keeper.kill().catch(() => {});
       killProcessTree(childPid);
       try {
         child.kill();
       } catch {
         /* ignore */
       }
-      setTimeout(() => finish(reason === 'timeout' ? 124 : 130), 250);
+      setTimeout(() => finish(reason === 'timeout' ? 124 : reason === 'abort' ? 130 : 126), 250);
     };
 
     const onAbort = () => terminate('abort');
@@ -112,6 +143,20 @@ export function runProcess(spec: CommandSpec, options: RunProcessOptions): Promi
       () => terminate('timeout'),
       Math.max(1000, options.timeoutMs ?? 120000),
     );
+
+    if (keeper && childPid) {
+      keeper
+        .assign(childPid)
+        .then(() => {
+          supervised = true;
+        })
+        .catch((error) => {
+          stderr += `\n[security] 进程未纳入 Job Object: ${(error as Error).message}`;
+          terminate('supervisor');
+        });
+    } else {
+      supervised = false;
+    }
 
     child.on('error', (error) => {
       stderr += `\n[spawn error] ${error.message}`;

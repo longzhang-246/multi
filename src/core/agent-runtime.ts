@@ -6,18 +6,25 @@ import { runAcceptance, verifyChangedFiles } from './test-runner';
 import { createProvider } from './providers';
 import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, Agent } from './types';
 import { redactSecrets } from './security';
+import { BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
   workspacesDir: string;
+  budget?: BudgetGuard;
 }
 
 export class AgentRuntime {
+  private readonly budget: BudgetGuard;
+
   constructor(
     private readonly store: StateStore,
     private readonly workspaces: WorkspaceManager,
     private readonly options: AgentRuntimeOptions,
-  ) {}
+  ) {
+    const baseDir = path.resolve(options.runsDir, '..');
+    this.budget = options.budget || new BudgetGuard(store, loadBudgetConfig(baseDir));
+  }
 
   private findActiveWorkspace(taskId: string): Workspace | undefined {
     return this.store.state.workspaces.find((workspace) => workspace.taskId === taskId && workspace.status === 'active');
@@ -119,6 +126,21 @@ export class AgentRuntime {
           retryable: false,
           blocked: true,
         };
+      }
+
+      if (task.provider !== 'scripted') {
+        try {
+          this.budget.preflight(task.provider, task.id);
+        } catch (error) {
+          const message = error instanceof BudgetExceededError ? error.message : String(error);
+          this.store.updateRun(runId, {
+            status: 'failed',
+            endedAt: nowIso(),
+            errorCode: 'budget',
+            errorMessage: message,
+          });
+          return { ok: false, summary: message, errorCode: 'budget', retryable: false, blocked: true };
+        }
       }
 
       const context: ProviderRunContext = {

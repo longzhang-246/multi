@@ -147,6 +147,37 @@ test('任务超时后进入失败并记录', async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('心跳超时触发看门狗并终止任务', async () => {
+  const { dir, store, project } = withProject({ maxAttempts: 1 });
+  const task = store.listTasks(project.id)[0];
+  const agentId = 'agent-watchdog';
+  const scheduler = new Scheduler(
+    store,
+    async (current) => {
+      store.createRun({
+        id: newId('run'),
+        taskId: current.id,
+        agentId,
+        provider: 'scripted',
+        status: 'running',
+        runToken: `watchdog-${Date.now()}`,
+        workspacePath: dir,
+        startedAt: new Date(Date.now() - 5000).toISOString(),
+        heartbeatAt: new Date(Date.now() - 5000).toISOString(),
+      });
+      return new Promise<ExecutionOutcome>(() => {
+        /* 永不主动结束，等待看门狗 */
+      });
+    },
+    { concurrency: 1, heartbeatTimeoutMs: 300, watchdogIntervalMs: 100 },
+  );
+  const summary = await scheduler.run(project.id);
+  assert.equal(summary.failed, 1);
+  assert.match(store.getTask(task.id)?.lastError || '', /心跳超时/);
+  assert.ok(store.readEvents(0).some((event) => event.type === 'task_heartbeat_timeout'));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('恢复把 Running 任务放回 Ready，并标记 Run crashed', () => {
   const { dir, store, project } = withProject();
   const task = store.listTasks(project.id)[0];

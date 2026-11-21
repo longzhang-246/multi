@@ -1,0 +1,95 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { StateStore } from './store';
+import { ProviderKind } from './types';
+
+export interface BudgetConfig {
+  enabled: boolean;
+  dailyCalls: number;
+  dailyCostUsd: number;
+  maxCallsPerTask: number;
+  maxCostPerTask: number;
+}
+
+export class BudgetExceededError extends Error {
+  readonly code = 'budget';
+  constructor(message: string) {
+    super(message);
+    this.name = 'BudgetExceededError';
+  }
+}
+
+export function loadBudgetConfig(baseDir: string): BudgetConfig {
+  const defaults: BudgetConfig = {
+    enabled: true,
+    dailyCalls: Number(process.env.MDC_DAILY_CALLS || 100),
+    dailyCostUsd: Number(process.env.MDC_DAILY_COST_USD || 5),
+    maxCallsPerTask: Number(process.env.MDC_TASK_CALLS || 20),
+    maxCostPerTask: Number(process.env.MDC_TASK_COST_USD || 2),
+  };
+  const file = path.join(baseDir, 'config', 'budget.json');
+  if (fs.existsSync(file)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<BudgetConfig>;
+      return { ...defaults, ...parsed };
+    } catch {
+      /* use defaults */
+    }
+  }
+  return defaults;
+}
+
+function todayKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/** 真实调用前的硬预算检查；只允许在通过后调用 Provider。 */
+export class BudgetGuard {
+  constructor(
+    private readonly store: StateStore,
+    public readonly config: BudgetConfig,
+  ) {}
+
+  usageToday(provider?: ProviderKind): { calls: number; costUsd: number } {
+    const day = todayKey();
+    let calls = 0;
+    let costUsd = 0;
+    for (const usage of this.store.state.usage) {
+      if (usage.createdAt.slice(0, 10) !== day) continue;
+      if (provider && usage.provider !== provider) continue;
+      calls += usage.calls || 1;
+      costUsd += usage.costUsd || 0;
+    }
+    return { calls, costUsd };
+  }
+
+  taskUsage(taskId: string): { calls: number; costUsd: number } {
+    let calls = 0;
+    let costUsd = 0;
+    for (const usage of this.store.state.usage) {
+      if (usage.taskId !== taskId) continue;
+      calls += usage.calls || 1;
+      costUsd += usage.costUsd || 0;
+    }
+    return { calls, costUsd };
+  }
+
+  preflight(provider: ProviderKind, taskId: string): void {
+    if (!this.config.enabled) return;
+    const daily = this.usageToday(provider);
+    const task = this.taskUsage(taskId);
+    if (daily.calls >= this.config.dailyCalls) {
+      throw new BudgetExceededError(`每日 ${provider} 调用已达上限 ${this.config.dailyCalls}`);
+    }
+    if (daily.costUsd >= this.config.dailyCostUsd) {
+      throw new BudgetExceededError(`每日 ${provider} 费用已达上限 $${this.config.dailyCostUsd}`);
+    }
+    if (task.calls >= this.config.maxCallsPerTask) {
+      throw new BudgetExceededError(`任务 ${taskId} 调用已达上限 ${this.config.maxCallsPerTask}`);
+    }
+    if (task.costUsd >= this.config.maxCostPerTask) {
+      throw new BudgetExceededError(`任务 ${taskId} 费用已达上限 $${this.config.maxCostPerTask}`);
+    }
+  }
+}

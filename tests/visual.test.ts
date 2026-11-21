@@ -76,8 +76,8 @@ test('InputBroker 原子租约：第二个 Agent 不能抢输入', () => {
 test('两个 Agent 独立 ConPTY，输出不串流；detach 不停止；attach 恢复历史', async () => {
   const dir = tempDir();
   const manager = new VisualSessionManager({ runsDir: path.join(dir, 'visual') });
-  const alpha = manager.create({ identity: identity('agent_alpha') });
-  const beta = manager.create({ identity: identity('agent_beta') });
+  const alpha = await manager.create({ identity: identity('agent_alpha') });
+  const beta = await manager.create({ identity: identity('agent_beta') });
   assert.notEqual(alpha.id, beta.id);
   assert.notEqual(alpha.pid, beta.pid);
 
@@ -111,6 +111,7 @@ test('两个 Agent 独立 ConPTY，输出不串流；detach 不停止；attach �
   manager.stop(alpha.id, 'test-end');
   manager.stop(beta.id, 'test-end');
   await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.throws(() => manager.attach(alpha.id), /会话已停止/);
   manager.stopAll();
   assert.equal(manager.get(alpha.id)?.state, 'stopped');
   fs.rmSync(dir, { recursive: true, force: true });
@@ -119,7 +120,7 @@ test('两个 Agent 独立 ConPTY，输出不串流；detach 不停止；attach �
 test('人工接管暂停 Agent 输入，释放后恢复', async () => {
   const dir = tempDir();
   const manager = new VisualSessionManager({ runsDir: path.join(dir, 'visual') });
-  const session = manager.create({ identity: identity('agent_takeover') });
+  const session = await manager.create({ identity: identity('agent_takeover') });
   await waitFor(() => manager.get(session.id)?.state === 'running');
 
   const takeover = manager.takeover(session.id, 'task-1');
@@ -147,7 +148,7 @@ test('人工接管暂停 Agent 输入，释放后恢复', async () => {
 test('VisualWindowManager 关闭窗口只 detach，不 stop 会话；可重新打开', async () => {
   const dir = tempDir();
   const manager = new VisualSessionManager({ runsDir: path.join(dir, 'visual') });
-  const session = manager.create({ identity: identity('agent_window') });
+  const session = await manager.create({ identity: identity('agent_window') });
   const opened: string[] = [];
   const host = {
     open: async () => {

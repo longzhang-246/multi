@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "dailyCalls": 100,
+  "dailyCostUsd": 5,
+  "maxCallsPerTask": 20,
+  "maxCostPerTask": 2
+}

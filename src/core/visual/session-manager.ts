@@ -5,6 +5,8 @@ import { newId, nowIso } from '../store';
 import { VisualActionLog } from './action-log';
 import { InputBroker, InputLeaseError } from './input-broker';
 import { ConPtyTerminal } from './terminal';
+import { JobKeeperClient } from '../supervisor/job-keeper';
+import { TerminalCommandPolicy } from './terminal-policy';
 import {
   InputDevice,
   TakeoverResult,
@@ -18,6 +20,10 @@ interface InternalSession {
   session: VisualSession;
   terminal: ConPtyTerminal;
   log: VisualActionLog;
+  keeper: JobKeeperClient;
+  lineBuffer: string;
+  escapeMode: boolean;
+  policy: TerminalCommandPolicy;
 }
 
 export interface VisualSessionManagerOptions {
@@ -26,6 +32,12 @@ export interface VisualSessionManagerOptions {
   shell?: string;
   cols?: number;
   rows?: number;
+  onPolicyViolation?: (violation: {
+    session: VisualSession;
+    command: string;
+    source: 'agent' | 'human';
+    reason: string;
+  }) => void;
 }
 
 export class VisualSessionError extends Error {
@@ -55,7 +67,7 @@ export class VisualSessionManager extends EventEmitter {
     fs.mkdirSync(options.runsDir, { recursive: true });
   }
 
-  create(spec: VisualSessionSpec): VisualSession {
+  async create(spec: VisualSessionSpec): Promise<VisualSession> {
     const agentId = spec.identity.agentId;
     const existing = [...this.sessions.values()].find(
       (entry) => entry.session.identity.agentId === agentId && entry.session.state !== 'stopped' && entry.session.state !== 'failed',
@@ -66,15 +78,30 @@ export class VisualSessionManager extends EventEmitter {
     const dir = path.join(this.options.runsDir, id);
     fs.mkdirSync(dir, { recursive: true });
     const log = new VisualActionLog(path.join(dir, 'actions.jsonl'), id, agentId);
-    const terminal = new ConPtyTerminal({
-      shell: spec.shell || this.options.shell,
-      shellArgs: spec.shellArgs,
-      cwd: spec.identity.cwd || this.options.defaultCwd || process.cwd(),
-      cols: spec.cols ?? this.options.cols ?? 100,
-      rows: spec.rows ?? this.options.rows ?? 30,
-      env: spec.env,
-      historyPath: path.join(dir, 'terminal.log'),
-    });
+    const keeper = await JobKeeperClient.start();
+    let terminal!: ConPtyTerminal;
+    try {
+      terminal = new ConPtyTerminal({
+        shell: spec.shell || this.options.shell,
+        shellArgs: spec.shellArgs,
+        cwd: spec.identity.cwd || this.options.defaultCwd || process.cwd(),
+        cols: spec.cols ?? this.options.cols ?? 100,
+        rows: spec.rows ?? this.options.rows ?? 30,
+        env: spec.env,
+        historyPath: path.join(dir, 'terminal.log'),
+      });
+      await keeper.assign(terminal.pid);
+    } catch (error) {
+      keeper.kill().catch(() => {});
+      keeper.close().catch(() => {});
+      try {
+        terminal?.kill();
+      } catch {
+        /* ignore */
+      }
+      throw error;
+    }
+
     const session: VisualSession = {
       id,
       identity: { ...spec.identity, agentId },
@@ -90,9 +117,11 @@ export class VisualSessionManager extends EventEmitter {
         parallelSafe: true,
       },
       pid: terminal.pid,
+      supervised: true,
+      jobKeeperPid: keeper.keeperPid,
       startedAt: nowIso(),
       lastSeenAt: nowIso(),
-      lastAction: '终端已创建',
+      lastAction: '终端已创建（Job Object 监管）',
       autoInputPaused: this.pausedAgents.has(agentId),
       contextUsage: {
         usedTokens: null,
@@ -103,7 +132,15 @@ export class VisualSessionManager extends EventEmitter {
       historyBytes: 0,
       logPath: log.filePath,
     };
-    const internal: InternalSession = { session, terminal, log };
+    const internal: InternalSession = {
+      session,
+      terminal,
+      log,
+      keeper,
+      lineBuffer: '',
+      escapeMode: false,
+      policy: new TerminalCommandPolicy(),
+    };
     this.sessions.set(id, internal);
 
     terminal.on('data', (data: string) => {
@@ -116,12 +153,17 @@ export class VisualSessionManager extends EventEmitter {
       });
     });
     terminal.on('exit', (event: { exitCode: number; signal?: number }) => {
+      const alreadyStopped = session.state === 'stopped';
       session.state = 'stopped';
       session.lastSeenAt = nowIso();
-      session.lastAction = `终端退出 (${event.exitCode})`;
-      this.record(internal, 'session.exit', event);
+      if (!alreadyStopped) {
+        session.lastAction = `终端退出 (${event.exitCode})`;
+        this.record(internal, 'session.exit', event);
+        this.emitState(internal);
+      }
+      // 终端退出后关闭 Job Object，清理可能残留的后代进程。
+      internal.keeper.close().catch(() => {});
       this.emit('exit', { sessionId: id, ...event });
-      this.emitState(internal);
     });
 
     this.record(internal, 'session.start', {
@@ -182,14 +224,54 @@ export class VisualSessionManager extends EventEmitter {
     data: string,
     source: 'agent' | 'human' = 'human',
     sensitive = false,
-  ): void {
-    const entry = this.require(sessionId);
+  ): void {    const entry = this.require(sessionId);
     if (entry.session.state === 'stopped') throw new VisualSessionError('会话已停止', 'stopped');
     if (source === 'agent' && this.pausedAgents.has(entry.session.identity.agentId)) {
       throw new VisualSessionError('人工接管期间禁止 Agent 自动输入', 'agent_paused');
     }
     if (sensitive) entry.terminal.markSensitiveOutput();
-    entry.terminal.write(data);
+    // 逐字符写入以允许终端回显，但在 Enter 前做命令策略校验。
+    // 被拒绝的命令不会发送换行；发送 Ctrl+C 清空当前命令行。
+    for (const char of data) {
+      if (char === '\x1b') {
+        entry.escapeMode = true;
+        entry.terminal.write(char);
+        continue;
+      }
+      if (entry.escapeMode) {
+        entry.terminal.write(char);
+        if (/[A-Za-z~]/.test(char)) entry.escapeMode = false;
+        continue;
+      }
+      if (char === '\r' || char === '\n') {
+        const check = entry.policy.validate(entry.lineBuffer, source);
+        if (!check.allowed) {
+          const blockedCommand = entry.lineBuffer;
+          entry.terminal.write('\x03');
+          entry.lineBuffer = '';
+          this.record(entry, 'error', {
+            type: 'terminal_policy_blocked',
+            source,
+            reason: check.reason,
+          });
+          this.options.onPolicyViolation?.({
+            session: entry.session,
+            command: blockedCommand,
+            source,
+            reason: check.reason || '终端命令被策略拒绝',
+          });
+          throw new VisualSessionError(check.reason || '终端命令被策略拒绝', 'input_denied');
+        }
+        entry.terminal.write('\r');
+        entry.lineBuffer = '';
+      } else if (char === '\x7f' || char === '\b') {
+        entry.lineBuffer = entry.lineBuffer.slice(0, -1);
+        entry.terminal.write(char);
+      } else {
+        entry.lineBuffer += char;
+        entry.terminal.write(char);
+      }
+    }
     entry.session.lastSeenAt = nowIso();
     entry.session.lastAction = `${source === 'human' ? '人工' : 'Agent'}输入`;
     this.record(entry, 'input.terminal', {
@@ -198,6 +280,14 @@ export class VisualSessionManager extends EventEmitter {
       sensitive,
     });
     this.emitState(entry);
+  }
+
+  resize(sessionId: string, cols: number, rows: number): void {
+    const entry = this.require(sessionId);
+    if (entry.session.state === 'stopped') return;
+    entry.terminal.resize(cols, rows);
+    entry.session.lastSeenAt = nowIso();
+    this.record(entry, 'terminal.output', { resize: { cols, rows } });
   }
 
   takeover(sessionId: string, taskId?: string): TakeoverResult {
@@ -246,6 +336,7 @@ export class VisualSessionManager extends EventEmitter {
   stop(sessionId: string, reason = 'user'): VisualSession {
     const entry = this.require(sessionId);
     if (entry.session.state === 'stopped') return this.publicSession(entry, false);
+    entry.keeper.kill().catch(() => {});
     entry.terminal.kill();
     entry.session.state = 'stopped';
     entry.session.lastSeenAt = nowIso();
@@ -253,6 +344,7 @@ export class VisualSessionManager extends EventEmitter {
     const lease = this.inputBroker.current();
     if (lease && lease.ownerSessionId === sessionId) this.inputBroker.release(lease.id, 'session-stop');
     this.record(entry, 'session.stop', { reason });
+    entry.keeper.close().catch(() => {});
     this.emitState(entry);
     return this.publicSession(entry, false);
   }
