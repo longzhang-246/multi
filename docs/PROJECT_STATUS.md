@@ -11,7 +11,7 @@
 | 项目实际路径 | `E:\codex\Multi-AI-Dev-Console`（开始检查时**不存在**，本轮新建） |
 | 计划路径 | 与预定路径一致，未移动任何已有项目 |
 | 已有相邻项目 | `E:\codex\autodev-coordinator`、`E:\codex\workspaces`、`E:\codex\发布平台`、`AI群聊` 等；只读检查，未修改 |
-| Git 仓库 | 本轮在目标目录初始化；当前分支 `main`；未使用用户已有仓库 |
+| Git 仓库 | 已初始化 `main`；初始提交 `1dc0f0a`；本轮结束时工作区 clean |
 | Node.js | `v20.20.2` |
 | npm | `10.8.2` |
 | Git | `2.56.0.windows.4` |
