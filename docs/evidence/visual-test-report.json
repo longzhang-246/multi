@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-11-21T02:55:10.105Z",
+  "startedAt": "2026-11-21T02:56:53.090Z",
   "windows": {
     "a": "1",
     "b": "2",
@@ -7,20 +7,20 @@
   },
   "sessions": {
     "a": {
-      "id": "vs_7ec64f4d70734de0",
-      "pid": 16724,
+      "id": "vs_46c05a3db0964729",
+      "pid": 27156,
       "supervised": true,
-      "jobKeeperPid": 33244,
+      "jobKeeperPid": 8864,
       "stateAfterClose": "detached"
     },
     "b": {
-      "id": "vs_3305ad5b31a54896",
-      "pid": 30232,
+      "id": "vs_a02901c1112a45c8",
+      "pid": 33544,
       "supervised": true,
-      "jobKeeperPid": 4408,
+      "jobKeeperPid": 24000,
       "stateAfterClose": "running",
       "takeover": {
-        "sessionId": "vs_3305ad5b31a54896",
+        "sessionId": "vs_a02901c1112a45c8",
         "agentId": "agent_beta",
         "lease": null,
         "pausedTaskId": "task-beta",
@@ -45,31 +45,31 @@
     "windowIdentityIsolation": true
   },
   "logs": {
-    "a": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_7ec64f4d70734de0\\actions.jsonl",
-    "b": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_3305ad5b31a54896\\actions.jsonl",
-    "terminalB": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_3305ad5b31a54896\\terminal.log"
+    "a": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_46c05a3db0964729\\actions.jsonl",
+    "b": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_a02901c1112a45c8\\actions.jsonl",
+    "terminalB": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_a02901c1112a45c8\\terminal.log"
   },
   "errors": [],
   "windowDebug": [
     {
       "key": "2",
-      "url": "http://127.0.0.1:60106/visual.html?session=vs_3305ad5b31a54896",
-      "search": "?session=vs_3305ad5b31a54896",
-      "jsSessionId": "vs_3305ad5b31a54896",
+      "url": "http://127.0.0.1:49994/visual.html?session=vs_a02901c1112a45c8",
+      "search": "?session=vs_a02901c1112a45c8",
+      "jsSessionId": "vs_a02901c1112a45c8",
       "title": "Agent Beta · Visual Session",
       "header": "Agent Beta",
-      "footer": "vs_3305ad5b31a54896"
+      "footer": "vs_a02901c1112a45c8"
     },
     {
       "key": "3",
-      "url": "http://127.0.0.1:60106/visual.html?session=vs_7ec64f4d70734de0",
-      "search": "?session=vs_7ec64f4d70734de0",
-      "jsSessionId": "vs_7ec64f4d70734de0",
+      "url": "http://127.0.0.1:49994/visual.html?session=vs_46c05a3db0964729",
+      "search": "?session=vs_46c05a3db0964729",
+      "jsSessionId": "vs_46c05a3db0964729",
       "title": "Agent Alpha · Visual Session",
       "header": "Agent Alpha",
-      "footer": "vs_7ec64f4d70734de0"
+      "footer": "vs_46c05a3db0964729"
     }
   ],
-  "finishedAt": "2026-11-21T02:55:17.800Z",
+  "finishedAt": "2026-11-21T02:57:00.765Z",
   "ok": true
 }
