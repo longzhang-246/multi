@@ -1,0 +1,35 @@
+﻿{
+    "startedAt":  "2026-11-21T13:13:49.5943267+08:00",
+    "oldPid":  24432,
+    "newPid":  37796,
+    "oldProcessKilled":  true,
+    "beforeTasks":  18,
+    "afterTasks":  18,
+    "beforeRuns":  18,
+    "afterRuns":  18,
+    "agents":  18,
+    "queue":  {
+                  "queued":  0,
+                  "active":  0,
+                  "maxConcurrent":  2,
+                  "running":  false
+              },
+    "budget":  {
+                   "allowed":  true,
+                   "warnings":  [
+                                    {
+                                        "provider":  "qwen",
+                                        "percent":  0
+                                    },
+                                    {
+                                        "provider":  "deepseek",
+                                        "percent":  0
+                                    },
+                                    {
+                                        "provider":  "codex",
+                                        "percent":  0
+                                    }
+                                ]
+               },
+    "note":  "idle Supervisor process restart; no in-flight Orchestration Run was killed; full in-flight recovery remains PARTIAL"
+}

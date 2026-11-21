@@ -1,9 +1,9 @@
 {
-  "sessionId": "vs_80f9f7c4a0304cbe",
-  "startedAt": "2026-11-21T05:08:43.377Z",
+  "sessionId": "vs_95fcd482077c47e4",
+  "startedAt": "2026-11-21T05:13:26.246Z",
   "ok": true,
   "session": {
-    "id": "vs_80f9f7c4a0304cbe",
+    "id": "vs_95fcd482077c47e4",
     "identity": {
       "agentId": "restart_agent",
       "agentName": "Restart Agent",
@@ -23,11 +23,11 @@
       "independentInput": true,
       "parallelSafe": true
     },
-    "pid": 23936,
+    "pid": 28660,
     "supervised": true,
-    "jobKeeperPid": 31376,
-    "startedAt": "2026-11-21T05:08:36.575Z",
-    "lastSeenAt": "2026-11-21T05:08:45.052Z",
+    "jobKeeperPid": 21052,
+    "startedAt": "2026-11-21T05:13:19.441Z",
+    "lastSeenAt": "2026-11-21T05:13:27.927Z",
     "lastAction": "session.attach",
     "autoInputPaused": false,
     "contextUsage": {
@@ -37,11 +37,11 @@
       "status": "not_tracked"
     },
     "historyBytes": 294,
-    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_80f9f7c4a0304cbe\\actions.jsonl",
+    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_95fcd482077c47e4\\actions.jsonl",
     "history": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [版本 10.0.26100.4061]\u001b]0;C:\\Windows\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation。保留所有权利。\u001b[4;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25hecho BEFORE_RESTART\r\n\u001b[?25lBEFORE_RESTART\u001b[7;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25h"
   },
   "historyHasBeforeRestart": true,
   "windowId": "1",
   "title": "Restart Agent · Visual Session",
-  "finishedAt": "2026-11-21T05:08:45.053Z"
+  "finishedAt": "2026-11-21T05:13:27.928Z"
 }
