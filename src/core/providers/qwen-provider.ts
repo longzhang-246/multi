@@ -32,9 +32,51 @@ export interface QwenChatResult {
 }
 
 interface QwenResponse {
-  choices?: Array<{ message?: { content?: string; tool_calls?: unknown[] } }>;
+  choices?: Array<{ message?: { content?: string; tool_calls?: QwenToolCall[] } }>;
   usage?: { prompt_tokens?: number; completion_tokens?: number };
   error?: { message?: string; type?: string };
+}
+
+interface QwenToolCall {
+  id?: string;
+  type?: string;
+  function?: { name?: string; arguments?: string };
+}
+
+const WRITE_FILES_TOOL = {
+  type: 'function',
+  function: {
+    name: 'write_files',
+    description: 'Write complete file contents for a coding task. All content must be valid source code.',
+    parameters: {
+      type: 'object',
+      properties: {
+        summary: { type: 'string' },
+        files: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              path: { type: 'string' },
+              content: { type: 'string' },
+            },
+            required: ['path', 'content'],
+          },
+        },
+      },
+      required: ['summary', 'files'],
+    },
+  },
+};
+
+function validateJavaScript(content: string, file: string): void {
+  if (!/\.(js|cjs|mjs)$/i.test(file)) return;
+  try {
+    // Syntax-only validation; does not execute user/model code.
+    new Function(content);
+  } catch (error) {
+    throw new Error(`生成的 JavaScript 语法无效 (${file}): ${(error as Error).message}`);
+  }
 }
 
 function stripCodeFence(text: string): string {
@@ -200,7 +242,8 @@ export class QwenProvider implements Provider {
       '已有文件内容：',
       ...fileContext.map((file) => `--- ${file.path} ---\n${file.content}`),
       '',
-      '只返回一个 JSON 对象，不要 Markdown 代码块：',
+      '只返回 JSON 或调用 write_files 工具。优先调用 write_files，所有文件内容必须是完整、可执行的源码。',
+      'content 中换行必须使用真实换行或标准 JSON 转义，不允许使用 ">" 分隔符或 HTML 实体。',
       '{"summary":"一句话说明","files":[{"path":"src/x.js","content":"完整文件内容"}]}',
       'path 必须在上面的允许列表中。不要修改测试文件。',
     ].join('\n');
@@ -216,11 +259,12 @@ export class QwenProvider implements Provider {
         body: JSON.stringify({
           model: this.model,
           messages: [
-            { role: 'system', content: '你是严格 JSON 代码编辑 Agent，只输出 JSON。' },
+            { role: 'system', content: '你是严格 JSON 代码编辑 Agent。优先调用 write_files 工具，只输出完整文件内容。' },
             { role: 'user', content: prompt },
           ],
-          temperature: 0.2,
-          response_format: { type: 'json_object' },
+          temperature: 0,
+          tools: [WRITE_FILES_TOOL],
+          tool_choice: 'auto',
         }),
         signal: controller.signal,
       });
@@ -250,23 +294,41 @@ export class QwenProvider implements Provider {
         return { ok: false, summary: 'Qwen 返回非 JSON 响应', errorCode: 'provider_error', retryable: true };
       }
       const content = parsed.choices?.[0]?.message?.content;
-      if (!content) return { ok: false, summary: 'Qwen 响应缺少 content', errorCode: 'provider_error', retryable: true };
+      const toolCalls = parsed.choices?.[0]?.message?.tool_calls;
       const usage = {
         inputTokens: parsed.usage?.prompt_tokens,
         outputTokens: parsed.usage?.completion_tokens,
         calls: 1,
       };
       ctx.reportUsage?.(usage);
-      let edit: { summary?: string; files?: Array<{ path?: string; content?: string }> };
-      try {
-        edit = JSON.parse(stripCodeFence(content)) as typeof edit;
-      } catch {
-        return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'provider_error', retryable: true };
+      let edit: { summary?: string; files?: Array<{ path?: string; content?: string }> } | null = null;
+      if (toolCalls?.length) {
+        const call = toolCalls.find((entry) => entry.function?.name === 'write_files');
+        if (call?.function?.arguments) {
+          try {
+            edit = JSON.parse(call.function.arguments) as typeof edit;
+          } catch {
+            return { ok: false, summary: 'Qwen write_files 参数不是合法 JSON', errorCode: 'provider_error', retryable: true, usage };
+          }
+        }
       }
-      if (!Array.isArray(edit.files) || !edit.files.length) {
+      if (!edit && content) {
+        try {
+          edit = JSON.parse(stripCodeFence(content)) as typeof edit;
+        } catch {
+          return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'provider_error', retryable: true, usage };
+        }
+      }
+      if (!edit) {
         return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'provider_error', retryable: true, usage };
       }
-      for (const file of edit.files) {
+      const editData: { summary?: string; files: Array<{ path?: string; content?: string }> } = edit;
+      if (!Array.isArray(editData.files) || !editData.files.length) {
+        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'provider_error', retryable: true, usage };
+      }
+      // 全部文件先验证，再写入，避免半写入。
+      const writes: Array<{ path: string; content: string }> = [];
+      for (const file of editData.files) {
         if (!file.path || typeof file.content !== 'string') {
           return { ok: false, summary: '文件修改项缺少 path/content', errorCode: 'provider_error', retryable: true, usage };
         }
@@ -281,12 +343,26 @@ export class QwenProvider implements Provider {
             usage,
           };
         }
-        await ctx.tools.writeFile(normalized, file.content);
-        ctx.log({ type: 'qwen.file_written', message: normalized, at: new Date().toISOString() });
+        try {
+          validateJavaScript(file.content, normalized);
+        } catch (error) {
+          return {
+            ok: false,
+            summary: (error as Error).message,
+            errorCode: 'provider_error',
+            retryable: true,
+            usage,
+          };
+        }
+        writes.push({ path: normalized, content: file.content });
+      }
+      for (const write of writes) {
+        await ctx.tools.writeFile(write.path, write.content);
+        ctx.log({ type: 'qwen.file_written', message: write.path, at: new Date().toISOString() });
       }
       return {
         ok: true,
-        summary: edit.summary || 'Qwen 已写入文件，等待控制平面验收',
+        summary: editData.summary || 'Qwen 已写入文件，等待控制平面验收',
         usage,
       };
     } catch (error) {

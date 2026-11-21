@@ -9,6 +9,16 @@ function stripFence(text: string): string {
   return match ? match[1] : text.trim();
 }
 
+/** TODO/BOM/普通格式/命名/文档类问题不允许无条件升级为 High。 */
+function calibrateFinding(finding: ReviewFinding): ReviewFinding {
+  const text = `${finding.issueType} ${finding.explanation}`;
+  const lowRisk = /todo|bom|格式|命名|注释|文档|documentation|format|naming|readability|可读性/i.test(text);
+  if (lowRisk && finding.severity !== 'Critical') {
+    return { ...finding, severity: 'Low', suggestedFix: finding.suggestedFix || '记录即可，不必阻止合并' };
+  }
+  return finding;
+}
+
 export interface CommanderPlanInput {
   project: Project;
   goal: string;
@@ -126,9 +136,15 @@ export class QwenCommander implements Commander {
       issues?: string[];
       findings?: ReviewFinding[];
     };
-    const findings = Array.isArray(parsed.findings) ? parsed.findings : undefined;
+    const findings = Array.isArray(parsed.findings) ? parsed.findings.map(calibrateFinding) : undefined;
     const issues = Array.isArray(parsed.issues) ? parsed.issues.map(String)
       : (findings || []).map((finding) => `${finding.file || ''}${finding.line ? `:${finding.line}` : ''}: ${finding.explanation}`);
-    return { approved: parsed.approved === true && !(findings || []).some((finding) => finding.severity === 'Critical' || finding.severity === 'High'), issues, findings };
+    const blocking = (findings || []).some((finding) => finding.severity === 'Critical' || finding.severity === 'High');
+    const onlyNonBlocking = Boolean(findings?.length) && findings!.every((finding) => finding.severity === 'Low' || finding.severity === 'Medium');
+    return {
+      approved: !blocking && (parsed.approved === true || onlyNonBlocking),
+      issues,
+      findings,
+    };
   }
 }

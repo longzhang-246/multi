@@ -177,7 +177,9 @@ export class ContextManager {
       options.createContinuation === true &&
       usage.status === 'actual' &&
       usage.percent !== null &&
-      usage.percent >= threshold * 100;
+      usage.percent >= threshold * 100 &&
+      // 一条任务最多产生一个上下文续接，防止续接任务再次触发续接形成无限链。
+      !task.parentTaskId;
     if (shouldContinue && !this.store.state.tasks.some((candidate) => candidate.parentTaskId === task.id && candidate.handoffId)) {
       const continuation: Task = {
         ...task,
@@ -186,7 +188,7 @@ export class ContextManager {
         inputHash: `${task.inputHash}:${handoffId}`,
         title: `${task.title}（续接）`,
         status: 'Pending',
-        dependsOn: [],
+        dependsOn: [task.id],
         attempts: 0,
         repairCycles: 0,
         parentTaskId: task.id,

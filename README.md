@@ -42,7 +42,7 @@ npm run dashboard:test # Dashboard 终端按钮真实 E2E
 npm run restart:test  # 关闭/强杀 Electron 后 Supervisor/PTY 存活 + 重新 attach
 npm run autonomous:demo # Autonomous 编排框架：并行开发→Review→Fixer→集成（scripted，realAi=false）
 npm run deepseek:preflight # 最小真实 DeepSeek 请求（需要用户环境变量，不输出 Key）
-npm test              # 69 项
+npm test              # 72 项
 ```
 
 npm 镜像（本机实测 registry.npmjs.org 不通）：
@@ -101,6 +101,7 @@ tests/               node:test 单元/集成测试
 - [P3-06-00 Qwen 审计](docs/P3_06_00_AUDIT.md)
 - [P3-06-01 Qwen 真实预检](docs/P3_06_01_QWEN_PREFLIGHT.md)
 - [P3-06-02 Qwen Commander 状态](docs/P3_06_02_QWEN_COMMANDER.md)
+- [P3-06-R1~R4 整改报告](docs/P3_06_R1_R4_REPORT.md)
 - [P2-V02 状态](docs/P2_V02_STATUS.md)
 - [P2-V01 状态](docs/P2_V01_STATUS.md)
 - [C 模式架构](docs/C_MODE_ARCHITECTURE.md)

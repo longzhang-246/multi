@@ -361,6 +361,23 @@ export class AutonomousOrchestrator {
 
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<boolean> {
     const gate = new ReviewGate(this.store, this.workspaces);
+    // ContextManager 可能已在 Provider usage 回调中创建续接任务；
+    // 必须先调度这些续接 worker，否则会把 Pending 误判为初始开发失败。
+    const pendingContinuations = this.ownTasks(projectId).filter(
+      (task) => task.role === 'worker' && task.parentTaskId &&
+        ['Pending', 'Ready'].includes(task.status),
+    );
+    if (pendingContinuations.length) {
+      for (const continuation of pendingContinuations) {
+        if (!state.agentsByTask.has(continuation.id)) {
+          state.agentsByTask.set(
+            continuation.id,
+            this.createAgent('worker', continuation.provider, state.agentsByTask.size + 1),
+          );
+        }
+      }
+      await this.runScheduler(projectId, state);
+    }
     const initialWorkers = this.ownTasks(projectId).filter((task) => task.role === 'worker');
     if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed')) return false;
     let cycles = 0;

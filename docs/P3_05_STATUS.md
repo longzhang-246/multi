@@ -174,7 +174,7 @@ integration.commit = 6c326985e800a455a6ed366a10a0ff398e741254
 ## 五、测试
 
 ```text
-npm test = 69/69
+npm test = 72/72
 dashboard = 9/9
 visual = 14/14
 restart = 12/12

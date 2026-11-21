@@ -57,3 +57,30 @@ test('QwenCommander review 将 Critical 视为不通过并保留 findings', asyn
   assert.equal(result.approved, false);
   assert.equal(result.findings?.[0].severity, 'Critical');
 });
+
+test('QwenCommander review 将 TODO/BOM/格式降为 Low，不阻止合并', async () => {
+  const provider = new QwenProvider({
+    apiKey: 'test',
+    fetchImpl: async () => fake(JSON.stringify({
+      approved: false,
+      findings: [
+        { severity: 'High', file: 'src/a.js', line: 2, issueType: 'quality', explanation: 'TODO 注释未清理' },
+        { severity: 'High', file: 'src/a.js', line: 1, issueType: 'quality', explanation: 'BOM 格式问题' },
+      ],
+    })),
+  });
+  const commander = new QwenCommander(provider);
+  const result = await commander.review({
+    task: {
+      id: 't', projectId: 'p', taskKey: 'k', inputHash: 'h', title: 't', description: 'd',
+      role: 'worker', status: 'Review', priority: 1, dependsOn: [], fileClaims: ['src/a.js'],
+      acceptance: { file: 'node', args: [], display: 'node' }, provider: 'deepseek',
+      attempts: 1, maxAttempts: 1, repairCycles: 0, maxRepairCycles: 1, timeoutMs: 1000,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    },
+    diff: '+ // TODO\n+ const x = 1;',
+    testPassed: true,
+  });
+  assert.equal(result.approved, true);
+  assert.ok(result.findings?.every((finding) => finding.severity === 'Low'));
+});
