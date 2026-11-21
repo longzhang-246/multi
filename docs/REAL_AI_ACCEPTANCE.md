@@ -1,6 +1,16 @@
 # 真实 AI 验收前置条件与命令
 
-> 当前状态：**未执行**。`DEEPSEEK_API_KEY` 不存在；Codex 额度耗尽。Scripted 结果不得替代。
+> 当前状态：**P2-13 真实 DeepSeek 完整闭环已通过**；P2-14（Codex + DeepSeek）仍被 Codex 额度阻塞；GPT Supervisor 未配置。
+>
+> P2-13 证据：`docs/P2_13_REAL_DEEPSEEK_ACCEPTANCE.md`、`docs/evidence/real-deepseek-acceptance-report.json`。
+
+## 0. 结果摘要
+
+```text
+P2-13 realAi=true, provider=deepseek, integration passed
+P2-14 blocked (Codex quota)
+P3-01 GPT API blocked (OPENAI_API_KEY absent)
+```
 
 ## 1. 当前阻塞证据
 

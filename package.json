@@ -21,6 +21,7 @@
     "restart:test": "npm run build && node scripts/cross-restart-test.js",
     "autonomous:demo": "npm run build && node scripts/autonomous-demo.js",
     "deepseek:preflight": "node scripts/deepseek-preflight.js",
+    "deepseek:acceptance": "node scripts/real-deepseek-acceptance.js",
     "status": "npm run build && node dist/src/cli.js status"
   },
   "devDependencies": {
