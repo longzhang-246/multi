@@ -68,6 +68,8 @@ export class ProjectSessionLog {
     return log;
   }
 
+  get sessionId(): string { return this.summary.sessionId; }
+
   append(event: Record<string, unknown>): void {
     const seq = Number(event.seq);
     if (Number.isFinite(seq)) {

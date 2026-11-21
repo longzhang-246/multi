@@ -8,6 +8,7 @@ import { ReviewGate } from './review';
 import { toReviewFindings } from './review';
 import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
 import { ProjectSessionLog } from './project-session-log';
+import { ProjectLogStore } from './project-log';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
@@ -191,6 +192,7 @@ export class AutonomousOrchestrator {
   private readonly workspacesDir: string;
   private readonly concurrency: number;
   private sessionLog?: ProjectSessionLog;
+  private projectLog?: ProjectLogStore;
   private sessionListener?: (event: Record<string, unknown>) => void;
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
