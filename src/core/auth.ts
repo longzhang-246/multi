@@ -89,6 +89,7 @@ export class AuthService {
       if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/')) return true;
       if (pathname === '/api/planner/preview' || pathname === '/api/planner/apply') return true;
       if (pathname === '/api/autonomous/run') return true;
+      if (pathname === '/api/gpt/status') return true;
       if (pathname === '/api/orchestrator/runs' || pathname.startsWith('/api/orchestrator/runs/')) return true;
       if (pathname === '/api/handoffs' || /^\/api\/tasks\/[^/]+\/handoff$/.test(pathname)) return true;
       if (/^\/api\/tasks\/[^/]+\/(review|merge-gate)$/.test(pathname)) return true;

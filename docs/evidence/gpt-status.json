@@ -1,0 +1,14 @@
+﻿{
+    "status":  {
+                   "available":  false,
+                   "authenticated":  false,
+                   "configured":  false,
+                   "reason":  "未配置 OPENAI_API_KEY / GPT_API_KEY；GPT 总指挥 Blocked",
+                   "model":  "gpt-4o-mini",
+                   "role":  "commander",
+                   "executorModels":  [
+                                          "deepseek",
+                                          "codex"
+                                      ]
+               }
+}

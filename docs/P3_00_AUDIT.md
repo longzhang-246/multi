@@ -1,5 +1,7 @@
 # P3-00 项目基线审计
 
+> 后续进展：P2-13 真实 DeepSeek 闭环已通过（见 `docs/P2_13_REAL_DEEPSEEK_ACCEPTANCE.md`）；GPT 仍因无 OpenAI Key 而 Blocked。
+
 审计时间：2026-11-21（Asia/Shanghai）
 Git 基线：`a1a166e`
 审计方式：只读；未修改代码。

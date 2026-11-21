@@ -291,6 +291,49 @@ function renderProviders() {
   ].join('');
 }
 
+async function loadAiRoster() {
+  try {
+    const response = await authFetch('/api/gpt/status');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { status } = await response.json();
+    $('#gptState').textContent = status.configured ? 'configured' : 'blocked';
+    const providers = state.data?.providers || {};
+    const cards = [
+      {
+        name: 'GPT',
+        role: '唯一总指挥 / Commander',
+        status: status.configured ? 'online' : '未配置',
+        detail: status.reason,
+        cls: status.configured ? 'ok' : 'bad',
+      },
+      {
+        name: 'DeepSeek',
+        role: '执行 Agent / Developer + Reviewer',
+        status: providers.deepseek?.authenticated ? 'online' : 'offline',
+        detail: providers.deepseek?.reason || '未检查',
+        cls: providers.deepseek?.authenticated ? 'ok' : 'bad',
+      },
+      {
+        name: 'Codex',
+        role: '执行 Agent / Developer + Reviewer',
+        status: providers.codex?.authenticated ? '已登录（额度需实测）' : 'offline',
+        detail: providers.codex?.reason || '未检查',
+        cls: providers.codex?.authenticated ? 'warn' : 'bad',
+      },
+    ];
+    $('#aiRoster').innerHTML = cards.map((card) => `
+      <div class="ai-card">
+        <div class="ai-card-top"><i class="status-dot ${card.cls}"></i><b>${escapeHtml(card.name)}</b><span class="pill">${escapeHtml(card.status)}</span></div>
+        <p>${escapeHtml(card.role)}</p>
+        <span class="tag">${escapeHtml(card.detail || '')}</span>
+      </div>
+    `).join('');
+  } catch (error) {
+    $('#gptState').textContent = 'error';
+    $('#aiRoster').innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
 function renderMetrics() {
   const tasks = latestTasks();
   const total = tasks.length;
@@ -557,5 +600,6 @@ setInterval(() => {
 
 resolveAuthToken()
   .then(() => fetchState())
+  .then(() => loadAiRoster())
   .then(() => connectEvents())
   .catch(() => connectEvents());

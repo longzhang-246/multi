@@ -21,6 +21,7 @@ import { AutonomousOrchestrator } from './core/orchestrator';
 import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
 import { CodexReviewer } from './core/codex-reviewer';
+import { GptSupervisor } from './core/supervisor/gpt-supervisor';
 
 export interface ServerOptions {
   port?: number;
@@ -213,6 +214,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/health') {
         return writeJson(res, 200, { providers, at: nowIso() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/gpt/status') {
+        const supervisor = new GptSupervisor();
+        return writeJson(res, 200, { status: supervisor.status() });
       }
 
       if (req.method === 'GET' && pathname === '/api/approvals') {

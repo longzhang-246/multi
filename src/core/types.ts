@@ -11,7 +11,7 @@ export type TaskStatus =
 
 export type AgentRole = 'orchestrator' | 'planner' | 'worker' | 'fixer' | 'tester' | 'reviewer' | 'integrator';
 export type AgentStatus = 'idle' | 'assigned' | 'running' | 'offline' | 'error';
-export type ProviderKind = 'codex' | 'deepseek' | 'scripted';
+export type ProviderKind = 'codex' | 'deepseek' | 'scripted' | 'openai';
 export type RunStatus =
   | 'starting'
   | 'running'
