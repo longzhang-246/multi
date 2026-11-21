@@ -177,8 +177,7 @@ export class StateStore extends EventEmitter {
     return agent;
   }
 
-  createTask(task: Task): Task {
-    const duplicate = this.data.tasks.find(
+  createTask(task: Task): Task {    const duplicate = this.data.tasks.find(
       (candidate) =>
         candidate.projectId === task.projectId &&
         candidate.taskKey === task.taskKey &&
@@ -216,6 +215,16 @@ export class StateStore extends EventEmitter {
     return this.data.projects.find((project) => project.id === id);
   }
 
+  /** 用于 Handoff/Fixer 注入 payload 等受控更新；不改变状态机。 */
+  updateTask(id: string, patch: Partial<Task>): Task {
+    const task = this.getTask(id);
+    if (!task) throw new Error(`任务不存在: ${id}`);
+    Object.assign(task, patch, { id: task.id, updatedAt: nowIso() });
+    this.save();
+    this.appendEvent('task_updated', { taskId: task.id, projectId: task.projectId, data: { fields: Object.keys(patch) } });
+    return task;
+  }
+
   setTaskStatus(id: string, to: TaskStatus, patch: Partial<Task> = {}): Task {
     const task = this.getTask(id);
     if (!task) throw new Error(`任务不存在: ${id}`);
@@ -231,14 +240,6 @@ export class StateStore extends EventEmitter {
       projectId: task.projectId,
       data: { from, to, attempts: task.attempts, reason: task.blockedReason || task.lastError },
     });
-    return task;
-  }
-
-  updateTask(id: string, patch: Partial<Task>): Task {
-    const task = this.getTask(id);
-    if (!task) throw new Error(`任务不存在: ${id}`);
-    Object.assign(task, patch, { updatedAt: nowIso() });
-    this.save();
     return task;
   }
 

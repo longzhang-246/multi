@@ -17,6 +17,8 @@ import { DynamicPlanner } from './core/planner';
 import { ContextManager } from './core/context-manager';
 import { WorkspaceManager } from './core/workspace';
 import { ReviewGate } from './core/review';
+import { AutonomousOrchestrator } from './core/orchestrator';
+import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
 
 export interface ServerOptions {
   port?: number;
@@ -242,6 +244,32 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/handoffs') {
         return writeJson(res, 200, { handoffs: contextManager.list(url.searchParams.get('taskId') || undefined) });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/autonomous/run') {
+        const body = await readBody(req);
+        const goal = String(body.goal || '').trim();
+        const projectId = String(body.projectId || '');
+        if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
+        const client = new DeepSeekPlanningClient();
+        const orchestrator = new AutonomousOrchestrator(store, {
+          baseDir,
+          runsDir: path.join(baseDir, 'runs'),
+          workspacesDir: path.join(baseDir, 'workspaces'),
+          concurrency: Number(body.concurrency || 2),
+          plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
+          reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
+          requireRealProvider: !testMode,
+          allowScriptedForTests: testMode,
+          providerOverride: testMode ? 'scripted' : undefined,
+          maxRepairCycles: Number(body.maxRepairCycles ?? 2),
+          aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
+          aiReviewer: client.available ? new DeepSeekReviewer(client) : undefined,
+        });
+        const report = await orchestrator.run(projectId, goal);
+        return writeJson(res, report.ok ? 200 : 409, { report });
       }
 
       const handoffMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/handoff$/);

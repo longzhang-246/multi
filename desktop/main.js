@@ -451,6 +451,9 @@ async function runDashboardTest() {
       'Boolean(document.querySelector(".visual-open"))',
     );
     report.assertions.buttonAvailable = buttonAvailable === true;
+    report.assertions.autonomyPanel = (await mainWindow.webContents.executeJavaScript(
+      'Boolean(document.querySelector("#runAutonomy") && document.querySelector("#autonomyResult"))',
+    )) === true;
     if (!buttonAvailable) throw new Error('Dashboard 没有找到终端按钮（可能没有 Agent 数据）');
     await mainWindow.webContents.executeJavaScript('document.querySelector(".visual-open").click()');
 

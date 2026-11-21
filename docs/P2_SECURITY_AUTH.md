@@ -82,14 +82,14 @@
 
 ```text
 npm test
-# tests 44
-# pass 44
+# tests 48
+# pass 48
 # fail 0
 ```
 
 ```text
 npm run visual:test  # 14/14
-npm run dashboard:test # 6/6
+npm run dashboard:test # 7/7
 npm run restart:test   # 12/12
 npm run desktop:capture # exit 0
 ```

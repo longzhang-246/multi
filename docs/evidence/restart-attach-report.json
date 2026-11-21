@@ -1,9 +1,9 @@
 {
-  "sessionId": "vs_37d76e058835478c",
-  "startedAt": "2026-11-21T02:16:12.275Z",
+  "sessionId": "vs_5a074db053e14729",
+  "startedAt": "2026-11-21T02:29:31.267Z",
   "ok": true,
   "session": {
-    "id": "vs_37d76e058835478c",
+    "id": "vs_5a074db053e14729",
     "identity": {
       "agentId": "restart_agent",
       "agentName": "Restart Agent",
@@ -23,11 +23,11 @@
       "independentInput": true,
       "parallelSafe": true
     },
-    "pid": 23352,
+    "pid": 31164,
     "supervised": true,
-    "jobKeeperPid": 31824,
-    "startedAt": "2026-11-21T02:16:05.468Z",
-    "lastSeenAt": "2026-11-21T02:16:13.956Z",
+    "jobKeeperPid": 34952,
+    "startedAt": "2026-11-21T02:29:24.459Z",
+    "lastSeenAt": "2026-11-21T02:29:32.963Z",
     "lastAction": "session.attach",
     "autoInputPaused": false,
     "contextUsage": {
@@ -37,11 +37,11 @@
       "status": "not_tracked"
     },
     "historyBytes": 294,
-    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_37d76e058835478c\\actions.jsonl",
-    "history": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [版本 10.0.26100.4061]\u001b]0;C:\\Windows\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation。保留所有权利。\u001b[4;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25hecho BEFORE_RESTART\r\n\u001b[?25lBEFORE_RESTART\u001b[7;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25h"
+    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_5a074db053e14729\\actions.jsonl",
+    "history": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [版本 10.0.26100.4061]\u001b]0;C:\\Windows\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation。保留所有权利。\u001b[4;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25he\u001b[?25lcho BEFORE_RESTART\r\nBEFORE_RESTART\u001b[7;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25h"
   },
   "historyHasBeforeRestart": true,
   "windowId": "1",
   "title": "Restart Agent · Visual Session",
-  "finishedAt": "2026-11-21T02:16:13.958Z"
+  "finishedAt": "2026-11-21T02:29:32.963Z"
 }

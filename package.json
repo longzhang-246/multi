@@ -19,6 +19,7 @@
     "visual:test": "npm run build && node scripts/run-desktop.js --visual-test",
     "dashboard:test": "npm run build && node scripts/dashboard-e2e.js",
     "restart:test": "npm run build && node scripts/cross-restart-test.js",
+    "autonomous:demo": "npm run build && node scripts/autonomous-demo.js",
     "status": "npm run build && node dist/src/cli.js status"
   },
   "devDependencies": {

@@ -1,0 +1,475 @@
+{
+  "id": "orch_1d13b2ee9e424476",
+  "projectId": "prj_52eae3a249d44384",
+  "goal": "实现 src/add.js 的 add(a,b)\n实现 src/multiply.js 的 multiply(a,b)",
+  "startedAt": "2026-11-21T02:31:41.653Z",
+  "finishedAt": "2026-11-21T02:31:47.593Z",
+  "ok": true,
+  "realAi": false,
+  "providerHealth": {
+    "deepseek": {
+      "id": "deepseek",
+      "kind": "deepseek",
+      "available": false,
+      "authenticated": false,
+      "reason": "未配置 DEEPSEEK_API_KEY"
+    },
+    "codex": {
+      "id": "codex",
+      "kind": "codex",
+      "available": true,
+      "authenticated": true,
+      "version": "codex-cli 0.166.0-alpha.6",
+      "reason": "已登录 ChatGPT"
+    },
+    "scripted": {
+      "id": "scripted",
+      "kind": "scripted",
+      "available": true,
+      "authenticated": true,
+      "reason": "scripted provider：不调用 AI，仅用于验证控制平面"
+    }
+  },
+  "plannerMode": "rules",
+  "reviewerMode": "deterministic",
+  "scheduler": [
+    {
+      "total": 2,
+      "completed": 2,
+      "failed": 0,
+      "blocked": 0,
+      "cancelled": 0
+    },
+    {
+      "total": 3,
+      "completed": 3,
+      "failed": 0,
+      "blocked": 0,
+      "cancelled": 0
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_0d188d072dc34cef",
+      "key": "plan_c51dbbcdb0034c67:work-1",
+      "title": "实现 src/add.js 的 add(a,b)",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_45f0a27c25d84dcb",
+      "reviewApproved": false,
+      "reviewIssues": [
+        "src/add.js: 使用 eval，存在代码注入风险",
+        "src/add.js: 硬编码密码"
+      ],
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_6f2c7ce27a0643a7",
+      "key": "plan_c51dbbcdb0034c67:work-2",
+      "title": "实现 src/multiply.js 的 multiply(a,b)",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_3f33d32ea2db4fd1",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_6252f3649d82434b",
+      "key": "plan_c51dbbcdb0034c67:work-1:review-fix:rv_46441fd87a4a42e8",
+      "title": "修复 Review: 实现 src/add.js 的 add(a,b)",
+      "role": "fixer",
+      "status": "Completed",
+      "agentId": "ag_898aa0ad359f4751",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_716d4ca2023d4c9e",
+      "key": "plan_c51dbbcdb0034c67:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "id": "ag_9cafeef820b6409d",
+      "name": "Planner-0",
+      "role": "planner",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:41.748Z",
+      "updatedAt": "2026-11-21T02:31:41.750Z"
+    },
+    {
+      "id": "ag_45f0a27c25d84dcb",
+      "name": "Developer-1",
+      "role": "worker",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:41.754Z",
+      "updatedAt": "2026-11-21T02:31:43.947Z"
+    },
+    {
+      "id": "ag_3f33d32ea2db4fd1",
+      "name": "Developer-2",
+      "role": "worker",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:41.758Z",
+      "updatedAt": "2026-11-21T02:31:44.160Z"
+    },
+    {
+      "id": "ag_8b271b9c16d549a2",
+      "name": "Reviewer-3",
+      "role": "reviewer",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:44.165Z",
+      "updatedAt": "2026-11-21T02:31:44.165Z"
+    },
+    {
+      "id": "ag_898aa0ad359f4751",
+      "name": "Fixer-3",
+      "role": "fixer",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:44.248Z",
+      "updatedAt": "2026-11-21T02:31:46.151Z"
+    },
+    {
+      "id": "ag_585551f4706a4c11",
+      "name": "Reviewer-4",
+      "role": "reviewer",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:44.250Z",
+      "updatedAt": "2026-11-21T02:31:44.328Z"
+    },
+    {
+      "id": "ag_6c78a140fd7048c9",
+      "name": "Reviewer-4",
+      "role": "reviewer",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-21T02:31:46.155Z",
+      "updatedAt": "2026-11-21T02:31:46.233Z"
+    },
+    {
+      "id": "ag_f4d4ec0af08943ed",
+      "name": "Integrator-1",
+      "role": "integrator",
+      "provider": "scripted",
+      "status": "running",
+      "currentTaskId": "task_716d4ca2023d4c9e",
+      "createdAt": "2026-11-21T02:31:46.595Z",
+      "updatedAt": "2026-11-21T02:31:46.595Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rv_faebbee9b04d43a6",
+      "taskId": "task_0d188d072dc34cef",
+      "reviewerAgentId": "ag_8b271b9c16d549a2",
+      "developerAgentId": "ag_45f0a27c25d84dcb",
+      "approved": false,
+      "issues": [
+        "src/add.js: 使用 eval，存在代码注入风险",
+        "src/add.js: 硬编码密码"
+      ],
+      "testPassed": true,
+      "changedFiles": [
+        "src/add.js"
+      ],
+      "createdAt": "2026-11-21T02:31:44.244Z",
+      "reviewLayer": "deterministic"
+    },
+    {
+      "id": "rv_49de10f80482494d",
+      "taskId": "task_6f2c7ce27a0643a7",
+      "reviewerAgentId": "ag_585551f4706a4c11",
+      "developerAgentId": "ag_3f33d32ea2db4fd1",
+      "approved": true,
+      "issues": [],
+      "testPassed": true,
+      "changedFiles": [
+        "src/multiply.js"
+      ],
+      "createdAt": "2026-11-21T02:31:44.327Z",
+      "reviewLayer": "deterministic"
+    },
+    {
+      "id": "rv_8c28918283de4b1d",
+      "taskId": "task_6252f3649d82434b",
+      "reviewerAgentId": "ag_6c78a140fd7048c9",
+      "developerAgentId": "ag_898aa0ad359f4751",
+      "approved": true,
+      "issues": [],
+      "testPassed": true,
+      "changedFiles": [
+        "src/add.js"
+      ],
+      "createdAt": "2026-11-21T02:31:46.232Z",
+      "reviewLayer": "deterministic"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_cdbd9ad9c6264c87",
+      "taskId": "task_0d188d072dc34cef",
+      "projectId": "prj_52eae3a249d44384",
+      "goal": "实现 src/add.js 的 add(a,b)\n\n验收命令：node --test tests/add.test.js tests/multiply.test.js\n修改文件：src/add.js",
+      "completed": [
+        "provider_done: 已写入 1 个文件",
+        "completed: scripted 已写入 src/add.js",
+        "测试通过: node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": null,
+        "limitTokens": null,
+        "percent": null,
+        "status": "not_tracked"
+      },
+      "createdAt": "2026-11-21T02:31:46.270Z",
+      "checkpointId": "cp_45e5a28ac2f048b9"
+    },
+    {
+      "id": "ho_7d43a741f6374f9a",
+      "taskId": "task_6f2c7ce27a0643a7",
+      "projectId": "prj_52eae3a249d44384",
+      "goal": "实现 src/multiply.js 的 multiply(a,b)\n\n验收命令：node --test tests/add.test.js tests/multiply.test.js\n修改文件：src/multiply.js",
+      "completed": [
+        "provider_done: 已写入 1 个文件",
+        "completed: scripted 已写入 src/multiply.js",
+        "测试通过: node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": null,
+        "limitTokens": null,
+        "percent": null,
+        "status": "not_tracked"
+      },
+      "createdAt": "2026-11-21T02:31:46.343Z",
+      "checkpointId": "cp_22b37a6990c24d8b"
+    },
+    {
+      "id": "ho_9317da50a0404cba",
+      "taskId": "task_6252f3649d82434b",
+      "parentTaskId": "task_0d188d072dc34cef",
+      "projectId": "prj_52eae3a249d44384",
+      "goal": "Review 未通过：src/add.js: 使用 eval，存在代码注入风险；src/add.js: 硬编码密码\n修复后重新 Review + Test。",
+      "completed": [
+        "provider_done: 已写入 1 个文件",
+        "completed: scripted 已写入 src/add.js",
+        "测试通过: node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test tests/add.test.js tests/multiply.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/add.test.js tests/multiply.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": null,
+        "limitTokens": null,
+        "percent": null,
+        "status": "not_tracked"
+      },
+      "createdAt": "2026-11-21T02:31:46.416Z",
+      "checkpointId": "cp_6fec7f3180e647c2"
+    }
+  ],
+  "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\autonomous-demo\\runs\\orch_1d13b2ee9e424476\\orchestrator.log",
+  "provider": "scripted",
+  "plan": {
+    "id": "plan_c51dbbcdb0034c67",
+    "projectId": "prj_52eae3a249d44384",
+    "goal": "实现 src/add.js 的 add(a,b)\n实现 src/multiply.js 的 multiply(a,b)",
+    "summary": "扫描 5 个文件，拆分为 2 个开发任务 + 1 个集成任务。",
+    "assumptions": [
+      "任务按用户目标的自然语言条目拆分；不把猜测当事实。",
+      "未发现可用的真实 AI Provider；计划使用 scripted 仅验证调度，不是 AI 拆解。",
+      "发现测试命令：node --test tests/add.test.js tests/multiply.test.js"
+    ],
+    "risks": [
+      "文件声明由目标文本提取；未写文件路径时使用 planned-*.js 占位，需要人工确认。",
+      "真实 AI 不可用时不会伪装成 AI 计划。"
+    ],
+    "scan": {
+      "rootPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\autonomous-demo\\project",
+      "branch": "main",
+      "files": [
+        "package.json",
+        "src/add.js",
+        "src/multiply.js",
+        "tests/add.test.js",
+        "tests/multiply.test.js"
+      ],
+      "languages": [
+        ".js",
+        ".json"
+      ],
+      "packageScripts": {},
+      "testCommand": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/add.test.js",
+          "tests/multiply.test.js"
+        ],
+        "display": "node --test tests/add.test.js tests/multiply.test.js",
+        "timeoutMs": 120000
+      },
+      "hasTests": true
+    },
+    "tasks": [
+      {
+        "key": "work-1",
+        "title": "实现 src/add.js 的 add(a,b)",
+        "description": "实现 src/add.js 的 add(a,b)\n\n验收命令：node --test tests/add.test.js tests/multiply.test.js\n修改文件：src/add.js",
+        "role": "worker",
+        "provider": "scripted",
+        "dependsOn": [],
+        "fileClaims": [
+          "src/add.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "tests/add.test.js",
+            "tests/multiply.test.js"
+          ],
+          "display": "node --test tests/add.test.js tests/multiply.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "src/add.js"
+          ]
+        }
+      },
+      {
+        "key": "work-2",
+        "title": "实现 src/multiply.js 的 multiply(a,b)",
+        "description": "实现 src/multiply.js 的 multiply(a,b)\n\n验收命令：node --test tests/add.test.js tests/multiply.test.js\n修改文件：src/multiply.js",
+        "role": "worker",
+        "provider": "scripted",
+        "dependsOn": [],
+        "fileClaims": [
+          "src/multiply.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "tests/add.test.js",
+            "tests/multiply.test.js"
+          ],
+          "display": "node --test tests/add.test.js tests/multiply.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "src/multiply.js"
+          ]
+        }
+      },
+      {
+        "key": "integration",
+        "title": "集成与验收",
+        "description": "合并各任务结果，运行完整测试；Review 与 Test 都通过后才允许集成。",
+        "role": "integrator",
+        "provider": "scripted",
+        "dependsOn": [
+          "work-1",
+          "work-2"
+        ],
+        "fileClaims": [],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "tests/add.test.js",
+            "tests/multiply.test.js"
+          ],
+          "display": "node --test tests/add.test.js tests/multiply.test.js",
+          "timeoutMs": 120000
+        }
+      }
+    ],
+    "createdAt": "2026-11-21T02:31:41.748Z",
+    "aiBacked": false,
+    "maxRepairCycles": 3
+  },
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_716d4ca2023d4c9e",
+    "commit": "10b639a7f71d016a3cc05900813f1e2a902be01f",
+    "test": {
+      "command": "node --test tests/add.test.js tests/multiply.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "parallel": {
+    "workerRuns": 2,
+    "startDeltaMs": 215,
+    "overlapping": true
+  },
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\autonomous-demo\\runs\\orch_1d13b2ee9e424476\\report.json"
+}

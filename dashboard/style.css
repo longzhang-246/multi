@@ -205,3 +205,12 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
 .approval-row span { display: block; margin-top: 2px; font-size: 8.5px; color: var(--dim); }
 .approval-row.pending { border-color: rgba(251,191,36,.28); }
 .approval-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+.autonomy-control { display: flex; gap: 8px; margin-bottom: 9px; }
+.autonomy-control input { flex: 1; height: 32px; border-radius: 7px; border: 1px solid var(--line); background: rgba(0,0,0,.2); color: var(--text); padding: 0 10px; font-size: 10px; outline: none; }
+.autonomy-control input:focus { border-color: rgba(94,234,212,.35); }
+.autonomy-task { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: 9px; }
+.autonomy-task b { flex: 1; color: var(--text); font-weight: 500; }
+.autonomy-task span:last-child { color: var(--dim); }
+.autonomy-summary { padding: 7px 0; color: var(--dim); font-family: var(--mono); font-size: 9px; }
+.autonomy-issue { color: #fb7185; font-size: 9px; padding: 4px 0; }

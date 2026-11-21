@@ -28,10 +28,39 @@ export class ReviewGate {
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
     if (!run) return [];
     try {
-      return this.workspaces.changedFiles(run.workspacePath);
+      const workspace = this.store.state.workspaces.find(
+        (candidate) => candidate.taskId === task.id && candidate.status === 'active',
+      );
+      return this.workspaces.changedFilesSince(run.workspacePath, workspace?.baseCommit);
     } catch {
       return [];
     }
+  }
+
+  private securityIssues(task: Task, changedFiles: string[]): string[] {
+    if (!this.workspaces) return [];
+    const workspace = this.store.state.workspaces.find((candidate) => candidate.taskId === task.id && candidate.status === 'active');
+    if (!workspace) return [];
+    const issues: string[] = [];
+    const patterns: Array<[RegExp, string]> = [
+      [/\beval\s*\(/, '使用 eval，存在代码注入风险'],
+      [/new\s+Function\s*\(/, '使用 new Function，存在代码注入风险'],
+      [/\bpassword\s*=\s*['"][^'"]+/i, '硬编码密码'],
+      [/\b(api[_-]?key|secret)\s*=\s*['"][^'"]+/i, '硬编码密钥'],
+      [/TODO_SECURITY/, '存在 TODO_SECURITY 标记'],
+    ];
+    for (const file of changedFiles) {
+      let content = '';
+      try {
+        content = this.workspaces.readWorkspaceFile(workspace, file);
+      } catch {
+        continue;
+      }
+      for (const [pattern, reason] of patterns) {
+        if (pattern.test(content)) issues.push(`${file}: ${reason}`);
+      }
+    }
+    return issues;
   }
 
   ensureReviewer(developerAgentId?: string): Agent {
@@ -45,6 +74,30 @@ export class ReviewGate {
       role: 'reviewer',
       provider: 'scripted',
       status: 'idle',
+    });
+  }
+
+  createFixTask(task: Task, issues: string[]): Task | undefined {
+    const cycles = task.repairCycles || 0;
+    if (cycles >= (task.maxRepairCycles || 0)) return undefined;
+    const now = nowIso();
+    return this.store.createTask({
+      ...task,
+      id: newId('task'),
+      taskKey: `${task.taskKey}:review-fix:${newId('rv')}`,
+      inputHash: `${task.inputHash}:review-fix:${now}`,
+      title: `修复 Review: ${task.title}`,
+      description: `Review 未通过：${issues.join('；')}\n修复后重新 Review + Test。`,
+      role: 'fixer',
+      status: 'Pending',
+      dependsOn: [task.id],
+      attempts: 0,
+      repairCycles: cycles + 1,
+      parentTaskId: task.id,
+      blockedReason: undefined,
+      lastError: undefined,
+      createdAt: now,
+      updatedAt: now,
     });
   }
 
@@ -70,6 +123,7 @@ export class ReviewGate {
         issues.push(`修改了未声明文件: ${file}`);
       }
     }
+    issues.push(...this.securityIssues(task, changedFiles));
     const approved = testPassed && issues.length === 0;
     const review: Review = {
       id: newId('rv'),
@@ -87,31 +141,8 @@ export class ReviewGate {
     let fixTask: Task | undefined;
     let maxRepairReached = false;
     if (!approved) {
-      const cycles = task.repairCycles || 0;
-      if (cycles >= (task.maxRepairCycles || 0)) {
-        maxRepairReached = true;
-      } else {
-        const now = nowIso();
-        fixTask = this.store.createTask({
-          ...task,
-          id: newId('task'),
-          taskKey: `${task.taskKey}:review-fix:${review.id}`,
-          inputHash: `${task.inputHash}:${review.id}`,
-          title: `修复 Review: ${task.title}`,
-          description: `Review 未通过：${issues.join('；')}\n修复后重新 Review + Test。`,
-          role: 'fixer',
-          status: 'Pending',
-          dependsOn: [task.id],
-          attempts: 0,
-          repairCycles: cycles + 1,
-          parentTaskId: task.id,
-          blockedReason: undefined,
-          lastError: undefined,
-          createdAt: now,
-          updatedAt: now,
-        });
-        fixTask.repairCycles = cycles + 1;
-      }
+      fixTask = this.createFixTask(task, issues);
+      if (!fixTask) maxRepairReached = true;
     }
     return { review, fixTask, maxRepairReached };
   }

@@ -155,9 +155,24 @@ export class WorkspaceManager {
     if (!output) return [];
     return output
       .split('\n')
-      .map((line) => line.slice(3).trim())
+      // git() 做了 trim，首行可能少一个前导空格；用状态码正则兼容两种形式。
+      .map((line) => line.replace(/^[ MADRCU?!]{1,2}\s+/, '').trim())
       .map((entry) => entry.replace(/^.* -> /, ''))
       .filter(Boolean);
+  }
+
+  /** 已提交的改动（Review 在 AgentRuntime commit 之后运行）。 */
+  changedFilesSince(workspacePath: string, baseCommit?: string): string[] {
+    if (!baseCommit) return this.changedFiles(workspacePath);
+    const output = git(workspacePath, ['diff', '--name-only', `${baseCommit}..HEAD`]);
+    const committed = output ? output.split('\n').map((line) => line.trim()).filter(Boolean) : [];
+    const uncommitted = this.changedFiles(workspacePath);
+    return [...new Set([...committed, ...uncommitted])];
+  }
+
+  diffSince(workspacePath: string, baseCommit?: string): string {
+    if (!baseCommit) return '';
+    return git(workspacePath, ['diff', `${baseCommit}..HEAD`]);
   }
 
   commit(workspace: Workspace, message: string): string {

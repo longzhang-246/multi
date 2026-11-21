@@ -4,7 +4,7 @@ import { StateStore, newId, nowIso } from './store';
 import { WorkspaceManager } from './workspace';
 import { runAcceptance, verifyChangedFiles } from './test-runner';
 import { createProvider } from './providers';
-import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, Agent } from './types';
+import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, Agent, Provider } from './types';
 import { redactSecrets } from './security';
 import { BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
 
@@ -12,6 +12,8 @@ export interface AgentRuntimeOptions {
   runsDir: string;
   workspacesDir: string;
   budget?: BudgetGuard;
+  /** 测试/扩展可注入 Provider；生产默认 createProvider。 */
+  providerFactory?: (kind: Task['provider']) => Provider;
 }
 
 export class AgentRuntime {
@@ -95,7 +97,9 @@ export class AgentRuntime {
     }, 5000);
     heartbeat.unref();
 
-    const provider = createProvider(task.provider);
+    const provider = this.options.providerFactory
+      ? this.options.providerFactory(task.provider)
+      : createProvider(task.provider);
     const log = (event: ProviderEvent) => {
       this.appendLog(logPath, event);
       try {

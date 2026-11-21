@@ -92,6 +92,15 @@
           <div class="panel-head"><div><h2>危险操作审批</h2><p>pending / approved / denied · 审批不自动执行命令</p></div><span class="mono" id="approvalBadge">0</span></div>
           <div class="approval-list" id="approvalList"><div class="empty">暂无审批</div></div>
         </section>
+
+        <section class="panel" id="autonomous">
+          <div class="panel-head"><div><h2>自主开发闭环</h2><p>Planner → Developer → Reviewer → Fixer → Tester → Integrator；没有真实 Provider 时明确阻塞</p></div><span class="mono" id="autonomyState">idle</span></div>
+          <div class="autonomy-control">
+            <input id="autonomyGoal" type="text" placeholder="输入一个完整开发目标，例如：实现 src/add.js 与 src/multiply.js，并保证测试通过">
+            <button class="btn primary" id="runAutonomy">运行</button>
+          </div>
+          <div id="autonomyResult" class="autonomy-result"><div class="empty">尚未运行自主开发</div></div>
+        </section>
       </div>
 
       <section class="panel logs" id="logs">

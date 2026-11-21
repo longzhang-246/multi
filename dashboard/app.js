@@ -109,8 +109,55 @@ function renderApprovals() {
   `).join('') : '<div class="empty">暂无审批</div>';
 }
 
-async function decideApproval(id, approved) {
+function renderAutonomy(report) {
+  if (!report) return;
+  $('#autonomyState').textContent = report.ok ? 'completed' : (report.blockedReason ? 'blocked' : 'failed');
+  const tasks = (report.tasks || []).map((task) => `
+    <div class="autonomy-task">
+      <span class="pill">${escapeHtml(task.role)}</span>
+      <b>${escapeHtml(task.title)}</b>
+      <span>${escapeHtml(task.status)}</span>
+      <span>${task.reviewApproved === undefined ? 'review —' : task.reviewApproved ? 'review ✅' : 'review ❌'}</span>
+    </div>
+  `).join('');
+  const reviews = (report.reviews || []).filter((review) => !review.approved).map((review) => `
+    <div class="autonomy-issue">❌ ${escapeHtml((review.issues || []).join('；'))}</div>
+  `).join('');
+  $('#autonomyResult').innerHTML = `
+    <div class="autonomy-summary">realAi=<b>${report.realAi ? 'true' : 'false'}</b> · provider=${escapeHtml(report.provider || '—')} · ${escapeHtml(report.blockedReason || '')}</div>
+    ${tasks || '<div class="empty">没有任务</div>'}
+    ${reviews}
+    <div class="autonomy-summary">integration: ${report.integration?.passed ? '✅ passed' : '—'} ${report.integration?.commit ? `· ${escapeHtml(report.integration.commit.slice(0, 10))}` : ''}</div>
+  `;
+}
+
+async function runAutonomy() {
+  const goal = $('#autonomyGoal').value.trim();
+  if (!goal) { toast('请先输入开发目标', true); return; }
+  const project = state.data?.projects?.[0];
+  if (!project) { toast('没有项目，请先运行 demo', true); return; }
+  $('#runAutonomy').disabled = true;
+  $('#autonomyState').textContent = 'running';
   try {
+    const response = await authFetch('/api/autonomous/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ goal, projectId: project.id }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || body.report?.blockedReason || `HTTP ${response.status}`);
+    renderAutonomy(body.report);
+    toast(body.report.ok ? '自主开发完成' : `自主开发结束: ${body.report.blockedReason || '未完成'}`, !body.report.ok);
+  } catch (error) {
+    $('#autonomyState').textContent = 'blocked';
+    $('#autonomyResult').innerHTML = `<div class="autonomy-summary">${escapeHtml(error.message)}</div>`;
+    toast(`自主开发失败: ${error.message}`, true);
+  } finally {
+    $('#runAutonomy').disabled = false;
+  }
+}
+
+async function decideApproval(id, approved) {  try {
     const response = await authFetch(`/api/approvals/${encodeURIComponent(id)}/decision`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -391,6 +438,7 @@ $('#approvalList').addEventListener('click', (event) => {
   const button = event.target.closest('[data-approval]');
   if (button) decideApproval(button.dataset.approval, button.dataset.decision === 'approve');
 });
+$('#runAutonomy').addEventListener('click', runAutonomy);
 $('#clearLogs').addEventListener('click', () => {
   state.events = [];
   state.eventSeqs = new Set();

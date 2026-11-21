@@ -111,8 +111,7 @@ export class ContextManager {
       options.createContinuation === true &&
       usage.status === 'actual' &&
       usage.percent !== null &&
-      usage.percent >= threshold * 100 &&
-      task.status !== 'Completed';
+      usage.percent >= threshold * 100;
     if (shouldContinue && !this.store.state.tasks.some((candidate) => candidate.parentTaskId === task.id && candidate.handoffId)) {
       const continuation: Task = {
         ...task,

@@ -1,0 +1,189 @@
+import { createHash } from 'node:crypto';
+import { newId, nowIso } from './store';
+import { DevelopmentPlan, PlannedTask, RepoScan } from './planner';
+import { Project, ProviderKind, Task } from './types';
+
+export class AiUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiUnavailableError';
+  }
+}
+
+interface LlmResponse {
+  content: string;
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+type FetchLike = (input: string, init?: Record<string, unknown>) => Promise<{
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+}>;
+
+/**
+ * 真正的 DeepSeek JSON 调用。没有 Key 时抛 AiUnavailableError，
+ * 不允许回退成规则拆分并标记为 AI。
+ */
+export class DeepSeekPlanningClient {
+  constructor(
+    private readonly apiKey = process.env.DEEPSEEK_API_KEY || '',
+    private readonly baseUrl = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, ''),
+    private readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+    private readonly fetchImpl: FetchLike = ((input, init) =>
+      (globalThis.fetch as unknown as FetchLike)(input, init)),
+  ) {}
+
+  get available(): boolean {
+    return Boolean(this.apiKey);
+  }
+
+  async complete(system: string, user: string, signal?: AbortSignal): Promise<LlmResponse> {
+    if (!this.apiKey) throw new AiUnavailableError('未配置 DEEPSEEK_API_KEY，不能执行 AI 规划/审查');
+    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+      }),
+      signal,
+    });
+    const raw = await response.text();
+    if (!response.ok) throw new Error(`DeepSeek HTTP ${response.status}: ${raw.slice(0, 500)}`);
+    let parsed: { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+    try {
+      parsed = JSON.parse(raw) as typeof parsed;
+    } catch {
+      throw new Error('DeepSeek 返回不是 JSON');
+    }
+    const content = parsed.choices?.[0]?.message?.content;
+    if (!content) throw new Error('DeepSeek 响应缺少 content');
+    return {
+      content,
+      inputTokens: parsed.usage?.prompt_tokens,
+      outputTokens: parsed.usage?.completion_tokens,
+    };
+  }
+}
+
+function stripFence(text: string): string {
+  const match = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text.trim());
+  return match ? match[1] : text;
+}
+
+export class DeepSeekPlanner {
+  constructor(private readonly client = new DeepSeekPlanningClient()) {}
+
+  async plan(input: { project: Project; goal: string; scan: RepoScan }): Promise<DevelopmentPlan> {
+    const prompt = [
+      `用户目标：${input.goal}`,
+      `项目根目录：${input.project.rootPath}`,
+      `技术栈/文件：${JSON.stringify(input.scan.languages)}`,
+      `测试命令：${input.scan.testCommand?.display || '未发现'}`,
+      `文件列表（截断）：${JSON.stringify(input.scan.files.slice(0, 300))}`,
+      '',
+      '返回严格 JSON：',
+      '{"summary":"计划摘要","assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","role":"worker","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
+      '要求：任务必须能并行执行；fileClaims 必须具体；不要让两个无依赖任务声明同一文件；不要编造不存在的技术栈；至少一个集成任务不是必须，由编排器创建。',
+    ].join('\n');
+    const result = await this.client.complete(
+      '你是 Strict JSON 软件开发规划器，只输出 JSON。',
+      prompt,
+    );
+    let parsed: {
+      summary?: string;
+      assumptions?: string[];
+      risks?: string[];
+      tasks?: Array<{
+        key?: string;
+        title?: string;
+        description?: string;
+        role?: string;
+        fileClaims?: string[];
+        dependsOn?: string[];
+        acceptance?: string;
+      }>;
+    };
+    try {
+      parsed = JSON.parse(stripFence(result.content));
+    } catch {
+      throw new Error('AI Planner 输出不是合法 JSON');
+    }
+    if (!Array.isArray(parsed.tasks) || !parsed.tasks.length) throw new Error('AI Planner 没有返回任务');
+    const keys = new Set(parsed.tasks.map((task) => task.key).filter(Boolean));
+    const tasks: PlannedTask[] = parsed.tasks.map((task, index) => {
+      const key = String(task.key || `work-${index + 1}`);
+      const claims = (task.fileClaims || []).filter((claim) => typeof claim === 'string' && claim && !claim.includes('..'));
+      if (!claims.length) throw new Error(`AI Planner 任务 ${key} 缺少 fileClaims`);
+      const dependsOn = (task.dependsOn || []).filter((dependency) => keys.has(dependency) && dependency !== key);
+      const acceptance = input.scan.testCommand || {
+        file: process.execPath,
+        args: ['--test'],
+        display: 'node --test（未发现测试）',
+      };
+      return {
+        key,
+        title: String(task.title || key),
+        description: String(task.description || ''),
+        role: 'worker',
+        provider: 'scripted' as ProviderKind,
+        dependsOn,
+        fileClaims: [...new Set(claims)],
+        acceptance: { ...acceptance, expectedFiles: [...new Set(claims)] },
+        payload: { notes: task.acceptance },
+      };
+    });
+    return {
+      id: newId('plan'),
+      projectId: input.project.id,
+      goal: input.goal,
+      summary: String(parsed.summary || 'AI Planner 生成'),
+      assumptions: parsed.assumptions || [],
+      risks: parsed.risks || [],
+      scan: input.scan,
+      tasks,
+      createdAt: nowIso(),
+      aiBacked: true,
+      maxRepairCycles: 3,
+    };
+  }
+}
+
+export class DeepSeekReviewer {
+  constructor(private readonly client = new DeepSeekPlanningClient()) {}
+
+  async review(input: { task: Task; diff: string; testPassed: boolean }): Promise<{ approved: boolean; issues: string[] }> {
+    const prompt = [
+      `任务：${input.task.title}`,
+      `开发者声明文件：${input.task.fileClaims.join(', ')}`,
+      `测试是否通过：${input.testPassed}`,
+      '请独立审查以下 git diff，检查逻辑、安全、文件范围、测试覆盖。',
+      '返回 JSON：{"approved":true,"issues":["file:line: issue"]}。',
+      '不要因为是同一控制台就放宽标准；不能修改测试或声明范围。',
+      '--- DIFF ---',
+      input.diff.slice(0, 120000),
+    ].join('\n');
+    const result = await this.client.complete('你是独立代码审查员，只输出 JSON。', prompt);
+    let parsed: { approved?: boolean; issues?: string[] };
+    try {
+      parsed = JSON.parse(stripFence(result.content));
+    } catch {
+      throw new Error('AI Reviewer 输出不是合法 JSON');
+    }
+    return {
+      approved: parsed.approved === true,
+      issues: Array.isArray(parsed.issues) ? parsed.issues.map(String) : [],
+    };
+  }
+}
