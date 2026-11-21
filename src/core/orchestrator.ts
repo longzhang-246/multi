@@ -10,7 +10,7 @@ import { toReviewFindings } from './review';
 import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
 import { ProjectSessionLog } from './project-session-log';
 import { ProjectLogStore } from './project-log';
-import { LogConsistencyGuard } from './log-consistency';
+import { LogConsistencyGuard, hashGitFiles, hashWorkingFiles } from './log-consistency';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
@@ -279,6 +279,45 @@ export class AutonomousOrchestrator {
       if (typeof content === 'string') files.push({ path: claim, content });
     }
     if (files.length) this.store.updateTask(task.id, { payload: { files } });
+  }
+
+  private openProductionAudit(projectId: string): void {
+    this.closeProductionAudit();
+    const session = ProjectSessionLog.open(this.runsDir, projectId);
+    const project = new ProjectLogStore(this.runsDir, projectId);
+    const guard = new LogConsistencyGuard(project, this.runsDir);
+    this.sessionLog = session;
+    this.projectLog = project;
+    this.consistency = guard;
+    this.sessionListener = (event) => {
+      session.append(event);
+      project.append({
+        eventId: `store_${String(event.seq || Date.now())}_${String(event.type)}`,
+        sessionId: session.sessionId,
+        runId: event.runId as string,
+        taskId: event.taskId as string,
+        provider: event.data ? String((event.data as Record<string, unknown>).provider || '') : undefined,
+        type: String(event.type),
+        data: (event.data as Record<string, unknown>) || {},
+      });
+    };
+    this.store.on('event', this.sessionListener);
+    this.store.setStatusGuard((task, to, patch) => {
+      if (to === 'Completed') guard.persistCritical(task.id, { type: 'task.completed', status: 'Completed', taskId: task.id, data: { commit: (patch as Record<string, unknown>).commit } });
+      else if (to === 'Failed') guard.persistCritical(task.id, { type: 'task.failed', status: 'Failed', taskId: task.id, data: { reason: task.lastError || task.blockedReason } });
+      else if (to === 'Blocked') guard.persistCritical(task.id, { type: 'task.blocked', status: 'Blocked', taskId: task.id, data: { reason: task.blockedReason || task.lastError } });
+    });
+  }
+
+  private closeProductionAudit(): void {
+    if (this.sessionListener) this.store.off('event', this.sessionListener);
+    this.store.setStatusGuard(undefined);
+    try { this.sessionLog?.close(); } catch { /* best effort */ }
+    try { this.projectLog?.rebuildIndex(); } catch { /* best effort */ }
+    this.sessionListener = undefined;
+    this.sessionLog = undefined;
+    this.projectLog = undefined;
+    this.consistency = undefined;
   }
 
   private async runScheduler(projectId: string, state: RunState): Promise<SchedulerSummary> {
@@ -987,9 +1026,10 @@ export class AutonomousOrchestrator {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
     const integrationKey = `${projectId}:${plan.id}`;
-    const reservation = this.consistency?.reserveIntegration(integrationKey);
+    const fingerprint = JSON.stringify({ projectId, planId: plan.id, tasks: tasks.map((task) => ({ id: task.id, status: task.status, attempts: task.attempts, payload: task.payload })) });
+    const reservation = this.consistency?.reserveIntegration(integrationKey, fingerprint);
     if (reservation && !reservation.claimed) {
-      return { attempted: false, passed: true, taskId: "", commit: reservation.commit, reason: `already integrated: ${reservation.commit || reservation.state || "reserved"}` };
+      return { attempted: false, passed: false, taskId: "", commit: reservation.commit, reason: `integration not confirmed: ${reservation.conflict ? 'fingerprint conflict' : reservation.state || 'RESERVED'}` };
     }
     const integrationWorkspace = this.store.state.workspaces.find(
       (workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active',
@@ -1068,12 +1108,26 @@ export class AutonomousOrchestrator {
       }
       const commit = this.workspaces.commit(integrationWorkspace, `integration: ${plan.summary}`);
       const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: integrationWorkspace.path, encoding: "utf8" }).trim();
-      this.consistency?.completeIntegration(integrationKey, commit);
       if (head !== commit) {
-        this.consistency?.markBlocked(integrationTask.id, `Git HEAD mismatch: ${head} != ${commit}`);
+        this.consistency?.markIntegrationUnknown(integrationKey, `Git HEAD mismatch: ${head} != ${commit}`);
         return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: "RECONCILIATION_REQUIRED: Git HEAD mismatch" };
       }
-      this.consistency?.persistCritical(integrationTask.id, { type: "task.completed", status: "Completed", taskId: integrationTask.id, data: { commit } });
+      const changedFiles = execFileSync('git', ['show', '--name-only', '--pretty=format:', commit], { cwd: integrationWorkspace.path, encoding: 'utf8' }).split('\n').map((file) => file.trim()).filter(Boolean);
+      const gitHashes = hashGitFiles(integrationWorkspace.path, commit, changedFiles);
+      const workHashes = hashWorkingFiles(integrationWorkspace.path, changedFiles);
+      for (const file of changedFiles) {
+        if (gitHashes[file] !== workHashes[file]) {
+          this.consistency?.markIntegrationUnknown(integrationKey, `file hash mismatch: ${file}`);
+          return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'RECONCILIATION_REQUIRED: file hash mismatch' };
+        }
+      }
+      try {
+        this.consistency?.persistCritical(integrationTask.id, { type: "task.completed", status: "Completed", taskId: integrationTask.id, data: { commit, fileHashes: workHashes } });
+      } catch (error) {
+        this.consistency?.markIntegrationUnknown(integrationKey, `audit failed after commit: ${(error as Error).message}`);
+        return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'OUTCOME_UNKNOWN: commit exists but audit failed' };
+      }
+      this.consistency?.completeIntegration(integrationKey, commit, fingerprint);
       this.store.setTaskStatus(integrationTask.id, 'Review');
       this.store.setTaskStatus(integrationTask.id, 'Completed');
       return {
@@ -1091,6 +1145,7 @@ export class AutonomousOrchestrator {
   /** 安全恢复：不重新 materialize，只续接当前 orchestrationId 的未完成任务。 */
   async resume(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
+    this.openProductionAudit(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
     const id = newId('orch');
     const startedAt = nowIso();
@@ -1212,7 +1267,9 @@ export class AutonomousOrchestrator {
     }
   }
 
-  async run(projectId: string, goal: string): Promise<OrchestrationReport> {    const project = this.store.getProject(projectId);
+  async run(projectId: string, goal: string): Promise<OrchestrationReport> {
+    const project = this.store.getProject(projectId);
+    this.openProductionAudit(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
     const id = newId('orch');
     const startedAt = nowIso();

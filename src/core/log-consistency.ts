@@ -123,23 +123,43 @@ export class LogConsistencyGuard {
     return path.join(dir, `${safe}.json`);
   }
 
-  reserveIntegration(taskKey: string): { claimed: boolean; commit?: string; state?: string } {
+  reserveIntegration(taskKey: string, fingerprint = ''): { claimed: boolean; commit?: string; state?: string; conflict?: boolean } {
     const file = this.claimFile(taskKey);
     if (fs.existsSync(file)) {
-      const existing = JSON.parse(fs.readFileSync(file, 'utf8')) as { commit?: string; state?: string };
-      return { claimed: false, commit: existing.commit, state: existing.state };
+      try {
+        const existing = JSON.parse(fs.readFileSync(file, 'utf8')) as { commit?: string; state?: string; fingerprint?: string };
+        return { claimed: false, commit: existing.commit, state: existing.state, conflict: Boolean(fingerprint && existing.fingerprint && existing.fingerprint !== fingerprint) };
+      } catch {
+        return { claimed: false, state: 'CORRUPT' };
+      }
     }
-    const tmp = `${file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify({ taskKey, state: 'reserved', at: new Date().toISOString() }), 'utf8');
-    try { fs.renameSync(tmp, file); } catch { try { fs.unlinkSync(tmp); } catch { /* ignore */ } return { claimed: false, state: 'race' }; }
-    return { claimed: true, state: 'reserved' };
+    try {
+      const fd = fs.openSync(file, 'wx');
+      try {
+        fs.writeFileSync(fd, JSON.stringify({ taskKey, fingerprint, state: 'RESERVED', ownerPid: process.pid, createdAt: new Date().toISOString() }), 'utf8');
+      } finally { fs.closeSync(fd); }
+      return { claimed: true, state: 'RESERVED' };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        try {
+          const existing = JSON.parse(fs.readFileSync(file, 'utf8')) as { commit?: string; state?: string; fingerprint?: string };
+          return { claimed: false, commit: existing.commit, state: existing.state, conflict: Boolean(fingerprint && existing.fingerprint && existing.fingerprint !== fingerprint) };
+        } catch { return { claimed: false, state: 'CORRUPT' }; }
+      }
+      throw error;
+    }
   }
 
-  completeIntegration(taskKey: string, commit: string): void {
+  completeIntegration(taskKey: string, commit: string, fingerprint = ''): void {
     const file = this.claimFile(taskKey);
     const tmp = `${file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify({ taskKey, commit, state: 'completed', at: new Date().toISOString() }), 'utf8');
+    fs.writeFileSync(tmp, JSON.stringify({ taskKey, fingerprint, commit, state: 'COMPLETED', ownerPid: process.pid, completedAt: new Date().toISOString() }), 'utf8');
     fs.renameSync(tmp, file);
+  }
+
+  markIntegrationUnknown(taskKey: string, reason: string): void {
+    const file = this.claimFile(taskKey);
+    fs.writeFileSync(file, JSON.stringify({ taskKey, state: 'OUTCOME_UNKNOWN', reason, at: new Date().toISOString() }), 'utf8');
   }
 
   releaseIntegration(taskKey: string): void {
