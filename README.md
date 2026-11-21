@@ -107,6 +107,7 @@ node dist/src/cli.js demo --provider deepseek
 
 - `docs/AUDIT_PHASE2.md`：8 项能力审计、A–J 验收状态、风险清单
 - `docs/PHASE2_PLAN.md`：P2-01 至 P2-10 任务、依赖、验收门槛
+- `docs/C_MODE_ARCHITECTURE.md`：C 模式（后台 + 独立可视化窗口）与输入租约设计
 
 ## 安全边界
 

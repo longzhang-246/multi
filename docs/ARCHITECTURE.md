@@ -234,3 +234,34 @@ Codex CLI 自身会在 `workspace-write` 沙箱内执行工具；控制平面仍
 5. 所有付费调用前检查 Provider 可用性和预算；
 6. 所有状态变更写事件日志；
 7. Secrets 不进入状态库、日志、Git。
+
+## 9. C 模式：后台 Agent + 独立可视化操作窗口
+
+> 完整设计见 [`C_MODE_ARCHITECTURE.md`](./C_MODE_ARCHITECTURE.md)。本节只定义边界，避免把“窗口”误当成“独立桌面”。
+
+C 模式把能力拆成三层，**不得混为一谈**：
+
+| 层级 | 名称 | 是否真实 GUI | 输入 | 并行 |
+| --- | --- | --- | --- | --- |
+| C0 | 后台代码执行 | 否 | 无鼠标键盘 | ✅ |
+| C1 | 终端可视化 | 否（ConPTY） | 终端键盘 | ✅ 独立 PTY |
+| C2 | 共享桌面 GUI | 是 | 全局输入租约，单持有者 | ❌ GUI 串行 |
+| C3 | 隔离会话 GUI | 是 | 每会话独立键鼠 | ✅ 需 RDS/VM |
+
+硬约束（Windows 单交互会话）：
+
+- 交互式窗口站 Winsta0 同一时刻只有一个 active desktop 接收输入；
+- `CreateDesktop` 隐藏桌面不能同时接收物理输入，不能当作并行 GUI；
+- `SendInput` 对非 active desktop 无效；
+- Windows Sandbox 当前只支持一个实例；
+- 因此 C2 只能“独立窗口 + 只读观察 + 单输入租约”；真正的并行 GUI 必须走 C3（RDS/AVD/Hyper-V 等）。
+
+接口边界：
+
+- `VisualSessionManager` 管理会话/窗口/状态；
+- `InputBroker` 保证同一设备同时最多一个租约；
+- 人工接管必须先暂停 Agent，再转移租约；
+- 关闭观察窗口只 detach，不停止后台任务；
+- 禁止伪造多个鼠标指针。
+
+C 模式是独立工作流 P2-V，不改变 Provider v2 与 P2-05 的接口；实现排在 P2-05 之后，避免影响当前进度。
