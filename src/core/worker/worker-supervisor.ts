@@ -128,6 +128,8 @@ export class WorkerSupervisor extends EventEmitter {
   dropNextControlAck(requestId: string): void { this.droppedAcks.add(requestId); }
   delayNextControlAck(requestId: string, delayMs: number): void { this.delayedAcks.set(requestId, Math.max(0, delayMs)); }
   ipcLogSnapshot(): Array<Record<string, unknown>> { return this.ipcLog.map((item) => ({ ...item })); }
+  pendingCount(): number { return this.pending.size; }
+  controlRecords(): Array<Record<string, unknown>> { return this.control.recordsSnapshot() as unknown as Array<Record<string, unknown>>; }
 
   async pause(requestId?: string): Promise<void> {
     if (requestId && !requestId.startsWith(`${this.instanceId}:`)) throw new Error('stale control request generation');
@@ -286,7 +288,7 @@ export class WorkerSupervisor extends EventEmitter {
       this.phase = message.phase || this.phase;
       this.status = 'running';
     }
-    if (message.type === 'result' || message.type === 'task.result' || message.type === 'task.error' || message.type === 'paused' || message.type === 'resumed' || message.type === 'bye') {
+    if (message.type === 'result' || message.type === 'task.result' || message.type === 'task.error' || message.type === 'paused' || message.type === 'resumed' || message.type === 'cancelled' || message.type === 'bye') {
       const id = String(message.requestId || message.id || '');
       if (!id) return;
       this.ipcLog.push({ direction: 'recv', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
