@@ -18,6 +18,7 @@ export interface HandoffCoordinatorOptions {
   registry: ModelRegistry;
   contextLimitTokens?: number;
   maxTakeovers?: number;
+  fallbackPreference?: ProviderKind[];
 }
 
 /**
@@ -89,6 +90,7 @@ export class AgentHandoffCoordinator {
       task.provider,
       this.roleFor(task),
       classification,
+      this.options.fallbackPreference,
     );
     let checkpoint: Checkpoint | undefined;
     let diff = '';
@@ -179,6 +181,7 @@ export class AgentHandoffCoordinator {
       return { recovered: false, mode: 'none', reason: `没有可用接管模型: ${classification.reason}`, handoff, checkpoint };
     }
 
+    const failedProvider = task.provider;
     this.store.updateTask(task.id, {
       provider: fallback.provider,
       handoffId: handoff.id,
@@ -191,7 +194,7 @@ export class AgentHandoffCoordinator {
       taskId: task.id,
       projectId: task.projectId,
       data: {
-        from: task.provider,
+        from: failedProvider,
         to: fallback.provider,
         mode: fallback.mode,
         reason: fallback.reason,

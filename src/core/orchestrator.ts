@@ -74,6 +74,7 @@ export interface OrchestratorOptions {
   /** 生产开关：MDC_REVIEW_CONSENSUS=enabled 时启用多 Reviewer Consensus；默认旧路径。 */
   reviewConsensus?: boolean;
   consensusReviewers?: ProviderKind[];
+  takeoverPreference?: ProviderKind[];
   /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
   fixerProvider?: ProviderKind;
   /** 专项测试可固定/裁剪 Planner 产物；生产不设置，Qwen 规划不变。 */
@@ -312,12 +313,13 @@ export class AutonomousOrchestrator {
                 registry: this.registry!,
                 contextLimitTokens: this.options.contextLimitTokens,
                 maxTakeovers: 2,
+                fallbackPreference: this.options.takeoverPreference,
               });
               const result = coordinator.handleFailure(task, outcome);
               if (result.recovered) {
                 state.takeovers.push({
                   taskId: task.id,
-                  from: task.provider,
+                  from: result.handoff?.failedProvider || task.provider,
                   to: result.fallback?.provider,
                   mode: result.mode,
                   reason: result.reason,
@@ -700,6 +702,7 @@ export class AutonomousOrchestrator {
             reason: '达到最大修复次数，必须人工审批后继续',
             payload: { issues: result.review.issues, cycles: task.repairCycles },
           });
+          this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: 'Consensus 阻止：Reviewer 故障或未达成安全结论' });
           taskBlocked = true;
         }
       }

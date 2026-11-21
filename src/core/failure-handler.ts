@@ -83,10 +83,17 @@ export class ProviderFailureHandler {
     failedProvider: ProviderKind,
     role: ModelRole,
     classification: FailureClassification,
+    preferred: ProviderKind[] = [],
   ): FailureFallback | undefined {
     const candidates = registry.candidates(role).filter((record) => record.provider !== failedProvider);
     if (candidates.length) {
-      const record = candidates.sort((a, b) => b.metrics.successRate - a.metrics.successRate)[0];
+      const rank = (provider: ProviderKind) => {
+        const index = preferred.indexOf(provider);
+        return index >= 0 ? index : preferred.length;
+      };
+      const record = candidates.sort((a, b) =>
+        rank(a.provider) - rank(b.provider) || b.metrics.successRate - a.metrics.successRate,
+      )[0];
       return {
         provider: record.provider,
         mode: 'cross_model',

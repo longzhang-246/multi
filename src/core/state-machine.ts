@@ -21,7 +21,7 @@ const TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
   Retrying: ['Ready', 'Failed', 'Cancelled'],
   Blocked: ['Ready', 'Failed', 'Cancelled'],
   Review: ['Completed', 'Retrying', 'Failed', 'Cancelled'],
-  Completed: [],
+  Completed: ['Blocked'],
   Failed: [],
   Cancelled: [],
 };

@@ -1,0 +1,328 @@
+{
+  "mode": "qwen-to-deepseek",
+  "from": "qwen",
+  "to": "deepseek",
+  "ok": true,
+  "plan": [
+    {
+      "key": "work-1",
+      "title": "实现 formatGreeting(name) 函数",
+      "description": "在 src/greeting.js 中定义一个名为 formatGreeting 的函数，接受一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+      "role": "worker",
+      "provider": "qwen",
+      "providerLocked": true,
+      "dependsOn": [],
+      "fileClaims": [
+        "src/greeting.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "payload": {
+        "notes": "通过执行 `node --test tests/greeting.test.js` 命令验证所有相关测试均能成功通过。"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_59aaac8d56574cd2",
+      "key": "plan_8cb5fac838964cee:work-1",
+      "title": "实现 formatGreeting(name) 函数",
+      "role": "worker",
+      "status": "Completed",
+      "provider": "deepseek",
+      "agentId": "ag_04053c75f02f41d3",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_cea3e58c1ab74dfa",
+      "key": "plan_8cb5fac838964cee:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "provider": "deepseek",
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "takeovers": [
+    {
+      "taskId": "task_59aaac8d56574cd2",
+      "from": "qwen",
+      "to": "deepseek",
+      "mode": "cross_model",
+      "reason": "cross_model: qwen → deepseek; API/执行超时",
+      "handoffId": "ho_2cb33307d96f4b9e",
+      "checkpointId": "cp_d6a5b943a6ad4476",
+      "gitHead": "9055fcea86c2033aea49ad7f8814b57a1dbc094e",
+      "failureType": "timeout"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_2cb33307d96f4b9e",
+      "taskId": "task_59aaac8d56574cd2",
+      "projectId": "prj_4e4251ad3d324af9",
+      "goal": "实现 formatGreeting(name) 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "injected qwen timeout for failover"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 32,
+        "limitTokens": 20000,
+        "percent": 0.16,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_d6a5b943a6ad4476",
+      "kind": "failure",
+      "failedProvider": "qwen",
+      "failureType": "timeout",
+      "errorMessage": "injected qwen timeout for failover",
+      "gitHead": "9055fcea86c2033aea49ad7f8814b57a1dbc094e",
+      "baseCommit": "9055fcea86c2033aea49ad7f8814b57a1dbc094e",
+      "diff": "",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T07:40:23.846Z"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_d6a5b943a6ad4476",
+      "taskId": "task_59aaac8d56574cd2",
+      "runId": "run_26e8647ee2434ca2",
+      "phase": "takeover_checkpoint",
+      "gitHead": "9055fcea86c2033aea49ad7f8814b57a1dbc094e",
+      "summary": "API/执行超时; diff 0 bytes",
+      "data": {
+        "diff": "",
+        "classification": {
+          "type": "timeout",
+          "retryable": true,
+          "crossModelRequired": false,
+          "sameProviderRetryAllowed": true,
+          "reason": "API/执行超时"
+        },
+        "fallback": "cross_model",
+        "failedProvider": "qwen",
+        "workspace": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-qwen-to-deepseek\\workspaces\\prj_4e4251ad3d324af9\\task_59aaac8d56574cd2"
+      },
+      "createdAt": "2026-11-21T07:40:23.806Z"
+    },
+    {
+      "id": "cp_08e6b2a6cf424f9d",
+      "taskId": "task_59aaac8d56574cd2",
+      "runId": "run_5f5f1ffc9c7f4722",
+      "phase": "completed",
+      "gitHead": "4294f0c520eab9f402c082c59dee57ac297bcbbf",
+      "summary": "实现 formatGreeting，返回 'Hello, <name>!' 格式的字符串",
+      "data": {
+        "testResultId": "tr_370ce8741e494f64",
+        "changedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "createdAt": "2026-11-21T07:40:25.017Z"
+    },
+    {
+      "id": "cp_06cca3eb6e204b6f",
+      "taskId": "task_59aaac8d56574cd2",
+      "runId": "run_5f5f1ffc9c7f4722",
+      "phase": "handoff",
+      "gitHead": "4294f0c520eab9f402c082c59dee57ac297bcbbf",
+      "summary": "Handoff: 在 src/greeting.js 中定义一个名为 formatGreeting 的函数，接受一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+      "data": {
+        "id": "ho_bf50d2d9733a4606",
+        "taskId": "task_59aaac8d56574cd2",
+        "projectId": "prj_4e4251ad3d324af9",
+        "goal": "在 src/greeting.js 中定义一个名为 formatGreeting 的函数，接受一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+        "completed": [
+          "takeover_checkpoint: API/执行超时; diff 0 bytes",
+          "completed: 实现 formatGreeting，返回 'Hello, <name>!' 格式的字符串",
+          "测试通过: node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)"
+        ],
+        "filesChanged": [],
+        "tests": [
+          {
+            "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+            "passed": true,
+            "exitCode": 0
+          }
+        ],
+        "unresolved": [],
+        "nextSteps": [
+          "无；任务已完成"
+        ],
+        "contextUsage": {
+          "usedTokens": 1267,
+          "limitTokens": 20000,
+          "percent": 6.33,
+          "status": "actual"
+        },
+        "createdAt": "2026-11-21T07:40:31.200Z",
+        "checkpointId": "cp_06cca3eb6e204b6f"
+      },
+      "createdAt": "2026-11-21T07:40:31.235Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rv_1eb66fa3ec7e40b2",
+      "taskId": "task_59aaac8d56574cd2",
+      "reviewerAgentId": "ag_9da8d80d00d64dcb",
+      "developerAgentId": "ag_04053c75f02f41d3",
+      "approved": true,
+      "issues": [],
+      "findings": [],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "createdAt": "2026-11-21T07:40:25.106Z",
+      "reviewLayer": "deterministic"
+    },
+    {
+      "id": "rv_df57fbbbaeb543e1",
+      "taskId": "task_59aaac8d56574cd2",
+      "reviewerAgentId": "ai-reviewer-openai",
+      "developerAgentId": "ag_04053c75f02f41d3",
+      "approved": true,
+      "issues": [],
+      "findings": [],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "createdAt": "2026-11-21T07:40:27.329Z",
+      "reviewerProvider": "openai",
+      "reviewerModel": "gpt-6.2-sol",
+      "reviewMode": "cross_model",
+      "rawResponsePath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-qwen-to-deepseek\\runs\\review-raw\\cross-rv_bbe968d268074f5c.json",
+      "repairAttempts": 0,
+      "reviewLayer": "ai"
+    },
+    {
+      "id": "rv_5bdd439e8ca44392",
+      "taskId": "task_59aaac8d56574cd2",
+      "reviewerAgentId": "final-reviewer-qwen",
+      "reviewerProvider": "qwen",
+      "reviewerModel": "qwen-max",
+      "reviewMode": "cross_model",
+      "final": true,
+      "approved": true,
+      "issues": [
+        "src/greeting.js:3: The function 'formatGreeting' was previously throwing an error indicating it was not implemented. Now, it returns a greeting string. This is a functional change and should be verified for correctness in the context of the application."
+      ],
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "src/greeting.js",
+          "line": 3,
+          "issueType": "logic",
+          "explanation": "The function 'formatGreeting' was previously throwing an error indicating it was not implemented. Now, it returns a greeting string. This is a functional change and should be verified for correctness in the context of the application.",
+          "suggestedFix": "Ensure that this change aligns with the project's requirements and update corresponding tests if necessary."
+        }
+      ],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "rawResponsePath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-qwen-to-deepseek\\runs\\review-raw\\rv_5bdd439e8ca44392.json",
+      "repairAttempts": 0,
+      "createdAt": "2026-11-21T07:40:31.160Z"
+    }
+  ],
+  "finalReview": {
+    "attempted": true,
+    "passed": true,
+    "reviewerProvider": "qwen",
+    "reviewerModel": "qwen-max",
+    "findings": 1,
+    "reason": "Final Review 通过"
+  },
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_cea3e58c1ab74dfa",
+    "commit": "77b35f8c2dd37e05f4232c91d34e94feaa12865b",
+    "test": {
+      "command": "node --test tests/greeting.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "usage": [
+    {
+      "provider": "qwen",
+      "purpose": "ai-planner",
+      "inputTokens": 307,
+      "outputTokens": 297,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "purpose": "worker",
+      "taskId": "task_59aaac8d56574cd2",
+      "inputTokens": 233,
+      "outputTokens": 76,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "openai",
+      "purpose": "ai-reviewer",
+      "taskId": "task_59aaac8d56574cd2",
+      "inputTokens": 356,
+      "outputTokens": 62,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "final-reviewer",
+      "taskId": "task_59aaac8d56574cd2",
+      "inputTokens": 408,
+      "outputTokens": 132,
+      "usageStatus": "actual"
+    }
+  ],
+  "workspaces": [
+    {
+      "taskId": "task_59aaac8d56574cd2",
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-qwen-to-deepseek\\workspaces\\prj_4e4251ad3d324af9\\task_59aaac8d56574cd2",
+      "branch": "agent/task_59aaac8d56574cd2"
+    },
+    {
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-qwen-to-deepseek\\workspaces\\prj_4e4251ad3d324af9\\integration",
+      "branch": "integration"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-qwen-to-deepseek\\report.json"
+}

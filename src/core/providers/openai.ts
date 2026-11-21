@@ -40,7 +40,7 @@ export class OpenAiProvider implements Provider {
   readonly model: string;
   private readonly client: OpenAiGptProvider;
 
-  constructor(options: { apiKey?: string; baseUrl?: string; model?: string; maxOutputTokens?: number } = {}) {
+  constructor(options: { apiKey?: string; baseUrl?: string; model?: string; maxOutputTokens?: number; timeoutMs?: number } = {}) {
     this.client = new OpenAiGptProvider({
       ...options,
       maxOutputTokens: options.maxOutputTokens ?? Number(process.env.OPENAI_DEVELOPER_MAX_OUTPUT_TOKENS || 1024),
