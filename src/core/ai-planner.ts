@@ -83,6 +83,8 @@ function stripFence(text: string): string {
 }
 
 export class DeepSeekPlanner {
+  readonly provider = 'deepseek' as const;
+  readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
 
   constructor(private readonly client = new DeepSeekPlanningClient()) {}

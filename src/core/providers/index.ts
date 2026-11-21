@@ -2,6 +2,7 @@ import { Provider, ProviderKind } from '../types';
 import { CodexProvider } from './codex';
 import { DeepSeekProvider } from './deepseek';
 import { ScriptedProvider } from './scripted';
+import { QwenProvider } from './qwen-provider';
 
 export function createProvider(kind: ProviderKind): Provider {
   switch (kind) {
@@ -9,6 +10,8 @@ export function createProvider(kind: ProviderKind): Provider {
       return new CodexProvider();
     case 'deepseek':
       return new DeepSeekProvider();
+    case 'qwen':
+      return new QwenProvider();
     case 'scripted':
       return new ScriptedProvider();
     default:
@@ -16,4 +19,4 @@ export function createProvider(kind: ProviderKind): Provider {
   }
 }
 
-export { CodexProvider, DeepSeekProvider, ScriptedProvider };
+export { CodexProvider, DeepSeekProvider, ScriptedProvider, QwenProvider };

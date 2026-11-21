@@ -57,6 +57,8 @@ export interface OrchestratorOptions {
   fixPayloads?: Record<string, string>;
   providerFactory?: (kind: Task['provider']) => import('./types').Provider;
   aiPlanner?: {
+    provider?: ProviderKind;
+    model?: string;
     lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
     plan(input: { project: { id: string; rootPath: string }; goal: string; scan: RepoScan }): Promise<DevelopmentPlan>;
   };
@@ -791,15 +793,17 @@ export class AutonomousOrchestrator {
       stage('provider', 'completed', `provider=${providerKind} realAi=${report.realAi}`, { provider: providerKind, realAi: report.realAi });
 
       let plan: DevelopmentPlan;
-      stage('planner', 'started', '生成开发计划');      if (this.options.plannerMode === 'ai') {
+      stage('planner', 'started', '生成开发计划');
+      if (this.options.plannerMode === 'ai') {
         if (!this.options.aiPlanner) throw new Error('AI Planner 模式需要 aiPlanner；未配置，不能用规则拆分冒充 AI');
-        this.budget.preflightCall({ provider: 'deepseek' });
+        const plannerProvider = this.options.aiPlanner.provider || 'deepseek';
+        this.budget.preflightCall({ provider: plannerProvider });
         const scanner = new DynamicPlanner({ provider: providerKind });
         const scan = scanner.scan(project.rootPath);
         plan = await this.options.aiPlanner.plan({ project, goal, scan });
         this.budget.record({
-          provider: 'deepseek',
-          model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+          provider: plannerProvider,
+          model: this.options.aiPlanner.model || (plannerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : plannerProvider),
           purpose: 'ai-planner',
           usage: this.options.aiPlanner.lastUsage,
         });

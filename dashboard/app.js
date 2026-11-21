@@ -290,6 +290,7 @@ function providerCard(name, provider, fallback) {
 function renderProviders() {
   const providers = state.data?.providers || {};
   $('#providerGrid').innerHTML = [
+    providerCard('Qwen API', providers.qwen, '总指挥候选'),
     providerCard('Codex CLI', providers.codex, '未检查'),
     providerCard('DeepSeek API', providers.deepseek, '未检查'),
     providerCard('Scripted', providers.scripted, '调度验证专用'),
@@ -317,28 +318,31 @@ function renderTakeovers() {
 
 async function loadAiRoster() {
   try {
-    const [gptResponse, modelsResponse] = await Promise.all([
+    const [gptResponse, qwenResponse, modelsResponse] = await Promise.all([
       authFetch('/api/gpt/status'),
+      authFetch('/api/qwen/status'),
       authFetch('/api/models'),
     ]);
     if (!gptResponse.ok) throw new Error(`GPT HTTP ${gptResponse.status}`);
+    if (!qwenResponse.ok) throw new Error(`Qwen HTTP ${qwenResponse.status}`);
     if (!modelsResponse.ok) throw new Error(`Models HTTP ${modelsResponse.status}`);
     const { status } = await gptResponse.json();
+    const { status: qwenStatus } = await qwenResponse.json();
     const { models } = await modelsResponse.json();
-    $('#gptState').textContent = status.configured ? 'configured' : 'blocked';
+    $('#gptState').textContent = qwenStatus.configured ? 'commander=qwen' : (status.configured ? 'commander=gpt' : 'no commander');
     const byProvider = Object.fromEntries((models || []).map((model) => [model.provider, model]));
     const cards = [
       {
-        name: 'GPT',
-        role: '平等参与者 / Planner · Reviewer · Integrator',
-        status: status.configured ? 'online' : '未配置',
-        detail: status.reason,
-        model: byProvider.openai,
-        cls: status.configured ? 'ok' : 'bad',
+        name: 'Qwen',
+        role: '当前总指挥 / Planner · Reviewer · 可执行',
+        status: qwenStatus.configured ? 'commander online' : 'Blocked',
+        detail: qwenStatus.reason || '未配置',
+        model: byProvider.qwen,
+        cls: qwenStatus.configured ? 'ok' : 'bad',
       },
       {
         name: 'DeepSeek',
-        role: '平等参与者 / 全角色执行',
+        role: '平等执行 / 全角色',
         status: byProvider.deepseek?.status || (state.data?.providers?.deepseek?.authenticated ? 'online' : 'offline'),
         detail: byProvider.deepseek?.reason || state.data?.providers?.deepseek?.reason || '未检查',
         model: byProvider.deepseek,
@@ -346,11 +350,19 @@ async function loadAiRoster() {
       },
       {
         name: 'Codex',
-        role: '平等参与者 / 全角色执行',
+        role: '平等执行 / 全角色',
         status: byProvider.codex?.status === 'Online' ? 'online · quota unknown' : (byProvider.codex?.status || 'offline'),
         detail: byProvider.codex?.reason || state.data?.providers?.codex?.reason || '未检查',
         model: byProvider.codex,
         cls: byProvider.codex?.status === 'Online' ? 'warn' : 'bad',
+      },
+      {
+        name: 'GPT',
+        role: '未来总指挥候选 / Reviewer',
+        status: status.configured ? 'online' : '未来候选',
+        detail: status.reason,
+        model: byProvider.openai,
+        cls: status.configured ? 'ok' : 'bad',
       },
     ];
     $('#aiRoster').innerHTML = cards.map((card) => {

@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #070b10;
   --bg2: #0b1118;
   --panel: rgba(255, 255, 255, 0.035);
@@ -215,7 +215,7 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
 .autonomy-summary { padding: 7px 0; color: var(--dim); font-family: var(--mono); font-size: 9px; }
 .autonomy-issue { color: #fb7185; font-size: 9px; padding: 4px 0; }
 
-.ai-roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.ai-roster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .ai-card { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.02); }
 .ai-card-top { display: flex; align-items: center; gap: 6px; }
 .ai-card-top b { font-size: 11px; color: var(--text); }
@@ -229,3 +229,4 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
 .takeover-item { border: 1px solid var(--line); border-radius: 7px; padding: 8px; background: rgba(255,255,255,.02); display: grid; gap: 4px; font-size: 8px; }
 .takeover-item b { color: var(--text); }
 .takeover-item .tag { color: var(--dim); }
+

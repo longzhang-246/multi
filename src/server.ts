@@ -6,6 +6,7 @@ import { StateStore, nowIso } from './core/store';
 import { runDemo } from './core/demo';
 import { CodexProvider } from './core/providers/codex';
 import { DeepSeekProvider } from './core/providers/deepseek';
+import { QwenProvider } from './core/providers/qwen-provider';
 import { ScriptedProvider } from './core/providers/scripted';
 import { ProviderHealth } from './core/types';
 import { VisualSessionManager } from './core/visual/session-manager';
@@ -22,6 +23,7 @@ import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
 import { CodexReviewer } from './core/codex-reviewer';
 import { GptSupervisor } from './core/supervisor/gpt-supervisor';
+import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
 
 export interface ServerOptions {
@@ -142,16 +144,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   });
   orchestrationService.recover();
 
-  const [codex, deepseek, scripted] = await Promise.all([
+  const [codex, deepseek, qwen, scripted] = await Promise.all([
     new CodexProvider().health(),
     new DeepSeekProvider().health(),
+    new QwenProvider().health(),
     new ScriptedProvider().health(),
   ]);
-  const providers: Record<string, ProviderHealth> = { codex, deepseek, scripted };
+  const providers: Record<string, ProviderHealth> = { codex, deepseek, qwen, scripted };
   const gptStatus = new GptSupervisor().status();
   const modelRegistry = new ModelRegistry(store, {
     deepseek: { health: deepseek, model: process.env.DEEPSEEK_MODEL || 'deepseek-chat', quota: 'ok' },
     codex: { health: codex, model: 'codex-cli', quota: 'unknown' },
+    qwen: {
+      health: qwen,
+      model: process.env.QWEN_MODEL || 'qwen-max',
+      quota: 'ok',
+    },
     openai: {
       health: {
         id: 'openai',
@@ -239,6 +247,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { status: supervisor.status() });
       }
 
+      if (req.method === 'GET' && pathname === '/api/qwen/status') {
+        return writeJson(res, 200, {
+          status: {
+            configured: qwen.available && qwen.authenticated,
+            provider: 'qwen',
+            commanderProvider: process.env.MDC_COMMANDER_PROVIDER || 'qwen',
+            model: process.env.QWEN_MODEL || 'qwen-max',
+            reason: qwen.reason,
+          },
+        });
+      }
+
       if (req.method === 'GET' && pathname === '/api/models') {
         return writeJson(res, 200, { models: modelRegistry.list() });
       }
@@ -258,8 +278,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const availableProviders = [
           codex.available && codex.authenticated ? 'codex' : null,
           deepseek.available && deepseek.authenticated ? 'deepseek' : null,
+          qwen.available && qwen.authenticated ? 'qwen' : null,
           'scripted',
-        ].filter((value): value is 'codex' | 'deepseek' | 'scripted' => Boolean(value));
+        ].filter((value): value is 'codex' | 'deepseek' | 'qwen' | 'scripted' => Boolean(value));
         const planner = new DynamicPlanner({ availableProviders });
         return writeJson(res, 200, { plan: planner.plan(project, goal) });
       }
@@ -275,8 +296,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const availableProviders = [
           codex.available && codex.authenticated ? 'codex' : null,
           deepseek.available && deepseek.authenticated ? 'deepseek' : null,
+          qwen.available && qwen.authenticated ? 'qwen' : null,
           'scripted',
-        ].filter((value): value is 'codex' | 'deepseek' | 'scripted' => Boolean(value));
+        ].filter((value): value is 'codex' | 'deepseek' | 'qwen' | 'scripted' => Boolean(value));
         const planner = new DynamicPlanner({ availableProviders });
         const plan = planner.plan(project, goal);
         const tasks = planner.materialize(plan, store);
@@ -304,13 +326,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
           const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
           const client = new DeepSeekPlanningClient();
+          const qwenCommander = qwen.available ? new QwenCommander(new QwenProvider()) : undefined;
           const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
           const codexReviewer = codex.available && (process.env.MDC_CROSS_REVIEW === '1' || process.env.MDC_REVIEWER_PROVIDER === 'codex')
             ? new CodexReviewer()
             : undefined;
+          const commanderProvider = process.env.MDC_COMMANDER_PROVIDER || 'qwen';
+          const planner = commanderProvider === 'qwen' ? qwenCommander : (client.available ? new DeepSeekPlanner(client) : undefined);
           const reviewer = process.env.MDC_REVIEWER_PROVIDER === 'codex'
             ? (codexReviewer || new CodexReviewer())
-            : deepseekReviewer;
+            : (qwenCommander || deepseekReviewer);
           const run = orchestrationService.create({
             projectId,
             goal,
@@ -324,9 +349,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               maxRepairCycles: Number(body.maxRepairCycles ?? 2),
               maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
               routingStrategy: body.routingStrategy as import('./core/execution-router').RoutingStrategy | undefined,
-              aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
+              aiPlanner: planner,
               aiReviewer: reviewer,
-              aiReviewers: { deepseek: deepseekReviewer, codex: codexReviewer },
+              aiReviewers: { qwen: qwenCommander, deepseek: deepseekReviewer, codex: codexReviewer },
               payloads: testMode ? (body.payloads as Record<string, string> | undefined) : undefined,
               fixPayloads: testMode ? (body.fixPayloads as Record<string, string> | undefined) : undefined,
             },
@@ -411,6 +436,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
         const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
         const client = new DeepSeekPlanningClient();
+        const qwenCommander = qwen.available ? new QwenCommander(new QwenProvider()) : undefined;
+        const commanderProvider = process.env.MDC_COMMANDER_PROVIDER || 'qwen';
+        const planner = commanderProvider === 'qwen' ? qwenCommander : (client.available ? new DeepSeekPlanner(client) : undefined);
         const orchestrator = new AutonomousOrchestrator(store, {
           baseDir,
           runsDir: path.join(baseDir, 'runs'),
@@ -422,8 +450,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           allowScriptedForTests: testMode,
           providerOverride: testMode ? 'scripted' : undefined,
           maxRepairCycles: Number(body.maxRepairCycles ?? 2),
-          aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
-          aiReviewer: client.available ? new DeepSeekReviewer(client) : undefined,
+          aiPlanner: planner,
+          aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined },
+          aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
         });
         const report = await orchestrator.run(projectId, goal);
         return writeJson(res, report.ok ? 200 : 409, { report });

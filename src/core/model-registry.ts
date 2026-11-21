@@ -77,6 +77,14 @@ export const DEFAULT_MODEL_CAPABILITIES: Record<Exclude<ProviderKind, 'scripted'
     contextLimitTokens: 128000,
     languages: ['javascript', 'typescript', 'python', 'rust', 'go', 'csharp', 'java'],
   },
+  qwen: {
+    roles: ALL_ROLES,
+    streaming: true,
+    tools: true,
+    structuredOutput: true,
+    contextLimitTokens: 32768,
+    languages: ['javascript', 'typescript', 'python', 'rust', 'go', 'csharp', 'java'],
+  },
 };
 
 /**
@@ -90,7 +98,7 @@ export class ModelRegistry {
     private readonly store: StateStore,
     providers: Partial<Record<ProviderKind, ModelProviderState>> = {},
   ) {
-    for (const kind of ['deepseek', 'codex', 'openai'] as const) {
+    for (const kind of ['deepseek', 'codex', 'openai', 'qwen'] as const) {
       const state = providers[kind];
       if (!state) {
         this.records.set(kind, this.recordFromHealth(kind, undefined));
@@ -170,7 +178,7 @@ export class ModelRegistry {
   }
 
   refresh(providers: Partial<Record<ProviderKind, ModelProviderState>>): void {
-    for (const kind of ['deepseek', 'codex', 'openai'] as const) {
+    for (const kind of ['deepseek', 'codex', 'openai', 'qwen'] as const) {
       const state = providers[kind];
       if (state) this.records.set(kind, this.recordFromHealth(kind, state));
     }

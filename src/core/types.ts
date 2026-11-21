@@ -11,7 +11,7 @@ export type TaskStatus =
 
 export type AgentRole = 'orchestrator' | 'planner' | 'worker' | 'fixer' | 'tester' | 'reviewer' | 'integrator';
 export type AgentStatus = 'idle' | 'assigned' | 'running' | 'offline' | 'error';
-export type ProviderKind = 'codex' | 'deepseek' | 'scripted' | 'openai';
+export type ProviderKind = 'codex' | 'deepseek' | 'scripted' | 'openai' | 'qwen';
 export type RunStatus =
   | 'starting'
   | 'running'
@@ -393,6 +393,8 @@ export interface ProviderRunContext {
   workspacePath: string;
   artifactDir: string;
   prompt: string;
+  /** 故障接管时的结构化 Handoff Prompt；普通任务为空。 */
+  handoffPrompt?: string;
   signal: AbortSignal;
   tools: AgentTools;
   log: (event: ProviderEvent) => void;

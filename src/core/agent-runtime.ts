@@ -188,6 +188,7 @@ export class AgentRuntime {
         workspacePath: workspace.path,
         artifactDir,
         prompt: this.buildPrompt(task),
+        handoffPrompt: task.handoffId ? this.buildPrompt(task) : '',
         signal,
         tools: {
           writeFile: async (relativePath, content) => {
