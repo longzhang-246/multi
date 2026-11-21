@@ -41,6 +41,7 @@ npm run visual:test   # 两 Agent 独立 ConPTY + detach/attach + ANSI
 npm run dashboard:test # Dashboard 终端按钮真实 E2E
 npm run restart:test  # 关闭/强杀 Electron 后 Supervisor/PTY 存活 + 重新 attach
 npm run autonomous:demo # Autonomous 编排框架：并行开发→Review→Fixer→集成（scripted，realAi=false）
+npm run deepseek:preflight # 最小真实 DeepSeek 请求（需要用户环境变量，不输出 Key）
 npm test              # 50 项
 ```
 

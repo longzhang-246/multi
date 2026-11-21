@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-11-21T03:11:08.954Z",
+  "environmentDetected": true,
+  "supervisorReloaded": true,
+  "provider": {
+    "baseUrl": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "requestFormat": "POST /chat/completions, Bearer auth, JSON body, no streaming"
+  },
+  "apiConnected": true,
+  "realModelResponse": true,
+  "usageAvailable": true,
+  "budgetPreflightPassed": true,
+  "budgetEnforced": true,
+  "overallPassed": true,
+  "httpStatus": 200,
+  "errorType": null,
+  "errorMessage": null,
+  "usage": {
+    "inputTokens": 65,
+    "outputTokens": 18,
+    "totalTokens": 83
+  },
+  "content": "{\"marker\":\"DEEPSEEK_PREFLIGHT_OK\",\"ok\":true}",
+  "budgetError": null,
+  "finishedAt": "2026-11-21T03:11:09.850Z"
+}

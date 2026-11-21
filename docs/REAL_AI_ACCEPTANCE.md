@@ -4,9 +4,18 @@
 
 ## 1. 当前阻塞证据
 
-- `DEEPSEEK_API_KEY` 未配置；
-- Codex CLI 已登录 ChatGPT，但 usage limit 至 `2026-11-22 18:09`；
-- `docs/evidence/codex-quota-summary.json` 记录真实 quota run。
+已完成的真实预检（2026-11-21）：
+
+- `DEEPSEEK_API_KEY` 已存在于 Windows 用户环境变量；
+- 新 Supervisor 已读取该环境；
+- 最小请求 HTTP 200；
+- 模型返回 `DEEPSEEK_PREFLIGHT_OK`；
+- usage 65 input / 18 output；
+- 预算预检通过，超限策略生效；
+- 报告：`docs/evidence/deepseek-preflight-report.json`；
+- 未启动大型自主开发任务。
+
+Codex 额度仍以实际调用为准；若 quota 未恢复，Codex Reviewer/Provider 会返回真实失败。
 
 ## 2. DeepSeek 验收（P2-13）
 
