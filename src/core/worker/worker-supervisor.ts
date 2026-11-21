@@ -26,6 +26,9 @@ export interface WorkerMessage {
   at?: string;
   startedAt?: string;
   id?: string;
+  requestId?: string;
+  sequence?: number;
+  schemaVersion?: number;
   ok?: boolean;
   errorCode?: string;
   summary?: string;
@@ -55,6 +58,9 @@ export class WorkerSupervisor extends EventEmitter {
   private lastError: string | undefined;
   private readonly pending = new Map<string, { resolve: (value: WorkerMessage) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
   private stdoutBuffer = '';
+  private lastSequence = 0;
+  private readonly completedRequests = new Set<string>();
+  private readonly seenResults = new Set<string>();
   private stderr = '';
   private exited = false;
 
@@ -252,7 +258,10 @@ export class WorkerSupervisor extends EventEmitter {
       this.status = 'running';
     }
     if (message.type === 'result' || message.type === 'task.result' || message.type === 'task.error' || message.type === 'paused' || message.type === 'resumed' || message.type === 'bye') {
-      const id = String(message.id || '');
+      const id = String(message.requestId || message.id || '');
+      if (!id) return;
+      if (this.seenResults.has(id)) return;
+      this.seenResults.add(id);
       const pending = this.pending.get(id);
       if (pending) {
         clearTimeout(pending.timer);
