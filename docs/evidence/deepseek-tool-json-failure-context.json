@@ -1,0 +1,19 @@
+{
+  "source": "user_reported",
+  "reportedAt": "2026-11-21T13:43:58+08:00",
+  "message": "DeepSeek Messages stream: tool input is invalid JSON",
+  "code": "MALFORMED_RESPONSE",
+  "rawResponseAvailable": false,
+  "stackAvailable": false,
+  "streamEventsAvailable": false,
+  "failedAgentAvailable": false,
+  "failedToolAvailable": false,
+  "sourceSearch": {
+    "excluded": ["node_modules", "dist", "runs", "workspaces"],
+    "patterns": ["Messages stream", "tool input is invalid JSON", "MALFORMED_RESPONSE", "tool_calls", "arguments"],
+    "matchingDeepSeekPaths": [],
+    "conclusion": "当前仓库 DeepSeekProvider 是非流式 chat/completions，不使用 tool_calls；错误无法从该路径产生"
+  },
+  "status": "BLOCKED",
+  "note": "没有原始响应/堆栈，禁止伪造修复或把未验证路径标记为通过"
+}
