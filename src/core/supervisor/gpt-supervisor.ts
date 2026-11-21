@@ -30,13 +30,13 @@ export class GptResponseError extends Error {
   readonly httpStatus: number;
   readonly finishReason?: string;
   readonly refusal?: string;
-  readonly classification: 'truncated' | 'refused' | 'no_choices' | 'empty_content' | 'invalid_json';
+  readonly classification: 'truncated' | 'refused' | 'no_choices' | 'empty_content' | 'invalid_json' | 'timeout';
 
   constructor(
     message: string,
     rawResponse: string,
     httpStatus: number,
-    classification: 'truncated' | 'refused' | 'no_choices' | 'empty_content' | 'invalid_json',
+    classification: 'truncated' | 'refused' | 'no_choices' | 'empty_content' | 'invalid_json' | 'timeout',
     finishReason?: string,
     refusal?: string,
   ) {
@@ -69,6 +69,7 @@ export class OpenAiGptProvider {
   private readonly tokenLimitParam: 'max_tokens' | 'max_completion_tokens';
   private readonly temperature: number | undefined;
   private readonly fetchImpl: FetchLike;
+  private readonly timeoutMs: number;
   private checked: { at: number; value: GptHealth } | null = null;
 
   constructor(options: {
@@ -79,6 +80,7 @@ export class OpenAiGptProvider {
     tokenLimitParam?: 'max_tokens' | 'max_completion_tokens';
     temperature?: number;
     fetchImpl?: FetchLike;
+    timeoutMs?: number;
   } = {}) {
     this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY ?? '';
     this.baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
@@ -96,6 +98,7 @@ export class OpenAiGptProvider {
         : (/^(gpt-6|gpt-5|o\d)/i.test(this.model) ? undefined : 0);
     this.fetchImpl = options.fetchImpl
       ?? ((input, init) => (globalThis.fetch as unknown as FetchLike)(input, init));
+    this.timeoutMs = Math.max(1, options.timeoutMs ?? Number(process.env.OPENAI_TIMEOUT_MS || 60000));
   }
 
   health(): GptHealth {
@@ -180,24 +183,35 @@ export class OpenAiGptProvider {
     finishReason?: string;
   }> {
     if (!this.apiKey) throw new GptUnavailableError('GPT API 未配置，不能模拟总指挥');
-    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.model,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        temperature: this.temperature,
-        [this.tokenLimitParam]: this.maxOutputTokens,
-        response_format: { type: 'json_object' },
-      }),
-      signal,
-    });
+    let response: Awaited<ReturnType<FetchLike>>;
+    try {
+      const requestSignal = signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)])
+        : AbortSignal.timeout(this.timeoutMs);
+      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: this.model,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          temperature: this.temperature,
+          [this.tokenLimitParam]: this.maxOutputTokens,
+          response_format: { type: 'json_object' },
+        }),
+        signal: requestSignal,
+      });
+    } catch (error) {
+      if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+        throw new GptResponseError('GPT 请求超时', '', 0, 'timeout');
+      }
+      throw error;
+    }
     const text = await response.text();
     if (!response.ok) throw new Error(`GPT HTTP ${response.status}: ${text.slice(0, 500)}`);
     let parsed: {

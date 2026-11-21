@@ -1,0 +1,10 @@
+{
+  "name": "deepseek-reviewer",
+  "timeout": true,
+  "approved": false,
+  "elapsedMs": 2,
+  "error": {
+    "name": "TimeoutError",
+    "message": "The operation was aborted due to timeout"
+  }
+}

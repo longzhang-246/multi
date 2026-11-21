@@ -1,0 +1,12 @@
+{
+  "name": "gpt-reviewer",
+  "timeout": true,
+  "approved": false,
+  "elapsedMs": 44,
+  "error": {
+    "name": "ReviewOutputError",
+    "message": "GPT Reviewer JSON 校验失败: timeout: GPT 请求超时",
+    "rawResponse": "",
+    "repairAttempts": 1
+  }
+}

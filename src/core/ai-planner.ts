@@ -40,6 +40,7 @@ export class DeepSeekPlanningClient {
     private readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat',
     private readonly fetchImpl: FetchLike = ((input, init) =>
       (globalThis.fetch as unknown as FetchLike)(input, init)),
+    private readonly timeoutMs = Number(process.env.DEEPSEEK_TIMEOUT_MS || 60000),
   ) {}
 
   get available(): boolean {
@@ -63,7 +64,9 @@ export class DeepSeekPlanningClient {
         temperature: 0.1,
         response_format: { type: 'json_object' },
       }),
-      signal,
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)])
+        : AbortSignal.timeout(this.timeoutMs),
     });
     const raw = await response.text();
     if (!response.ok) throw new Error(`DeepSeek HTTP ${response.status}: ${raw.slice(0, 500)}`);

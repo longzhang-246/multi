@@ -164,3 +164,6 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-14-01 三模型真实并行](docs/P3_14_01_THREE_MODEL_PARALLEL.md)
 - [P3-14-02 三模型交叉审查](docs/P3_14_02_CROSS_REVIEW.md)
 - [P3-14-02-R1 安全审查整改](docs/P3_14_02_R1_FINAL_REPORT.md)
+- [P3-14-02-R2 Timeout 验收](docs/P3_14_02_R2_TIMEOUT_TEST.md)
+- [P3-14-02-R2 冲突验收](docs/P3_14_02_R2_DISAGREEMENT_TEST.md)
+- [P3-14-02-R2 最终报告](docs/P3_14_02_R2_FINAL_REPORT.md)
