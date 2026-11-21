@@ -151,3 +151,9 @@ exit 0
 - 处理 node-pty 控制台列表辅助错误；
 - 与 P2-05 Job Object 绑定进程树；
 - 再进入 C2（共享桌面单输入租约），C3 需 RDS/VM 验证。
+
+## 6. Git 检查点
+
+- `6b1df16` feat(visual): P2-V01 session manager, input broker and ConPTY core
+- `018cce0` feat(visual): P2-V02 ConPTY multi-window detach/attach and evidence
+- `e687389` docs: refresh dashboard evidence after visual integration
