@@ -9,6 +9,7 @@ import { toReviewFindings } from './review';
 import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
 import { ProjectSessionLog } from './project-session-log';
 import { ProjectLogStore } from './project-log';
+import { LogConsistencyGuard } from './log-consistency';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
@@ -193,6 +194,7 @@ export class AutonomousOrchestrator {
   private readonly concurrency: number;
   private sessionLog?: ProjectSessionLog;
   private projectLog?: ProjectLogStore;
+  private consistency?: LogConsistencyGuard;
   private sessionListener?: (event: Record<string, unknown>) => void;
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;

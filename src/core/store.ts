@@ -64,6 +64,7 @@ export class StateStore extends EventEmitter {
   readonly eventsPath: string;
   private data: StoreData = emptyState();
   private loaded = false;
+  private statusGuard?: (task: Task, to: TaskStatus, patch: Partial<Task>) => void;
 
   constructor(dataDir: string) {
     super();
@@ -227,10 +228,13 @@ export class StateStore extends EventEmitter {
     return task;
   }
 
+  setStatusGuard(guard?: (task: Task, to: TaskStatus, patch: Partial<Task>) => void): void { this.statusGuard = guard; }
+
   setTaskStatus(id: string, to: TaskStatus, patch: Partial<Task> = {}): Task {
     const task = this.getTask(id);
     if (!task) throw new Error(`任务不存在: ${id}`);
     assertTransition(task.status, to);
+    if (to === 'Completed' || to === 'Failed' || to === 'Blocked') this.statusGuard?.(task, to, patch);
     const from = task.status;
     task.status = to;
     task.updatedAt = nowIso();
