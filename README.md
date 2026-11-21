@@ -42,7 +42,7 @@ npm run dashboard:test # Dashboard 终端按钮真实 E2E
 npm run restart:test  # 关闭/强杀 Electron 后 Supervisor/PTY 存活 + 重新 attach
 npm run autonomous:demo # Autonomous 编排框架：并行开发→Review→Fixer→集成（scripted，realAi=false）
 npm run deepseek:preflight # 最小真实 DeepSeek 请求（需要用户环境变量，不输出 Key）
-npm test              # 55 项
+npm test              # 59 项
 ```
 
 npm 镜像（本机实测 registry.npmjs.org 不通）：
@@ -93,6 +93,8 @@ tests/               node:test 单元/集成测试
 - [P3-02 执行模型调度](docs/P3_02_EXECUTION_ROUTER.md)
 - [P3-03 三 AI Dashboard](docs/P3_03_DASHBOARD.md)
 - [P3-04 安全与预算](docs/P3_04_SECURITY_BUDGET.md)
+- [P3-05 三 AI 平等协作与智能调度](docs/P3_05_STATUS.md)
+- [P3-05-00 审计](docs/P3_05_00_AUDIT.md)
 - [P2-V02 状态](docs/P2_V02_STATUS.md)
 - [P2-V01 状态](docs/P2_V01_STATUS.md)
 - [C 模式架构](docs/C_MODE_ARCHITECTURE.md)

@@ -135,12 +135,16 @@ function renderAutonomy(report) {
   const reviews = reviewList.filter((review) => !review.approved).map((review) => `
     <div class="autonomy-issue">❌ ${escapeHtml((review.issues || []).join('；'))}</div>
   `).join('');
+  const routes = (Array.isArray(summary.modelRoutes) ? summary.modelRoutes : []).map((route) => `
+    <div class="autonomy-task"><span class="pill">${escapeHtml(route.executor || '—')}</span><b>${escapeHtml(route.taskKey || '')}</b><span>${escapeHtml(route.reason || '')}</span></div>
+  `).join('');
   const events = (report.events || []).slice(-8).map((event) => `
     <div class="autonomy-task"><span class="pill">${escapeHtml(event.stage)}</span><span>${escapeHtml(event.status)}</span><span>${escapeHtml(event.message || '')}</span></div>
   `).join('');
   $('#autonomyResult').innerHTML = `
     <div class="autonomy-summary">realAi=<b>${summary.realAi ? 'true' : 'false'}</b> · provider=${escapeHtml(summary.provider || '—')} · ${escapeHtml(summary.blockedReason || report.error || '')}</div>
     ${tasks || '<div class="empty">等待计划</div>'}
+    ${routes}
     ${reviews}
     <div class="autonomy-summary">integration: ${summary.integration?.passed ? '✅ passed' : '—'} ${summary.integration?.commit ? `· ${escapeHtml(summary.integration.commit.slice(0, 10))}` : ''}</div>
     ${events}
@@ -293,41 +297,52 @@ function renderProviders() {
 
 async function loadAiRoster() {
   try {
-    const response = await authFetch('/api/gpt/status');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const { status } = await response.json();
+    const [gptResponse, modelsResponse] = await Promise.all([
+      authFetch('/api/gpt/status'),
+      authFetch('/api/models'),
+    ]);
+    if (!gptResponse.ok) throw new Error(`GPT HTTP ${gptResponse.status}`);
+    if (!modelsResponse.ok) throw new Error(`Models HTTP ${modelsResponse.status}`);
+    const { status } = await gptResponse.json();
+    const { models } = await modelsResponse.json();
     $('#gptState').textContent = status.configured ? 'configured' : 'blocked';
-    const providers = state.data?.providers || {};
+    const byProvider = Object.fromEntries((models || []).map((model) => [model.provider, model]));
     const cards = [
       {
         name: 'GPT',
-        role: '唯一总指挥 / Commander',
+        role: '平等参与者 / Planner · Reviewer · Integrator',
         status: status.configured ? 'online' : '未配置',
         detail: status.reason,
+        model: byProvider.openai,
         cls: status.configured ? 'ok' : 'bad',
       },
       {
         name: 'DeepSeek',
-        role: '执行 Agent / Developer + Reviewer',
-        status: providers.deepseek?.authenticated ? 'online' : 'offline',
-        detail: providers.deepseek?.reason || '未检查',
-        cls: providers.deepseek?.authenticated ? 'ok' : 'bad',
+        role: '平等参与者 / 全角色执行',
+        status: byProvider.deepseek?.status || (state.data?.providers?.deepseek?.authenticated ? 'online' : 'offline'),
+        detail: byProvider.deepseek?.reason || state.data?.providers?.deepseek?.reason || '未检查',
+        model: byProvider.deepseek,
+        cls: byProvider.deepseek?.status === 'Online' ? 'ok' : 'bad',
       },
       {
         name: 'Codex',
-        role: '执行 Agent / Developer + Reviewer',
-        status: providers.codex?.authenticated ? '已登录（额度需实测）' : 'offline',
-        detail: providers.codex?.reason || '未检查',
-        cls: providers.codex?.authenticated ? 'warn' : 'bad',
+        role: '平等参与者 / 全角色执行',
+        status: byProvider.codex?.status === 'Online' ? 'online · quota unknown' : (byProvider.codex?.status || 'offline'),
+        detail: byProvider.codex?.reason || state.data?.providers?.codex?.reason || '未检查',
+        model: byProvider.codex,
+        cls: byProvider.codex?.status === 'Online' ? 'warn' : 'bad',
       },
     ];
-    $('#aiRoster').innerHTML = cards.map((card) => `
+    $('#aiRoster').innerHTML = cards.map((card) => {
+      const metrics = card.model?.metrics;
+      return `
       <div class="ai-card">
         <div class="ai-card-top"><i class="status-dot ${card.cls}"></i><b>${escapeHtml(card.name)}</b><span class="pill">${escapeHtml(card.status)}</span></div>
         <p>${escapeHtml(card.role)}</p>
         <span class="tag">${escapeHtml(card.detail || '')}</span>
-      </div>
-    `).join('');
+        ${metrics ? `<span class="tag">calls ${metrics.calls} · tokens ${(metrics.inputTokens || 0) + (metrics.outputTokens || 0)} · cost $${Number(metrics.costUsd || 0).toFixed(4)} · success ${Math.round((metrics.successRate || 0) * 100)}%</span>` : ''}
+      </div>`;
+    }).join('');
   } catch (error) {
     $('#gptState').textContent = 'error';
     $('#aiRoster').innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;

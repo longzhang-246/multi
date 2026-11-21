@@ -1,2 +1,2 @@
 {"type":"provider.selected","provider":"deepseek","realAi":true,"health":{"deepseek":{"id":"deepseek","kind":"deepseek","available":true,"authenticated":true,"reason":"已配置 Key（deepseek-chat）"},"codex":{"id":"codex","kind":"codex","available":true,"authenticated":true,"version":"codex-cli 0.166.0-alpha.6","reason":"已登录 ChatGPT"},"scripted":{"id":"scripted","kind":"scripted","available":true,"authenticated":true,"reason":"scripted provider：不调用 AI，仅用于验证控制平面"}}}
-{"type":"tasks.materialized","count":2,"tasks":[{"id":"task_96401f7346784d5f","title":"实现 slugify"},{"id":"task_ff37c5e6c0614680","title":"实现 add"}]}
+{"type":"tasks.materialized","count":2,"tasks":[{"id":"task_029e0a93c0c046bb","title":"实现 slugify"},{"id":"task_6ed4973feb664dbb","title":"实现 add"}]}

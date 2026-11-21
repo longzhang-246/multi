@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-11-21T03:23:57.348Z",
+  "startedAt": "2026-11-21T03:34:55.202Z",
   "assertions": {
     "sessionRunningBeforeRestart": true,
     "beforeHistory": true,
@@ -16,16 +16,16 @@
   },
   "steps": [],
   "supervisor": {
-    "pid": 5648,
-    "url": "http://127.0.0.1:62068",
+    "pid": 14320,
+    "url": "http://127.0.0.1:63061",
     "spawned": false
   },
   "attach": {
-    "sessionId": "vs_1d6f89f8be174d87",
-    "startedAt": "2026-11-21T03:24:04.247Z",
+    "sessionId": "vs_e49b1695028c4f0e",
+    "startedAt": "2026-11-21T03:35:02.109Z",
     "ok": true,
     "session": {
-      "id": "vs_1d6f89f8be174d87",
+      "id": "vs_e49b1695028c4f0e",
       "identity": {
         "agentId": "restart_agent",
         "agentName": "Restart Agent",
@@ -45,11 +45,11 @@
         "independentInput": true,
         "parallelSafe": true
       },
-      "pid": 17728,
+      "pid": 34204,
       "supervised": true,
-      "jobKeeperPid": 36032,
-      "startedAt": "2026-11-21T03:23:57.427Z",
-      "lastSeenAt": "2026-11-21T03:24:05.916Z",
+      "jobKeeperPid": 35200,
+      "startedAt": "2026-11-21T03:34:55.282Z",
+      "lastSeenAt": "2026-11-21T03:35:03.774Z",
       "lastAction": "session.attach",
       "autoInputPaused": false,
       "contextUsage": {
@@ -59,14 +59,14 @@
         "status": "not_tracked"
       },
       "historyBytes": 294,
-      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_1d6f89f8be174d87\\actions.jsonl",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_e49b1695028c4f0e\\actions.jsonl",
       "history": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [版本 10.0.26100.4061]\u001b]0;C:\\Windows\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation。保留所有权利。\u001b[4;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25hecho BEFORE_RESTART\r\n\u001b[?25lBEFORE_RESTART\u001b[7;1HE:\\codex\\Multi-AI-Dev-Console>\u001b[?25h"
     },
     "historyHasBeforeRestart": true,
     "windowId": "1",
     "title": "Restart Agent · Visual Session",
-    "finishedAt": "2026-11-21T03:24:05.918Z"
+    "finishedAt": "2026-11-21T03:35:03.776Z"
   },
   "ok": true,
-  "finishedAt": "2026-11-21T03:24:08.187Z"
+  "finishedAt": "2026-11-21T03:35:06.055Z"
 }
