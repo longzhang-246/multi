@@ -21,6 +21,7 @@ export interface AgentRuntimeOptions {
   /** 默认 legacy，显式 extracted 才使用新 TaskExecutor；便于随时回滚。 */
   taskExecutorMode?: 'legacy' | 'extracted';
   workerMode?: boolean;
+  ipcEventSink?: (event: Record<string, unknown>) => void;
 }
 
 export class AgentRuntime {

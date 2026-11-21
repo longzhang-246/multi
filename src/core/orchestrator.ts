@@ -290,6 +290,21 @@ export class AutonomousOrchestrator {
       budget: this.budget,
       providerFactory: this.options.providerFactory,
       contextManager: this.context,
+      ipcEventSink: (event) => {
+        if (!this.projectLog) return;
+        this.projectLog.append({
+          eventId: String(event.eventId || `ipc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
+          sessionId: this.sessionLog?.sessionId,
+          runId: event.runId as string,
+          taskId: event.taskId as string,
+          workerId: event.workerId as string,
+          instanceId: event.instanceId as string,
+          generation: Number(event.generation || 0),
+          provider: event.provider as string,
+          type: 'worker.ipc',
+          data: event,
+        });
+      },
     });
     const scheduler = new Scheduler(
       this.store,
