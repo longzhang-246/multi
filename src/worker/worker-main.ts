@@ -124,7 +124,7 @@ function handle(command: WorkerCommand): void {
   if (command.type === 'executeTask') { void executeTask(command).catch((error) => send({ type: 'task.error', id: command.id, requestId: command.id, taskId: (command.task as any).id, ok: false, summary: (error as Error).message, pid: process.pid })); return; }
   if (command.type === 'pause') { paused = true; phase = 'Paused'; send({ type: 'paused', id: command.id, pid: process.pid }); return; }
   if (command.type === 'resume') { paused = false; phase = 'Idle'; send({ type: 'resumed', id: command.id, pid: process.pid }); return; }
-  if (command.type === 'cancel') { currentAbort?.abort(); send({ type: 'cancelled', pid: process.pid }); return; }
+  if (command.type === 'cancel') { currentAbort?.abort(); send({ type: 'cancelled', id: command.id, requestId: command.id, pid: process.pid }); return; }
   if (command.type === 'ping') { send({ type: 'pong', pid: process.pid }); return; }
   if (command.type === 'shutdown') { phase = 'Completed'; send({ type: 'bye', pid: process.pid }); stopHeartbeat(); setTimeout(() => process.exit(0), 20); }
 }

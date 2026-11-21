@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { findSuspendedLauncher } from '../exec';
+import { ControlChannelAdapter } from './control-channel';
 
 export type WorkerProcessStatus = 'starting' | 'ready' | 'running' | 'paused' | 'exited' | 'failed';
 
@@ -61,6 +62,7 @@ export class WorkerSupervisor extends EventEmitter {
   private lastSequence = 0;
   private readonly completedRequests = new Set<string>();
   private readonly seenResults = new Set<string>();
+  private readonly control = new ControlChannelAdapter();
   private stderr = '';
   private exited = false;
 
@@ -119,15 +121,19 @@ export class WorkerSupervisor extends EventEmitter {
   }
 
   async pause(): Promise<void> {
-    await this.send({ type: 'pause' }, 5000);
+    await this.control.request('pause', (message, timeoutMs) => this.send(message, timeoutMs), { timeoutMs: 5000, maxAttempts: 2 });
     this.status = 'paused';
     this.phase = 'Paused';
   }
 
   async resume(): Promise<void> {
-    await this.send({ type: 'resume' }, 5000);
+    await this.control.request('resume', (message, timeoutMs) => this.send(message, timeoutMs), { timeoutMs: 5000, maxAttempts: 2 });
     this.status = 'ready';
     this.phase = 'Idle';
+  }
+
+  async cancel(): Promise<void> {
+    await this.control.request('cancel', (message, timeoutMs) => this.send(message, timeoutMs), { timeoutMs: 5000, maxAttempts: 1 });
   }
 
   async restart(): Promise<void> {
@@ -137,6 +143,7 @@ export class WorkerSupervisor extends EventEmitter {
     this.phase = 'Starting';
     this.stdoutBuffer = '';
     this.stderr = '';
+    this.control.reset();
     await this.spawn();
   }
 
