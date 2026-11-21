@@ -168,3 +168,6 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-14-02-R2 冲突验收](docs/P3_14_02_R2_DISAGREEMENT_TEST.md)
 - [P3-14-02-R2 最终报告](docs/P3_14_02_R2_FINAL_REPORT.md)
 - [P3-14-02-R3 Consensus 生产接入](docs/P3_14_02_R3_FINAL_REPORT.md)
+- [P3-14-02-R4 独立集成](docs/P3_14_02_R4_PARALLEL_INTEGRATION.md)
+- [P3-14-02-R4 Codex 状态](docs/P3_14_02_R4_CODEX_STATUS.md)
+- [P3-14-02-R4 最终报告](docs/P3_14_02_R4_FINAL_REPORT.md)

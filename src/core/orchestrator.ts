@@ -122,6 +122,19 @@ export interface OrchestrationReport {
     test?: { command: string; passed: boolean; exitCode: number };
     reason?: string;
   };
+  taskIntegrations?: Array<{
+    taskId: string;
+    title: string;
+    finalReview: { attempted: boolean; passed: boolean; reason: string };
+    integration?: {
+      attempted: boolean;
+      passed: boolean;
+      taskId?: string;
+      commit?: string;
+      test?: { command: string; passed: boolean; exitCode: number };
+      reason?: string;
+    };
+  }>;
   finalReview?: {
     attempted: boolean;
     passed: boolean;
@@ -725,14 +738,50 @@ export class AutonomousOrchestrator {
     if (continuationCreated) await this.runScheduler(projectId, state);
   }
 
-  private async finalReview(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<boolean> {
+  private finalReviewerForTask(task: Task): AiReviewer | undefined {
+    const primary = this.reviewerForTask(task, task.provider);
+    if (primary && primary.provider !== task.provider) return primary;
+    const fallback = (Object.entries(this.options.aiReviewers || {}) as Array<[ProviderKind, AiReviewer]>)
+      .find(([provider, reviewer]) => provider !== task.provider && provider !== 'codex' && Boolean(reviewer));
+    return fallback?.[1] || primary;
+  }
+
+  private async integrateSafeTasks(
+    projectId: string,
+    state: RunState,
+    plan: DevelopmentPlan,
+    report: OrchestrationReport,
+  ): Promise<void> {
+    if (!this.reviewConsensus) return;
+    const safe = this.ownTasks(projectId).filter((task) => {
+      if (!['worker', 'fixer'].includes(task.role) || task.status !== 'Completed') return false;
+      const gate = new ReviewGate(this.store, this.workspaces).canMerge(task.id);
+      return gate.allowed && task.dependsOn.every((dependency) => this.store.getTask(dependency)?.status === 'Completed');
+    });
+    report.taskIntegrations = [];
+    for (const task of safe) {
+      const finalPassed = await this.finalReview(projectId, state, plan, new Set([task.id]));
+      const entry: NonNullable<OrchestrationReport['taskIntegrations']>[number] = {
+        taskId: task.id,
+        title: task.title,
+        finalReview: { attempted: true, passed: finalPassed, reason: finalPassed ? 'task final passed' : 'task final failed' },
+      };
+      if (finalPassed) {
+        entry.integration = await this.integrate(projectId, plan, state, new Set([task.id]));
+      }
+      report.taskIntegrations.push(entry);
+    }
+  }
+
+  private async finalReview(projectId: string, state: RunState, plan: DevelopmentPlan, scopeTaskIds?: Set<string>): Promise<boolean> {
     if (!this.options.finalReview) return true;
     const tasks = this.ownTasks(projectId).filter(
-      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed',
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed' &&
+        (!scopeTaskIds || scopeTaskIds.has(task.id)),
     );
     if (!tasks.length) return false;
     const lastTask = tasks[tasks.length - 1];
-    const reviewer = this.reviewerForTask(lastTask, lastTask.provider);
+    const reviewer = this.finalReviewerForTask(lastTask);
     if (!reviewer || (reviewer.provider && reviewer.provider === lastTask.provider)) {
       this.store.appendEvent('final_review_blocked', {
         projectId,
@@ -880,21 +929,25 @@ export class AutonomousOrchestrator {
     projectId: string,
     plan: DevelopmentPlan,
     state: RunState,
+    scopeTaskIds?: Set<string>,
   ): Promise<OrchestrationReport['integration']> {
     const project = this.store.getProject(projectId);
     if (!project) return { attempted: false, passed: false, reason: '项目不存在' };
-    const tasks = this.ownTasks(projectId).filter(
-      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed',
+    const allTasks = this.ownTasks(projectId);
+    const tasks = allTasks.filter(
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed' &&
+        (!scopeTaskIds || scopeTaskIds.has(task.id)),
     );
-    const invalid = this.ownTasks(projectId).filter(
-      (task) => ['worker', 'fixer'].includes(task.role) && task.status !== 'Completed',
+    const invalid = allTasks.filter(
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status !== 'Completed' &&
+        (!scopeTaskIds || scopeTaskIds.has(task.id)),
     );
     if (invalid.length) {
       return { attempted: false, passed: false, reason: `仍有未完成任务: ${invalid.map((task) => task.title).join('; ')}` };
     }
     // 被 Fixer 接管的原始任务不直接合并；只合并最终叶子任务，避免把带 bug 的分支合入。
     const leafTasks = tasks.filter(
-      (task) => !this.ownTasks(projectId).some((other) => other.parentTaskId === task.id),
+      (task) => !allTasks.some((other) => other.parentTaskId === task.id),
     );
     const review = new ReviewGate(this.store, this.workspaces);
     for (const task of leafTasks) {
@@ -903,7 +956,7 @@ export class AutonomousOrchestrator {
         return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
       }
     }
-    const testCommand = plan.scan.testCommand;
+    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : plan.scan.testCommand;
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
@@ -1252,6 +1305,7 @@ export class AutonomousOrchestrator {
         report.ok = false;
         report.blockedReason = reviewResult.reason;
         stage('review', 'failed', report.blockedReason);
+        await this.integrateSafeTasks(projectId, state, plan, report);
         if (reviewResult.exhausted) {
           await this.finalAuditAfterReviewFailure(projectId, state, plan, report, reviewResult.reason);
           stage('final_review', report.finalReview?.passed ? 'completed' : 'failed', report.finalReview?.reason);
