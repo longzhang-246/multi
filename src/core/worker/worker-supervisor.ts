@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { findSuspendedLauncher } from '../exec';
 import { ControlChannelAdapter } from './control-channel';
+import { IpcEventLog } from './ipc-event-log';
 
 export type WorkerProcessStatus = 'starting' | 'ready' | 'running' | 'paused' | 'exited' | 'failed';
 
@@ -17,6 +18,8 @@ export interface WorkerSupervisorOptions {
   readyTimeoutMs?: number;
   heartbeatTimeoutMs?: number;
   isolateEnv?: boolean;
+  ipcLogPath?: string;
+  ipcEventSink?: (event: Record<string, unknown>) => void;
 }
 
 export interface WorkerMessage {
@@ -63,6 +66,9 @@ export class WorkerSupervisor extends EventEmitter {
   private readonly completedRequests = new Set<string>();
   private readonly seenResults = new Set<string>();
   private readonly control = new ControlChannelAdapter();
+  private readonly ipcFile?: IpcEventLog;
+  private generation = 1;
+  private readonly ipcEventSink?: (event: Record<string, unknown>) => void;
   private instanceId = `gen_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   private readonly droppedAcks = new Set<string>();
   private readonly delayedAcks = new Map<string, number>();
@@ -76,6 +82,8 @@ export class WorkerSupervisor extends EventEmitter {
     private readonly mainPath: string,
   ) {
     super();
+    this.ipcFile = options.ipcLogPath ? IpcEventLog.forPath(options.ipcLogPath) : undefined;
+    this.ipcEventSink = options.ipcEventSink;
   }
 
   static async start(options: WorkerSupervisorOptions): Promise<WorkerSupervisor> {
@@ -219,6 +227,7 @@ export class WorkerSupervisor extends EventEmitter {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.hostPid = this.child.pid;
+    this.recordIpc({ type: 'worker.spawn', workerPid: this.hostPid, instanceId: this.instanceId, generation: this.generation });
     this.child.stdout?.on('data', (chunk: Buffer) => this.onStdout(chunk.toString('utf8')));
     this.child.stderr?.on('data', (chunk: Buffer) => {
       this.stderr += chunk.toString('utf8');
@@ -236,6 +245,7 @@ export class WorkerSupervisor extends EventEmitter {
     this.child.on('close', (code) => {
       if (this.exited) return;
       this.exited = true;
+      this.recordIpc({ type: 'worker.exit', workerPid: this.workerPid, code, instanceId: this.instanceId, generation: this.generation });
       this.status = code === 0 ? 'exited' : 'failed';
       this.phase = this.status === 'failed' ? 'Failed' : 'Completed';
       if (code !== 0) this.lastError = `worker host exited ${code}: ${this.stderr.trim()}`;
@@ -273,9 +283,16 @@ export class WorkerSupervisor extends EventEmitter {
         reject(new Error(`worker request timeout: ${message.type}`));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
-      this.ipcLog.push({ direction: 'send', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
+      this.recordIpc({ direction: 'send', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
       this.child.stdin?.write(`${JSON.stringify({ ...message, id, instanceId: this.instanceId })}\n`);
     });
+  }
+
+  private recordIpc(event: Record<string, unknown>): void {
+    const enriched = { ...event, runId: this.options.runId, taskId: this.options.taskId, workerId: this.options.workerId, workerPid: this.workerPid, instanceId: this.instanceId, generation: this.generation };
+    this.ipcLog.push(enriched);
+    try { this.ipcFile?.append(enriched); this.ipcEventSink?.(enriched); }
+    catch (error) { this.lastError = `ipc log failure: ${String(error)}`; this.emit('log-failure', error); }
   }
 
   private onStdout(text: string): void {
@@ -298,7 +315,7 @@ export class WorkerSupervisor extends EventEmitter {
 
   private handleMessage(message: WorkerMessage): void {
     if (message.instanceId && message.instanceId !== this.instanceId) {
-      this.ipcLog.push({ direction: 'drop-stale-instance', instanceId: message.instanceId, expected: this.instanceId, message, at: new Date().toISOString() });
+      this.recordIpc({ direction: 'drop-stale-instance', instanceId: message.instanceId, expected: this.instanceId, message, at: new Date().toISOString() });
       return;
     }
     if (message.type === 'heartbeat') {
@@ -313,16 +330,16 @@ export class WorkerSupervisor extends EventEmitter {
     if (message.type === 'result' || message.type === 'task.result' || message.type === 'task.error' || message.type === 'paused' || message.type === 'resumed' || message.type === 'cancelled' || message.type === 'bye') {
       const id = String(message.requestId || message.id || '');
       if (!id) return;
-      this.ipcLog.push({ direction: 'recv', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
+      this.recordIpc({ direction: 'recv', requestId: id, instanceId: this.instanceId, message, at: new Date().toISOString() });
       if (this.droppedAcks.has(id)) {
         this.droppedAcks.delete(id);
-        this.ipcLog.push({ direction: 'drop-ack', requestId: id, instanceId: this.instanceId, at: new Date().toISOString() });
+        this.recordIpc({ direction: 'drop-ack', requestId: id, instanceId: this.instanceId, at: new Date().toISOString() });
         return;
       }
       const delayed = this.delayedAcks.get(id);
       if (delayed !== undefined) {
         this.delayedAcks.delete(id);
-        this.ipcLog.push({ direction: 'delay-ack', requestId: id, instanceId: this.instanceId, delayMs: delayed, at: new Date().toISOString() });
+        this.recordIpc({ direction: 'delay-ack', requestId: id, instanceId: this.instanceId, delayMs: delayed, at: new Date().toISOString() });
         setTimeout(() => this.handleMessage(message), delayed);
         return;
       }
