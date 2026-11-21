@@ -463,6 +463,9 @@ async function runDashboardTest() {
     report.assertions.threeAiPanel = (await mainWindow.webContents.executeJavaScript(
       'Boolean(document.querySelector("#aiRoster") && document.querySelector("#gptState"))',
     )) === true;
+    report.assertions.takeoverTimeline = (await mainWindow.webContents.executeJavaScript(
+      'Boolean(document.querySelector("#takeoverTimeline"))',
+    )) === true;
     if (!buttonAvailable) throw new Error('Dashboard 没有找到终端按钮（可能没有 Agent 数据）');
     await mainWindow.webContents.executeJavaScript('document.querySelector(".visual-open").click()');
 

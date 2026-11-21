@@ -91,6 +91,7 @@ function latestProjectRuns(tasks) {
 function render() {
   if (!state.data) return;
   renderProviders();
+  renderTakeovers();
   renderMetrics();
   renderBoard();
   renderAgents();
@@ -293,6 +294,25 @@ function renderProviders() {
     providerCard('DeepSeek API', providers.deepseek, '未检查'),
     providerCard('Scripted', providers.scripted, '调度验证专用'),
   ].join('');
+}
+
+function renderTakeovers() {
+  const handoffs = (state.data?.handoffs || []).filter((handoff) => handoff.kind === 'failure').slice(-8).reverse();
+  const root = $('#takeoverTimeline');
+  if (!root) return;
+  if (!handoffs.length) {
+    root.innerHTML = '<div class="empty">暂无 Provider 故障接管</div>';
+    return;
+  }
+  root.innerHTML = handoffs.map((handoff) => `
+    <div class="takeover-item">
+      <div><span class="pill">${escapeHtml(handoff.failureType || 'failure')}</span>
+      <b>${escapeHtml(handoff.failedProvider || '—')}</b> → Handoff ${escapeHtml(handoff.id.slice(0, 10))}</div>
+      <span class="tag">${escapeHtml(handoff.errorMessage || '')}</span>
+      <span class="tag">checkpoint ${escapeHtml(handoff.checkpointId || '—')} · git ${escapeHtml((handoff.gitHead || '').slice(0, 10))} · files ${(handoff.filesChanged || []).length} · tests ${(handoff.tests || []).length}</span>
+      <span class="tag">未完成：${escapeHtml((handoff.unresolved || []).join('; ') || '—')}</span>
+    </div>
+  `).join('');
 }
 
 async function loadAiRoster() {
@@ -616,5 +636,6 @@ setInterval(() => {
 resolveAuthToken()
   .then(() => fetchState())
   .then(() => loadAiRoster())
+  .then(() => renderTakeovers())
   .then(() => connectEvents())
   .catch(() => connectEvents());

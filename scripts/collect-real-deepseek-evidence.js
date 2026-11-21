@@ -56,9 +56,13 @@ const evidence = {
   reviews: report.reviews.map((review) => ({
     taskId: review.taskId,
     reviewerAgentId: review.reviewerAgentId,
+    reviewerProvider: review.reviewerProvider,
+    reviewerModel: review.reviewerModel,
+    reviewMode: review.reviewMode,
     reviewLayer: review.reviewLayer,
     approved: review.approved,
     issues: review.issues,
+    findings: review.findings,
   })),
   usage,
   handoffs: report.handoffs,

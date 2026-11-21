@@ -75,7 +75,7 @@ tests/model-registry.test.ts
 - GPT 未配置显示 Blocked；
 - DeepSeek Online；
 - Codex Online 但 quota unknown；
-- Dashboard E2E 8/8。
+- Dashboard E2E 9/9（含 takeoverTimeline）。
 
 ### P3-05-07 安全与预算
 
@@ -94,11 +94,11 @@ tests/model-registry.test.ts
 realAi = true
 provider = deepseek
 ok = true
-usageCalls = 9
+usageCalls = 7
 actualUsage = true
-aiReviews = 4
-tests = 5
-integration.commit = 21e51edccdbdf665a40bbf1d2870b72e814edcc5
+aiReviews = 3
+tests = 4
+integration.commit = 6c326985e800a455a6ed366a10a0ff398e741254
 ```
 
 - 两个真实 Developer 并行；
@@ -107,7 +107,7 @@ integration.commit = 21e51edccdbdf665a40bbf1d2870b72e814edcc5
 - Fixer 修复；
 - 最终代码无 eval/密码；
 - 集成测试 exit 0；
-- 真实 usage 9 次全部 actual。
+- 真实 usage 7 次全部 actual。
 
 证据：
 
@@ -131,25 +131,51 @@ integration.commit = 21e51edccdbdf665a40bbf1d2870b72e814edcc5
 | I GPT 交叉协作 | Blocked | 无 GPT Key |
 | J Review 后自动 Fixer | 真实通过 | 本次重跑 |
 | K 修复后重新 Review/Test | 真实通过 | 本次重跑 |
-| L 额度耗尽自动安全接管 | 未实现 | 现有 Handoff/checkpoint 不能冒充 |
-| M 真实 80% 上下文续接 | 未真实验证 | 当前真实使用约 3%；测试框架有阈值行为 |
+| L 额度耗尽自动安全接管 | 部分通过 | 真实 DeepSeek timeout 同模型恢复通过；真实跨模型 Blocked |
+| M 真实 80% 上下文续接 | 未真实验证 | 当前真实使用约 4%；测试框架有阈值行为 |
 | N 超预算阻止 | 单测/逻辑通过 | 无真实付费请求被故意打爆 |
 | O Review+Test 才合并 | 真实通过 | Integration 测试 exit 0 |
 
+## 三-A、自动接管（P3-05-05）
+
+- `failure-handler.ts` + `agent-handoff-coordinator.ts`；
+- Scheduler `onFailure`；
+- 保存 worktree checkpoint、diff、HEAD、tests、usage；
+- quota/auth 不允许同 Provider 无限重试；
+- timeout 无跨模型候选时明确 `same_model_retry`；
+- 真实 DeepSeek timeout → Handoff → 同模型读取 Handoff 续接 → 测试/集成通过。
+
+证据：`docs/P3_05_05_TAKEOVER.md`、`docs/evidence/real-deepseek-takeover-summary.json`。
+
+## 三-B、结构化 Reviewer（P3-05-08）
+
+- `findings`：Critical/High/Medium/Low、file、line、issueType、explanation、suggestedFix；
+- reviewerProvider/reviewerModel/reviewMode；
+- Critical/High 不合并；达到最大修复次数创建人工审批。
+
+真实 DeepSeek 验收 findings：7 个，Critical 5，High 1。
+
+## 三-C、Dashboard（P3-05-09）
+
+- 三 AI 独立 metrics；
+- modelRoutes 原因；
+- 失败 Handoff 交接历史（checkpoint/gitHead/files/tests/unresolved）；
+- Dashboard 9/9。
+
 ## 四、未完成/风险
 
-1. **L 自动接管未实现**：Provider 失败后自动换另一个模型并生成 Handoff 的流程尚未接入 Orchestrator；
+1. **自动接管**：真实同模型 timeout 已通过；真实跨模型接管仍未执行（Codex 额度未知）；
 2. **跨模型真实审查 Blocked**：Codex 额度未验证；GPT 无 Key；
 3. **三模型并行 Blocked**；
-4. **Review 结构化 findings**：当前主要是 issues 字符串；severity/file/line/suggestedFix 尚未完整落地；
-5. Dashboard 有状态和路由/metrics，但完整任务分配时间线、接管记录还需继续；
+4. **结构化 findings**：已落地；模型可选提供 findings，否则由 issues 规范化；
+5. Dashboard 有交接历史，但完整任务分配时间线和费用对比仍可继续深化；
 6. 只有 DeepSeek 是真实验收，不能标记三 AI 完整通过。
 
 ## 五、测试
 
 ```text
-npm test = 59/59
-dashboard = 8/8
+npm test = 64/64
+dashboard = 9/9
 visual = 14/14
 restart = 12/12
 real DeepSeek acceptance = exit 0
