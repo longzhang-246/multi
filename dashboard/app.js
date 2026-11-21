@@ -1,7 +1,15 @@
 'use strict';
 
 const $ = (selector) => document.querySelector(selector);
-const authToken = new URLSearchParams(location.search).get('token') || '';
+let authToken = '';
+
+async function resolveAuthToken() {
+  try {
+    if (window.mdcAuth?.getToken) authToken = (await window.mdcAuth.getToken()) || '';
+  } catch {
+    authToken = '';
+  }
+}
 
 function authHeaders(extra = {}) {
   return { ...extra, ...(authToken ? { 'x-mdc-token': authToken } : {}) };
@@ -140,7 +148,52 @@ function renderAutonomy(report) {
 }
 
 let autonomyRunId = '';
-let autonomySource = null;
+let autonomyAbort = null;
+
+async function connectAutonomyRun(runId) {
+  if (autonomyAbort) autonomyAbort.abort();
+  const controller = new AbortController();
+  autonomyAbort = controller;
+  try {
+    const response = await authFetch(`/api/orchestrator/runs/${encodeURIComponent(runId)}/events`, {
+      headers: { accept: 'text/event-stream' },
+      signal: controller.signal,
+    });
+    if (!response.ok || !response.body) throw new Error(`SSE HTTP ${response.status}`);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (!controller.signal.aborted) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() || '';
+      for (const block of blocks) {
+        for (const line of block.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          let payload;
+          try { payload = JSON.parse(line.slice(6)); } catch { continue; }
+          if (payload.type === 'snapshot') renderAutonomy(payload.run);
+          if (payload.type === 'event') {
+            const current = await authFetch(`/api/orchestrator/runs/${encodeURIComponent(runId)}`)
+              .then((r) => r.json())
+              .catch(() => null);
+            if (current?.run) renderAutonomy(current.run);
+            if (payload.event?.stage === 'finish') {
+              controller.abort();
+              autonomyAbort = null;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    if (!controller.signal.aborted) {
+      setTimeout(() => connectAutonomyRun(runId), 1500);
+    }
+  }
+}
 
 async function runAutonomy() {
   const goal = $('#autonomyGoal').value.trim();
@@ -167,26 +220,6 @@ async function runAutonomy() {
   } finally {
     $('#runAutonomy').disabled = false;
   }
-}
-
-function connectAutonomyRun(runId) {
-  if (autonomySource) autonomySource.close();
-  const source = new EventSource(`/api/orchestrator/runs/${encodeURIComponent(runId)}/events${authToken ? `?token=${encodeURIComponent(authToken)}` : ''}`);
-  autonomySource = source;
-  source.onmessage = async (message) => {
-    let payload;
-    try { payload = JSON.parse(message.data); } catch { return; }
-    if (payload.type === 'snapshot') renderAutonomy(payload.run);
-    if (payload.type === 'event') {
-      const current = await authFetch(`/api/orchestrator/runs/${encodeURIComponent(runId)}`).then((r) => r.json()).catch(() => null);
-      if (current?.run) renderAutonomy(current.run);
-      if (payload.event?.stage === 'finish') {
-        source.close();
-        autonomySource = null;
-      }
-    }
-  };
-  source.onerror = () => { /* EventSource 自动重连 */ };
 }
 
 async function controlAutonomy(action) {
@@ -428,24 +461,49 @@ function scheduleRefresh() {
 }
 
 function connectEvents() {
-  const source = new EventSource(`/api/events?after=0${authToken ? `&token=${encodeURIComponent(authToken)}` : ''}`);
-  source.onmessage = (message) => {
-    try {
-      const event = JSON.parse(message.data);
-      if (event && event.seq && !state.eventSeqs.has(event.seq)) {
-        state.eventSeqs.add(event.seq);
-        state.events.push(event);
-        if (state.events.length > 500) state.events.splice(0, state.events.length - 500);
-        renderLogs();
-        if (/task|run|test|demo|workspace|provider/.test(event.type)) scheduleRefresh();
+  const controller = new AbortController();
+  state.eventAbort = controller;
+  (async () => {
+    while (!controller.signal.aborted) {
+      try {
+        const response = await authFetch('/api/events?after=0', {
+          headers: { accept: 'text/event-stream' },
+          signal: controller.signal,
+        });
+        if (!response.ok || !response.body) throw new Error(`SSE HTTP ${response.status}`);
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (!controller.signal.aborted) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() || '';
+          for (const block of blocks) {
+            for (const line of block.split('\n')) {
+              if (!line.startsWith('data: ')) continue;
+              try {
+                const event = JSON.parse(line.slice(6));
+                if (event && event.seq && !state.eventSeqs.has(event.seq)) {
+                  state.eventSeqs.add(event.seq);
+                  state.events.push(event);
+                  if (state.events.length > 500) state.events.splice(0, state.events.length - 500);
+                  renderLogs();
+                  if (/task|run|test|demo|workspace|provider/.test(event.type)) scheduleRefresh();
+                }
+              } catch {
+                /* ignore malformed */
+              }
+            }
+          }
+        }
+      } catch {
+        if (controller.signal.aborted) break;
       }
-    } catch {
-      /* ignore malformed */
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-  };
-  source.onerror = () => {
-    /* EventSource 自动重连 */
-  };
+  })();
 }
 
 async function startDemo() {
@@ -497,4 +555,7 @@ setInterval(() => {
   $('#clock').textContent = new Date().toTimeString().slice(0, 8);
 }, 1000);
 
-fetchState().then(() => connectEvents()).catch(() => connectEvents());
+resolveAuthToken()
+  .then(() => fetchState())
+  .then(() => connectEvents())
+  .catch(() => connectEvents());

@@ -76,8 +76,8 @@ test('ContextManager 只使用真实 Token，80% 才创建续接任务', () => {
   const manager = new ContextManager(store, { contextLimitTokens: 10000, warningThreshold: 0.8 });
 
   const noUsage = manager.build(task.id, { createContinuation: true });
-  assert.equal(noUsage.contextUsage.status, 'not_tracked');
-  assert.equal(noUsage.contextUsage.percent, null);
+  assert.equal(noUsage.contextUsage.status, 'estimated');
+  assert.ok(noUsage.contextUsage.percent !== null && noUsage.contextUsage.percent < 80);
   assert.equal(noUsage.continuationTaskId, undefined);
 
   store.addUsage({

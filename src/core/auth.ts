@@ -114,14 +114,14 @@ export class AuthService {
 
 export function extractToken(
   headers: Record<string, string | string[] | undefined>,
-  url: URL,
 ): string | undefined {
   const auth = headers.authorization;
   const value = Array.isArray(auth) ? auth[0] : auth;
   if (value?.startsWith('Bearer ')) return value.slice('Bearer '.length).trim();
   const header = headers['x-mdc-token'];
   if (typeof header === 'string' && header) return header;
-  return url.searchParams.get('token') || undefined;
+  // 不接受 URL query token；避免 Token 出现在日志/Referer/浏览器历史。
+  return undefined;
 }
 
 export function newAdminToken(): string {

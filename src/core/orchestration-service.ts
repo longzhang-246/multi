@@ -1,4 +1,6 @@
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
 import { AutonomousOrchestrator, OrchestrationControl, OrchestratorOptions } from './orchestrator';
 import { OrchestrationEvent, OrchestrationRun } from './types';
@@ -18,6 +20,7 @@ interface ActiveRun {
 /** 后台 Run 服务：创建即返回 runId，Dashboard 关闭不影响。 */
 export class OrchestrationService extends EventEmitter {
   private readonly active = new Map<string, ActiveRun>();
+  private readonly runOptions = new Map<string, Partial<OrchestrationServiceOptions>>();
 
   constructor(
     private readonly store: StateStore,
@@ -57,11 +60,16 @@ export class OrchestrationService extends EventEmitter {
       realAi: false,
       createdAt: nowIso(),
       maxDurationMs: input.options?.maxDurationMs ?? this.options.maxDurationMs ?? 10 * 60 * 1000,
+      plannerMode: input.options?.plannerMode || this.options.plannerMode || 'rules',
+      reviewerMode: input.options?.reviewerMode || this.options.reviewerMode || 'deterministic',
+      allowScripted: input.options?.allowScriptedForTests === true,
+      providerOverride: input.options?.providerOverride,
       events: [{ at: nowIso(), stage: 'queue', status: 'info', message: '已创建，等待后台执行' }],
     };
     this.store.createOrchestrationRun(run);
+    if (input.options) this.runOptions.set(id, { ...input.options });
     this.emit('event', { runId: id, event: run.events[0] });
-    setImmediate(() => void this.execute(run.id, input.options || {}));
+    setImmediate(() => void this.execute(run.id, input.options || {}, 'run'));
     return run;
   }
 
@@ -117,6 +125,90 @@ export class OrchestrationService extends EventEmitter {
     return run;
   }
 
+  assessRecovery(runId: string): {
+    canResume: boolean;
+    reasons: string[];
+    taskIds: string[];
+    completed: number;
+    pending: number;
+  } {
+    const run = this.store.getOrchestrationRun(runId);
+    if (!run) throw new Error('运行不存在');
+    if (run.status !== 'interrupted') {
+      return { canResume: false, reasons: [`运行状态不是 interrupted: ${run.status}`], taskIds: [], completed: 0, pending: 0 };
+    }
+    const reasons: string[] = [];
+    const tasks = this.store.listTasks(run.projectId).filter((task) => task.orchestrationId === run.id);
+    if (!tasks.length) reasons.push('没有可恢复的任务');
+    let completed = 0;
+    let pending = 0;
+    for (const task of tasks) {
+      if (task.status === 'Completed') {
+        completed += 1;
+        const passed = [...this.store.state.testResults].reverse().find((result) => result.taskId === task.id)?.passed;
+        if (!passed) reasons.push(`已完成任务缺少通过测试记录: ${task.title}`);
+      } else {
+        pending += 1;
+        if (['Failed', 'Blocked', 'Cancelled'].includes(task.status)) {
+          reasons.push(`任务处于不可安全恢复状态 ${task.status}: ${task.title}`);
+          continue;
+        }
+        const latestRun = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+        if (latestRun?.pid) {
+          try {
+            process.kill(latestRun.pid, 0);
+            reasons.push(`任务进程仍存活，拒绝重复启动: ${task.title} pid=${latestRun.pid}`);
+          } catch {
+            /* process is gone */
+          }
+        }
+        const workspace = this.store.state.workspaces.find((candidate) => candidate.taskId === task.id && candidate.status === 'active');
+        if (latestRun && workspace) {
+          if (!fs.existsSync(workspace.path) || !fs.existsSync(path.join(workspace.path, '.git'))) {
+            reasons.push(`worktree 不存在或损坏: ${task.title}`);
+          }
+          const hasCheckpoint = this.store.state.checkpoints.some((checkpoint) => checkpoint.taskId === task.id);
+          if (!hasCheckpoint && task.status === 'Running') {
+            reasons.push(`Running 任务缺少检查点，不能安全续接: ${task.title}`);
+          }
+        }
+      }
+    }
+    return {
+      canResume: reasons.length === 0 && pending > 0,
+      reasons,
+      taskIds: tasks.map((task) => task.id),
+      completed,
+      pending,
+    };
+  }
+
+  async recoverRun(runId: string, confirm = false, options: Partial<OrchestrationServiceOptions> = {}): Promise<{
+    run: OrchestrationRun;
+    assessment: ReturnType<OrchestrationService['assessRecovery']>;
+  }> {
+    const assessment = this.assessRecovery(runId);
+    const run = this.store.getOrchestrationRun(runId);
+    if (!run) throw new Error('运行不存在');
+    if (!confirm) return { run, assessment };
+    if (!assessment.canResume) return { run, assessment };
+    if (this.active.has(runId)) throw new Error('运行仍在活动');
+    run.status = 'running';
+    run.error = undefined;
+    this.pushEvent(run, { at: nowIso(), stage: 'recover', status: 'info', message: '恢复检查通过，续接未完成任务' });
+    const merged = {
+      ...this.options,
+      ...(this.runOptions.get(runId) || {}),
+      plannerMode: run.plannerMode,
+      reviewerMode: run.reviewerMode,
+      allowScriptedForTests: run.allowScripted === true,
+      providerOverride: run.providerOverride,
+      ...options,
+    };
+    setImmediate(() => void this.execute(runId, merged, 'resume'));
+    return { run, assessment };
+  }
+
   async stop(): Promise<void> {
     for (const runId of [...this.active.keys()]) {
       await this.cancel(runId, 'supervisor-shutdown');
@@ -131,7 +223,11 @@ export class OrchestrationService extends EventEmitter {
     this.emit('event', { runId: run.id, event });
   }
 
-  private async execute(runId: string, override: Partial<OrchestrationServiceOptions>): Promise<void> {
+  private async execute(
+    runId: string,
+    override: Partial<OrchestrationServiceOptions>,
+    mode: 'run' | 'resume' = 'run',
+  ): Promise<void> {
     const run = this.store.getOrchestrationRun(runId);
     if (!run) return;
     if (['cancelled', 'timed_out', 'completed', 'interrupted'].includes(run.status)) return;
@@ -184,7 +280,9 @@ export class OrchestrationService extends EventEmitter {
         orchestrationId: run.id,
         control,
       });
-      const report = await orchestrator.run(run.projectId, run.goal);
+      const report = mode === 'resume'
+        ? await orchestrator.resume(run.projectId, run.goal)
+        : await orchestrator.run(run.projectId, run.goal);
       run.realAi = report.realAi;
       run.provider = report.provider;
       run.reportPath = report.reportPath;

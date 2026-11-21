@@ -84,8 +84,8 @@ test('Supervisor Token 鉴权、SSE 凭据与 session 级越权隔离', async ()
     });
     assert.equal(sessionCannotState.status, 403);
 
-    const sse = await fetch(`${server.url}/api/visual/sessions/${alpha.id}/events?token=${encodeURIComponent(sessionToken)}`, {
-      headers: { accept: 'text/event-stream' },
+    const sse = await fetch(`${server.url}/api/visual/sessions/${alpha.id}/events`, {
+      headers: { accept: 'text/event-stream', 'x-mdc-token': sessionToken },
       signal: AbortSignal.timeout(1000),
     }).catch((error) => error);
     if (sse instanceof Response) {

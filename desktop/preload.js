@@ -6,3 +6,8 @@ contextBridge.exposeInMainWorld('visualConsole', {
   open: (sessionId) => ipcRenderer.invoke('visual:open', sessionId),
   list: () => ipcRenderer.invoke('visual:list'),
 });
+
+// 凭据只通过 IPC 交给当前窗口，不进入 URL、Referer 或 EventSource query。
+contextBridge.exposeInMainWorld('mdcAuth', {
+  getToken: () => ipcRenderer.invoke('auth:get-token'),
+});

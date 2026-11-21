@@ -74,6 +74,49 @@ test('后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消
     assert.ok(done.events.some((event: { stage: string }) => event.stage === 'integrate'));
     assert.ok(done.reportSummary?.integration?.passed || done.reportPath);
 
+    // 构造“已完成 run + 一个未完成任务”的恢复场景；必须经过 assessment，不能直接改 running。
+    const recoveryTask = {
+      id: 'task_recovery_pending',
+      projectId: project.id,
+      taskKey: `${done.id}:recovery-pending`,
+      inputHash: `${done.id}:recovery`,
+      title: '恢复未完成任务',
+      description: '恢复 add',
+      role: 'worker',
+      status: 'Pending',
+      priority: 10,
+      dependsOn: [],
+      fileClaims: ['src/recovery-extra.js'],
+      acceptance: {
+        file: process.execPath,
+        args: ['--test', 'tests/add.test.js', 'tests/multiply.test.js'],
+        display: 'node --test tests/add.test.js tests/multiply.test.js',
+      },
+      provider: 'scripted',
+      payload: { files: [{ path: 'src/recovery-extra.js', content: "'use strict';\nmodule.exports = { recovered: true };\n" }] },
+      attempts: 0,
+      maxAttempts: 1,
+      repairCycles: 0,
+      maxRepairCycles: 1,
+      timeoutMs: 60000,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      orchestrationId: done.id,
+    };
+    (server.store as any).createTask(recoveryTask);
+    server.store.updateOrchestrationRun(done.id, { status: 'interrupted' });
+    const assessment = (await (await fetch(`${server.url}/api/orchestrator/runs/${done.id}/recovery`)).json()) as any;
+    assert.equal(assessment.assessment.canResume, true, JSON.stringify(assessment));
+    const recovered = await fetch(`${server.url}/api/orchestrator/runs/${done.id}/recover`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ confirm: true }),
+    });
+    assert.equal(recovered.status, 202);
+    const recoveredDone = await waitRun(server.url, done.id);
+    assert.equal(recoveredDone.status, 'completed', recoveredDone.error);
+    assert.equal(server.store.getTask('task_recovery_pending')?.status, 'Completed');
+
     const second = await fetch(`${server.url}/api/orchestrator/runs`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -143,6 +186,48 @@ test('后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消
     const done = runs.runs.find((run: { status: string }) => run.status === 'completed');
     assert.ok(done, 'completed run should persist across server restart');
     assert.ok(done.events.length > 0);
+
+    // 重启后：检查点/任务/worktree 可验证，才允许恢复；不能把 interrupted 直接改 running。
+    (restarted.store as any).createTask({
+      id: 'task_restart_recovery',
+      projectId: done.projectId,
+      taskKey: `${done.id}:restart-recovery`,
+      inputHash: `${done.id}:restart`,
+      title: '重启后恢复任务',
+      description: '重启后恢复',
+      role: 'worker',
+      status: 'Pending',
+      priority: 10,
+      dependsOn: [],
+      fileClaims: ['src/recovery-after-restart.js'],
+      acceptance: {
+        file: process.execPath,
+        args: ['--test', 'tests/add.test.js', 'tests/multiply.test.js'],
+        display: 'node --test tests/add.test.js tests/multiply.test.js',
+      },
+      provider: 'scripted',
+      payload: { files: [{ path: 'src/recovery-after-restart.js', content: "'use strict';\nmodule.exports = { restarted: true };\n" }] },
+      attempts: 0,
+      maxAttempts: 1,
+      repairCycles: 0,
+      maxRepairCycles: 1,
+      timeoutMs: 60000,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      orchestrationId: done.id,
+    });
+    restarted.store.updateOrchestrationRun(done.id, { status: 'interrupted' });
+    const restartAssessment = (await (await fetch(`${restarted.url}/api/orchestrator/runs/${done.id}/recovery`)).json()) as any;
+    assert.equal(restartAssessment.assessment.canResume, true, JSON.stringify(restartAssessment));
+    const restartRecover = await fetch(`${restarted.url}/api/orchestrator/runs/${done.id}/recover`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ confirm: true }),
+    });
+    assert.equal(restartRecover.status, 202);
+    const restartDone = await waitRun(restarted.url, done.id);
+    assert.equal(restartDone.status, 'completed', restartDone.error);
+    assert.equal(restarted.store.getTask('task_restart_recovery')?.status, 'Completed');
   } finally {
     await restarted.close();
     fs.rmSync(dir, { recursive: true, force: true });

@@ -15,7 +15,7 @@
 ### 调用方式
 
 - Header：`Authorization: Bearer <token>` 或 `X-MDC-Token`；
-- SSE：`?token=`（EventSource 不能自定义 header）；
+- SSE：页面使用 `fetch` + ReadableStream，请求头携带 `X-MDC-Token`；不使用 EventSource query token；
 - `/api/health` 不要求凭据，只用于探活；
 - 静态 HTML/JS 不要求凭据，但页面自身必须带 token 才能取 API。
 
@@ -105,7 +105,7 @@ npm run desktop:capture # exit 0
 ## 5. 限制
 
 1. 本地 API 仍是 HTTP + token；未加 TLS。
-2. Token 会出现在页面 URL/SSE query；本机单用户，未改用 cookie/header-only EventSource。
+2. Token 不进入页面 URL、SSE query、Referer 或访问日志；凭据由 Electron preload 通过 IPC 注入当前窗口。
 3. 尚未实现低权限账户/AppContainer/VM；文件隔离不完整。
 4. `runProcess` 仍是 spawn 后 assign（ConPTY 已消除该竞态）。
 5. C2/C3 未开发。

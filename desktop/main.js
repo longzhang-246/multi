@@ -13,6 +13,7 @@ const attachTestArg = process.argv.find((arg) => arg.startsWith('--attach-test='
 const attachTestSessionId = attachTestArg ? attachTestArg.slice('--attach-test='.length) : '';
 const windows = new Map();
 const remoteSessions = new Map(); // windowId -> { win, sessionId }
+const windowTokens = new Map(); // windowId -> short-lived credential
 
 let serverHandle = null;
 let serverUrl = null;
@@ -93,9 +94,10 @@ function adminFetch(pathname, options = {}) {
   });
 }
 
-function tokenQuery(token) {
-  return token ? `&token=${encodeURIComponent(token)}` : '';
-}
+ipcMain.handle('auth:get-token', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  return win ? (windowTokens.get(String(win.id)) || '') : '';
+});
 
 async function issueCredential(scope, sessionId) {
   const response = await adminFetch('/api/auth/session', {
@@ -194,17 +196,19 @@ async function openRemoteSession(sessionId) {
   });
   const windowId = String(win.id);
   remoteSessions.set(windowId, { win, sessionId });
+  windowTokens.set(windowId, pageToken);
   windows.set(windowId, win);
   win.on('closed', () => {
     windows.delete(windowId);
     remoteSessions.delete(windowId);
+    windowTokens.delete(windowId);
     adminFetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/detach`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ windowId }),
     }).catch(() => {});
   });
-  await win.loadURL(`${serverUrl}/visual.html?session=${encodeURIComponent(sessionId)}${tokenQuery(pageToken)}`);
+  await win.loadURL(`${serverUrl}/visual.html?session=${encodeURIComponent(sessionId)}`);
   win.show();
   return windowId;
 }
@@ -253,9 +257,11 @@ async function createDashboard() {
       sandbox: true,
     },
   });
-  mainWindow.loadURL(`${serverUrl}/?token=${encodeURIComponent(dashboardToken)}`);
+  windowTokens.set(String(mainWindow.id), dashboardToken);
+  mainWindow.loadURL(`${serverUrl}/`);
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.on('closed', () => {
+    windowTokens.delete(String(mainWindow.id));
     mainWindow = null;
   });
 }

@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-11-21T02:44:55.075Z",
+  "startedAt": "2026-11-21T02:55:20.460Z",
   "assertions": {
     "buttonAvailable": true,
     "autonomyPanel": true,
@@ -11,9 +11,9 @@
   },
   "errors": [],
   "windowId": "2",
-  "sessionId": "vs_5d45ceabf6964fea",
+  "sessionId": "vs_23dabc5d1c2145fa",
   "session": {
-    "id": "vs_5d45ceabf6964fea",
+    "id": "vs_23dabc5d1c2145fa",
     "identity": {
       "agentId": "ag_82ffaf15aa874b34",
       "agentName": "Agent Beta",
@@ -31,11 +31,11 @@
       "independentInput": true,
       "parallelSafe": true
     },
-    "pid": 35120,
+    "pid": 17400,
     "supervised": true,
-    "jobKeeperPid": 33472,
-    "startedAt": "2026-11-21T02:44:57.942Z",
-    "lastSeenAt": "2026-11-21T02:44:58.075Z",
+    "jobKeeperPid": 31792,
+    "startedAt": "2026-11-21T02:55:23.317Z",
+    "lastSeenAt": "2026-11-21T02:55:23.454Z",
     "lastAction": "session.attach",
     "autoInputPaused": false,
     "contextUsage": {
@@ -45,8 +45,8 @@
       "status": "not_tracked"
     },
     "historyBytes": 0,
-    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_5d45ceabf6964fea\\actions.jsonl"
+    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_23dabc5d1c2145fa\\actions.jsonl"
   },
   "ok": true,
-  "finishedAt": "2026-11-21T02:44:59.596Z"
+  "finishedAt": "2026-11-21T02:55:24.978Z"
 }

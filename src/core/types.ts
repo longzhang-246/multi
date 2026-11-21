@@ -207,7 +207,7 @@ export interface ContextUsage {
   usedTokens: number | null;
   limitTokens: number | null;
   percent: number | null;
-  status: 'actual' | 'not_tracked';
+  status: 'actual' | 'estimated' | 'not_tracked';
 }
 
 export interface Handoff {  id: string;
@@ -270,6 +270,10 @@ export interface OrchestrationRun {
   pausedAt?: string;
   resumedAt?: string;
   maxDurationMs?: number;
+  plannerMode?: 'rules' | 'ai';
+  reviewerMode?: 'deterministic' | 'ai';
+  allowScripted?: boolean;
+  providerOverride?: ProviderKind;
   error?: string;
   blockedReason?: string;
   reportPath?: string;

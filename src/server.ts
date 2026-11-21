@@ -176,7 +176,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     try {
       // 健康检查不要求凭据（只用于 Electron/守护进程探活，不含任务/终端数据）。
       if (pathname.startsWith('/api/') && pathname !== '/api/health' && auth.enabled) {
-        const principal = auth.verify(extractToken(req.headers, url));
+        const principal = auth.verify(extractToken(req.headers));
         if (!principal) return writeJson(res, 401, { error: 'unauthorized' });
         if (!auth.authorize(principal, req.method || 'GET', pathname)) {
           return writeJson(res, 403, { error: 'forbidden' });
@@ -260,7 +260,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       const orchestratorMatch = pathname.match(
-        /^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|pause|resume|cancel))?$/,
+        /^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|pause|resume|cancel|recovery|recover))?$/,
       );
       if (orchestratorMatch) {
         const runId = orchestratorMatch[1] ? decodeURIComponent(orchestratorMatch[1]) : '';
@@ -304,6 +304,31 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const run = orchestrationService.get(runId);
           if (!run) return writeJson(res, 404, { error: '运行不存在' });
           return writeJson(res, 200, { run });
+        }
+        if (req.method === 'GET' && action === 'recovery') {
+          try {
+            return writeJson(res, 200, { assessment: orchestrationService.assessRecovery(runId) });
+          } catch (error) {
+            return writeJson(res, 404, { error: (error as Error).message });
+          }
+        }
+        if (req.method === 'POST' && action === 'recover') {
+          const body = await readBody(req);
+          try {
+            const client = new DeepSeekPlanningClient();
+            const result = await orchestrationService.recoverRun(runId, body.confirm === true, {
+              aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
+              aiReviewer: process.env.MDC_REVIEWER_PROVIDER === 'codex'
+                ? new CodexReviewer()
+                : (client.available ? new DeepSeekReviewer(client) : undefined),
+            });
+            if (result.run.status === 'interrupted' && !result.assessment.canResume) {
+              return writeJson(res, 409, result);
+            }
+            return writeJson(res, 202, result);
+          } catch (error) {
+            return writeJson(res, 409, { error: (error as Error).message });
+          }
         }
         if (req.method === 'GET' && action === 'events') {
           const run = orchestrationService.get(runId);

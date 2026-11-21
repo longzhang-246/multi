@@ -3,8 +3,16 @@
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
 const sessionId = params.get('session') || '';
-const authToken = params.get('token') || '';
+let authToken = '';
 window.__visualSessionId = sessionId;
+
+async function resolveAuthToken() {
+  try {
+    if (window.mdcAuth?.getToken) authToken = (await window.mdcAuth.getToken()) || '';
+  } catch {
+    authToken = '';
+  }
+}
 
 function authHeaders(extra = {}) {
   return { ...extra, ...(authToken ? { 'x-mdc-token': authToken } : {}) };
@@ -182,29 +190,49 @@ async function attach() {
 }
 
 function connectEvents() {
-  const source = new EventSource(`/api/visual/sessions/${encodeURIComponent(sessionId)}/events${authToken ? `?token=${encodeURIComponent(authToken)}` : ''}`);
-  source.onmessage = (message) => {
-    let event;
-    try { event = JSON.parse(message.data); } catch { return; }
-    if (event.type === 'snapshot') {
-      if (event.session) {
-        session = event.session;
-        renderMeta();
+  const controller = new AbortController();
+  (async () => {
+    try {
+      const response = await authFetch(`/api/visual/sessions/${encodeURIComponent(sessionId)}/events`, {
+        headers: { accept: 'text/event-stream' },
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) throw new Error(`SSE HTTP ${response.status}`);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split('\n\n');
+        buffer = blocks.pop() || '';
+        for (const block of blocks) {
+          for (const line of block.split('\n')) {
+            if (!line.startsWith('data: ')) continue;
+            let event;
+            try { event = JSON.parse(line.slice(6)); } catch { continue; }
+            if (event.type === 'snapshot') {
+              if (event.session) { session = event.session; renderMeta(); }
+              if (!sawLiveData) setTerminal(event.data || '');
+            } else if (event.type === 'data') {
+              sawLiveData = true;
+              appendTerminal(event.data || '');
+              $('#updated').textContent = `updated ${new Date().toLocaleTimeString()}`;
+            } else if (event.type === 'state' && event.event?.session) {
+              session = event.event.session;
+              renderMeta();
+            } else if (event.type === 'action' && session && event.event?.action) {
+              session.lastAction = event.event.action.type;
+              renderMeta();
+            }
+          }
+        }
       }
-      // attach() 已经渲染过历史；SSE snapshot 若晚于实时数据到达，不能 reset 覆盖新输出。
-      if (!sawLiveData) setTerminal(event.data || '');
-    } else if (event.type === 'data') {
-      sawLiveData = true;
-      appendTerminal(event.data || '');
-      $('#updated').textContent = `updated ${new Date().toLocaleTimeString()}`;
-    } else if (event.type === 'state' && event.event?.session) {
-      session = event.event.session;
-      renderMeta();
-    } else if (event.type === 'action' && session && event.event?.action) {
-      session.lastAction = event.event.action.type;
-      renderMeta();
+    } catch {
+      if (!controller.signal.aborted) setTimeout(connectEvents, 1500);
     }
-  };
+  })();
 }
 
 async function takeover() {
@@ -265,6 +293,7 @@ async function main() {
     return;
   }
   try {
+    await resolveAuthToken();
     initTerminal();
     await attach();
     connectEvents();

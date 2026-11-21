@@ -84,6 +84,8 @@ tests/               node:test 单元/集成测试
 - [Autonomous Orchestrator](docs/AUTONOMOUS_ORCHESTRATOR.md)
 - [后台 Run / 预算 / 流式上下文](docs/P2_10_11_12_STATUS.md)
 - [真实 AI 验收前置条件](docs/REAL_AI_ACCEPTANCE.md)
+- [安全恢复流程](docs/P2_RECOVERY.md)
+- [Token URL / SSE 扫描证据](docs/evidence/security-token-url-scan.txt)
 - [P2-V02 状态](docs/P2_V02_STATUS.md)
 - [P2-V01 状态](docs/P2_V01_STATUS.md)
 - [C 模式架构](docs/C_MODE_ARCHITECTURE.md)

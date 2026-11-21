@@ -391,8 +391,12 @@ export class AutonomousOrchestrator {
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
-    const integrationWorkspace = this.workspaces.createIntegrationWorktree(project);
-    this.store.addWorkspace(integrationWorkspace);
+    const integrationWorkspace = this.store.state.workspaces.find(
+      (workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active',
+    ) || this.workspaces.createIntegrationWorktree(project);
+    if (!this.store.state.workspaces.some((workspace) => workspace.id === integrationWorkspace.id)) {
+      this.store.addWorkspace(integrationWorkspace);
+    }
     const now = nowIso();
     const integrationTask: Task = {
       id: newId('task'),
@@ -476,8 +480,106 @@ export class AutonomousOrchestrator {
     }
   }
 
-  async run(projectId: string, goal: string): Promise<OrchestrationReport> {
+  /** 安全恢复：不重新 materialize，只续接当前 orchestrationId 的未完成任务。 */
+  async resume(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
+    if (!project) throw new Error(`项目不存在: ${projectId}`);
+    const id = newId('orch');
+    const startedAt = nowIso();
+    const logDir = path.join(this.runsDir, id);
+    fs.mkdirSync(logDir, { recursive: true });
+    const logPath = path.join(logDir, 'orchestrator.log');
+    const tasks = this.ownTasks(projectId);
+    const scan = new DynamicPlanner({ provider: tasks[0]?.provider || 'scripted' }).scan(project.rootPath);
+    const plan: DevelopmentPlan = {
+      id: `${this.options.orchestrationId || id}:recovery`,
+      projectId,
+      goal,
+      summary: '安全恢复已有任务',
+      assumptions: ['仅续接未完成任务；已完成任务不会重复执行'],
+      risks: ['需要一个有效 checkpoint/workspace；否则恢复前应拒绝'],
+      scan,
+      tasks: [],
+      createdAt: nowIso(),
+      aiBacked: false,
+      maxRepairCycles: this.maxRepairCycles,
+    };
+    const report: OrchestrationReport = {
+      id,
+      projectId,
+      goal,
+      startedAt,
+      finishedAt: '',
+      ok: false,
+      realAi: false,
+      providerHealth: {},
+      plannerMode: 'recovery',
+      reviewerMode: this.options.reviewerMode || 'deterministic',
+      plan,
+      scheduler: [],
+      tasks: [],
+      agents: this.store.state.agents,
+      reviews: [],
+      handoffs: [],
+      logPath,
+    };
+    const state: RunState = {
+      agentsByTask: new Map(),
+      reviewerByTask: new Map(),
+      payloads: this.options.payloads || {},
+      fixPayloads: this.options.fixPayloads || {},
+      reviews: this.store.state.reviews.map((review) => ({ ...review })),
+      schedulerSummaries: [],
+    };
+    for (const task of tasks) {
+      if (task.status === 'Running') {
+        this.store.setTaskStatus(task.id, 'Ready', { lastError: 'recovery: 原进程/运行已中断，重新进入 Ready' });
+      }
+      if (!state.agentsByTask.has(task.id)) {
+        state.agentsByTask.set(
+          task.id,
+          this.createAgent(task.role === 'fixer' ? 'fixer' : 'worker', task.provider, state.agentsByTask.size + 1),
+        );
+      }
+    }
+    report.realAi = tasks.some((task) => task.provider !== 'scripted');
+    report.provider = tasks.find((task) => task.provider !== 'scripted')?.provider;
+    try {
+      await this.runScheduler(projectId, state);
+      if (!(await this.runReviewLoop(projectId, state, plan))) {
+        report.blockedReason = '恢复后 Review/Fix 未通过';
+      } else {
+        await this.handleContext(projectId, state);
+        report.integration = await this.integrate(projectId, plan, state);
+        report.ok = Boolean(report.integration?.passed);
+        if (!report.ok) report.blockedReason = report.integration?.reason || '恢复后集成未通过';
+      }
+      report.tasks = this.ownTasks(projectId).map((task) => ({
+        id: task.id,
+        key: task.taskKey,
+        title: task.title,
+        role: task.role,
+        status: task.status,
+        agentId: state.agentsByTask.get(task.id)?.id,
+        reviewApproved: state.reviews.find((review) => review.taskId === task.id)?.approved as boolean | undefined,
+        reviewIssues: state.reviews.find((review) => review.taskId === task.id)?.issues as string[] | undefined,
+        tests: this.store.state.testResults
+          .filter((result) => result.taskId === task.id)
+          .map((result) => ({ command: result.command, passed: result.passed, exitCode: result.exitCode })),
+      }));
+      report.reviews = state.reviews;
+      report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
+      report.scheduler = state.schedulerSummaries;
+      report.finishedAt = nowIso();
+      return this.finish(report, logDir);
+    } catch (error) {
+      report.blockedReason = (error as Error).message;
+      report.finishedAt = nowIso();
+      return this.finish(report, logDir);
+    }
+  }
+
+  async run(projectId: string, goal: string): Promise<OrchestrationReport> {    const project = this.store.getProject(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
     const id = newId('orch');
     const startedAt = nowIso();

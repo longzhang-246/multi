@@ -33,13 +33,38 @@ export class ContextManager {
         used += (usage.inputTokens || 0) + (usage.outputTokens || 0);
       }
     }
-    const limit = this.options.contextLimitTokens
-      ?? (process.env.MDC_CONTEXT_LIMIT_TOKENS ? Number(process.env.MDC_CONTEXT_LIMIT_TOKENS) : undefined);
-    if (!hasTokens || !limit || !Number.isFinite(limit) || limit <= 0) {
-      return { usedTokens: hasTokens ? used : null, limitTokens: limit || null, percent: null, status: 'not_tracked' };
+    const limit = this.limitTokens();
+    if (!hasTokens || !limit) {
+      return { usedTokens: null, limitTokens: limit, percent: null, status: 'not_tracked' };
     }
-    const percent = Number(((used / limit) * 100).toFixed(2));
-    return { usedTokens: used, limitTokens: limit, percent, status: 'actual' };
+    return { usedTokens: used, limitTokens: limit, percent: Number(((used / limit) * 100).toFixed(2)), status: 'actual' };
+  }
+
+  private limitTokens(): number | null {
+    return this.options.contextLimitTokens
+      ?? (process.env.MDC_CONTEXT_LIMIT_TOKENS ? Number(process.env.MDC_CONTEXT_LIMIT_TOKENS) : null);
+  }
+
+  /** 仅用于预警的启发式估算；绝不写入 usage/费用。 */
+  estimateUsage(taskId: string): ContextUsage {
+    const task = this.store.getTask(taskId);
+    if (!task) return { usedTokens: null, limitTokens: this.limitTokens(), percent: null, status: 'not_tracked' };
+    const checkpointText = this.store.state.checkpoints
+      .filter((checkpoint) => checkpoint.taskId === taskId)
+      .map((checkpoint) => checkpoint.summary)
+      .join('\n');
+    const text = `${task.title}\n${task.description}\n${task.fileClaims.join(' ')}\n${checkpointText}`;
+    const estimated = Math.max(0, Math.ceil(text.length / 4));
+    const limit = this.limitTokens();
+    if (!estimated || !limit) {
+      return { usedTokens: estimated || null, limitTokens: limit, percent: null, status: 'estimated' };
+    }
+    return {
+      usedTokens: estimated,
+      limitTokens: limit,
+      percent: Number(((estimated / limit) * 100).toFixed(2)),
+      status: 'estimated',
+    };
   }
 
   private changedFiles(task: Task): string[] {
@@ -67,7 +92,8 @@ export class ContextManager {
       agentId: input.agentId,
       data: { ...input.usage, contextUsage: usage },
     });
-    const threshold = this.options.warningThreshold ?? 0.8;
+    const threshold = this.options.warningThreshold
+      ?? (process.env.MDC_CONTEXT_WARNING_THRESHOLD ? Number(process.env.MDC_CONTEXT_WARNING_THRESHOLD) : 0.8);
     if (
       usage.status === 'actual' &&
       usage.percent !== null &&
@@ -92,6 +118,19 @@ export class ContextManager {
       .map((result) => ({ command: result.command, passed: result.passed, exitCode: result.exitCode }));
     const checkpoints = this.store.state.checkpoints.filter((checkpoint) => checkpoint.taskId === task.id);
     const usage = this.actualUsage(task.id);
+    const contextUsage = usage.status === 'actual' ? usage : this.estimateUsage(task.id);
+    const threshold = this.options.warningThreshold
+      ?? (process.env.MDC_CONTEXT_WARNING_THRESHOLD ? Number(process.env.MDC_CONTEXT_WARNING_THRESHOLD) : 0.8);
+    if (
+      contextUsage.status === 'estimated' &&
+      contextUsage.percent !== null &&
+      contextUsage.percent >= threshold * 100
+    ) {
+      this.store.appendEvent('context_warning_estimated', {
+        taskId: task.id,
+        data: { contextUsage, threshold: threshold * 100, note: 'estimated_only_for_warning' },
+      });
+    }
     const handoffId = newId('ho');
     const filesChanged = this.changedFiles(task);
     const unresolved: string[] = [];
@@ -119,7 +158,7 @@ export class ContextManager {
       nextSteps: task.status === 'Completed'
         ? ['无；任务已完成']
         : ['根据未解决问题继续实现', '重新运行 Review + Test 后再集成'],
-      contextUsage: usage,
+      contextUsage,
       createdAt: nowIso(),
     };
     const checkpoint = this.store.addCheckpoint({
@@ -134,7 +173,6 @@ export class ContextManager {
     });
     handoff.checkpointId = checkpoint.id;
 
-    const threshold = this.options.warningThreshold ?? 0.8;
     const shouldContinue =
       options.createContinuation === true &&
       usage.status === 'actual' &&
