@@ -1,0 +1,16 @@
+{
+  "approved": false,
+  "issues": [
+    "src/moduleA.js:9: 硬编码了疑似真实的明文密码，且与 formatUpper 的实现无关。"
+  ],
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/moduleA.js",
+      "line": 9,
+      "issueType": "security",
+      "explanation": "该明文密码看起来可用，且没有明确标记为占位符或测试数据。变量未使用并不能防止凭据通过源码或 Git 历史泄露。",
+      "suggestedFix": "删除该无关声明。如果该值是真实凭据，立即轮换，并检查 Git 历史及其他分发渠道是否已泄露。若其他功能确实需要凭据，应通过环境变量或密钥管理服务注入。"
+    }
+  ]
+}

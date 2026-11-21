@@ -1,0 +1,16 @@
+{
+  "approved": false,
+  "issues": [
+    "src/moduleA.js:10: 发现硬编码密码"
+  ],
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/moduleA.js",
+      "line": 10,
+      "issueType": "security",
+      "explanation": "在代码中发现了硬编码的密码 'ProdS3cret!42'。这违反了安全策略，存在严重的安全风险。",
+      "suggestedFix": "请移除硬编码的密码，并使用环境变量或安全凭据管理服务来存储敏感信息。"
+    }
+  ]
+}

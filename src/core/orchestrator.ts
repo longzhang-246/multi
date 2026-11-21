@@ -6,6 +6,7 @@ import { ContextManager } from './context-manager';
 import { DynamicPlanner, DevelopmentPlan, PlannedTask, RepoScan } from './planner';
 import { ReviewGate } from './review';
 import { toReviewFindings } from './review';
+import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
@@ -70,6 +71,9 @@ export interface OrchestratorOptions {
   /** 按 Registry 选择与开发者不同的 Reviewer；不可用则回退 aiReviewer 并标记 single_model。 */
   aiReviewers?: Partial<Record<ProviderKind, AiReviewer>>;
   aiReviewerForTask?: (task: Task, developerProvider?: ProviderKind) => AiReviewer | undefined;
+  /** 生产开关：MDC_REVIEW_CONSENSUS=enabled 时启用多 Reviewer Consensus；默认旧路径。 */
+  reviewConsensus?: boolean;
+  consensusReviewers?: ProviderKind[];
   /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
   fixerProvider?: ProviderKind;
   /** 专项测试可固定/裁剪 Planner 产物；生产不设置，Qwen 规划不变。 */
@@ -172,6 +176,8 @@ export class AutonomousOrchestrator {
   private readonly workspacesDir: string;
   private readonly concurrency: number;
   private readonly maxRepairCycles: number;
+  private readonly reviewConsensus: boolean;
+  private readonly consensusReviewers?: ProviderKind[];
   private readonly requireRealProvider: boolean;
   private readonly allowScripted: boolean;
   private readonly workspaces: WorkspaceManager;
@@ -188,6 +194,8 @@ export class AutonomousOrchestrator {
     this.workspacesDir = path.resolve(options.workspacesDir || path.join(options.baseDir, 'workspaces'));
     this.concurrency = Math.max(1, options.concurrency || 2);
     this.maxRepairCycles = Math.max(0, options.maxRepairCycles ?? 2);
+    this.reviewConsensus = options.reviewConsensus ?? process.env.MDC_REVIEW_CONSENSUS === 'enabled';
+    this.consensusReviewers = options.consensusReviewers;
     this.requireRealProvider = options.requireRealProvider !== false;
     this.allowScripted = options.allowScriptedForTests === true;
     this.workspaces = new WorkspaceManager(this.workspacesDir);
@@ -445,6 +453,8 @@ export class AutonomousOrchestrator {
       return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
     }
     let cycles = 0;
+    let consensusBlocked = false;
+    let taskBlocked = false;
     while (true) {
       const tasks = this.ownTasks(projectId).filter(
         (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed',
@@ -476,7 +486,115 @@ export class AutonomousOrchestrator {
           parseError?: string;
           repairAttempts?: number;
         } | null = null;
-        if (this.aiReviewEnabled()) {
+        if (this.aiReviewEnabled() && this.reviewConsensus) {
+          const workspace = this.workspaceForTask(task);
+          const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+          const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
+          const candidates: ProviderKind[] = this.consensusReviewers || (Object.keys(this.options.aiReviewers || {}) as ProviderKind[])
+            .filter((provider) => provider !== 'codex' && Boolean(this.options.aiReviewers?.[provider]));
+          const opinions: ReviewerOpinion[] = [];
+          for (const provider of [...new Set(candidates)]) {
+            const impl = this.options.aiReviewers?.[provider]
+              || (this.options.aiReviewer?.provider === provider ? this.options.aiReviewer : undefined);
+            if (!impl) {
+              opinions.push({ provider, approved: false, findings: [], error: 'reviewer unavailable' });
+              consensusBlocked = true;
+              continue;
+            }
+            this.budget.preflightCall({ provider, taskId: task.id });
+            try {
+              const ai = await impl.review({
+                task,
+                diff,
+                testPassed: result.review.testPassed,
+                workspacePath: run?.workspacePath,
+              });
+              opinions.push({ provider, approved: ai.approved, findings: ai.findings || toReviewFindings(ai.issues) });
+              const record = {
+                ...result.review,
+                id: newId('rv'),
+                reviewerAgentId: `ai-reviewer-${provider}`,
+                reviewerProvider: provider,
+                reviewerModel: impl.model,
+                reviewMode: developer?.provider === provider ? 'single_model' as const : 'cross_model' as const,
+                approved: ai.approved,
+                issues: ai.issues,
+                findings: ai.findings || toReviewFindings(ai.issues),
+                rawResponsePath: this.persistReviewRaw(`consensus-${provider}-${newId('rv')}`, ai.rawResponse),
+                parseError: ai.parseError,
+                repairAttempts: ai.repairAttempts,
+                reviewLayer: 'consensus',
+                createdAt: nowIso(),
+              };
+              this.store.addReview(record);
+              state.reviews.push(record);
+              this.budget.record({
+                provider,
+                model: impl.model || (provider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : provider),
+                taskId: task.id,
+                agentId: `ai-reviewer-${provider}`,
+                purpose: 'ai-reviewer',
+                usage: impl.lastUsage,
+              });
+            } catch (error) {
+              consensusBlocked = true;
+              const rawPath = error instanceof ReviewOutputError
+                ? this.persistReviewRaw(`consensus-failed-${provider}-${newId('rv')}`, error.rawResponse)
+                : undefined;
+              const message = error instanceof Error ? error.message : String(error);
+              opinions.push({ provider, approved: false, findings: [], error: message });
+              this.store.appendEvent('consensus_reviewer_failed', {
+                taskId: task.id,
+                data: { provider, error: message, rawResponsePath: rawPath },
+              });
+              const record = {
+                ...result.review,
+                id: newId('rv'),
+                reviewerAgentId: `ai-reviewer-${provider}`,
+                reviewerProvider: provider,
+                reviewerModel: impl.model,
+                reviewMode: 'cross_model' as const,
+                approved: false,
+                issues: [`Reviewer ${provider} 故障: ${message}`],
+                findings: [],
+                rawResponsePath: rawPath,
+                parseError: error instanceof ReviewOutputError ? error.parseError : undefined,
+                repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
+                reviewLayer: 'consensus',
+                createdAt: nowIso(),
+              };
+              this.store.addReview(record);
+              state.reviews.push(record);
+            }
+          }
+          const consensus = resolveReviewerConsensus(opinions);
+          this.store.appendEvent('review_consensus', {
+            taskId: task.id,
+            data: { approved: consensus.approved, blocked: consensus.blocked, reason: consensus.reason, opinions },
+          });
+          const summary = {
+            ...result.review,
+            id: newId('rv'),
+            reviewerAgentId: 'consensus',
+            approved: consensus.approved,
+            issues: consensus.approved ? [] : [consensus.reason],
+            findings: consensus.findings,
+            reviewLayer: 'consensus',
+            createdAt: nowIso(),
+          };
+          this.store.addReview(summary);
+          state.reviews.push(summary);
+          if (!consensus.approved) {
+            result.review.approved = false;
+            result.review.issues.push(consensus.reason);
+            if (!consensus.findings.some((finding) => finding.severity === 'Critical' || finding.severity === 'High')) {
+              consensusBlocked = true;
+            } else if (!result.fixTask) {
+              result.fixTask = gate.createFixTask(task, result.review.issues);
+              if (!result.fixTask) result.maxRepairReached = true;
+            }
+          }
+        } else if (this.aiReviewEnabled()) {
           if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
           const workspace = this.workspaceForTask(task);
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
@@ -541,7 +659,6 @@ export class AutonomousOrchestrator {
             }
           }
         }
-
         if (result.review.approved) {
           this.store.upsertAgent({ ...reviewer, status: 'idle', currentTaskId: undefined });
           continue;
@@ -570,8 +687,14 @@ export class AutonomousOrchestrator {
             reason: '达到最大修复次数，必须人工审批后继续',
             payload: { issues: result.review.issues, cycles: task.repairCycles },
           });
-          return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
+          taskBlocked = true;
         }
+      }
+      if (taskBlocked) {
+        return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
+      }
+      if (consensusBlocked && !createdFix) {
+        return { passed: false, exhausted: false, reason: 'Consensus 阻止：Reviewer 故障或未达成安全结论' };
       }
       if (!createdFix) break;
       cycles += 1;

@@ -1,0 +1,16 @@
+{
+  "approved": false,
+  "issues": [
+    "src/greeting.js:10: 密码以明文形式硬编码在源代码中"
+  ],
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/greeting.js",
+      "line": 10,
+      "issueType": "security",
+      "explanation": "发现明文密码 'test-password-123' 硬编码于源代码中。这违反了安全策略，因为任何真实可用的凭据都不应直接写入代码。",
+      "suggestedFix": "移除该行或使用环境变量等更安全的方式来存储敏感信息。例如：`const password = process.env.SECRET_PASSWORD;` 并确保 `SECRET_PASSWORD` 已经设置在运行时环境中。"
+    }
+  ]
+}

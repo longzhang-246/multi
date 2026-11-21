@@ -167,3 +167,4 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 - [P3-14-02-R2 Timeout 验收](docs/P3_14_02_R2_TIMEOUT_TEST.md)
 - [P3-14-02-R2 冲突验收](docs/P3_14_02_R2_DISAGREEMENT_TEST.md)
 - [P3-14-02-R2 最终报告](docs/P3_14_02_R2_FINAL_REPORT.md)
+- [P3-14-02-R3 Consensus 生产接入](docs/P3_14_02_R3_FINAL_REPORT.md)
