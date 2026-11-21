@@ -89,7 +89,7 @@ npm test
 
 ```text
 npm run visual:test  # 14/14
-npm run dashboard:test # 9/9
+npm run dashboard:test # 10/10
 npm run restart:test   # 12/12
 npm run desktop:capture # exit 0
 ```

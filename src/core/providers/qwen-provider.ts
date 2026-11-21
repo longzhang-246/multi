@@ -85,6 +85,48 @@ function stripCodeFence(text: string): string {
   return match ? match[1] : trimmed;
 }
 
+/** 仅修复 JSON 字符串内部未转义的控制字符，不改变代码内容。 */
+function parseJsonTolerant(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    let output = '';
+    let inString = false;
+    let escaped = false;
+    for (const char of text) {
+      if (escaped) {
+        output += char;
+        escaped = false;
+        continue;
+      }
+      if (char === '\\') {
+        output += char;
+        escaped = true;
+        continue;
+      }
+      if (char === '"') {
+        inString = !inString;
+        output += char;
+        continue;
+      }
+      if (inString && char === '\n') {
+        output += '\\n';
+        continue;
+      }
+      if (inString && char === '\r') {
+        output += '\\r';
+        continue;
+      }
+      if (inString && char === '\t') {
+        output += '\\t';
+        continue;
+      }
+      output += char;
+    }
+    return JSON.parse(output);
+  }
+}
+
 /**
  * 阿里云百炼 Qwen（OpenAI Compatible）Provider。
  * 任务执行沿用现有 JSON 文件编辑协议，所有真实调用通过 ProviderRunContext 上报 usage。
@@ -306,7 +348,7 @@ export class QwenProvider implements Provider {
         const call = toolCalls.find((entry) => entry.function?.name === 'write_files');
         if (call?.function?.arguments) {
           try {
-            edit = JSON.parse(call.function.arguments) as typeof edit;
+            edit = parseJsonTolerant(call.function.arguments) as typeof edit;
           } catch {
             return { ok: false, summary: 'Qwen write_files 参数不是合法 JSON', errorCode: 'provider_error', retryable: true, usage };
           }
@@ -314,7 +356,7 @@ export class QwenProvider implements Provider {
       }
       if (!edit && content) {
         try {
-          edit = JSON.parse(stripCodeFence(content)) as typeof edit;
+          edit = parseJsonTolerant(stripCodeFence(content)) as typeof edit;
         } catch {
           return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'provider_error', retryable: true, usage };
         }

@@ -68,8 +68,9 @@ export class QwenCommander implements Commander {
       `文件列表（截断）：${JSON.stringify(input.scan.files.slice(0, 300))}`,
       '',
       '返回严格 JSON：',
-      '{"summary":"计划摘要","assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
+      '{"summary":"计划摘要","assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","executor":"deepseek|qwen","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
       '要求：任务必须可并行；fileClaims 必须具体；不要让两个无依赖任务声明同一文件；不要编造不存在的技术栈。',
+      '如果存在两个独立开发任务，必须把它们分别分配给 deepseek 和 qwen，各一个，以便双模型并行。',
     ].join('\n');
     const result = await this.complete('你是 Qwen 总指挥/规划器，只输出严格 JSON。', prompt);
     const parsed = JSON.parse(stripFence(result.content)) as {
@@ -77,7 +78,7 @@ export class QwenCommander implements Commander {
       assumptions?: string[];
       risks?: string[];
       tasks?: Array<{
-        key?: string; title?: string; description?: string; fileClaims?: string[]; dependsOn?: string[]; acceptance?: string;
+        key?: string; title?: string; description?: string; executor?: string; fileClaims?: string[]; dependsOn?: string[]; acceptance?: string;
       }>;
     };
     if (!Array.isArray(parsed.tasks) || !parsed.tasks.length) throw new Error('Qwen Commander 没有返回任务');
@@ -92,12 +93,14 @@ export class QwenCommander implements Commander {
       const rawDepends = task.dependsOn as unknown;
       const dependsOn = (Array.isArray(rawDepends) ? rawDepends : typeof rawDepends === 'string' ? [rawDepends] : [])
         .filter((dependency) => typeof dependency === 'string' && keys.has(dependency) && dependency !== key);
+      const executor = task.executor === 'qwen' ? 'qwen' : task.executor === 'deepseek' ? 'deepseek' : 'scripted';
       return {
         key,
         title: String(task.title || key),
         description: String(task.description || ''),
         role: 'worker',
-        provider: 'scripted',
+        provider: executor,
+        providerLocked: executor !== 'scripted',
         dependsOn,
         fileClaims: [...new Set(claims)],
         acceptance: { ...acceptance, expectedFiles: [...new Set(claims)] },

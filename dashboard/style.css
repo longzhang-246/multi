@@ -230,3 +230,13 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
 .takeover-item b { color: var(--text); }
 .takeover-item .tag { color: var(--dim); }
 
+
+.dag-wrap { display:grid; grid-template-columns: 1.4fr 1fr; gap:10px; }
+.dag-list { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:7px; }
+.dag-node { border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; padding:8px; background:rgba(255,255,255,.02); display:grid; gap:4px; }
+.dag-node b { color:var(--text); font-size:10px; }
+.dag-node .tag { color:var(--dim); font-size:8px; }
+.timeline-list { display:grid; gap:5px; align-content:start; }
+.timeline-row { display:grid; grid-template-columns: 58px 88px 1fr auto; gap:5px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:6px; font-size:8px; }
+.timeline-row b { color:var(--text); }
+@media (max-width:1100px){ .dag-wrap{grid-template-columns:1fr;} .dag-list{grid-template-columns:1fr;} }

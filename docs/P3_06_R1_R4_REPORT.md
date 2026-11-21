@@ -182,7 +182,7 @@ scripts/real-context-continuation.js
 
 ```text
 npm test = 72/72
-dashboard = 9/9
+dashboard = 10/10
 visual = 14/14
 restart = 12/12
 ```

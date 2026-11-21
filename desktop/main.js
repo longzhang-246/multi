@@ -466,6 +466,9 @@ async function runDashboardTest() {
     report.assertions.takeoverTimeline = (await mainWindow.webContents.executeJavaScript(
       'Boolean(document.querySelector("#takeoverTimeline"))',
     )) === true;
+    report.assertions.dagPanel = (await mainWindow.webContents.executeJavaScript(
+      'Boolean(document.querySelector("#taskDag") && document.querySelector("#parallelTimeline"))',
+    )) === true;
     if (!buttonAvailable) throw new Error('Dashboard 没有找到终端按钮（可能没有 Agent 数据）');
     await mainWindow.webContents.executeJavaScript('document.querySelector(".visual-open").click()');
 

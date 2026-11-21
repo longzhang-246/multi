@@ -22,7 +22,7 @@
 Dashboard E2E：
 
 ```text
-9/9
+10/10
 takeoverTimeline = true
 ```
 

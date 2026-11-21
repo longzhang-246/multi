@@ -108,7 +108,9 @@ async function main() {
     aiPlanner: qwenCommander,
     aiReviewer: qwenCommander,
     aiReviewers: { qwen: qwenCommander, deepseek: new DeepSeekReviewer(deepseekClient) },
-    providerFactory: (kind) => kind === 'deepseek' ? new FlakyDeepSeek(createProvider(kind)) : createProvider(kind),
+    providerFactory: (kind) => mode === 'parallel'
+      ? createProvider(kind)
+      : (kind === 'deepseek' ? new FlakyDeepSeek(createProvider(kind)) : createProvider(kind)),
   });
   const report = await orchestrator.run(
     project.id,
@@ -123,6 +125,7 @@ async function main() {
     integration: report.integration,
     takeovers: report.takeovers,
     tasks: report.tasks,
+    parallel: report.parallel,
     reviews: report.reviews.map((review) => ({
       taskId: review.taskId, reviewerProvider: review.reviewerProvider, reviewerModel: review.reviewerModel,
       reviewMode: review.reviewMode, approved: review.approved, issues: review.issues,
@@ -139,7 +142,14 @@ async function main() {
   fs.writeFileSync(path.join(baseDir, 'report.json'), JSON.stringify(report, null, 2), 'utf8');
   fs.writeFileSync(path.join(baseDir, 'summary.json'), JSON.stringify(summary, null, 2), 'utf8');
   console.log(JSON.stringify(summary, null, 2));
-  process.exitCode = report.ok && (mode === 'review' || summary.takeovers.some((takeover) => takeover.mode === 'cross_model')) ? 0 : 2;
+  const providers = [...new Set(report.tasks.map((task) => task.provider).filter(Boolean))];
+  const parallelOk = report.parallel?.overlapping === true &&
+    providers.includes('qwen') && providers.includes('deepseek');
+  process.exitCode = report.ok && (
+    mode === 'parallel' ? parallelOk :
+    mode === 'review' ? true :
+    summary.takeovers.some((takeover) => takeover.mode === 'cross_model')
+  ) ? 0 : 2;
 }
 
 main().catch((error) => {

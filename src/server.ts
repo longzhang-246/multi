@@ -106,6 +106,7 @@ function publicState(store: StateStore, providers: Record<string, ProviderHealth
     projects: state.projects.slice(-10).reverse(),
     agents: state.agents,
     tasks: [...state.tasks].slice(-100).reverse(),
+    dependencies: state.dependencies,
     runs: [...state.runs].slice(-100).reverse(),
     tests: [...state.testResults].slice(-100).reverse(),
     usage: state.usage.slice(-50).reverse(),

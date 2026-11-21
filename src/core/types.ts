@@ -85,6 +85,8 @@ export interface Task {
   acceptance: AcceptanceSpec;
   provider: ProviderKind;
   model?: string;
+  /** Commander 明确分配后锁定 Provider；ExecutionRouter 不再静默改写。 */
+  providerLocked?: boolean;
   payload?: TaskPayload;
   attempts: number;
   maxAttempts: number;

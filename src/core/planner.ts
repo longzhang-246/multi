@@ -11,6 +11,7 @@ export interface PlannedTask {
   description: string;
   role: AgentRole;
   provider: ProviderKind;
+  providerLocked?: boolean;
   dependsOn: string[];
   fileClaims: string[];
   acceptance: AcceptanceSpec;
@@ -240,6 +241,7 @@ export class DynamicPlanner {
         fileClaims: draft.fileClaims,
         acceptance,
         provider: draft.provider,
+        providerLocked: draft.providerLocked,
         payload: draft.payload,
         attempts: 0,
         maxAttempts: 2,

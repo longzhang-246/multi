@@ -75,7 +75,7 @@ tests/model-registry.test.ts
 - GPT 未配置显示 Blocked；
 - DeepSeek Online；
 - Codex Online 但 quota unknown；
-- Dashboard E2E 9/9（含 takeoverTimeline）。
+- Dashboard E2E 10/10（含 takeoverTimeline）。
 
 ### P3-05-07 安全与预算
 
@@ -160,7 +160,7 @@ integration.commit = 6c326985e800a455a6ed366a10a0ff398e741254
 - 三 AI 独立 metrics；
 - modelRoutes 原因；
 - 失败 Handoff 交接历史（checkpoint/gitHead/files/tests/unresolved）；
-- Dashboard 9/9。
+- Dashboard 10/10。
 
 ## 四、未完成/风险
 
@@ -175,7 +175,7 @@ integration.commit = 6c326985e800a455a6ed366a10a0ff398e741254
 
 ```text
 npm test = 72/72
-dashboard = 9/9
+dashboard = 10/10
 visual = 14/14
 restart = 12/12
 real DeepSeek acceptance = exit 0

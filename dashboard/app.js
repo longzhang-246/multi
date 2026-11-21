@@ -91,6 +91,7 @@ function latestProjectRuns(tasks) {
 function render() {
   if (!state.data) return;
   renderProviders();
+  renderDag();
   renderTakeovers();
   renderMetrics();
   renderBoard();
@@ -295,6 +296,33 @@ function renderProviders() {
     providerCard('DeepSeek API', providers.deepseek, '未检查'),
     providerCard('Scripted', providers.scripted, '调度验证专用'),
   ].join('');
+}
+
+function renderDag() {
+  const tasks = (state.data?.tasks || []).slice(-14);
+  const deps = state.data?.dependencies || [];
+  const dag = $('#taskDag');
+  if (dag) {
+    dag.innerHTML = tasks.length ? tasks.map((task) => {
+      const parentIds = deps.filter((dep) => dep.taskId === task.id).map((dep) => dep.dependsOnId);
+      return `<div class="dag-node">
+        <div><span class="pill">${escapeHtml(task.role || 'worker')}</span><b>${escapeHtml(task.title || task.id)}</b></div>
+        <span class="tag">${escapeHtml(task.status || '')} · ${escapeHtml(task.provider || '—')}${task.providerLocked ? ' · locked' : ''}</span>
+        <span class="tag">deps: ${parentIds.length ? parentIds.map((id) => id.slice(0, 8)).join(', ') : 'root'}</span>
+      </div>`;
+    }).join('') : '<div class="empty">暂无任务</div>';
+  }
+  const timeline = $('#parallelTimeline');
+  if (timeline) {
+    const runs = (state.data?.runs || []).filter((run) => run.provider && run.startedAt).slice(-12);
+    timeline.innerHTML = runs.length ? runs.map((run) => `<div class="timeline-row">
+      <span class="pill">${escapeHtml(run.provider)}</span>
+      <b>${escapeHtml((run.taskId || '').slice(0, 10))}</b>
+      <span class="tag">${escapeHtml(run.status)} · ${escapeHtml(run.model || '')}</span>
+      <span class="tag">${escapeHtml(run.startedAt ? new Date(run.startedAt).toLocaleTimeString() : '')}</span>
+    </div>`).join('') : '<div class="empty">暂无运行</div>';
+    $('#dagState').textContent = `${tasks.length} tasks · ${runs.length} runs`;
+  }
 }
 
 function renderTakeovers() {
@@ -648,6 +676,7 @@ setInterval(() => {
 resolveAuthToken()
   .then(() => fetchState())
   .then(() => loadAiRoster())
+  .then(() => renderDag())
   .then(() => renderTakeovers())
   .then(() => connectEvents())
   .catch(() => connectEvents());

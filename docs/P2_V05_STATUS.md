@@ -148,7 +148,7 @@
 测试：
 
 - `npm run visual:test`：14/14 断言，含 ANSI 与任意格式敏感文本抑制。
-- `npm run dashboard:test`：Dashboard 按钮真实点击 E2E，9/9。
+- `npm run dashboard:test`：Dashboard 按钮真实点击 E2E，10/10。
 - `npm run restart:test`：跨 Electron 重启 12/12。
 - `npm test`：72/72。
 

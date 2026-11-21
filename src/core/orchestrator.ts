@@ -92,6 +92,7 @@ export interface OrchestrationReport {
     title: string;
     role: AgentRole;
     status: string;
+    provider?: ProviderKind;
     agentId?: string;
     reviewApproved?: boolean;
     reviewIssues?: string[];
@@ -311,6 +312,18 @@ export class AutonomousOrchestrator {
   ): void {
     if (!this.registry || this.options.providerOverride) return;
     for (const task of tasks) {
+      if (task.providerLocked) {
+        state.modelRoutes.push({
+          taskId: task.id,
+          taskKey: task.taskKey,
+          role,
+          executor: task.provider,
+          reason: 'commander_assigned_locked',
+          alternatives: [],
+          strategy: 'specified',
+        });
+        continue;
+      }
       try {
         const decision = this.router.routeFromRegistry(this.registry, {
           taskKey: task.taskKey,
@@ -714,6 +727,7 @@ export class AutonomousOrchestrator {
         title: task.title,
         role: task.role,
         status: task.status,
+        provider: task.provider,
         agentId: state.agentsByTask.get(task.id)?.id,
         reviewApproved: state.reviews.find((review) => review.taskId === task.id)?.approved as boolean | undefined,
         reviewIssues: state.reviews.find((review) => review.taskId === task.id)?.issues as string[] | undefined,
@@ -832,7 +846,7 @@ export class AutonomousOrchestrator {
       stage('planner', 'completed', plan.summary, { tasks: plan.tasks.length, aiBacked: plan.aiBacked });
       plan = {
         ...plan,
-        tasks: plan.tasks.map((task) => ({ ...task, provider: providerKind })),
+        tasks: plan.tasks.map((task) => task.providerLocked ? task : { ...task, provider: providerKind }),
       };
       const workerPlan: DevelopmentPlan = {
         ...plan,
@@ -885,6 +899,7 @@ export class AutonomousOrchestrator {
         title: task.title,
         role: task.role,
         status: task.status,
+        provider: task.provider,
         agentId: state.agentsByTask.get(task.id)?.id,
         reviewApproved: state.reviews.find((review) => review.taskId === task.id)?.approved as boolean | undefined,
         reviewIssues: state.reviews.find((review) => review.taskId === task.id)?.issues as string[] | undefined,
