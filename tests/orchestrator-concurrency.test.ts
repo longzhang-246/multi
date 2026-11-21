@@ -113,3 +113,18 @@ test('R26：无 orchestrationId 的终态任务拒绝使用其他 Run Guard', ()
   assert.throws(() => store.setTaskStatus('t', 'Completed'), /no orchestrationId/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('R26-2：同一 orchestration 两个真实进程租约只有一个成功', async () => {
+  const dir = tempDir();
+  const { spawn } = await import('node:child_process');
+  const run = (id: string): Promise<string> => new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts', 'lease-probe.js'), dir, 'p', 'orch', id, '6000'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    child.stdout.on('data', (chunk) => { out += chunk.toString(); });
+    child.on('exit', () => resolve(out));
+  });
+  const outputs = await Promise.all([run('r1'), run('r2')]);
+  const parsed = outputs.filter(Boolean).map((text) => JSON.parse(text) as { ok: boolean });
+  assert.equal(parsed.filter((item) => item.ok).length, 1);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

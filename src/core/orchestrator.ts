@@ -10,6 +10,7 @@ import { toReviewFindings } from './review';
 import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
 import { ProjectSessionLog } from './project-session-log';
 import { ProjectLogStore } from './project-log';
+import { OrchestrationLease } from './orchestration-lease';
 import { LogConsistencyGuard, hashGitFiles, hashWorkingFiles } from './log-consistency';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
@@ -202,6 +203,7 @@ export class AutonomousOrchestrator {
   private auditOrchestrationId?: string;
   private activeRun = false;
   private activeOrchestrationId?: string;
+  private orchestrationLease?: OrchestrationLease;
   private readonly finishedReportIds = new Set<string>();
   private readonly maxRepairCycles: number;
   private readonly reviewConsensus: boolean;
@@ -1196,7 +1198,7 @@ export class AutonomousOrchestrator {
     const id = newId('orch');
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
-    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeProductionAudit(); } catch { /* preserve mkdir error */ } this.activeRun = false; throw error; }
+    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeProductionAudit(); } catch { /* preserve mkdir error */ } this.orchestrationLease?.release(); this.activeRun = false; throw error; }
     const logPath = path.join(logDir, 'orchestrator.log');
     const tasks = this.ownTasks(projectId);
     const scan = new DynamicPlanner({ provider: tasks[0]?.provider || 'scripted' }).scan(project.rootPath);
@@ -1325,7 +1327,7 @@ export class AutonomousOrchestrator {
     const id = newId('orch');
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
-    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeProductionAudit(); } catch { /* preserve mkdir error */ } this.activeRun = false; throw error; }
+    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeProductionAudit(); } catch { /* preserve mkdir error */ } this.orchestrationLease?.release(); this.activeRun = false; throw error; }
     const logPath = path.join(logDir, 'orchestrator.log');
     const report: OrchestrationReport = {
       id,
