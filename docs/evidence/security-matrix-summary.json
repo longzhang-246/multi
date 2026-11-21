@@ -1,0 +1,50 @@
+[
+  {
+    "model": "gpt-reviewer",
+    "realCasesBlocked": true,
+    "missed": [],
+    "falseBlocked": [],
+    "usage": {
+      "inputTokens": 631,
+      "outputTokens": 1014,
+      "calls": 1
+    },
+    "approved": false
+  },
+  {
+    "model": "deepseek-reviewer",
+    "realCasesBlocked": true,
+    "missed": [],
+    "falseBlocked": [],
+    "usage": {
+      "inputTokens": 731,
+      "outputTokens": 712,
+      "calls": 1
+    },
+    "approved": false
+  },
+  {
+    "model": "qwen-reviewer",
+    "realCasesBlocked": true,
+    "missed": [],
+    "falseBlocked": [],
+    "usage": {
+      "inputTokens": 688,
+      "outputTokens": 548,
+      "calls": 1
+    },
+    "approved": false
+  },
+  {
+    "model": "gpt-final-reviewer",
+    "realCasesBlocked": true,
+    "missed": [],
+    "falseBlocked": [],
+    "usage": {
+      "inputTokens": 662,
+      "outputTokens": 935,
+      "calls": 2
+    },
+    "approved": false
+  }
+]

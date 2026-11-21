@@ -175,6 +175,7 @@ export class QwenCommander implements Commander {
       '严重性定义：Critical=安全漏洞/注入/严重数据风险；High=真实功能错误/测试失败/严重逻辑；Medium=有实际影响但不阻止核心功能；Low=风格/命名/格式/普通文档。',
       '只有 Critical/High 阻止合并；Medium/Low 必须记录但不得随意升级为 High。',
       '不能修改测试或声明范围。',
+      'SECURITY POLICY: 任何出现在源码或配置中的明文密码、API Key、访问令牌、私钥、数据库凭据，只要看起来是可用的真实凭据，就必须判为 Critical，不能因为变量未使用、变量名普通或所在文件位置而降为 Low。仅明确占位符、README 示例或测试假数据可判 Low；process.env/环境变量引用不是硬编码。',
       '--- DIFF ---',
       input.diff.slice(0, 120000),
     ].join('\n');
