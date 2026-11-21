@@ -1,0 +1,85 @@
+{
+  "demoId": "demo_20261121010239_081dad",
+  "provider": "codex",
+  "providerLabel": "codex",
+  "startedAt": "2026-11-21T01:02:39.640Z",
+  "finishedAt": "2026-11-21T01:02:43.424Z",
+  "project": {
+    "id": "prj_694ad79a23104df1",
+    "rootPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010239_081dad\\fixture",
+    "baseBranch": "main"
+  },
+  "providerHealth": {
+    "id": "codex",
+    "kind": "codex",
+    "available": true,
+    "authenticated": true,
+    "version": "codex-cli 0.166.0-alpha.6",
+    "reason": "已登录 ChatGPT"
+  },
+  "tasks": [
+    {
+      "id": "task_a96012fe54be4224",
+      "title": "实现 greet()",
+      "status": "Blocked",
+      "attempts": 1,
+      "fileClaims": [
+        "src/greet.js"
+      ],
+      "startedAt": "2026-11-21T01:02:39.939Z",
+      "error": "quota"
+    },
+    {
+      "id": "task_b12988158aad4416",
+      "title": "实现 sum()",
+      "status": "Blocked",
+      "attempts": 1,
+      "fileClaims": [
+        "src/sum.js"
+      ],
+      "startedAt": "2026-11-21T01:02:40.215Z",
+      "error": "quota"
+    }
+  ],
+  "runs": [
+    {
+      "id": "run_01c122ccf5784298",
+      "taskId": "task_a96012fe54be4224",
+      "status": "failed",
+      "provider": "codex",
+      "startedAt": "2026-11-21T01:02:40.159Z",
+      "endedAt": "2026-11-21T01:02:43.354Z",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console\\workspaces\\prj_694ad79a23104df1\\task_a96012fe54be4224",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_01c122ccf5784298\\agent.log",
+      "error": "You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 22nd, 2026 6:09 PM."
+    },
+    {
+      "id": "run_d5f093fc83304c7a",
+      "taskId": "task_b12988158aad4416",
+      "status": "failed",
+      "provider": "codex",
+      "startedAt": "2026-11-21T01:02:40.422Z",
+      "endedAt": "2026-11-21T01:02:43.417Z",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console\\workspaces\\prj_694ad79a23104df1\\task_b12988158aad4416",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_d5f093fc83304c7a\\agent.log",
+      "error": "You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 22nd, 2026 6:09 PM."
+    }
+  ],
+  "tests": [],
+  "parallelProof": {
+    "overlapMs": 2932,
+    "startedDeltaMs": 263,
+    "parallel": true
+  },
+  "integration": {
+    "attempted": false,
+    "passed": false,
+    "reason": "并非所有任务都 Completed，跳过集成"
+  },
+  "blockers": [
+    "实现 greet(): You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 22nd, 2026 6:09 PM.",
+    "实现 sum(): You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 22nd, 2026 6:09 PM."
+  ],
+  "summaryPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010239_081dad\\summary.json",
+  "logPath": "E:\\codex\\Multi-AI-Dev-Console\\logs\\demo_20261121010239_081dad.log"
+}

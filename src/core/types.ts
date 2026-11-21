@@ -1,0 +1,323 @@
+export type TaskStatus =
+  | 'Pending'
+  | 'Ready'
+  | 'Running'
+  | 'Blocked'
+  | 'Retrying'
+  | 'Review'
+  | 'Completed'
+  | 'Failed'
+  | 'Cancelled';
+
+export type AgentRole = 'orchestrator' | 'worker' | 'tester' | 'reviewer' | 'integrator';
+export type AgentStatus = 'idle' | 'assigned' | 'running' | 'offline' | 'error';
+export type ProviderKind = 'codex' | 'deepseek' | 'scripted';
+export type RunStatus =
+  | 'starting'
+  | 'running'
+  | 'testing'
+  | 'reviewing'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'crashed'
+  | 'timed_out';
+export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
+export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'expired';
+
+export interface Project {
+  id: string;
+  name: string;
+  rootPath: string;
+  baseBranch: string;
+  createdAt: string;
+  updatedAt: string;
+  archived: boolean;
+}
+
+export interface Agent {
+  id: string;
+  name: string;
+  role: AgentRole;
+  provider: ProviderKind;
+  model?: string;
+  status: AgentStatus;
+  currentTaskId?: string;
+  currentRunId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AcceptanceSpec {
+  /** 可执行文件，例如 node / npm.cmd */
+  file: string;
+  args: string[];
+  /** 人类可读命令，用于 UI/日志 */
+  display: string;
+  timeoutMs?: number;
+  expectedFiles?: string[];
+  /** 是否允许 worker 修改测试文件，默认 false */
+  allowTestEdits?: boolean;
+}
+
+export interface ScriptedFile {
+  path: string;
+  content: string;
+}
+
+export interface TaskPayload {
+  files?: ScriptedFile[];
+  notes?: string;
+}
+
+export interface Task {
+  id: string;
+  projectId: string;
+  taskKey: string;
+  inputHash: string;
+  title: string;
+  description: string;
+  role: AgentRole;
+  status: TaskStatus;
+  priority: number;
+  dependsOn: string[];
+  fileClaims: string[];
+  acceptance: AcceptanceSpec;
+  provider: ProviderKind;
+  model?: string;
+  payload?: TaskPayload;
+  attempts: number;
+  maxAttempts: number;
+  repairCycles: number;
+  maxRepairCycles: number;
+  timeoutMs: number;
+  blockedReason?: string;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+}
+
+export interface TaskDependency {
+  taskId: string;
+  dependsOnId: string;
+  createdAt: string;
+}
+
+export interface Run {
+  id: string;
+  taskId: string;
+  agentId: string;
+  provider: ProviderKind;
+  model?: string;
+  status: RunStatus;
+  runToken: string;
+  workspacePath: string;
+  pid?: number;
+  heartbeatAt?: string;
+  startedAt: string;
+  endedAt?: string;
+  exitCode?: number;
+  errorCode?: string;
+  errorMessage?: string;
+  summary?: string;
+  logPath?: string;
+  rawEventPath?: string;
+}
+
+export interface Checkpoint {
+  id: string;
+  taskId: string;
+  runId?: string;
+  phase: string;
+  gitHead?: string;
+  summary: string;
+  data: unknown;
+  createdAt: string;
+}
+
+export interface Workspace {
+  id: string;
+  projectId: string;
+  taskId?: string;
+  path: string;
+  branch: string;
+  baseBranch: string;
+  baseCommit?: string;
+  status: 'creating' | 'active' | 'merged' | 'removed' | 'broken';
+  fileClaims: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestResult {
+  id: string;
+  taskId: string;
+  runId?: string;
+  command: string;
+  cwd: string;
+  exitCode: number;
+  passed: boolean;
+  durationMs: number;
+  stdoutPath?: string;
+  stderrPath?: string;
+  outputDigest?: string;
+  createdAt: string;
+}
+
+export interface Approval {
+  id: string;
+  taskId?: string;
+  runId?: string;
+  action: string;
+  risk: RiskLevel;
+  status: ApprovalStatus;
+  requestedAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  reason?: string;
+  payload?: unknown;
+}
+
+export interface ProviderUsage {
+  id: string;
+  provider: ProviderKind;
+  model?: string;
+  taskId?: string;
+  runId?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
+  calls: number;
+  meta?: unknown;
+  createdAt: string;
+}
+
+export interface EventRecord {
+  seq: number;
+  at: string;
+  type: string;
+  projectId?: string;
+  taskId?: string;
+  runId?: string;
+  agentId?: string;
+  data: unknown;
+}
+
+export interface StoreData {
+  version: number;
+  projects: Project[];
+  agents: Agent[];
+  tasks: Task[];
+  dependencies: TaskDependency[];
+  runs: Run[];
+  checkpoints: Checkpoint[];
+  workspaces: Workspace[];
+  testResults: TestResult[];
+  approvals: Approval[];
+  usage: ProviderUsage[];
+  lastEventSeq: number;
+}
+
+export type ProviderErrorCode =
+  | 'quota'
+  | 'auth'
+  | 'timeout'
+  | 'network'
+  | 'provider_error'
+  | 'policy'
+  | 'config';
+
+export interface ProviderHealth {
+  id: string;
+  kind: ProviderKind;
+  available: boolean;
+  authenticated: boolean;
+  reason?: string;
+  retryAt?: string;
+  version?: string;
+}
+
+export interface ProviderEvent {
+  type: string;
+  message?: string;
+  data?: unknown;
+  at: string;
+}
+
+export interface ProviderUsageInput {
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
+  calls?: number;
+}
+
+export interface ProviderResult {
+  ok: boolean;
+  summary: string;
+  errorCode?: ProviderErrorCode;
+  retryable?: boolean;
+  blocked?: boolean;
+  sessionId?: string;
+  usage?: ProviderUsageInput;
+  rawEventPath?: string;
+}
+
+export interface AgentTools {
+  writeFile(relativePath: string, content: string): Promise<void>;
+  readFile(relativePath: string): Promise<string>;
+  listFiles(relativeDir: string): Promise<string[]>;
+}
+
+export interface ProviderRunContext {
+  task: Task;
+  workspace: Workspace;
+  runId: string;
+  workspacePath: string;
+  artifactDir: string;
+  prompt: string;
+  signal: AbortSignal;
+  tools: AgentTools;
+  log: (event: ProviderEvent) => void;
+  checkpoint: (phase: string, summary: string, data?: unknown) => Promise<void>;
+}
+
+export interface Provider {
+  id: string;
+  kind: ProviderKind;
+  health(): Promise<ProviderHealth>;
+  run(context: ProviderRunContext): Promise<ProviderResult>;
+}
+
+export interface ExecutionEvidence {
+  testResult?: TestResult;
+  changedFiles?: string[];
+  gitHead?: string;
+}
+
+export interface ExecutionOutcome {
+  ok: boolean;
+  summary: string;
+  errorCode?: ProviderErrorCode | 'test_failed' | 'file_claim_violation' | 'internal';
+  retryable?: boolean;
+  blocked?: boolean;
+  evidence?: ExecutionEvidence;
+}
+
+export type TaskExecutor = (task: Task, signal: AbortSignal) => Promise<ExecutionOutcome>;
+
+export interface SchedulerOptions {
+  concurrency: number;
+  retryBaseDelayMs?: number;
+  retryMaxDelayMs?: number;
+  heartbeatTimeoutMs?: number;
+}
+
+export interface SchedulerSummary {
+  completed: number;
+  failed: number;
+  blocked: number;
+  cancelled: number;
+  total: number;
+}

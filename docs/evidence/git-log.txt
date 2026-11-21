@@ -1,0 +1,4 @@
+﻿8ddf8e0 (agent/task_65106ee7c9f44bbd) feat(demo_20261121010733_1d288d:greet): 实现 greet()
+defa66a (agent/task_65b05324e4c14cd1) feat(demo_20261121010733_1d288d:sum): 实现 sum()
+e3376c6 (integration) merge: agent/task_65106ee7c9f44bbd, agent/task_65b05324e4c14cd1
+88c8b9d (HEAD -> main) fixture: initial tests

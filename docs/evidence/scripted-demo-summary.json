@@ -1,0 +1,98 @@
+{
+  "demoId": "demo_20261121010733_1d288d",
+  "provider": "scripted",
+  "providerLabel": "Scripted（非 AI，仅用于调度验证）",
+  "startedAt": "2026-11-21T01:07:33.783Z",
+  "finishedAt": "2026-11-21T01:07:37.341Z",
+  "project": {
+    "id": "prj_da72f064592b45a6",
+    "rootPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010733_1d288d\\fixture",
+    "baseBranch": "main"
+  },
+  "providerHealth": {
+    "id": "scripted",
+    "kind": "scripted",
+    "available": true,
+    "authenticated": true,
+    "reason": "scripted provider：不调用 AI，仅用于验证控制平面"
+  },
+  "tasks": [
+    {
+      "id": "task_65106ee7c9f44bbd",
+      "title": "实现 greet()",
+      "status": "Completed",
+      "attempts": 1,
+      "fileClaims": [
+        "src/greet.js"
+      ],
+      "startedAt": "2026-11-21T01:07:34.019Z",
+      "completedAt": "2026-11-21T01:07:36.060Z"
+    },
+    {
+      "id": "task_65b05324e4c14cd1",
+      "title": "实现 sum()",
+      "status": "Completed",
+      "attempts": 1,
+      "fileClaims": [
+        "src/sum.js"
+      ],
+      "startedAt": "2026-11-21T01:07:34.235Z",
+      "completedAt": "2026-11-21T01:07:36.267Z"
+    }
+  ],
+  "runs": [
+    {
+      "id": "run_c4f5c4854c2d47d7",
+      "taskId": "task_65106ee7c9f44bbd",
+      "status": "completed",
+      "provider": "scripted",
+      "startedAt": "2026-11-21T01:07:34.231Z",
+      "endedAt": "2026-11-21T01:07:36.055Z",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console\\workspaces\\prj_da72f064592b45a6\\task_65106ee7c9f44bbd",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_c4f5c4854c2d47d7\\agent.log"
+    },
+    {
+      "id": "run_29a9afda79654cfe",
+      "taskId": "task_65b05324e4c14cd1",
+      "status": "completed",
+      "provider": "scripted",
+      "startedAt": "2026-11-21T01:07:34.453Z",
+      "endedAt": "2026-11-21T01:07:36.262Z",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console\\workspaces\\prj_da72f064592b45a6\\task_65b05324e4c14cd1",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_29a9afda79654cfe\\agent.log"
+    }
+  ],
+  "tests": [
+    {
+      "id": "tr_7ececf909942480d",
+      "taskId": "task_65106ee7c9f44bbd",
+      "command": "node --test tests/greet.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greet.test.js)",
+      "exitCode": 0,
+      "passed": true,
+      "durationMs": 95,
+      "stdoutPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_c4f5c4854c2d47d7\\test-1795223255757.stdout.log"
+    },
+    {
+      "id": "tr_d04ab04e0fa54974",
+      "taskId": "task_65b05324e4c14cd1",
+      "command": "node --test tests/sum.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/sum.test.js)",
+      "exitCode": 0,
+      "passed": true,
+      "durationMs": 221,
+      "stdoutPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_29a9afda79654cfe\\test-1795223255841.stdout.log"
+    }
+  ],
+  "parallelProof": {
+    "overlapMs": 1602,
+    "startedDeltaMs": 222,
+    "parallel": true
+  },
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010733_1d288d\\integration-artifacts\\test-1795223257215.stdout.log"
+  },
+  "blockers": [],
+  "summaryPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010733_1d288d\\summary.json",
+  "logPath": "E:\\codex\\Multi-AI-Dev-Console\\logs\\demo_20261121010733_1d288d.log"
+}

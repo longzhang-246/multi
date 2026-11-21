@@ -1,0 +1,339 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { StateStore, newId, nowIso } from './store';
+import { WorkspaceManager } from './workspace';
+import { runAcceptance, verifyChangedFiles } from './test-runner';
+import { createProvider } from './providers';
+import { ProviderEvent, ProviderRunContext, Task, Workspace, ExecutionOutcome, Agent } from './types';
+import { redactSecrets } from './security';
+
+export interface AgentRuntimeOptions {
+  runsDir: string;
+  workspacesDir: string;
+}
+
+export class AgentRuntime {
+  constructor(
+    private readonly store: StateStore,
+    private readonly workspaces: WorkspaceManager,
+    private readonly options: AgentRuntimeOptions,
+  ) {}
+
+  private findActiveWorkspace(taskId: string): Workspace | undefined {
+    return this.store.state.workspaces.find((workspace) => workspace.taskId === taskId && workspace.status === 'active');
+  }
+
+  private appendLog(file: string, event: ProviderEvent | Record<string, unknown>): void {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, `${redactSecrets(JSON.stringify(event))}\n`, 'utf8');
+  }
+
+  async execute(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
+    const project = this.store.getProject(task.projectId);
+    if (!project) {
+      return { ok: false, summary: '项目不存在', errorCode: 'internal', retryable: false };
+    }
+
+    let workspace = this.findActiveWorkspace(task.id);
+    if (!workspace) {
+      try {
+        workspace = this.workspaces.createTaskWorktree(project, task);
+        this.store.addWorkspace(workspace);
+      } catch (error) {
+        return {
+          ok: false,
+          summary: `创建工作区失败: ${(error as Error).message}`,
+          errorCode: 'internal',
+          retryable: false,
+          blocked: true,
+        };
+      }
+    }
+
+    const attempt = task.attempts;
+    const headBefore = this.workspaces.head(workspace.path);
+    const runToken = `${task.id}:${attempt}:${task.provider}:${headBefore}`;
+    const existingRun = this.store.state.runs.find((run) => run.runToken === runToken);
+    if (existingRun && existingRun.status === 'completed') {
+      return { ok: true, summary: '检测到同一 runToken 已完成，跳过重复执行', evidence: {} };
+    }
+
+    const runId = newId('run');
+    const artifactDir = path.join(this.options.runsDir, runId);
+    fs.mkdirSync(artifactDir, { recursive: true });
+    const logPath = path.join(artifactDir, 'agent.log');
+    const run = this.store.createRun({
+      id: runId,
+      taskId: task.id,
+      agentId: agent.id,
+      provider: task.provider,
+      model: task.model,
+      status: 'starting',
+      runToken,
+      workspacePath: workspace.path,
+      startedAt: nowIso(),
+      logPath,
+    });
+
+    this.store.upsertAgent({ ...agent, status: 'running', currentTaskId: task.id, currentRunId: runId });
+    this.store.updateRun(runId, { status: 'running', heartbeatAt: nowIso() });
+    this.appendLog(logPath, { type: 'run.started', runId, taskId: task.id, workspace: workspace.path });
+
+    const heartbeat = setInterval(() => {
+      try {
+        this.store.updateRun(runId, { heartbeatAt: nowIso() });
+      } catch {
+        /* ignore */
+      }
+    }, 5000);
+    heartbeat.unref();
+
+    const provider = createProvider(task.provider);
+    const log = (event: ProviderEvent) => {
+      this.appendLog(logPath, event);
+      try {
+        this.store.appendEvent('provider_event', {
+          taskId: task.id,
+          runId,
+          agentId: agent.id,
+          data: { type: event.type, message: event.message },
+        });
+      } catch {
+        /* 日志失败不影响执行 */
+      }
+    };
+
+    try {
+      const health = await provider.health();
+      if (!health.available || !health.authenticated) {
+        this.store.updateRun(runId, {
+          status: 'failed',
+          endedAt: nowIso(),
+          errorCode: health.available ? 'auth' : 'config',
+          errorMessage: health.reason,
+        });
+        return {
+          ok: false,
+          summary: health.reason || `${task.provider} 不可用`,
+          errorCode: health.available ? 'auth' : 'config',
+          retryable: false,
+          blocked: true,
+        };
+      }
+
+      const context: ProviderRunContext = {
+        task,
+        workspace,
+        runId,
+        workspacePath: workspace.path,
+        artifactDir,
+        prompt: this.buildPrompt(task),
+        signal,
+        tools: {
+          writeFile: async (relativePath, content) => {
+            this.workspaces.writeClaimedFile(workspace as Workspace, relativePath, content);
+          },
+          readFile: async (relativePath) => this.workspaces.readWorkspaceFile(workspace as Workspace, relativePath),
+          listFiles: async (relativeDir) => this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir),
+        },
+        log,
+        checkpoint: async (phase, summary, data) => {
+          const checkpoint = {
+            id: newId('cp'),
+            taskId: task.id,
+            runId,
+            phase,
+            gitHead: this.workspaces.head(workspace.path),
+            summary,
+            data: data ?? {},
+            createdAt: nowIso(),
+          };
+          this.store.addCheckpoint(checkpoint);
+          this.appendLog(logPath, { type: 'checkpoint', phase, summary });
+        },
+      };
+
+      const providerResult = await provider.run(context);
+      if (providerResult.usage) {
+        this.store.addUsage({
+          id: newId('use'),
+          provider: task.provider,
+          model: task.model,
+          taskId: task.id,
+          runId,
+          inputTokens: providerResult.usage.inputTokens,
+          outputTokens: providerResult.usage.outputTokens,
+          costUsd: providerResult.usage.costUsd,
+          calls: providerResult.usage.calls ?? 1,
+          createdAt: nowIso(),
+        });
+      }
+
+      if (!providerResult.ok) {
+        this.store.updateRun(runId, {
+          status: providerResult.blocked ? 'failed' : 'failed',
+          endedAt: nowIso(),
+          errorCode: providerResult.errorCode,
+          errorMessage: providerResult.summary,
+          summary: providerResult.summary,
+          rawEventPath: providerResult.rawEventPath,
+        });
+        this.appendLog(logPath, { type: 'provider.failed', summary: providerResult.summary });
+        return {
+          ok: false,
+          summary: providerResult.summary,
+          errorCode: providerResult.errorCode,
+          retryable: providerResult.retryable === true,
+          blocked: providerResult.blocked === true,
+        };
+      }
+
+      // 不信任 Provider 的“完成”声明：先检查真实文件变化
+      const beforeTests = verifyChangedFiles(workspace, this.workspaces, task.acceptance.allowTestEdits === true);
+      if (!beforeTests.changedFiles.length) {
+        this.store.updateRun(runId, {
+          status: 'failed',
+          endedAt: nowIso(),
+          errorCode: 'provider_error',
+          errorMessage: 'Agent 没有产生任何文件变化',
+        });
+        return {
+          ok: false,
+          summary: 'Agent 没有产生任何文件变化',
+          errorCode: 'provider_error',
+          retryable: true,
+        };
+      }
+      if (beforeTests.violation) {
+        this.store.updateRun(runId, {
+          status: 'failed',
+          endedAt: nowIso(),
+          errorCode: 'policy',
+          errorMessage: beforeTests.violation,
+        });
+        this.store.addApproval({
+          id: newId('ap'),
+          taskId: task.id,
+          runId,
+          action: 'file_policy_violation',
+          risk: 'high',
+          status: 'pending',
+          requestedAt: nowIso(),
+          reason: beforeTests.violation,
+          payload: { changedFiles: beforeTests.changedFiles },
+        });
+        return {
+          ok: false,
+          summary: beforeTests.violation,
+          errorCode: 'file_claim_violation',
+          retryable: false,
+          blocked: true,
+        };
+      }
+
+      this.store.updateRun(runId, { status: 'testing' });
+      this.appendLog(logPath, { type: 'test.started', command: task.acceptance.display });
+      const acceptance = await runAcceptance(
+        task.id,
+        workspace,
+        runId,
+        this.store,
+        this.workspaces,
+        artifactDir,
+        signal,
+        task.acceptance,
+      );
+
+      if (!acceptance.result.passed || acceptance.violation) {
+        const reason = acceptance.violation || `验收失败 (exit ${acceptance.result.exitCode})`;
+        this.store.updateRun(runId, {
+          status: 'failed',
+          endedAt: nowIso(),
+          errorCode: 'test_failed',
+          errorMessage: reason,
+          summary: reason,
+          exitCode: acceptance.result.exitCode,
+        });
+        this.store.addCheckpoint({
+          id: newId('cp'),
+          taskId: task.id,
+          runId,
+          phase: 'test_failed',
+          gitHead: this.workspaces.head(workspace.path),
+          summary: reason,
+          data: { testResultId: acceptance.result.id, stdoutPath: acceptance.result.stdoutPath },
+          createdAt: nowIso(),
+        });
+        return {
+          ok: false,
+          summary: reason,
+          errorCode: 'test_failed',
+          retryable: task.attempts < task.maxAttempts,
+          evidence: { testResult: acceptance.result, changedFiles: acceptance.changedFiles },
+        };
+      }
+
+      const commit = this.workspaces.commit(workspace, `feat(${task.taskKey}): ${task.title}`);
+      this.store.updateRun(runId, {
+        status: 'completed',
+        endedAt: nowIso(),
+        exitCode: 0,
+        summary: providerResult.summary,
+        rawEventPath: providerResult.rawEventPath,
+      });
+      this.store.addCheckpoint({
+        id: newId('cp'),
+        taskId: task.id,
+        runId,
+        phase: 'completed',
+        gitHead: commit,
+        summary: providerResult.summary,
+        data: { testResultId: acceptance.result.id, changedFiles: acceptance.changedFiles },
+        createdAt: nowIso(),
+      });
+      this.appendLog(logPath, {
+        type: 'task.evidence',
+        commit,
+        testExitCode: acceptance.result.exitCode,
+        changedFiles: acceptance.changedFiles,
+      });
+      return {
+        ok: true,
+        summary: `${providerResult.summary}; tests exit ${acceptance.result.exitCode}`,
+        evidence: {
+          testResult: acceptance.result,
+          changedFiles: acceptance.changedFiles,
+          gitHead: commit,
+        },
+      };
+    } catch (error) {
+      const message = (error as Error).message || String(error);
+      this.store.updateRun(runId, {
+        status: signal.aborted ? 'timed_out' : 'crashed',
+        endedAt: nowIso(),
+        errorCode: signal.aborted ? 'timeout' : 'internal',
+        errorMessage: message,
+      });
+      this.appendLog(logPath, { type: 'run.exception', message });
+      return {
+        ok: false,
+        summary: message,
+        errorCode: signal.aborted ? 'timeout' : 'internal',
+        retryable: true,
+      };
+    } finally {
+      clearInterval(heartbeat);
+      this.store.upsertAgent({ ...agent, status: 'idle', currentTaskId: undefined, currentRunId: undefined });
+    }
+  }
+
+  private buildPrompt(task: Task): string {
+    return [
+      `目标：${task.title}`,
+      task.description,
+      `允许修改：${task.fileClaims.join(', ')}`,
+      `验收：${task.acceptance.display}`,
+      '不要修改验收测试；不要访问工作区之外。',
+    ].join('\n');
+  }
+}

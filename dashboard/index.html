@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-AI Dev Console</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <b>MULTI-AI</b>
+          <span>DEV CONSOLE</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#overview" class="active"><span>01</span>总览</a>
+        <a href="#tasks"><span>02</span>任务板</a>
+        <a href="#providers"><span>03</span>Provider</a>
+        <a href="#evidence"><span>04</span>证据</a>
+        <a href="#logs"><span>05</span>日志</a>
+      </nav>
+      <div class="side-note">
+        <b>真实状态</b>
+        <p>没有模拟进度。所有任务状态来自 Store，测试结果来自真实退出码。</p>
+      </div>
+      <div class="side-foot">
+        <span>v0.1.0 · LOCAL</span>
+        <span id="clock">--:--:--</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="head" id="overview">
+        <div>
+          <div class="eyebrow">MULTI-AGENT ORCHESTRATION</div>
+          <h1>开发控制台</h1>
+          <p class="sub">任务拆分 · 并行隔离 · 真实测试 · 可恢复执行</p>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="refresh">刷新</button>
+          <button class="btn primary" id="runDemo">运行 scripted 演示</button>
+        </div>
+      </header>
+
+      <section class="notice" id="notice">
+        <div class="notice-icon">!</div>
+        <div>
+          <b>当前演示不是 AI 调用</b>
+          <span>scripted Provider 只用于验证调度、worktree、真实测试与恢复链路；Codex 额度耗尽、DeepSeek 无 Key，真实模型调用被明确阻塞。</span>
+        </div>
+      </section>
+
+      <section class="metrics" id="metrics">
+        <div class="metric"><span>任务总数</span><strong id="mTotal">0</strong><em>本次运行范围</em></div>
+        <div class="metric accent"><span>已完成</span><strong id="mDone">0</strong><em>需真实测试证据</em></div>
+        <div class="metric"><span>运行中</span><strong id="mRunning">0</strong><em>并发槽</em></div>
+        <div class="metric warn"><span>阻塞 / 失败</span><strong id="mBlocked">0</strong><em>不计入完成</em></div>
+      </section>
+
+      <section class="panel providers" id="providers">
+        <div class="panel-head">
+          <div><h2>Provider 状态</h2><p>来自真实 CLI / 环境变量检查</p></div>
+          <span class="mono" id="providerTime">—</span>
+        </div>
+        <div class="provider-grid" id="providerGrid"></div>
+      </section>
+
+      <section class="panel" id="tasks">
+        <div class="panel-head">
+          <div><h2>任务板</h2><p id="boardMeta">等待运行</p></div>
+          <span class="legend"><i class="dot done"></i>完成需测试通过</span>
+        </div>
+        <div class="board" id="board"></div>
+      </section>
+
+      <div class="two-col">
+        <section class="panel" id="agents">
+          <div class="panel-head"><div><h2>Agent 工位</h2><p>独立 worktree / 独立日志</p></div></div>
+          <div class="agent-grid" id="agentGrid"><div class="empty">尚未创建 Agent</div></div>
+        </section>
+
+        <section class="panel" id="evidence">
+          <div class="panel-head"><div><h2>验收证据</h2><p>真实命令与退出码</p></div><span class="mono" id="parallelBadge">—</span></div>
+          <div class="evidence-list" id="evidenceList"><div class="empty">还没有测试结果</div></div>
+        </section>
+      </div>
+
+      <section class="panel logs" id="logs">
+        <div class="panel-head">
+          <div><h2>实时事件</h2><p>SSE · 来自 data/events.jsonl</p></div>
+          <button class="btn tiny ghost" id="clearLogs">清屏</button>
+        </div>
+        <div class="log" id="log"><div class="log-line muted">等待事件…</div></div>
+      </section>
+
+      <footer class="foot">
+        <span>E:\codex\Multi-AI-Dev-Console</span>
+        <span>所有数据本地保存 · 不自动发布</span>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

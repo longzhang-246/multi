@@ -1,0 +1,349 @@
+import { StateStore, nowIso } from './store';
+import { assertTransition, isTerminal } from './state-machine';
+import { normalizeClaimPath } from './security';
+import { SchedulerOptions, SchedulerSummary, Task, TaskExecutor, ExecutionOutcome } from './types';
+
+interface RunningTask {
+  taskId: string;
+  controller: AbortController;
+  startedAt: number;
+}
+
+function defaultOptions(): SchedulerOptions {
+  return { concurrency: 2, retryBaseDelayMs: 800, retryMaxDelayMs: 5000, heartbeatTimeoutMs: 30000 };
+}
+
+export class Scheduler {
+  private readonly options: SchedulerOptions;
+  private readonly running = new Map<string, RunningTask>();
+  private readonly retryAt = new Map<string, number>();
+  private readonly cancelled = new Set<string>();
+  private paused = false;
+  private resumeWaiters: Array<() => void> = [];
+  private progressWaiters: Array<() => void> = [];
+
+  constructor(
+    private readonly store: StateStore,
+    private readonly executor: TaskExecutor,
+    options: Partial<SchedulerOptions> = {},
+  ) {
+    this.options = { ...defaultOptions(), ...options };
+  }
+
+  isPaused(): boolean {
+    return this.paused;
+  }
+
+  pause(): void {
+    this.paused = true;
+    this.store.appendEvent('scheduler_paused', { data: {} });
+  }
+
+  resume(): void {
+    this.paused = false;
+    this.store.appendEvent('scheduler_resumed', { data: {} });
+    this.resumeWaiters.splice(0).forEach((resolve) => resolve());
+    this.notify();
+  }
+
+  cancel(taskId: string): void {
+    const task = this.store.getTask(taskId);
+    if (!task || isTerminal(task.status)) return;
+    this.cancelled.add(taskId);
+    const running = this.running.get(taskId);
+    if (running) {
+      running.controller.abort();
+      this.store.appendEvent('task_cancel_requested', { taskId, projectId: task.projectId });
+      return;
+    }
+    if (['Pending', 'Ready', 'Retrying', 'Blocked', 'Review'].includes(task.status)) {
+      this.store.setTaskStatus(taskId, 'Cancelled');
+      this.notify();
+    }
+  }
+
+  validateGraph(projectId: string): void {
+    const tasks = this.store.listTasks(projectId);
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    for (const task of tasks) {
+      for (const dependency of task.dependsOn) {
+        if (!byId.has(dependency)) throw new Error(`任务 ${task.id} 依赖不存在: ${dependency}`);
+      }
+    }
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+    const visit = (taskId: string): void => {
+      if (visited.has(taskId)) return;
+      if (visiting.has(taskId)) throw new Error(`任务依赖存在环: ${taskId}`);
+      visiting.add(taskId);
+      const task = byId.get(taskId);
+      for (const dependency of task?.dependsOn || []) visit(dependency);
+      visiting.delete(taskId);
+      visited.add(taskId);
+    };
+    for (const task of tasks) visit(task.id);
+
+    // 无依赖关系的任务不能声明同一个文件
+    for (let i = 0; i < tasks.length; i += 1) {
+      for (let j = i + 1; j < tasks.length; j += 1) {
+        const a = tasks[i];
+        const b = tasks[j];
+        if (this.isAncestor(a.id, b.id, byId) || this.isAncestor(b.id, a.id, byId)) continue;
+        const overlap = a.fileClaims
+          .map(normalizeClaimPath)
+          .filter((claim) => b.fileClaims.map(normalizeClaimPath).includes(claim));
+        if (overlap.length) {
+          throw new Error(`任务 ${a.id} 与 ${b.id} 无依赖关系却声明同一文件: ${overlap.join(', ')}`);
+        }
+      }
+    }
+  }
+
+  private isAncestor(ancestorId: string, taskId: string, byId: Map<string, Task>): boolean {
+    const task = byId.get(taskId);
+    if (!task) return false;
+    if (task.dependsOn.includes(ancestorId)) return true;
+    return task.dependsOn.some((dependency) => this.isAncestor(ancestorId, dependency, byId));
+  }
+
+  async run(projectId: string): Promise<SchedulerSummary> {
+    this.validateGraph(projectId);
+    this.store.appendEvent('scheduler_started', { projectId, data: { concurrency: this.options.concurrency } });
+
+    while (true) {
+      if (this.paused) {
+        await new Promise<void>((resolve) => this.resumeWaiters.push(resolve));
+        continue;
+      }
+
+      this.promoteReady(projectId);
+      this.launchReady(projectId);
+
+      const tasks = this.store.listTasks(projectId);
+      if (tasks.every((task) => isTerminal(task.status))) break;
+
+      if (this.running.size === 0) {
+        if (this.hasRetryDueSoon(projectId)) {
+          await this.sleep(100);
+          continue;
+        }
+        const remaining = tasks.filter((task) => !isTerminal(task.status));
+        if (remaining.length === 0) break;
+        this.blockDeadlocked(remaining);
+        break;
+      }
+
+      await this.waitForProgress(250);
+    }
+
+    const tasks = this.store.listTasks(projectId);
+    const summary: SchedulerSummary = {
+      total: tasks.length,
+      completed: tasks.filter((task) => task.status === 'Completed').length,
+      failed: tasks.filter((task) => task.status === 'Failed').length,
+      blocked: tasks.filter((task) => task.status === 'Blocked').length,
+      cancelled: tasks.filter((task) => task.status === 'Cancelled').length,
+    };
+    this.store.appendEvent('scheduler_finished', { projectId, data: summary });
+    return summary;
+  }
+
+  private promoteReady(projectId: string): void {
+    const tasks = this.store.listTasks(projectId);
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    const now = Date.now();
+    for (const task of tasks) {
+      if (task.status === 'Pending') {
+        const depsDone = task.dependsOn.every((dependency) => byId.get(dependency)?.status === 'Completed');
+        if (depsDone) this.store.setTaskStatus(task.id, 'Ready');
+      } else if (task.status === 'Retrying') {
+        const at = this.retryAt.get(task.id) || 0;
+        if (now >= at) this.store.setTaskStatus(task.id, 'Ready');
+      }
+    }
+  }
+
+  private launchReady(projectId: string): void {
+    const tasks = this.store.listTasks(projectId).filter((task) => task.status === 'Ready');
+    tasks.sort((a, b) => b.priority - a.priority || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    for (const task of tasks) {
+      if (this.running.size >= this.options.concurrency) break;
+      if (this.hasClaimConflict(task)) continue;
+      this.launch(task);
+    }
+  }
+
+  private hasClaimConflict(task: Task): boolean {
+    const active = new Set<string>();
+    for (const runningId of this.running.keys()) {
+      const runningTask = this.store.getTask(runningId);
+      for (const claim of runningTask?.fileClaims || []) active.add(normalizeClaimPath(claim));
+    }
+    return task.fileClaims.some((claim) => active.has(normalizeClaimPath(claim)));
+  }
+
+  private launch(task: Task): void {
+    const attempts = task.attempts + 1;
+    this.store.setTaskStatus(task.id, 'Running', { attempts });
+    const fresh = this.store.getTask(task.id);
+    if (!fresh) return;
+
+    const controller = new AbortController();
+    this.running.set(task.id, { taskId: task.id, controller, startedAt: Date.now() });
+    this.store.appendEvent('task_launched', {
+      taskId: task.id,
+      projectId: task.projectId,
+      data: { attempts, concurrency: this.running.size },
+    });
+
+    const timeoutMs = Math.max(1000, fresh.timeoutMs || 300000);
+    let timeoutTimer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<ExecutionOutcome>((resolve) => {
+      timeoutTimer = setTimeout(() => {
+        controller.abort();
+        resolve({
+          ok: false,
+          summary: `任务超时（${timeoutMs}ms）`,
+          errorCode: 'timeout',
+          retryable: true,
+        });
+      }, timeoutMs);
+    });
+
+    const execution = Promise.race([
+      Promise.resolve(this.executor(fresh, controller.signal)).catch(
+        (error): ExecutionOutcome => ({
+          ok: false,
+          summary: (error as Error).message || String(error),
+          errorCode: 'internal',
+          retryable: true,
+        }),
+      ),
+      timeout,
+    ]);
+
+    const settle = (outcome: ExecutionOutcome) => {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+      this.finish(task.id, outcome, controller);
+    };
+
+    execution.then(settle).catch((error) => {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+      this.finish(task.id, {
+        ok: false,
+        summary: (error as Error).message,
+        errorCode: 'internal',
+        retryable: true,
+      }, controller);
+    });
+  }
+
+  private finish(taskId: string, outcome: ExecutionOutcome, controller: AbortController): void {
+    this.running.delete(taskId);
+    this.progressWaiters.splice(0).forEach((resolve) => resolve());
+    const task = this.store.getTask(taskId);
+    if (!task) return;
+
+    if (this.cancelled.has(taskId) || controller.signal.aborted && outcome.errorCode !== 'timeout') {
+      if (!isTerminal(task.status)) this.store.setTaskStatus(taskId, 'Cancelled', { lastError: outcome.summary });
+      this.cancelled.delete(taskId);
+      return;
+    }
+
+    if (outcome.blocked) {
+      if (task.status === 'Running') {
+        this.store.setTaskStatus(taskId, 'Blocked', {
+          blockedReason: outcome.summary,
+          lastError: outcome.errorCode,
+        });
+      } else {
+        this.store.updateTask(taskId, { blockedReason: outcome.summary, lastError: outcome.errorCode });
+      }
+      return;
+    }
+
+    if (outcome.ok) {
+      const evidence = outcome.evidence;
+      const passed = evidence?.testResult?.passed === true;
+      if (!passed) {
+        this.store.setTaskStatus(taskId, 'Failed', {
+          lastError: '没有真实的测试通过证据，拒绝标记完成',
+        });
+        return;
+      }
+      this.store.setTaskStatus(taskId, 'Review', { lastError: undefined });
+      this.store.setTaskStatus(taskId, 'Completed', {
+        completedAt: nowIso(),
+        lastError: undefined,
+        blockedReason: undefined,
+      });
+      return;
+    }
+
+    const retryable = outcome.retryable !== false;
+    if (retryable && task.attempts < task.maxAttempts) {
+      this.store.setTaskStatus(taskId, 'Retrying', { lastError: outcome.summary });
+      const attempt = task.attempts;
+      const delay = Math.min(
+        this.options.retryMaxDelayMs || 5000,
+        (this.options.retryBaseDelayMs || 800) * 2 ** Math.max(0, attempt - 1),
+      );
+      this.retryAt.set(taskId, Date.now() + delay);
+      this.store.appendEvent('task_retry_scheduled', {
+        taskId,
+        projectId: task.projectId,
+        data: { attempt, delay, reason: outcome.summary },
+      });
+    } else {
+      this.store.setTaskStatus(taskId, 'Failed', {
+        lastError: outcome.summary,
+      });
+    }
+  }
+
+  private hasRetryDueSoon(projectId: string): boolean {
+    const tasks = this.store.listTasks(projectId);
+    return tasks.some((task) => task.status === 'Retrying');
+  }
+
+  private blockDeadlocked(tasks: Task[]): void {
+    for (const task of tasks) {
+      if (isTerminal(task.status)) continue;
+      try {
+        if (task.status === 'Pending' || task.status === 'Ready') {
+          this.store.setTaskStatus(task.id, 'Blocked', {
+            blockedReason: '调度停滞：依赖不可达或全部被阻塞',
+          });
+        } else if (task.status === 'Retrying') {
+          this.store.setTaskStatus(task.id, 'Failed', {
+            lastError: '调度停滞：重试无法继续',
+          });
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  private waitForProgress(ms: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        this.progressWaiters = this.progressWaiters.filter((waiter) => waiter !== onProgress);
+        resolve();
+      }, ms);
+      const onProgress = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      this.progressWaiters.push(onProgress);
+    });
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  private notify(): void {
+    this.progressWaiters.splice(0).forEach((resolve) => resolve());
+  }
+}

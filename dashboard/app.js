@@ -1,0 +1,316 @@
+'use strict';
+
+const $ = (selector) => document.querySelector(selector);
+
+const state = {
+  data: null,
+  events: [],
+  eventSeqs: new Set(),
+  refreshTimer: null,
+  busy: false,
+};
+
+const STATUS_GROUPS = [
+  { id: 'queue', title: '待执行', states: ['Pending', 'Ready'] },
+  { id: 'running', title: '运行中', states: ['Running', 'Retrying'] },
+  { id: 'review', title: '待验收', states: ['Review'] },
+  { id: 'done', title: '已完成', states: ['Completed'] },
+  { id: 'error', title: '异常', states: ['Blocked', 'Failed', 'Cancelled'] },
+];
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
+function fmtTime(iso) {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`;
+}
+
+function shortPath(value) {
+  if (!value) return '';
+  const parts = String(value).split(/[\\/]/);
+  return parts.slice(-2).join('/');
+}
+
+function toast(message, error = false) {
+  const node = $('#toast');
+  node.textContent = message;
+  node.className = `toast${error ? ' error' : ''}`;
+  node.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { node.hidden = true; }, 4200);
+}
+
+async function fetchState() {
+  try {
+    const response = await fetch('/api/state');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    state.data = await response.json();
+    render();
+  } catch (error) {
+    toast(`读取状态失败: ${error.message}`, true);
+  }
+}
+
+function latestTasks() {
+  const data = state.data;
+  if (!data) return [];
+  const project = data.projects?.[0];
+  if (!project) return data.tasks || [];
+  const tasks = (data.tasks || []).filter((task) => task.projectId === project.id);
+  return tasks.length ? tasks : data.tasks || [];
+}
+
+function latestProjectRuns(tasks) {
+  const ids = new Set(tasks.map((task) => task.id));
+  return (state.data?.runs || []).filter((run) => ids.has(run.taskId));
+}
+
+function render() {
+  if (!state.data) return;
+  renderProviders();
+  renderMetrics();
+  renderBoard();
+  renderAgents();
+  renderEvidence();
+  renderNotice();
+  $('#providerTime').textContent = `state @ ${fmtTime(state.data.at)}`;
+}
+
+function renderNotice() {
+  const providers = state.data?.providers || {};
+  const codex = providers.codex;
+  const deepseek = providers.deepseek;
+  const text = [];
+  if (codex) {
+    text.push(codex.authenticated
+      ? `Codex 已登录${codex.version ? `（${codex.version}）` : ''}，但代码实测额度耗尽，当前不能执行真实任务。`
+      : `Codex 不可用：${codex.reason || '未登录'}`);
+  }
+  if (deepseek) text.push(deepseek.available ? 'DeepSeek Key 已配置。' : `DeepSeek 不可用：${deepseek.reason || '无 Key'}。`);
+  text.push('当前可运行的是 scripted Provider：真实写文件、真实测试，但不是 AI 调用。');
+  $('#notice').querySelector('span').textContent = text.join(' ');
+}
+
+function providerCard(name, provider, fallback) {
+  if (!provider) {
+    return `<div class="provider-card"><div class="provider-top"><i class="status-dot bad"></i><b>${escapeHtml(name)}</b></div><p>${escapeHtml(fallback)}</p></div>`;
+  }
+  const cls = provider.authenticated || provider.available ? 'ok' : 'bad';
+  const stateText = provider.available
+    ? provider.authenticated ? '已连接' : '未认证'
+    : '不可用';
+  return `
+    <div class="provider-card">
+      <div class="provider-top"><i class="status-dot ${cls}"></i><b>${escapeHtml(name)}</b><span class="pill">${escapeHtml(stateText)}</span></div>
+      <p>${escapeHtml(provider.reason || '')}</p>
+      <span class="tag">${escapeHtml(provider.version || provider.kind || '')}</span>
+    </div>
+  `;
+}
+
+function renderProviders() {
+  const providers = state.data?.providers || {};
+  $('#providerGrid').innerHTML = [
+    providerCard('Codex CLI', providers.codex, '未检查'),
+    providerCard('DeepSeek API', providers.deepseek, '未检查'),
+    providerCard('Scripted', providers.scripted, '调度验证专用'),
+  ].join('');
+}
+
+function renderMetrics() {
+  const tasks = latestTasks();
+  const total = tasks.length;
+  const done = tasks.filter((task) => task.status === 'Completed').length;
+  const running = tasks.filter((task) => task.status === 'Running' || task.status === 'Retrying').length;
+  const bad = tasks.filter((task) => ['Blocked', 'Failed'].includes(task.status)).length;
+  $('#mTotal').textContent = total;
+  $('#mDone').textContent = done;
+  $('#mRunning').textContent = running;
+  $('#mBlocked').textContent = bad;
+}
+
+function taskCard(task) {
+  const provider = task.provider || '—';
+  const scripted = provider === 'scripted';
+  const time = task.status === 'Completed'
+    ? `完成 ${fmtTime(task.completedAt)}`
+    : task.status === 'Running'
+      ? `开始 ${fmtTime(task.startedAt)}`
+      : `尝试 ${task.attempts}/${task.maxAttempts}`;
+  return `
+    <div class="task-card" style="border-left:3px solid ${statusColor(task.status)}">
+      <b>${escapeHtml(task.title)}</b>
+      <div class="meta">
+        <span class="pill${scripted ? ' scripted' : ''}">${escapeHtml(provider)}</span>
+        <span>${escapeHtml(time)}</span>
+      </div>
+      <div class="claim" title="${escapeHtml(task.fileClaims?.join(', '))}">${escapeHtml(task.fileClaims?.join(', ') || '')}</div>
+      ${task.lastError || task.blockedReason ? `<div class="reason">${escapeHtml(task.lastError || task.blockedReason)}</div>` : ''}
+    </div>
+  `;
+}
+
+function statusColor(status) {
+  return {
+    Pending: '#8b98a5', Ready: '#60a5fa', Running: '#5eead4', Retrying: '#fbbf24',
+    Review: '#a78bfa', Completed: '#34d399', Blocked: '#fb7185', Failed: '#fb7185', Cancelled: '#64748b',
+  }[status] || '#8b98a5';
+}
+
+function renderBoard() {
+  const tasks = latestTasks();
+  const project = state.data?.projects?.[0];
+  $('#boardMeta').textContent = project
+    ? `${project.name} · ${tasks.length} 个任务 · 分支 ${project.baseBranch}`
+    : '暂无项目';
+  const html = STATUS_GROUPS.map((group) => {
+    const items = tasks.filter((task) => group.states.includes(task.status));
+    return `
+      <div class="column">
+        <h3>${group.title}<span>${items.length}</span></h3>
+        ${items.length ? items.map(taskCard).join('') : '<div class="empty">空</div>'}
+      </div>
+    `;
+  }).join('');
+  $('#board').innerHTML = html;
+}
+
+function renderAgents() {
+  const agents = state.data?.agents || [];
+  if (!agents.length) {
+    $('#agentGrid').innerHTML = '<div class="empty">尚未创建 Agent</div>';
+    return;
+  }
+  const recent = [...agents].slice(-6).reverse();
+  $('#agentGrid').innerHTML = recent.map((agent) => `
+    <div class="agent-card">
+      <div class="agent-avatar">${escapeHtml((agent.name || 'A').slice(0, 1))}</div>
+      <div>
+        <b>${escapeHtml(agent.name)}</b>
+        <span>${escapeHtml(agent.provider)} · ${escapeHtml(agent.role)}</span>
+      </div>
+      <div class="right">
+        <div class="status-text ${agent.status === 'idle' ? 'idle' : ''}">${escapeHtml(agent.status)}</div>
+        <span>${agent.currentTaskId ? escapeHtml(agent.currentTaskId.slice(-6)) : 'no task'}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderEvidence() {
+  const tasks = latestTasks();
+  const ids = new Set(tasks.map((task) => task.id));
+  const tests = (state.data?.tests || [])
+    .filter((test) => ids.has(test.taskId) || String(test.taskId).startsWith('integration_'))
+    .slice(0, 6);
+  const runs = latestProjectRuns(tasks);
+  const ended = runs.filter((run) => run.endedAt);
+  let parallelText = '无并行证据';
+  if (ended.length >= 2) {
+    const start = Math.max(...ended.map((run) => new Date(run.startedAt).getTime()));
+    const end = Math.min(...ended.map((run) => new Date(run.endedAt).getTime()));
+    const overlap = Math.max(0, end - start);
+    parallelText = overlap > 0 ? `并行重叠 ${overlap}ms` : '顺序执行';
+  }
+  $('#parallelBadge').textContent = parallelText;
+
+  if (!tests.length) {
+    $('#evidenceList').innerHTML = '<div class="empty">还没有测试结果</div>';
+    return;
+  }
+  $('#evidenceList').innerHTML = tests.map((test) => `
+    <div class="evidence-item">
+      <div class="top">
+        <b>${test.taskId?.startsWith('integration_') ? '集成回归' : '验收测试'}</b>
+        <span class="${test.passed ? 'pass' : 'fail'}">${test.passed ? 'PASS' : 'FAIL'} · exit ${test.exitCode}</span>
+      </div>
+      <code>${escapeHtml(test.command)}</code>
+      <div class="foot"><span>${test.durationMs}ms</span><span>${fmtTime(test.createdAt)}</span></div>
+    </div>
+  `).join('');
+}
+
+function renderLogs() {
+  const root = $('#log');
+  const events = state.events.slice(-250);
+  if (!events.length) {
+    root.innerHTML = '<div class="log-line muted">等待事件…</div>';
+    return;
+  }
+  root.innerHTML = events.map((event) => {
+    const message = event.data?.message || event.data?.reason || event.data?.error || event.data?.status || '';
+    return `<div class="log-line"><span class="t">${fmtTime(event.at)}</span><span class="ty">${escapeHtml(event.type)}</span><span class="msg">${escapeHtml(message)}</span></div>`;
+  }).join('');
+  root.scrollTop = root.scrollHeight;
+}
+
+function scheduleRefresh() {
+  clearTimeout(state.refreshTimer);
+  state.refreshTimer = setTimeout(fetchState, 350);
+}
+
+function connectEvents() {
+  const source = new EventSource('/api/events?after=0');
+  source.onmessage = (message) => {
+    try {
+      const event = JSON.parse(message.data);
+      if (event && event.seq && !state.eventSeqs.has(event.seq)) {
+        state.eventSeqs.add(event.seq);
+        state.events.push(event);
+        if (state.events.length > 500) state.events.splice(0, state.events.length - 500);
+        renderLogs();
+        if (/task|run|test|demo|workspace|provider/.test(event.type)) scheduleRefresh();
+      }
+    } catch {
+      /* ignore malformed */
+    }
+  };
+  source.onerror = () => {
+    /* EventSource 自动重连 */
+  };
+}
+
+async function startDemo() {
+  if (state.busy) return;
+  state.busy = true;
+  const button = $('#runDemo');
+  button.disabled = true;
+  button.textContent = '启动中…';
+  try {
+    const response = await fetch('/api/demo', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ provider: 'scripted' }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    toast('scripted 演示已启动：真实写文件 + 真实测试，等待事件…');
+    setTimeout(fetchState, 600);
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    state.busy = false;
+    button.disabled = false;
+    button.textContent = '运行 scripted 演示';
+  }
+}
+
+$('#refresh').addEventListener('click', fetchState);
+$('#runDemo').addEventListener('click', startDemo);
+$('#clearLogs').addEventListener('click', () => {
+  state.events = [];
+  state.eventSeqs = new Set();
+  renderLogs();
+});
+
+setInterval(() => {
+  $('#clock').textContent = new Date().toTimeString().slice(0, 8);
+}, 1000);
+
+fetchState().then(() => connectEvents()).catch(() => connectEvents());

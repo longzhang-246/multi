@@ -1,0 +1,26 @@
+{
+  "name": "multi-ai-dev-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-AI Dev Console — 可恢复、可审计、并行隔离的多 Agent 自动开发控制台",
+  "main": "desktop/main.js",
+  "engines": {
+    "node": ">=20 <21"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/tests/",
+    "doctor": "npm run build && node dist/src/cli.js doctor",
+    "demo": "npm run build && node dist/src/cli.js demo",
+    "demo:codex": "npm run build && node dist/src/cli.js demo --provider codex",
+    "serve": "npm run build && node dist/src/cli.js serve",
+    "desktop": "npm run build && node scripts/run-desktop.js",
+    "desktop:capture": "npm run build && node scripts/run-desktop.js --capture",
+    "status": "npm run build && node dist/src/cli.js status"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.30",
+    "electron": "33.4.11",
+    "typescript": "5.6.3"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "demoId": "demo_20261121010558_ddb8f2",
+  "provider": "deepseek",
+  "providerLabel": "deepseek",
+  "startedAt": "2026-11-21T01:05:58.182Z",
+  "finishedAt": "2026-11-21T01:05:58.871Z",
+  "project": {
+    "id": "prj_2e5a8b7c16844a32",
+    "rootPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010558_ddb8f2\\fixture",
+    "baseBranch": "main"
+  },
+  "providerHealth": {
+    "id": "deepseek",
+    "kind": "deepseek",
+    "available": false,
+    "authenticated": false,
+    "reason": "未配置 DEEPSEEK_API_KEY"
+  },
+  "tasks": [
+    {
+      "id": "task_f9aa8b4756a64b19",
+      "title": "实现 greet()",
+      "status": "Blocked",
+      "attempts": 1,
+      "fileClaims": [
+        "src/greet.js"
+      ],
+      "startedAt": "2026-11-21T01:05:58.421Z",
+      "error": "config"
+    },
+    {
+      "id": "task_637929edc9494f93",
+      "title": "实现 sum()",
+      "status": "Blocked",
+      "attempts": 1,
+      "fileClaims": [
+        "src/sum.js"
+      ],
+      "startedAt": "2026-11-21T01:05:58.638Z",
+      "error": "config"
+    }
+  ],
+  "runs": [
+    {
+      "id": "run_b556e6704b794327",
+      "taskId": "task_f9aa8b4756a64b19",
+      "status": "failed",
+      "provider": "deepseek",
+      "startedAt": "2026-11-21T01:05:58.633Z",
+      "endedAt": "2026-11-21T01:05:58.862Z",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console\\workspaces\\prj_2e5a8b7c16844a32\\task_f9aa8b4756a64b19",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_b556e6704b794327\\agent.log",
+      "error": "未配置 DEEPSEEK_API_KEY"
+    },
+    {
+      "id": "run_57fb1e4b564a4c7c",
+      "taskId": "task_637929edc9494f93",
+      "status": "failed",
+      "provider": "deepseek",
+      "startedAt": "2026-11-21T01:05:58.859Z",
+      "endedAt": "2026-11-21T01:05:58.865Z",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console\\workspaces\\prj_2e5a8b7c16844a32\\task_637929edc9494f93",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\run_57fb1e4b564a4c7c\\agent.log",
+      "error": "未配置 DEEPSEEK_API_KEY"
+    }
+  ],
+  "tests": [],
+  "parallelProof": {
+    "overlapMs": 3,
+    "startedDeltaMs": 226,
+    "parallel": true
+  },
+  "integration": {
+    "attempted": false,
+    "passed": false,
+    "reason": "并非所有任务都 Completed，跳过集成"
+  },
+  "blockers": [
+    "实现 greet(): 未配置 DEEPSEEK_API_KEY",
+    "实现 sum(): 未配置 DEEPSEEK_API_KEY",
+    "Provider 不可用: 未配置 DEEPSEEK_API_KEY"
+  ],
+  "summaryPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\demo_20261121010558_ddb8f2\\summary.json",
+  "logPath": "E:\\codex\\Multi-AI-Dev-Console\\logs\\demo_20261121010558_ddb8f2.log"
+}
