@@ -100,7 +100,38 @@ function render() {
   renderEvidence();
   renderApprovals();
   renderNotice();
+  loadWorkers();
   $('#providerTime').textContent = `state @ ${fmtTime(state.data.at)}`;
+}
+
+async function loadWorkers() {
+  const list = $('#workerList');
+  if (!list) return;
+  try {
+    const response = await authFetch('/api/workers');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const workers = (await response.json()).workers || [];
+    const count = (status) => workers.filter((worker) => worker.status === status).length;
+    $('#workerTotal').textContent = workers.length;
+    $('#workerRunning').textContent = count('running') + count('starting') + count('paused');
+    $('#workerSuccess').textContent = count('success');
+    $('#workerFailed').textContent = count('failed');
+    $('#workerCancelled').textContent = count('cancelled');
+    $('#workerAbnormal').textContent = count('abnormal_exit');
+    list.innerHTML = workers.length ? workers.map((worker) => `<div class="approval-row"><div><b class="mono">${escapeHtml(worker.workerId)}</b><span>PID ${escapeHtml(worker.pid || 'unavailable')} · ${escapeHtml(worker.provider)} / ${escapeHtml(worker.model || '—')} · ${escapeHtml(worker.status)}</span><span>${escapeHtml(worker.projectId)} · ${escapeHtml(worker.taskId)}</span></div><div class="approval-actions"><button class="btn tiny" data-worker-view="${escapeHtml(worker.workerId)}">详情</button>${worker.status === 'running' ? `<button class="btn tiny ghost" data-worker-action="pause" data-worker-id="${escapeHtml(worker.workerId)}">暂停</button>` : ''}${worker.status === 'paused' ? `<button class="btn tiny ghost" data-worker-action="resume" data-worker-id="${escapeHtml(worker.workerId)}">恢复</button>` : ''}${['starting','running','paused'].includes(worker.status) ? `<button class="btn tiny ghost" data-worker-action="cancel" data-worker-id="${escapeHtml(worker.workerId)}">取消</button>` : ''}</div></div>`).join('') : '<div class="empty">暂无 Worker</div>';
+  } catch (error) { list.innerHTML = `<div class="empty">Worker API failed: ${escapeHtml(error.message)}</div>`; }
+}
+
+async function showWorker(workerId) {
+  try {
+    const [detail, logs] = await Promise.all([authFetch(`/api/workers/${encodeURIComponent(workerId)}`), authFetch(`/api/workers/${encodeURIComponent(workerId)}/logs?limit=200`)]);
+    const worker = await detail.json(); const logBody = await logs.json();
+    $('#workerDetail').textContent = JSON.stringify({ worker, logs: logBody.lines || [] }, null, 2);
+  } catch (error) { $('#workerDetail').textContent = `Worker detail failed: ${error.message}`; }
+}
+
+async function controlWorker(workerId, action) {
+  try { const response = await authFetch(`/api/workers/${encodeURIComponent(workerId)}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' } }); const body = await response.json(); if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`); toast(`Worker ${action} requested`); await loadWorkers(); } catch (error) { toast(error.message, true); }
 }
 
 function renderApprovals() {
@@ -805,6 +836,8 @@ async function startDemo() {
 }
 
 $('#refresh').addEventListener('click', fetchState);
+$('#refreshWorkers')?.addEventListener('click', loadWorkers);
+$('#workerList')?.addEventListener('click', (event) => { const view = event.target.closest('[data-worker-view]'); const action = event.target.closest('[data-worker-action]'); if (view) showWorker(view.dataset.workerView); if (action) controlWorker(action.dataset.workerId, action.dataset.workerAction); });
 $('#runDemo').addEventListener('click', startDemo);
 $('#agentGrid').addEventListener('click', (event) => {
   const button = event.target.closest('[data-agent-id]');

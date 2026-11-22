@@ -3,7 +3,7 @@ import path from 'node:path';
 import { redactSecrets } from '../security';
 import type { Task } from '../types';
 
-export type WorkerStatus = 'starting' | 'running' | 'success' | 'failed' | 'cancelled' | 'abnormal_exit';
+export type WorkerStatus = 'starting' | 'running' | 'paused' | 'success' | 'failed' | 'cancelled' | 'abnormal_exit';
 
 export interface WorkerRecord {
   workerId: string;
@@ -26,6 +26,7 @@ export interface WorkerRecord {
   error?: string;
   result?: { ok: boolean; summary: string };
   usage: { requestId: string; attemptId: string };
+  logs?: string[];
 }
 
 function alive(pid: number): boolean {
@@ -47,7 +48,8 @@ export class WorkerRegistry {
   create(record: Omit<WorkerRecord, 'createdAt' | 'status'>): WorkerRegistration {
     const persisted = { ...record, createdAt: new Date().toISOString(), status: 'starting' as const };
     this.write(persisted);
-    return new WorkerRegistration(persisted, (updated) => this.write(updated));
+    const registration = new WorkerRegistration(persisted, path.join(this.directory, persisted.workerId), (updated: WorkerRecord) => this.write(updated));
+    return registration;
   }
 
   get(id: string): WorkerRecord | undefined {
@@ -83,6 +85,8 @@ export class WorkerRegistry {
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   }
 
+  async control(id: string, action: 'pause' | 'resume' | 'cancel'): Promise<void> { const control = activeControls.get(path.join(this.directory, id)); if (!control) throw new Error('Worker control unavailable after service restart'); await control(action); }
+
   private write(record: WorkerRecord): void {
     const key = path.join(this.directory, record.workerId);
     fs.mkdirSync(this.directory, { recursive: true });
@@ -95,9 +99,17 @@ export class WorkerRegistry {
 }
 
 const activeWorkers = new Set<string>();
+const activeControls = new Map<string, (action: 'pause' | 'resume' | 'cancel') => Promise<void>>();
 
 export class WorkerRegistration {
-  constructor(private record: WorkerRecord, private readonly write: (record: WorkerRecord) => void) {}
+  private controls: { pause?: () => Promise<void>; resume?: () => Promise<void>; cancel?: () => Promise<void> } = {};
+  constructor(private record: WorkerRecord, private readonly key: string, private readonly write: (record: WorkerRecord) => void) {}
+  bindControls(controls: { pause?: () => Promise<void>; resume?: () => Promise<void>; cancel?: () => Promise<void> }): void { this.controls = controls; activeControls.set(this.key, async (action) => { const fn = controls[action]; if (!fn) throw new Error('control unavailable'); await fn(); this.update({ status: action === 'pause' ? 'paused' : action === 'cancel' ? 'cancelled' : 'running' }); }); }
+  async control(action: 'pause' | 'resume' | 'cancel'): Promise<void> {
+    const fn = this.controls[action];
+    if (!fn) throw new Error('Worker control unavailable after service restart');
+    await fn();
+  }
 
   update(fields: Partial<Pick<WorkerRecord, 'pid' | 'hostPid' | 'startedAt' | 'status' | 'exitCode' | 'error' | 'result'>>): void {
     const record = { ...this.record, ...fields };
@@ -108,3 +120,4 @@ export class WorkerRegistration {
     this.record = record;
   }
 }
+

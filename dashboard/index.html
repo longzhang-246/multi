@@ -97,6 +97,13 @@
         <div class="takeover-list" id="usageDetail"><div class="empty">No usage</div></div>
       </section>
 
+      <section class="panel" id="workersPanel">
+        <div class="panel-head"><div><h2>Worker 管理</h2><p>真实 Worker 进程、生命周期、日志和执行结果</p></div><button class="btn tiny ghost" id="refreshWorkers">刷新</button></div>
+        <div class="metrics worker-metrics"><div class="metric"><span>Total</span><strong id="workerTotal">0</strong></div><div class="metric"><span>Running</span><strong id="workerRunning">0</strong></div><div class="metric accent"><span>Success</span><strong id="workerSuccess">0</strong></div><div class="metric warn"><span>Failed</span><strong id="workerFailed">0</strong></div><div class="metric warn"><span>Cancelled</span><strong id="workerCancelled">0</strong></div><div class="metric warn"><span>Abnormal</span><strong id="workerAbnormal">0</strong></div></div>
+        <div class="takeover-list" id="workerList"><div class="empty">No workers</div></div>
+        <pre class="log" id="workerDetail">Select a worker to inspect logs and result.</pre>
+      </section>
+
       <section class="panel" id="threeAi">
         <div class="panel-head"><div><h2>三 AI 指挥台</h2><p>GPT 总指挥 · DeepSeek / Codex 执行 Agent；不准用登录状态冒充 GPT API</p></div><span class="mono" id="gptState">checking</span></div>
         <div class="ai-roster" id="aiRoster"><div class="empty">读取中</div></div>

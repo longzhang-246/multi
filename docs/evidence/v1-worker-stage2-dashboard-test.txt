@@ -1,0 +1,15 @@
+TAP version 13
+# Subtest: Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+ok 1 - Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+  ---
+  duration_ms: 19.5764
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62.8042

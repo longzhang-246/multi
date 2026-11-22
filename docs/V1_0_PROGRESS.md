@@ -80,3 +80,4 @@ Worker Dashboard 未实现。
 ## Codex 接管
 
 见 `docs/CODEX_HANDOFF_BACKLOG.md` 与 `docs/P3_14_04_WORKER_FINAL_AUDIT.md`。
+P3-14-04 Stage 2: PARTIAL. Worker API routes, bounded logs, lifecycle controls and dashboard added. Build and targeted tests pass. Full serial suite hangs at test 166. Live API/browser evidence remains NOT_RUN.

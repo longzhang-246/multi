@@ -286,11 +286,45 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { workers: workers.list() });
       }
 
-      const workerMatch = /^\/api\/workers\/([^/]+)(\/result)?$/.exec(pathname);
+      if (req.method === 'POST' && pathname === '/api/workers') {
+        const body = await readBody(req);
+        const projectId = String(body.projectId || '');
+        const goal = String(body.goal || '').trim();
+        if (!projectId || !goal) return writeJson(res, 400, { error: 'projectId and goal are required' });
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: 'project not found' });
+        if (/[\r\n\0]/.test(goal) || goal.length > 2000) return writeJson(res, 400, { error: 'invalid goal' });
+        const run = orchestrationService.create({ projectId, goal, options: { concurrency: 1, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted', finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000 } as Record<string, unknown> });
+        return writeJson(res, 202, { runId: run.id, status: run.status, message: 'Worker run created through orchestration service' });
+      }
+
+      const workerMatch = /^\/api\/workers\/([^/]+)(\/(?:result|logs|pause|resume|cancel))?$/.exec(pathname);
+      if (workerMatch && req.method === 'GET' && workerMatch[1] && pathname.endsWith('/logs')) {
+        const worker = workers.get(workerMatch[1]);
+        if (!worker) return writeJson(res, 404, { error: 'Worker not found' });
+        const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') || 200)));
+        const candidates = [path.join(worker.artifactDir, 'agent.log'), path.join(worker.artifactDir, 'worker.log'), path.join(worker.artifactDir, 'test.stdout.log')];
+        const lines = [];
+        for (const file of candidates) { try { lines.push(...fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean)); } catch {} }
+        return writeJson(res, 200, { workerId: worker.workerId, lines: lines.slice(-limit).map((line) => line.slice(0, 16000)) });
+      }
+
       if (req.method === 'GET' && workerMatch) {
         const worker = workers.get(workerMatch[1]);
         if (!worker) return writeJson(res, 404, { error: 'Worker not found' });
         return writeJson(res, 200, workerMatch[2] ? { status: worker.status, result: worker.result ?? null } : worker);
+      }
+
+      if (workerMatch && req.method === 'POST') {
+        const workerId = workerMatch[1];
+        const worker = workers.get(workerId);
+        if (!worker) return writeJson(res, 404, { error: 'Worker not found' });
+        const action = pathname.split('/').pop() as 'pause' | 'resume' | 'cancel';
+        if (!['pause', 'resume', 'cancel'].includes(action)) return writeJson(res, 404, { error: 'unknown worker action' });
+        if ((action === 'pause' && worker.status !== 'running') || (action === 'resume' && worker.status !== 'paused') || (action === 'cancel' && !['starting', 'running', 'paused'].includes(worker.status))) return writeJson(res, 409, { error: 'invalid worker state', status: worker.status });
+        try {
+          await workers.control(worker.workerId, action);
+          return writeJson(res, 200, { worker: workers.get(worker.workerId) });
+        } catch (error) { return writeJson(res, 409, { error: (error as Error).message }); }
       }
 
       if (req.method === 'GET' && pathname === '/api/costs') {
@@ -831,3 +865,4 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     },
   };
 }
+

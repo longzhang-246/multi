@@ -85,7 +85,7 @@ export class AuthService {
     if (!principal) return false;
     if (principal.role === 'admin') return true;
     if (principal.role === 'dashboard') {
-      if (method === 'GET' && /^\/api\/workers(?:\/[^/]+(?:\/(?:result|logs))?)?$/.test(pathname)) return true;
+      if (/^\/api\/workers(?:\/[^/]+(?:\/(?:result|logs|pause|resume|cancel))?)?$/.test(pathname) && (method === 'GET' || method === 'POST')) return true;
       if (pathname === '/api/state' || pathname === '/api/events') return true;
       if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/')) return true;
       if (pathname === '/api/planner/preview' || pathname === '/api/planner/apply') return true;

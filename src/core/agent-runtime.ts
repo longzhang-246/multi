@@ -498,6 +498,7 @@ export class AgentRuntime {
     }
     let exitCode: number | null | undefined;
     worker.once('exit', (exit: { code: number | null }) => { exitCode = exit.code; });
+    registration.bindControls({ pause: () => worker.pause(), resume: () => worker.resume(), cancel: () => worker.cancel() });
     const snapshot = worker.snapshot();
     registration.update({ status: 'running', pid: snapshot.workerPid, hostPid: snapshot.hostPid, startedAt: nowIso() });
     this.store.updateRun(runId, { pid: snapshot.workerPid, status: 'running', heartbeatAt: nowIso() });

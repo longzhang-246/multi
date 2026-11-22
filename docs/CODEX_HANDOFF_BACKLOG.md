@@ -71,3 +71,4 @@
 - 不修改 R26 冻结分支。
 - 不降低测试阈值/默认并发。
 - 每个未闭环项必须更新本文件。
+V1-WORKER-STAGE2: PARTIAL. API, controls, logs and dashboard implemented. Live lifecycle E2E, restart control reattachment, browser verification, CPU/RSS/Job telemetry remain open. Full serial suite hang at test 166.
