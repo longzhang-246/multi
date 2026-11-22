@@ -441,6 +441,24 @@ async function loadAiRoster() {
   }
 }
 
+
+function renderCostModels() {
+  const data = state.data?.costPolicy;
+  const root = $('#costModels');
+  if (!root) return;
+  if (!data) { root.innerHTML = '<div class="empty">No cost policy</div>'; return; }
+  const providers = ['deepseek', 'openai', 'codex', 'qwen'];
+  root.innerHTML = providers.map((provider) => {
+    const bucket = data.providers?.[provider] || { calls: 0, knownCostUsd: 0, unknownCalls: 0 };
+    const budget = data.models?.[`${provider}:${provider}`] || data.providers?.[provider]?.budget;
+    const pct = data.providers?.[provider]?.percent;
+    return `<div class="ai-card"><div class="ai-card-top"><b>${escapeHtml(provider)}</b><span class="pill">${bucket.calls} calls</span></div>`
+      + `<span class="tag">known $${Number(bucket.knownCostUsd || 0).toFixed(4)} · unknown ${bucket.unknownCalls || 0}`
+      + `${pct === undefined ? '' : ` · ${pct}% budget`}${budget ? '' : ' · no budget'}</span></div>`;
+  }).join('');
+  const warnings = data.warnings || [];
+  $('#costPolicyState').textContent = warnings.length ? `${warnings.length} warning(s)` : 'within budget';
+}
 function renderMetrics() {
   const tasks = latestTasks();
   const total = tasks.length;

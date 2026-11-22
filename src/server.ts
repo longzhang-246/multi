@@ -30,6 +30,7 @@ import { RunQueue } from './core/run-queue';
 import { AgentHealthMonitor } from './core/agent-health';
 import { buildCostReport } from './core/cost-report';
 import { loadBudgetConfig } from './core/budget';
+import { CostPolicy, loadCostPolicyConfig, saveCostPolicyConfig } from './core/cost-policy';
 import { BudgetManager } from './core/budget-manager';
 
 export interface ServerOptions {
@@ -120,6 +121,7 @@ function publicState(store: StateStore, providers: Record<string, ProviderHealth
     providers,
     demoRunning,
     costReport: buildCostReport(state.usage, loadBudgetConfig(baseDir)),
+    costPolicy: new CostPolicy(loadCostPolicyConfig(baseDir)).report(state.usage),
   };
 }
 
@@ -280,6 +282,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/costs') {
         return writeJson(res, 200, buildCostReport(store.state.usage, loadBudgetConfig(baseDir)));
+      }
+
+      if (req.method === 'GET' && pathname === '/api/cost-policy') {
+        const config = loadCostPolicyConfig(baseDir);
+        return writeJson(res, 200, { config, report: new CostPolicy(config).report(store.state.usage) });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/cost-policy') {
+        const body = await readBody(req);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return writeJson(res, 400, { error: 'invalid config' });
+        if (body.prices && !Array.isArray(body.prices)) return writeJson(res, 400, { error: 'prices must be an array' });
+        saveCostPolicyConfig(baseDir, body as never);
+        return writeJson(res, 200, { saved: true });
       }
 
       if (req.method === 'GET' && pathname === '/api/gpt/status') {
