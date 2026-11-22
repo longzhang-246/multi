@@ -1,0 +1,136 @@
+{
+  "port": 55398,
+  "worker": {
+    "workerId": "worker-provider-e2e",
+    "hostPid": 3212,
+    "workerPid": 12440,
+    "jobStatus": "exited",
+    "status": "exited",
+    "phase": "Completed",
+    "heartbeatAt": "2026-11-22T11:13:07.986Z"
+  },
+  "result": {
+    "schemaVersion": 1,
+    "workerId": "worker-provider-e2e",
+    "sequence": 10,
+    "timestamp": "2026-11-22T11:13:08.129Z",
+    "type": "task.result",
+    "id": "req_1795345987987_04hm38",
+    "requestId": "req_1795345987987_04hm38",
+    "taskId": "task-provider-e2e",
+    "ok": true,
+    "summary": "local provider; tests exit 0",
+    "usage": [
+      {
+        "inputTokens": 13,
+        "outputTokens": 9,
+        "calls": 1
+      }
+    ],
+    "evidence": {
+      "testResult": {
+        "id": "test-task-provider-e2e",
+        "taskId": "task-provider-e2e",
+        "command": "-e ",
+        "passed": true,
+        "exitCode": 0,
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-provider-IYkGbF",
+        "durationMs": 0,
+        "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-provider-IYkGbF\\artifacts\\test.stdout.log",
+        "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-provider-IYkGbF\\artifacts\\test.stderr.log",
+        "startedAt": "2026-11-22T11:13:08.044Z",
+        "endedAt": "2026-11-22T11:13:08.044Z",
+        "createdAt": "2026-11-22T11:13:08.044Z"
+      },
+      "changedFiles": [
+        "src/answer.js"
+      ],
+      "gitHead": "486ffafe1b3a509ebb72af1405f9a452843e3904"
+    },
+    "pid": 12440,
+    "at": "2026-11-22T11:13:08.129Z"
+  },
+  "usage": [
+    {
+      "inputTokens": 13,
+      "outputTokens": 9,
+      "calls": 1
+    }
+  ],
+  "recorded": {
+    "id": "use_43ae96b02f984b5a",
+    "provider": "deepseek",
+    "model": "deepseek-local",
+    "taskId": "task-provider-e2e",
+    "runId": "run-provider-e2e",
+    "orchestrationId": "orch-local",
+    "agentId": "agent-worker",
+    "workerId": "worker-provider-e2e",
+    "purpose": "developer",
+    "inputTokens": 13,
+    "outputTokens": 9,
+    "totalTokens": 22,
+    "requestId": "run-provider-e2e:task-provider-e2e",
+    "attemptId": "run-provider-e2e:1",
+    "calls": 1,
+    "usageStatus": "actual",
+    "createdAt": "2026-11-22T11:13:08.166Z"
+  },
+  "duplicate": {
+    "id": "use_43ae96b02f984b5a",
+    "provider": "deepseek",
+    "model": "deepseek-local",
+    "taskId": "task-provider-e2e",
+    "runId": "run-provider-e2e",
+    "orchestrationId": "orch-local",
+    "agentId": "agent-worker",
+    "workerId": "worker-provider-e2e",
+    "purpose": "developer",
+    "inputTokens": 13,
+    "outputTokens": 9,
+    "totalTokens": 22,
+    "requestId": "run-provider-e2e:task-provider-e2e",
+    "attemptId": "run-provider-e2e:1",
+    "calls": 1,
+    "usageStatus": "actual",
+    "createdAt": "2026-11-22T11:13:08.166Z"
+  },
+  "persistedUsage": [
+    {
+      "id": "use_43ae96b02f984b5a",
+      "provider": "deepseek",
+      "model": "deepseek-local",
+      "taskId": "task-provider-e2e",
+      "runId": "run-provider-e2e",
+      "orchestrationId": "orch-local",
+      "agentId": "agent-worker",
+      "workerId": "worker-provider-e2e",
+      "purpose": "developer",
+      "inputTokens": 13,
+      "outputTokens": 9,
+      "totalTokens": 22,
+      "requestId": "run-provider-e2e:task-provider-e2e",
+      "attemptId": "run-provider-e2e:1",
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-22T11:13:08.166Z"
+    }
+  ],
+  "taskUsageMessages": [
+    {
+      "schemaVersion": 1,
+      "workerId": "worker-provider-e2e",
+      "sequence": 4,
+      "timestamp": "2026-11-22T11:13:08.012Z",
+      "type": "task.usage",
+      "taskId": "task-provider-e2e",
+      "usage": {
+        "inputTokens": 13,
+        "outputTokens": 9,
+        "calls": 1
+      },
+      "at": "2026-11-22T11:13:08.012Z"
+    }
+  ],
+  "written": "module.exports = 42;\n"
+}
