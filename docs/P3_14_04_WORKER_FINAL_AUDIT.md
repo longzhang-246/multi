@@ -1,0 +1,41 @@
+﻿
+# P3-14-04 Worker 最终审计
+
+## 已存在
+
+- `AgentRuntime.executeWorkerTask` 启动真实 `WorkerSupervisor`；
+- `worker-main.executeTask` 使用真实 `TaskExecutor`；
+- `TaskExecutor` 调用现有 Provider 接口；
+- host/worker PID、pause/resume/cancel、IPC 日志已有测试；
+- Worker 进程使用独立 workspacePath / artifactDir。
+
+## 缺口（PARTIAL）
+
+1. Worker Usage 缺少 workerId、requestId/attemptId 关联；
+2. 没有 Worker 注册表/持久化状态，重启后无法查询历史 Worker；
+3. 没有 Worker API（列表/详情/启动/暂停/恢复/取消/日志）；
+4. 没有 Worker Dashboard；
+5. CPU/RSS 未采集（必须显示不可用，不能编造）；
+6. 多 Worker 并行仍受 R26/C-01 冻结约束；
+7. Codex Provider 不在 worker-main 的 provider 联合类型中，真实 CLI 未验收。
+
+## 现有测试
+
+- worker-supervisor.test.ts
+- worker-ipc-auto.test.ts
+- worker-project-log.test.ts
+- provider 相关测试
+
+## 下一步
+
+1. 先加 Worker 内存/持久化注册表（只读 snapshot，不碰 Store 核心）；
+2. AgentRuntime 记录 workerId 到 Usage；
+3. 增加 `/api/workers` GET + 控制接口；
+4. Dashboard Worker 面板；
+5. 再做多 Worker 并行。
+
+## 状态
+
+**PARTIAL / NOT_IMPLEMENTED（API/Dashboard）**
+
+不把现有 PoC 冒充完整 Worker 生产系统。
