@@ -325,7 +325,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         }
         const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'scripted'].includes(body.provider) ? body.provider : 'scripted';
         const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : undefined;
-        const run = orchestrationService.create({ projectId, goal, options: { concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: requestedProvider, takeoverPreference: fallbackOrder, finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
+        const run = orchestrationService.create({ projectId, goal, options: { concurrency: Math.max(1, Math.min(4, Number(body.concurrency || 2))), workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: requestedProvider, takeoverPreference: fallbackOrder, finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
         return writeJson(res, 202, { runId: run.id, status: run.status, message: 'Worker run created through orchestration service' });
       }
 

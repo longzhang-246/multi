@@ -117,3 +117,9 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-25
 - 生产 Orchestrator 多 Worker（2 Run/2 OS Worker/独立 PID/workspace）TEST_PASS。
 - 串行 203/203；默认并行 202/203，create 2161ms 仍失败。
+
+
+## BATCH-26
+- /api/workers 并发改为可配置（默认 2，上限 4）。
+- 同一 orchestrationId/同一 Orchestrator 下 2 个真实 Worker 并行通过（时间重叠、不同 PID/workspace）。
+- 串行 204/204；默认并行 204/204（本次）。R26 仍未修复。
