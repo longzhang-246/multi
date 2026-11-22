@@ -45,3 +45,4 @@ Mega batch update: Worker API now explicitly enables workerMode and validates bo
 Batch 01 update: production Worker path now forwards workerMode and validates payloads. Real HTTP success and restart query pass. Full lifecycle and browser evidence remain open.
 Batch 02 update: Real Worker success/restart query revalidated. Full pause/resume/cancel/timeout/abnormal API lifecycle and browser evidence remain open.
 Batch 03 update: configurable scripted delay hook added. Real success/restart query remains valid, but control lifecycle timing evidence is still NOT_RUN.
+Batch 04 update: real controlled Worker fixture verifies running, pause, resume, cancel and abnormal exit. HTTP orchestration lifecycle and browser acceptance remain open.
