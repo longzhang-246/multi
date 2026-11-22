@@ -107,3 +107,8 @@ Batch 20: PARTIAL. Codex is now included in the real Worker executeTask protocol
 Batch 21: PARTIAL. Real HTTP production E2E observed DeepSeek failure -> Qwen Worker success with distinct fallback_attempt records and Qwen Usage API readback. Overall orchestration fixture then failed integration due missing acceptance command; full six-scenario matrix remains open.
 Batch 22: PARTIAL. Fixed Planner default task acceptance to execute real declared-file checks instead of empty node --test. Re-ran DeepSeek-fail -> Qwen request path; Integrator still reports no executable command in final integration task, so overall completion is not claimed.
 BATCH-22 Integrator fix: production integrate() now consumes the integration PlannedTask acceptance before scan.testCommand. Real DeepSeek 500 -> Qwen Worker success E2E now reaches Integrator and final Orchestrator completed.
+
+
+## BATCH-23
+- 多 Worker 真实 HTTP 隔离测试 PASS。
+- 默认并行 3 次：1/3 通过，create 超时仍复现，R26 未修复。
