@@ -27,7 +27,7 @@ let supervisorOwned = false;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function supervisorStatePath() {
-  return path.join(root, 'data', 'supervisor.json');
+  return path.resolve(process.env.MDC_SUPERVISOR_STATE_PATH || path.join(root, 'data', 'supervisor.json'));
 }
 
 async function healthy(url) {
@@ -53,8 +53,12 @@ async function ensureSupervisor() {
 
   const script = path.join(root, 'dist', 'src', 'supervisor-main.js');
   if (!fs.existsSync(script)) throw new Error(`Supervisor 脚本不存在: ${script}`);
-  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
-  supervisorChild = spawn(process.execPath, [script], {
+  const env = {
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    MDC_DASHBOARD_DIR: path.join(root, 'dashboard'),
+  };
+  supervisorChild = spawn(env.MDC_NODE_EXEC_PATH || process.execPath, [script], {
     cwd: root,
     env,
     detached: true,

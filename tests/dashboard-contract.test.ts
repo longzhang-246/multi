@@ -16,3 +16,12 @@ test('Dashboard contract：成本/Usage/月度预算面板与加载函数存在'
   assert.match(js, /loadUsageDetails\(\)/);
   assert.match(js, /Monthly budget not configured/);
 });
+
+test('V1.2 DevOps workspace requires explicit goal and execution confirmation', () => {
+  const html = fs.readFileSync(path.join(process.cwd(), 'dashboard', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(process.cwd(), 'dashboard', 'command.js'), 'utf8');
+  assert.match(html, /id="devopsGoal"/);
+  assert.match(html, /id="devopsConfirm"/);
+  assert.match(js, /devopsConfirm/);
+  assert.match(js, /Enter a development goal first|请先输入开发需求/);
+});

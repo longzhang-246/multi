@@ -1,0 +1,350 @@
+{
+  "at": "2026-11-22T15:58:13.109Z",
+  "summary": {
+    "total": 2,
+    "byStatus": {
+      "Completed": 2
+    },
+    "running": 0,
+    "completed": 2,
+    "failed": 0
+  },
+  "projects": [
+    {
+      "name": "V1.2 Batch05 Temp Project",
+      "rootPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\project",
+      "baseBranch": "master",
+      "id": "prj_e03cde74264c4c50",
+      "createdAt": "2026-11-22T15:52:31.698Z",
+      "updatedAt": "2026-11-22T15:52:31.698Z",
+      "archived": false
+    }
+  ],
+  "agents": [
+    {
+      "id": "ag_7ddb8bbe8a8e4db4",
+      "name": "Planner-0",
+      "role": "planner",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-22T15:53:15.565Z",
+      "updatedAt": "2026-11-22T15:53:15.574Z"
+    },
+    {
+      "id": "ag_9933ed8eaa31423e",
+      "name": "Developer-1",
+      "role": "worker",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-22T15:53:15.59Z",
+      "updatedAt": "2026-11-22T15:53:17.562Z"
+    },
+    {
+      "id": "ag_053bbe2570b74f56",
+      "name": "Reviewer-2",
+      "role": "reviewer",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-22T15:53:17.594Z",
+      "updatedAt": "2026-11-22T15:53:17.677Z"
+    },
+    {
+      "id": "ag_933b4e011f3d4c0c",
+      "name": "Integrator-1",
+      "role": "integrator",
+      "provider": "scripted",
+      "status": "running",
+      "currentTaskId": "task_3d66b98bc6b14ac3",
+      "createdAt": "2026-11-22T15:53:17.91Z",
+      "updatedAt": "2026-11-22T15:53:17.91Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_3d66b98bc6b14ac3",
+      "projectId": "prj_e03cde74264c4c50",
+      "taskKey": "plan_92fd2262b7444b85:integration",
+      "inputHash": "plan_92fd2262b7444b85:integration",
+      "title": "集成与验收",
+      "description": "合并所有 Review+Test 通过的任务并运行集成测试",
+      "role": "integrator",
+      "status": "Completed",
+      "priority": 1,
+      "dependsOn": [
+        "task_d2894d7379174355"
+      ],
+      "fileClaims": [],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "test/app.test.js"
+        ],
+        "display": "node --test test/app.test.js",
+        "timeoutMs": 120000
+      },
+      "provider": "scripted",
+      "attempts": 0,
+      "maxAttempts": 1,
+      "repairCycles": 0,
+      "maxRepairCycles": 2,
+      "timeoutMs": 120000,
+      "createdAt": "2026-11-22T15:53:17.904Z",
+      "updatedAt": "2026-11-22T15:53:19.073Z",
+      "orchestrationId": "orun_3d069073f25d4229",
+      "startedAt": "2026-11-22T15:53:18.035Z",
+      "completedAt": "2026-11-22T15:53:19.073Z"
+    },
+    {
+      "id": "task_d2894d7379174355",
+      "projectId": "prj_e03cde74264c4c50",
+      "taskKey": "plan_92fd2262b7444b85:work-1",
+      "inputHash": "1d08537edcb62c3c2a4f2c465d6e5bae6d322bd194ec91add44fda4ba25838af",
+      "title": "修改 app.js 让 value 函数返回 2，并补充测试",
+      "description": "修改 app.js 让 value 函数返回 2，并补充测试\n\n验收命令：node --test test/app.test.js\n修改文件：app.js",
+      "role": "worker",
+      "status": "Completed",
+      "priority": 10,
+      "dependsOn": [],
+      "fileClaims": [
+        "app.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "test/app.test.js"
+        ],
+        "display": "node --test test/app.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "app.js"
+        ]
+      },
+      "provider": "scripted",
+      "payload": {
+        "files": [
+          {
+            "path": "app.js",
+            "content": "module.exports = function value() { return 2; };\r\n"
+          }
+        ]
+      },
+      "attempts": 1,
+      "maxAttempts": 2,
+      "repairCycles": 0,
+      "maxRepairCycles": 3,
+      "timeoutMs": 120000,
+      "createdAt": "2026-11-22T15:53:15.575Z",
+      "updatedAt": "2026-11-22T15:53:17.579Z",
+      "orchestrationId": "orun_3d069073f25d4229",
+      "startedAt": "2026-11-22T15:53:15.626Z",
+      "completedAt": "2026-11-22T15:53:17.57Z"
+    }
+  ],
+  "dependencies": [
+    {
+      "taskId": "task_3d66b98bc6b14ac3",
+      "dependsOnId": "task_d2894d7379174355",
+      "createdAt": "2026-11-22T15:53:17.905Z"
+    }
+  ],
+  "runs": [
+    {
+      "id": "run_a8226a3c386d45dd",
+      "taskId": "task_d2894d7379174355",
+      "agentId": "ag_9933ed8eaa31423e",
+      "provider": "scripted",
+      "status": "completed",
+      "runToken": "task_d2894d7379174355:1:scripted:5aafc9cf5d408d65cdcf341d17348ec998091c95",
+      "workspacePath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\workspaces\\prj_e03cde74264c4c50\\task_d2894d7379174355",
+      "startedAt": "2026-11-22T15:53:15.863Z",
+      "logPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\runs\\run_a8226a3c386d45dd\\agent.log",
+      "heartbeatAt": "2026-11-22T15:53:15.872Z",
+      "endedAt": "2026-11-22T15:53:17.555Z",
+      "exitCode": 0,
+      "summary": "scripted 已写入 app.js"
+    }
+  ],
+  "workspaces": [
+    {
+      "id": "ws_c90cf76d557c4b74",
+      "projectId": "prj_e03cde74264c4c50",
+      "path": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\workspaces\\prj_e03cde74264c4c50\\integration",
+      "branch": "integration",
+      "baseBranch": "master",
+      "baseCommit": "5aafc9cf5d408d65cdcf341d17348ec998091c95",
+      "status": "active",
+      "fileClaims": [],
+      "createdAt": "2026-11-22T15:53:17.896Z",
+      "updatedAt": "2026-11-22T15:53:17.896Z"
+    },
+    {
+      "id": "ws_f6ad003313294042",
+      "projectId": "prj_e03cde74264c4c50",
+      "taskId": "task_d2894d7379174355",
+      "path": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\workspaces\\prj_e03cde74264c4c50\\task_d2894d7379174355",
+      "branch": "agent/task_d2894d7379174355",
+      "baseBranch": "master",
+      "baseCommit": "5aafc9cf5d408d65cdcf341d17348ec998091c95",
+      "status": "active",
+      "fileClaims": [
+        "app.js"
+      ],
+      "createdAt": "2026-11-22T15:53:15.819Z",
+      "updatedAt": "2026-11-22T15:53:15.819Z"
+    }
+  ],
+  "tests": [
+    {
+      "id": "tr_c258ea3b0fd84e07",
+      "taskId": "task_3d66b98bc6b14ac3",
+      "command": "node --test test/app.test.js",
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\workspaces\\prj_e03cde74264c4c50\\integration",
+      "exitCode": 0,
+      "passed": true,
+      "durationMs": 136,
+      "createdAt": "2026-11-22T15:53:18.178Z"
+    },
+    {
+      "id": "tr_c1f9339dc1b0450c",
+      "taskId": "task_d2894d7379174355",
+      "runId": "run_a8226a3c386d45dd",
+      "command": "node --test test/app.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test test/app.test.js)",
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\workspaces\\prj_e03cde74264c4c50\\task_d2894d7379174355",
+      "exitCode": 0,
+      "passed": true,
+      "durationMs": 166,
+      "stdoutPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\runs\\run_a8226a3c386d45dd\\test-1795362797175.stdout.log",
+      "stderrPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\runs\\run_a8226a3c386d45dd\\test-1795362797175.stderr.log",
+      "outputDigest": "f6b62013e6ebaf3d916ca320d71edf25203b0dbbf3d72be4a478fb55033d28d5",
+      "createdAt": "2026-11-22T15:53:17.343Z"
+    }
+  ],
+  "usage": [],
+  "eventsSeq": 36,
+  "providers": {
+    "codex": {
+      "id": "codex",
+      "kind": "codex",
+      "available": true,
+      "authenticated": true,
+      "version": "codex-cli 0.166.0-alpha.6",
+      "reason": "已登录 ChatGPT"
+    },
+    "deepseek": {
+      "id": "deepseek",
+      "kind": "deepseek",
+      "available": true,
+      "authenticated": true,
+      "reason": "已配置 Key（deepseek-chat）"
+    },
+    "qwen": {
+      "id": "qwen",
+      "kind": "qwen",
+      "available": true,
+      "authenticated": true,
+      "reason": "已配置 Key（qwen-max）"
+    },
+    "scripted": {
+      "id": "scripted",
+      "kind": "scripted",
+      "available": true,
+      "authenticated": true,
+      "reason": "scripted provider：不调用 AI，仅用于验证控制平面"
+    },
+    "openai": {
+      "id": "openai",
+      "kind": "openai",
+      "available": true,
+      "authenticated": true,
+      "reason": "OpenAI /models 真实请求成功"
+    }
+  },
+  "demoRunning": false,
+  "costReport": {
+    "generatedAt": "2026-11-22T15:58:13.109Z",
+    "day": "2026-11-22",
+    "totals": {
+      "calls": 0,
+      "knownCostUsd": 0,
+      "unknownCalls": 0
+    },
+    "providers": {},
+    "runs": {},
+    "models": {},
+    "budget": {
+      "dailyCalls": 100,
+      "dailyCostUsd": 5,
+      "usedCalls": 0,
+      "usedCostUsd": 0,
+      "remainingCalls": 100,
+      "remainingCostUsd": 5,
+      "callsPercent": 0,
+      "costPercent": 0,
+      "unknownCalls": 0
+    }
+  },
+  "costPolicy": {
+    "day": "2026-11-22",
+    "totalCalls": 0,
+    "knownCostUsd": 0,
+    "unknownCalls": 0,
+    "providers": {},
+    "models": {},
+    "warnings": [],
+    "prices": []
+  },
+  "latestDemo": null,
+  "visualSessions": [],
+  "approvals": [],
+  "handoffs": [
+    {
+      "id": "ho_a6fe6bb8713a4214",
+      "taskId": "task_d2894d7379174355",
+      "projectId": "prj_e03cde74264c4c50",
+      "goal": "修改 app.js 让 value 函数返回 2，并补充测试\n\n验收命令：node --test test/app.test.js\n修改文件：app.js",
+      "completed": [
+        "provider_done: 已写入 1 个文件",
+        "completed: scripted 已写入 app.js",
+        "测试通过: node --test test/app.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test test/app.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test test/app.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test test/app.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": 37,
+        "limitTokens": null,
+        "percent": null,
+        "status": "estimated"
+      },
+      "createdAt": "2026-11-22T15:53:17.716Z",
+      "checkpointId": "cp_7bfaf6f14c7d4c90"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rv_feef7fabe47440e5",
+      "taskId": "task_d2894d7379174355",
+      "reviewerAgentId": "ag_053bbe2570b74f56",
+      "developerAgentId": "ag_9933ed8eaa31423e",
+      "approved": true,
+      "issues": [],
+      "findings": [],
+      "testPassed": true,
+      "changedFiles": [
+        "app.js"
+      ],
+      "createdAt": "2026-11-22T15:53:17.671Z"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "projectId": "prj_e03cde74264c4c50",
+  "branch": "integration",
+  "files": [
+    {
+      "status": "M",
+      "path": "app.js",
+      "diff": "diff --git a/app.js b/app.js\nindex e9c2798..cf93015 100644\n--- a/app.js\n+++ b/app.js\n@@ -1 +1 @@\n-module.exports = function value() { return 1; };\n+module.exports = function value() { return 2; };\n"
+    }
+  ]
+}

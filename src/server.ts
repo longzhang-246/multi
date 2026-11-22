@@ -46,6 +46,7 @@ export interface ServerOptions {
   authToken?: string;
   /** Enables local deterministic scripted orchestration for isolated tests only. */
   allowScriptedOrchestrator?: boolean;
+  dashboardDir?: string;
 }
 
 export interface ConsoleServer {
@@ -170,7 +171,7 @@ function gitOutput(projectRoot: string, args: string[]): string {
 export async function startServer(options: ServerOptions = {}): Promise<ConsoleServer> {
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
-  const dashboardDir = path.join(baseDir, 'dashboard');
+  const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
   const store = new StateStore(dataDir);
   store.load();
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
@@ -331,29 +332,37 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = decodeURIComponent((projectFilesMatch || projectFileMatch || projectDiffMatch)![1]);
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
-        if (projectFilesMatch) return writeJson(res, 200, { projectId, rootPath: project.rootPath, files: listProjectFiles(project.rootPath) });
+        const integrationWorkspace = store.state.workspaces.find((workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active' && fs.existsSync(workspace.path));
+        const sourceRoot = integrationWorkspace?.path || project.rootPath;
+        if (projectFilesMatch) return writeJson(res, 200, { projectId, rootPath: sourceRoot, files: listProjectFiles(sourceRoot) });
         if (projectFileMatch) {
           const relativePath = String(url.searchParams.get('path') || '');
           if (!relativePath || relativePath.includes('\\') || relativePath.split('/').some((part) => part === '..')) return writeJson(res, 400, { error: 'invalid path' });
-          const absolute = projectPath(project.rootPath, relativePath);
+          const absolute = projectPath(sourceRoot, relativePath);
           const stat = fs.statSync(absolute);
           if (!stat.isFile() || stat.size > 1024 * 1024) return writeJson(res, 413, { error: 'file too large or not a file' });
           const extension = path.extname(absolute).toLowerCase();
           if (!PROJECT_TEXT_EXTENSIONS.has(extension)) return writeJson(res, 415, { error: 'binary or unsupported file' });
           const content = fs.readFileSync(absolute, 'utf8');
-          const status = gitOutput(project.rootPath, ['status', '--short', '--', relativePath]).trim();
+          const status = gitOutput(sourceRoot, ['status', '--short', '--', relativePath]).trim();
           return writeJson(res, 200, { projectId, path: relativePath, content, size: stat.size, modifiedAt: stat.mtime.toISOString(), status: status || 'clean' });
         }
         const requestedPath = String(url.searchParams.get('path') || '');
-        const changed = gitOutput(project.rootPath, ['status', '--short', '--untracked-files=all']).split(/\r?\n/).filter(Boolean).map((line) => ({ status: line.slice(0, 2).trim() || '?', path: line.slice(3).trim() })).filter((item) => !requestedPath || item.path === requestedPath);
+        const diffBase = integrationWorkspace?.baseCommit;
+        const changedOutput = diffBase ? gitOutput(sourceRoot, ['diff', '--name-status', diffBase, 'HEAD']) : gitOutput(sourceRoot, ['status', '--short', '--untracked-files=all']);
+        const changed = changedOutput.split(/\r?\n/).filter(Boolean).map((line) => {
+          const parts = line.includes('\t') ? line.split('\t') : [line.slice(0, 2).trim() || '?', line.slice(3).trim()];
+          return { status: parts[0] || '?', path: parts[parts.length - 1] || '' };
+        }).filter((item) => !requestedPath || item.path === requestedPath);
         const files = changed.slice(0, 100).map((item) => {
-          const diff = gitOutput(project.rootPath, ['diff', '--no-ext-diff', '--unified=40', '--', item.path]);
+          const diffArgs = diffBase ? ['diff', '--no-ext-diff', '--unified=40', diffBase, 'HEAD', '--', item.path] : ['diff', '--no-ext-diff', '--unified=40', '--', item.path];
+          const diff = gitOutput(sourceRoot, diffArgs);
           if (diff) return { ...item, diff };
           let content = '';
-          try { content = fs.readFileSync(projectPath(project.rootPath, item.path), 'utf8'); } catch { /* deleted */ }
+          try { content = fs.readFileSync(projectPath(sourceRoot, item.path), 'utf8'); } catch { /* deleted */ }
           return { ...item, diff: content ? `--- /dev/null\n+++ b/${item.path}\n@@ -0,0 +1,${content.split(/\r?\n/).length} @@\n${content.split(/\r?\n/).map((line) => `+${line}`).join('\n')}` : '' };
         });
-        return writeJson(res, 200, { projectId, branch: gitOutput(project.rootPath, ['branch', '--show-current']).trim(), files });
+        return writeJson(res, 200, { projectId, branch: gitOutput(sourceRoot, ['branch', '--show-current']).trim(), files });
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {

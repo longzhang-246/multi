@@ -14,7 +14,7 @@ if (!fs.existsSync(exe)) {
   process.exit(1);
 }
 
-const env = { ...process.env };
+const env = { ...process.env, MDC_NODE_EXEC_PATH: process.execPath };
 delete env.ELECTRON_RUN_AS_NODE;
 const child = spawn(exe, ['.', ...process.argv.slice(2)], {
   cwd: root,

@@ -137,6 +137,8 @@
         <div class="panel-head"><div><h2>专业开发工作区</h2><p>项目、文件、Diff、任务与版本状态共用真实 Store/API</p></div><span class="mono" id="devopsProjectState">—</span></div>
         <div class="devops-toolbar">
           <label>项目 <select id="devopsProjectSelect"></select></label>
+          <input id="devopsGoal" class="devops-goal" type="text" placeholder="输入开发需求，例如：修改 app.js 返回值并补充测试">
+          <label class="devops-confirm"><input id="devopsConfirm" type="checkbox"> 确认执行</label>
           <button class="btn tiny ghost" id="devopsRefresh">刷新工作区</button>
           <button class="btn tiny ghost" id="devopsPlan">生成任务计划</button>
           <button class="btn tiny ghost" id="devopsDiff">刷新 Git Diff</button>

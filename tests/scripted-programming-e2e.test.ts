@@ -41,6 +41,10 @@ test('V1.2 scripted programming E2E creates tasks, writes a real file, runs acce
     assert.equal(fs.readFileSync(path.join(integration.path, 'app.js'), 'utf8').replace(/\r\n/g, '\n'), 'module.exports = 2;\n');
     const integrationDiff = execFileSync('git', ['-C', integration.path, 'diff', 'HEAD^', 'HEAD', '--', 'app.js'], { encoding: 'utf8' });
     assert.match(integrationDiff, /\+module\.exports = 2/);
+    const workspaceFile = await fetch(`${server.url}/api/projects/${project.id}/file?path=app.js`).then((response) => response.json()) as any;
+    assert.match(workspaceFile.content, /module\.exports = 2/);
+    const workspaceDiff = await fetch(`${server.url}/api/projects/${project.id}/diff`).then((response) => response.json()) as any;
+    assert.match(workspaceDiff.files.find((file: any) => file.path === 'app.js').diff, /\+module\.exports = 2/);
   } finally {
     await server.close().catch(() => undefined);
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* Windows handles may linger */ }

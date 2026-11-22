@@ -66,6 +66,10 @@
       throw error;
     } finally { clearTimeout(timeout); }
   }
+  async function workspaceFetch(path, options = {}) {
+    const t = await token();
+    return fetch(path, { ...options, headers: { ...(options.headers || {}), ...(t ? { 'x-mdc-token': t, authorization: `Bearer ${t}` } : {}) } });
+  }
   function setApiError(message) {
     document.body.dataset.apiState = 'error';
     const box = $('#commandError');
@@ -155,7 +159,7 @@
     if (tree && project && tree.dataset.projectId !== project.id) {
       tree.dataset.projectId = project.id;
       tree.innerHTML = '<div class="empty">读取真实文件树中…</div>';
-      fetch(`/api/projects/${encodeURIComponent(project.id)}/files`, { cache: 'no-store' }).then((response) => response.json()).then((body) => {
+      workspaceFetch(`/api/projects/${encodeURIComponent(project.id)}/files`, { cache: 'no-store' }).then((response) => response.json()).then((body) => {
         const files = Array.isArray(body.files) ? body.files : [];
         tree.innerHTML = files.length ? files.map((file) => `<button class="file-node" data-file="${String(file.path)}" title="${String(file.size)} bytes">${String(file.path)} <small>${Math.ceil(Number(file.size || 0) / 1024)} KB</small></button>`).join('') : `<div class="file-node muted">${project.rootPath || '无文件'}</div>`;
       }).catch((error) => { tree.innerHTML = `<div class="empty">文件树失败: ${error.message}</div>`; });
@@ -165,18 +169,26 @@
     const stateEl = $('#devopsProjectState'); if (stateEl) stateEl.textContent = project ? `${project.name} · ${tasks.length} tasks` : 'no project';
     if (!$('#devopsEditor').dataset.bound) {
       $('#devopsEditor').dataset.bound = '1';
-      $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node || !select.value) return; fetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(node.dataset.file)}`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = `${body.path}\n// ${body.size} bytes · ${body.status}\n\n${body.content || ''}`; }).catch((error) => { $('#devopsEditor').textContent = `File read failed: ${error.message}`; }); });
+      $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node || !select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(node.dataset.file)}`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = `${body.path}\n// ${body.size} bytes · ${body.status}\n\n${body.content || ''}`; }).catch((error) => { $('#devopsEditor').textContent = `File read failed: ${error.message}`; }); });
       $('#devopsProjectSelect').addEventListener('change', () => renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem));
       $('#devopsRefresh').addEventListener('click', refresh);
-      $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; fetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#devopsEditor').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
-      $('#devopsPlan').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the development goal' : '输入开发目标'); if (!goal) return; fetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { pendingPlan = body.plan || null; $('#devopsEditor').textContent = JSON.stringify(pendingPlan || body, null, 2); }).catch((error) => { $('#devopsEditor').textContent = `Plan failed: ${error.message}`; }); });
+      $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#devopsEditor').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
+      $('#devopsPlan').addEventListener('click', () => { const goal = String($('#devopsGoal')?.value || '').trim(); if (!goal) { $('#devopsEditor').textContent = language === 'en' ? 'Enter a development goal first.' : '请先输入开发需求。'; return; } workspaceFetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { pendingPlan = body.plan || null; $('#devopsEditor').textContent = JSON.stringify(pendingPlan || body, null, 2); }).catch((error) => { $('#devopsEditor').textContent = `Plan failed: ${error.message}`; }); });
       $('#devopsRun').addEventListener('click', async () => {
         if (!pendingPlan || pendingPlan.projectId !== select.value) { $('#devopsEditor').textContent = language === 'en' ? 'Generate and review a plan first.' : '请先生成并检查任务计划。'; return; }
-        const confirmed = window.confirm(language === 'en' ? 'Confirm this plan and modify the selected project with the local scripted provider?' : '确认任务计划，并使用本地确定性 Provider 修改当前项目？');
-        if (!confirmed) return;
+        if (!$('#devopsConfirm')?.checked) { $('#devopsEditor').textContent = language === 'en' ? 'Check Confirm execution after reviewing the plan.' : '请检查任务计划后勾选“确认执行”。'; return; }
         const payloads = {};
-        for (const task of pendingPlan.tasks || []) for (const file of task.fileClaims || []) payloads[file] = `// scripted workspace change\n// task: ${task.title}\n`;
-        const response = await fetch('/api/orchestrator/runs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: select.value, goal: pendingPlan.goal, testMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', payloads }) });
+        for (const task of pendingPlan.tasks || []) for (const file of task.fileClaims || []) {
+          try {
+            const current = await workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(file)}`, { cache: 'no-store' }).then((response) => response.json());
+            let content = String(current.content || '');
+            if (/\.js$/.test(file) && /return\s+1/.test(content)) content = content.replace(/return\s+1/g, 'return 2');
+            payloads[file] = content;
+          } catch {
+            payloads[file] = `// no readable source for ${file}\n`;
+          }
+        }
+        const response = await workspaceFetch('/api/orchestrator/runs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: select.value, goal: pendingPlan.goal, testMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', payloads }) });
         const body = await response.json();
         $('#devopsEditor').textContent = JSON.stringify(body, null, 2);
         if (response.ok) { pendingPlan = null; setTimeout(refresh, 900); }

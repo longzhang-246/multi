@@ -3,10 +3,11 @@ import path from 'node:path';
 import { startServer } from './server';
 import { newAdminToken } from './core/auth';
 
-const baseDir = path.resolve(__dirname, '..', '..');
-const dataDir = path.join(baseDir, 'data');
-const logDir = path.join(baseDir, 'logs');
-const statePath = path.join(dataDir, 'supervisor.json');
+const appRoot = path.resolve(__dirname, '..', '..');
+const baseDir = path.resolve(process.env.MDC_SUPERVISOR_BASE_DIR || appRoot);
+const dataDir = path.resolve(process.env.MDC_SUPERVISOR_DATA_DIR || path.join(baseDir, 'data'));
+const logDir = path.resolve(process.env.MDC_SUPERVISOR_LOG_DIR || path.join(baseDir, 'logs'));
+const statePath = path.resolve(process.env.MDC_SUPERVISOR_STATE_PATH || path.join(dataDir, 'supervisor.json'));
 
 function log(message: string): void {
   try {
@@ -24,7 +25,14 @@ function log(message: string): void {
 async function main(): Promise<void> {
   fs.mkdirSync(dataDir, { recursive: true });
   const adminToken = newAdminToken();
-  const server = await startServer({ port: 0, baseDir, dataDir, authToken: adminToken });
+  const server = await startServer({
+    port: process.env.MDC_SUPERVISOR_PORT ? Number(process.env.MDC_SUPERVISOR_PORT) : 0,
+    baseDir,
+    dataDir,
+    dashboardDir: process.env.MDC_DASHBOARD_DIR || path.join(appRoot, 'dashboard'),
+    authToken: adminToken,
+    allowScriptedOrchestrator: process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1',
+  });
   fs.writeFileSync(
     statePath,
     JSON.stringify(
