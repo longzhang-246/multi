@@ -98,3 +98,10 @@ Batch 20: PARTIAL. Codex Worker protocol boundary fixed in production code and 9
 Batch 21: PARTIAL. First real Orchestrator fallback path now observed with local HTTP DeepSeek 500 -> Qwen success, distinct Worker/Run/request/attempt IDs and Usage. Need complete acceptance matrix and fix/prepare integration fixture.
 Batch 22: PARTIAL. Planner default acceptance production fix committed. Real fallback provider order remains observed, but integration-task acceptance still blocks final run completion and needs a dedicated executable integration fixture.
 BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only plan.scan.testCommand and ignoring integration PlannedTask acceptance. Real fallback E2E now completes through Integrator.
+
+## Batch Final (2026-11-22)
+
+- Worker API/Registry/Dashboard: PARTIAL→REAL_PASS for single Worker (Edge real process fixture, pause/resume/cancel, restart query); multi-Worker remains open.
+- Dashboard cost/monthly/usage/price/routing + Worker panel Edge screenshots: REAL_PASS (button click automation still NOT_RUN).
+- Default parallel: 201/201 PASS once; serial 201/201 PASS.
+- Remaining Codex: R26/create timeout/spawnSync, 2h soak, multi-Worker, Codex authenticated CLI execution, external APIs, final release.
