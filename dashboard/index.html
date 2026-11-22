@@ -153,6 +153,7 @@
         <div class="devops-toolbar">
           <label>项目 <select id="devopsProjectSelect"></select></label>
           <input id="devopsGoal" class="devops-goal" type="text" placeholder="输入开发需求，例如：修改 app.js 返回值并补充测试">
+          <label>模型 <select id="devopsProvider"><option value="auto">自动（真实）</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI / GPT</option><option value="qwen">Qwen</option><option value="codex">Codex CLI</option></select></label>
           <label class="devops-confirm"><input id="devopsConfirm" type="checkbox"> 确认执行</label>
           <button class="btn tiny ghost" id="devopsRefresh">刷新工作区</button>
           <button class="btn tiny ghost" id="devopsPlan">生成任务计划</button>

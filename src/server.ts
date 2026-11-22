@@ -616,6 +616,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
           if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
           const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
+          const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;
+          const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value: unknown): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : (requestedProvider ? [] : undefined);
           const client = new DeepSeekPlanningClient();
           const qwenCommander = qwen.available ? new QwenCommander(new QwenProvider()) : undefined;
           const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
@@ -634,11 +636,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 priority: Number(body.priority || 0),
                 options: {
                   concurrency: Number(body.concurrency || 2),
+                  workerMode: true,
                   plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
                   reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
                   requireRealProvider: !testMode,
                   allowScriptedForTests: testMode,
-                  providerOverride: testMode ? 'scripted' : undefined,
+                  providerOverride: testMode ? 'scripted' : requestedProvider,
+                  takeoverPreference: fallbackOrder,
+                  maxTakeovers: Number(body.maxTakeovers ?? 2),
+                  providerLocked: body.providerLocked === true,
                   maxRepairCycles: Number(body.maxRepairCycles ?? 2),
                   finalReview: !testMode,
                   maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
@@ -655,11 +661,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 goal,
                 options: {
                   concurrency: Number(body.concurrency || 2),
+                  workerMode: true,
                   plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
                   reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
                   requireRealProvider: !testMode,
                   allowScriptedForTests: testMode,
-                  providerOverride: testMode ? 'scripted' : undefined,
+                  providerOverride: testMode ? 'scripted' : requestedProvider,
+                  takeoverPreference: fallbackOrder,
+                  maxTakeovers: Number(body.maxTakeovers ?? 2),
+                  providerLocked: body.providerLocked === true,
                   maxRepairCycles: Number(body.maxRepairCycles ?? 2),
                   finalReview: !testMode,
                   maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),

@@ -176,7 +176,7 @@
             payloads[file] = `// no readable source for ${file}\n`;
           }
         }
-        const response = await workspaceFetch('/api/orchestrator/runs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: select.value, goal: pendingPlan.goal, testMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', payloads }) });
+        const response = await workspaceFetch('/api/orchestrator/runs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: select.value, goal: pendingPlan.goal, plannerMode: 'rules', reviewerMode: 'deterministic', payloads, testMode: false, ...(document.getElementById('devopsProvider')?.value && document.getElementById('devopsProvider').value !== 'auto' ? { provider: document.getElementById('devopsProvider').value, providerLocked: true, fallbackOrder: [] } : {}) }) });
         const body = await response.json();
         $('#devopsEditor').textContent = JSON.stringify(body, null, 2);
         if (response.ok) { pendingPlan = null; setTimeout(refresh, 900); }
@@ -190,12 +190,13 @@
       let failures = 0;
       const failed = [];
       const safe = (promise, label, fallback) => promise.catch((error) => { failures += 1; failed.push(label + ':' + (error.message || 'error')); return fallback; });
-      const [health, state, workers, usage, fallback, system] = await Promise.all([
+      const [health, state, workers, usage, fallback, blocks, system] = await Promise.all([
         safe(api('/api/health'), 'health', { providers: {} }),
         safe(api('/api/state'), 'state', { runs: [], agents: [], tasks: [], projects: [] }),
         safe(api('/api/workers'), 'workers', { workers: [] }),
         safe(api('/api/usage?limit=200'), 'usage', { usage: [] }),
         safe(api('/api/fallback-attempts?limit=12'), 'fallback', { attempts: [] }),
+        safe(api('/api/takeover-blocks'), 'blocks', { blocks: [] }),
         safe(api('/api/system'), 'system', null),
       ]);
       if (failures > 0) setApiError(failed.join(' | ')); else setApiOk();
@@ -258,9 +259,10 @@
       if ($('#telemetryRuns')) $('#telemetryRuns').textContent = `${activeRuns} / ${runRows.length}`;
 
       const attempts = Array.isArray(fallback.attempts) ? fallback.attempts : [];
+      const blocked = Array.isArray(blocks.blocks) ? blocks.blocks : [];
       const feed = $('#fallbackFeed');
       const countEl = $('#fallbackCount');
-      if (countEl) countEl.textContent = String(attempts.length);
+      if (countEl) countEl.textContent = String(attempts.length + blocked.length);
       if (feed) {
         if (!attempts.length) feed.innerHTML = '<span class="feed-empty">暂无接管事件</span>';
         else feed.innerHTML = attempts.slice(-4).reverse().map((a) => {
@@ -268,6 +270,7 @@
           return `<div class="feed-item"><i></i><b>${String(data.provider || data.from || '?')}</b><span>${String(data.phase || data.to || 'attempt')}${data.error ? ' · ' + String(data.error).slice(0, 48) : ''}</span></div>`;
         }).join('');
       }
+      if (feed && blocked.length) feed.insertAdjacentHTML('afterbegin', blocked.slice(-4).reverse().map((b) => `<div class="feed-item blocked"><i></i><b>BLOCKED</b><span>${String(b.provider || b.reason || 'takeover blocked').slice(0, 64)}</span></div>`).join(''));
       if (lastFallbackCount >= 0 && attempts.length > lastFallbackCount) {
         deck.classList.add('fallback-flash');
         setTimeout(() => deck.classList.remove('fallback-flash'), 1600);
