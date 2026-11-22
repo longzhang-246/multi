@@ -264,6 +264,8 @@ export interface Review {
   findings?: ReviewFinding[];
   reviewerProvider?: ProviderKind;
   reviewerModel?: string;
+  reviewerRunId?: string;
+  reviewerWorkerId?: string;
   reviewMode?: 'single_model' | 'cross_model';
   /** 最终合并前的独立 Final Reviewer。 */
   final?: boolean;

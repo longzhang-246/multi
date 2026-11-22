@@ -583,7 +583,10 @@ export class AutonomousOrchestrator {
         if (reviewer) return reviewer;
       }
     }
-    return this.options.aiReviewer;
+    if (this.options.aiReviewer && this.options.aiReviewer.provider !== developerProvider) {
+      return this.options.aiReviewer;
+    }
+    return undefined;
   }
 
   private workspaceForTask(task: Task): import('./types').Workspace | undefined {
@@ -640,6 +643,8 @@ export class AutonomousOrchestrator {
           throw new Error('AI Reviewer 模式需要可用的 aiReviewer/aiReviewers；不能把确定性 Review 冒充 AI Review');
         }
         const reviewerProvider = reviewerImpl?.provider || developer?.provider || 'scripted';
+        const reviewerRunId = audit.runId;
+        const reviewerWorkerId = `reviewer-${reviewerProvider}-${task.id}`;
         const reviewer = this.createAgent('reviewer', reviewerProvider, state.agentsByTask.size + 1);
         state.reviewerByTask.set(task.id, reviewer);
         const result = gate.review(task.id, reviewer.id);
@@ -661,7 +666,7 @@ export class AutonomousOrchestrator {
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
           const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
           const candidates: ProviderKind[] = this.consensusReviewers || (Object.keys(this.options.aiReviewers || {}) as ProviderKind[])
-            .filter((provider) => provider !== 'codex' && Boolean(this.options.aiReviewers?.[provider]));
+            .filter((provider) => provider !== developer?.provider && Boolean(this.options.aiReviewers?.[provider]));
           const opinions: ReviewerOpinion[] = [];
           for (const provider of [...new Set(candidates)]) {
             const impl = this.options.aiReviewers?.[provider]
@@ -686,6 +691,8 @@ export class AutonomousOrchestrator {
                 reviewerAgentId: `ai-reviewer-${provider}`,
                 reviewerProvider: provider,
                 reviewerModel: impl.model,
+                reviewerRunId,
+                reviewerWorkerId: `reviewer-${provider}-${task.id}`,
                 reviewMode: developer?.provider === provider ? 'single_model' as const : 'cross_model' as const,
                 approved: ai.approved,
                 issues: ai.issues,
@@ -702,7 +709,10 @@ export class AutonomousOrchestrator {
                 provider,
                 model: impl.model || (provider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : provider),
                 taskId: task.id,
+                runId: reviewerRunId,
+                orchestrationId: audit.orchestrationId,
                 agentId: `ai-reviewer-${provider}`,
+                workerId: `reviewer-${provider}-${task.id}`,
                 purpose: 'ai-reviewer',
                 usage: impl.lastUsage,
               });
@@ -797,7 +807,10 @@ export class AutonomousOrchestrator {
             provider: reviewerProvider,
             model: reviewerImpl.model || (reviewerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : reviewerProvider),
             taskId: task.id,
+            runId: reviewerRunId,
+            orchestrationId: audit.orchestrationId,
             agentId: `ai-reviewer-${reviewerProvider}`,
+            workerId: reviewerWorkerId,
             purpose: 'ai-reviewer',
             usage: reviewerImpl.lastUsage,
           });
@@ -809,6 +822,8 @@ export class AutonomousOrchestrator {
             reviewerAgentId: `ai-reviewer-${reviewerProvider}`,
             reviewerProvider,
             reviewerModel: reviewerImpl.model,
+            reviewerRunId,
+            reviewerWorkerId,
             reviewMode: aiReviewMode,
             approved: aiReview.approved,
             issues: aiReview.issues,
