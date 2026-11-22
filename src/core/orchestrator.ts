@@ -1097,7 +1097,7 @@ export class AutonomousOrchestrator {
         return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
       }
     }
-    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : plan.scan.testCommand;
+    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }

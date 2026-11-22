@@ -97,3 +97,4 @@ BATCH-19 supplement: four-model fallback selection production path updated with 
 Batch 20: PARTIAL. Codex Worker protocol boundary fixed in production code and 9/9 targeted tests pass. Need real four-model Orchestrator fallback scenarios and final acceptance work.
 Batch 21: PARTIAL. First real Orchestrator fallback path now observed with local HTTP DeepSeek 500 -> Qwen success, distinct Worker/Run/request/attempt IDs and Usage. Need complete acceptance matrix and fix/prepare integration fixture.
 Batch 22: PARTIAL. Planner default acceptance production fix committed. Real fallback provider order remains observed, but integration-task acceptance still blocks final run completion and needs a dedicated executable integration fixture.
+BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only plan.scan.testCommand and ignoring integration PlannedTask acceptance. Real fallback E2E now completes through Integrator.
