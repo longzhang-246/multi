@@ -1,0 +1,182 @@
+{
+  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+  "steps": [
+    {
+      "url": "/api/workers",
+      "status": 202,
+      "body": {
+        "worker": {
+          "workerId": "worker-run_fixture_1795345366813_qu9g3",
+          "runId": "run_fixture_1795345366813_qu9g3",
+          "taskId": "task-fixture",
+          "projectId": "prj_ec3822421e3a4ba0",
+          "provider": "scripted",
+          "model": "fixture",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV\\runs\\run_fixture_1795345366813_qu9g3",
+          "usage": {
+            "requestId": "run_fixture_1795345366813_qu9g3:request",
+            "attemptId": "run_fixture_1795345366813_qu9g3:1"
+          },
+          "createdAt": "2026-11-22T11:02:46.813Z",
+          "status": "running",
+          "pid": 27612,
+          "hostPid": 15232,
+          "startedAt": "2026-11-22T11:02:46.885Z"
+        }
+      }
+    },
+    {
+      "url": "/api/workers/worker-run_fixture_1795345366813_qu9g3/pause",
+      "status": 200,
+      "body": {
+        "worker": {
+          "workerId": "worker-run_fixture_1795345366813_qu9g3",
+          "runId": "run_fixture_1795345366813_qu9g3",
+          "taskId": "task-fixture",
+          "projectId": "prj_ec3822421e3a4ba0",
+          "provider": "scripted",
+          "model": "fixture",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV\\runs\\run_fixture_1795345366813_qu9g3",
+          "usage": {
+            "requestId": "run_fixture_1795345366813_qu9g3:request",
+            "attemptId": "run_fixture_1795345366813_qu9g3:1"
+          },
+          "createdAt": "2026-11-22T11:02:46.813Z",
+          "status": "paused",
+          "pid": 27612,
+          "hostPid": 15232,
+          "startedAt": "2026-11-22T11:02:46.885Z",
+          "endedAt": "2026-11-22T11:02:47.107Z"
+        }
+      }
+    },
+    {
+      "url": "/api/workers/worker-run_fixture_1795345366813_qu9g3/resume",
+      "status": 200,
+      "body": {
+        "worker": {
+          "workerId": "worker-run_fixture_1795345366813_qu9g3",
+          "runId": "run_fixture_1795345366813_qu9g3",
+          "taskId": "task-fixture",
+          "projectId": "prj_ec3822421e3a4ba0",
+          "provider": "scripted",
+          "model": "fixture",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV\\runs\\run_fixture_1795345366813_qu9g3",
+          "usage": {
+            "requestId": "run_fixture_1795345366813_qu9g3:request",
+            "attemptId": "run_fixture_1795345366813_qu9g3:1"
+          },
+          "createdAt": "2026-11-22T11:02:46.813Z",
+          "status": "running",
+          "pid": 27612,
+          "hostPid": 15232,
+          "startedAt": "2026-11-22T11:02:46.885Z",
+          "endedAt": "2026-11-22T11:02:47.107Z"
+        }
+      }
+    },
+    {
+      "url": "/api/workers/worker-run_fixture_1795345366813_qu9g3/cancel",
+      "status": 200,
+      "body": {
+        "worker": {
+          "workerId": "worker-run_fixture_1795345366813_qu9g3",
+          "runId": "run_fixture_1795345366813_qu9g3",
+          "taskId": "task-fixture",
+          "projectId": "prj_ec3822421e3a4ba0",
+          "provider": "scripted",
+          "model": "fixture",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV\\runs\\run_fixture_1795345366813_qu9g3",
+          "usage": {
+            "requestId": "run_fixture_1795345366813_qu9g3:request",
+            "attemptId": "run_fixture_1795345366813_qu9g3:1"
+          },
+          "createdAt": "2026-11-22T11:02:46.813Z",
+          "status": "cancelled",
+          "pid": 27612,
+          "hostPid": 15232,
+          "startedAt": "2026-11-22T11:02:46.885Z",
+          "endedAt": "2026-11-22T11:02:47.107Z"
+        }
+      }
+    },
+    {
+      "url": "/api/workers/worker-run_fixture_1795345366813_qu9g3",
+      "status": 200,
+      "body": {
+        "workerId": "worker-run_fixture_1795345366813_qu9g3",
+        "runId": "run_fixture_1795345366813_qu9g3",
+        "taskId": "task-fixture",
+        "projectId": "prj_ec3822421e3a4ba0",
+        "provider": "scripted",
+        "model": "fixture",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV\\runs\\run_fixture_1795345366813_qu9g3",
+        "usage": {
+          "requestId": "run_fixture_1795345366813_qu9g3:request",
+          "attemptId": "run_fixture_1795345366813_qu9g3:1"
+        },
+        "createdAt": "2026-11-22T11:02:46.813Z",
+        "status": "cancelled",
+        "pid": 27612,
+        "hostPid": 15232,
+        "startedAt": "2026-11-22T11:02:46.885Z",
+        "endedAt": "2026-11-22T11:02:47.107Z",
+        "result": {
+          "ok": false,
+          "summary": "cancelled"
+        }
+      }
+    },
+    {
+      "url": "/api/workers/worker-run_fixture_1795345366813_qu9g3/result",
+      "status": 200,
+      "body": {
+        "status": "cancelled",
+        "result": {
+          "ok": false,
+          "summary": "cancelled"
+        }
+      }
+    },
+    {
+      "url": "/api/workers/worker-run_fixture_1795345366813_qu9g3",
+      "status": 200,
+      "body": {
+        "workerId": "worker-run_fixture_1795345366813_qu9g3",
+        "runId": "run_fixture_1795345366813_qu9g3",
+        "taskId": "task-fixture",
+        "projectId": "prj_ec3822421e3a4ba0",
+        "provider": "scripted",
+        "model": "fixture",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-http-fixture-QhLbfV\\runs\\run_fixture_1795345366813_qu9g3",
+        "usage": {
+          "requestId": "run_fixture_1795345366813_qu9g3:request",
+          "attemptId": "run_fixture_1795345366813_qu9g3:1"
+        },
+        "createdAt": "2026-11-22T11:02:46.813Z",
+        "status": "cancelled",
+        "pid": 27612,
+        "hostPid": 15232,
+        "startedAt": "2026-11-22T11:02:46.885Z",
+        "endedAt": "2026-11-22T11:02:47.107Z",
+        "result": {
+          "ok": false,
+          "summary": "cancelled"
+        }
+      }
+    }
+  ],
+  "restartControl": {
+    "status": 409,
+    "body": {
+      "error": "invalid worker state",
+      "status": "cancelled"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { WorkerRegistry } from './core/worker/worker-registry';
+import { WorkerSupervisor } from './core/worker/worker-supervisor';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -233,6 +234,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   });
 
   const workers = new WorkerRegistry(path.join(baseDir, 'runs'));
+  const fixtureWorkers = new Map<string, WorkerSupervisor>();
   let demoRunning = false;
   let latestDemo: { demoId: string; summaryPath: string; finishedAt: string } | null = null;
 
@@ -292,6 +294,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const goal = String(body.goal || '').trim();
         if (!projectId || !goal) return writeJson(res, 400, { error: 'projectId and goal are required' });
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: 'project not found' });
+        if (body.fixture === true && process.env.MDC_ALLOW_WORKER_FIXTURE === '1') {
+          const workerId = `worker-run_fixture_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          const runId = workerId.slice('worker-'.length);
+          const registration = workers.create({ workerId, runId, taskId: String(body.taskId || 'task-fixture'), projectId, provider: 'scripted', model: 'fixture', workspacePath: baseDir, artifactDir: path.join(baseDir, 'runs', runId), usage: { requestId: `${runId}:request`, attemptId: `${runId}:1` } });
+          const supervisor = await WorkerSupervisor.start({ workerId, runId, taskId: String(body.taskId || 'task-fixture'), cwd: baseDir });
+          fixtureWorkers.set(workerId, supervisor);
+          registration.bindControls({ pause: () => supervisor.pause(), resume: () => supervisor.resume(), cancel: () => supervisor.cancel() });
+          const snapshot = supervisor.snapshot();
+          registration.update({ status: 'running', pid: snapshot.workerPid, hostPid: snapshot.hostPid, startedAt: nowIso() });
+          void supervisor.execute('sleep', { sleepMs: Math.max(1000, Math.min(120000, Number(body.sleepMs || 30000))) }).then((result) => {
+            registration.update({ status: result.ok ? 'success' : result.errorCode === 'cancelled' ? 'cancelled' : 'failed', exitCode: result.exitCode, result: { ok: Boolean(result.ok), summary: String(result.summary || '') } });
+          }).catch((error) => registration.update({ status: 'failed', error: (error as Error).message })).finally(() => { fixtureWorkers.delete(workerId); void supervisor.terminate().catch(() => undefined); });
+          return writeJson(res, 202, { worker: workers.get(workerId) });
+        }
         if (/[\r\n\0]/.test(goal) || goal.length > 2000) return writeJson(res, 400, { error: 'invalid goal' });
         const payloads: Record<string, string> = {};
         if (body.payloads && typeof body.payloads === 'object' && !Array.isArray(body.payloads)) {
