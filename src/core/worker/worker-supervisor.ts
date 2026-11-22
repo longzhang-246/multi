@@ -122,7 +122,7 @@ export class WorkerSupervisor extends EventEmitter {
     task: Record<string, unknown>;
     workspacePath: string;
     artifactDir: string;
-    provider: 'deepseek' | 'qwen' | 'openai';
+    provider: 'deepseek' | 'qwen' | 'openai' | 'codex';
     taskId: string;
   }): Promise<WorkerMessage> {
     if (this.status !== 'ready' && this.status !== 'running' && this.status !== 'paused') {

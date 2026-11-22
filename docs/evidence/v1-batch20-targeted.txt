@@ -1,0 +1,55 @@
+TAP version 13
+# Subtest: Codex CLI protocol harness: real OS process cwd/args/stdout/stderr/exit/timeout/abort
+ok 1 - Codex CLI protocol harness: real OS process cwd/args/stdout/stderr/exit/timeout/abort
+  ---
+  duration_ms: 217.3632
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 2 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.9611
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 3 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 701.7939
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 4 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 650.8799
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 5 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 656.1485
+  ...
+# Subtest: ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+ok 6 - ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+  ---
+  duration_ms: 4.0181
+  ...
+# Subtest: ModelRegistry 记录真实 usage / cost，并区分未知额度
+ok 7 - ModelRegistry 记录真实 usage / cost，并区分未知额度
+  ---
+  duration_ms: 6.377
+  ...
+# Subtest: ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+ok 8 - ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+  ---
+  duration_ms: 7.9514
+  ...
+# Subtest: WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+ok 9 - WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+  ---
+  duration_ms: 371.2004
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3050.8512

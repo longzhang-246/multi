@@ -9,7 +9,7 @@ import { assertInside } from '../core/security';
 type WorkerCommand =
   | { type: 'init'; workerId: string; runId?: string; taskId?: string }
   | { type: 'execute'; id: string; command: 'sleep' | 'echo'; sleepMs?: number; text?: string }
-  | { type: 'executeTask'; id: string; sequence?: number; task: Record<string, unknown>; workspacePath: string; artifactDir: string; provider: 'deepseek' | 'qwen' | 'openai'; prompt?: string }
+  | { type: 'executeTask'; id: string; sequence?: number; task: Record<string, unknown>; workspacePath: string; artifactDir: string; provider: 'deepseek' | 'qwen' | 'openai' | 'codex'; prompt?: string }
   | { type: 'pause'; id?: string }
   | { type: 'resume'; id?: string }
   | { type: 'cancel'; id?: string }

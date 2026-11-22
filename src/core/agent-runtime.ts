@@ -525,7 +525,7 @@ export class AgentRuntime {
     signal.addEventListener('abort', onAbort, { once: true });
     try {
       signal.throwIfAborted();
-      const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai', taskId: task.id });
+      const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai' | 'codex', taskId: task.id });
       await worker.shutdown();
       const summary = String(message.summary || (message.ok ? 'worker completed' : 'worker failed'));
       registration.update({ status: message.ok ? 'success' : 'failed', exitCode, error: message.ok ? undefined : summary, result: { ok: Boolean(message.ok), summary } });
