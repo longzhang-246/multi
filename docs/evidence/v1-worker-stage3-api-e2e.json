@@ -1,7 +1,7 @@
 {
-  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-msosGK",
-  "baseUrl": "http://127.0.0.1:59911",
-  "projectId": "prj_7e09bc06c09541ff",
+  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw",
+  "baseUrl": "http://127.0.0.1:50723",
+  "projectId": "prj_f8c3c20bdf334718",
   "steps": [
     {
       "p": "/api/workers",
@@ -14,7 +14,7 @@
       "p": "/api/workers",
       "status": 202,
       "body": {
-        "runId": "orun_6f5d581671b941ee",
+        "runId": "orun_05f7b205c21040ad",
         "status": "queued",
         "message": "Worker run created through orchestration service"
       }
@@ -23,562 +23,270 @@
       "p": "/api/workers",
       "status": 200,
       "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
-      }
-    },
-    {
-      "p": "/api/workers",
-      "status": 200,
-      "body": {
-        "workers": []
+        "workers": [
+          {
+            "workerId": "worker-run_0c67942564b946b4",
+            "runId": "run_0c67942564b946b4",
+            "taskId": "task_2fce91cfde9d496f",
+            "orchestrationId": "orun_05f7b205c21040ad",
+            "projectId": "prj_f8c3c20bdf334718",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+            "usage": {
+              "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+              "attemptId": "run_0c67942564b946b4:1"
+            },
+            "createdAt": "2026-11-22T10:38:47.469Z",
+            "status": "running",
+            "pid": 9912,
+            "hostPid": 8676,
+            "startedAt": "2026-11-22T10:38:47.538Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_0c67942564b946b4",
+            "runId": "run_0c67942564b946b4",
+            "taskId": "task_2fce91cfde9d496f",
+            "orchestrationId": "orun_05f7b205c21040ad",
+            "projectId": "prj_f8c3c20bdf334718",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+            "usage": {
+              "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+              "attemptId": "run_0c67942564b946b4:1"
+            },
+            "createdAt": "2026-11-22T10:38:47.469Z",
+            "status": "running",
+            "pid": 9912,
+            "hostPid": 8676,
+            "startedAt": "2026-11-22T10:38:47.538Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_0c67942564b946b4",
+            "runId": "run_0c67942564b946b4",
+            "taskId": "task_2fce91cfde9d496f",
+            "orchestrationId": "orun_05f7b205c21040ad",
+            "projectId": "prj_f8c3c20bdf334718",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+            "usage": {
+              "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+              "attemptId": "run_0c67942564b946b4:1"
+            },
+            "createdAt": "2026-11-22T10:38:47.469Z",
+            "status": "running",
+            "pid": 9912,
+            "hostPid": 8676,
+            "startedAt": "2026-11-22T10:38:47.538Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_0c67942564b946b4",
+            "runId": "run_0c67942564b946b4",
+            "taskId": "task_2fce91cfde9d496f",
+            "orchestrationId": "orun_05f7b205c21040ad",
+            "projectId": "prj_f8c3c20bdf334718",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+            "usage": {
+              "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+              "attemptId": "run_0c67942564b946b4:1"
+            },
+            "createdAt": "2026-11-22T10:38:47.469Z",
+            "status": "running",
+            "pid": 9912,
+            "hostPid": 8676,
+            "startedAt": "2026-11-22T10:38:47.538Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_0c67942564b946b4",
+            "runId": "run_0c67942564b946b4",
+            "taskId": "task_2fce91cfde9d496f",
+            "orchestrationId": "orun_05f7b205c21040ad",
+            "projectId": "prj_f8c3c20bdf334718",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+            "usage": {
+              "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+              "attemptId": "run_0c67942564b946b4:1"
+            },
+            "createdAt": "2026-11-22T10:38:47.469Z",
+            "status": "running",
+            "pid": 9912,
+            "hostPid": 8676,
+            "startedAt": "2026-11-22T10:38:47.538Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_0c67942564b946b4",
+            "runId": "run_0c67942564b946b4",
+            "taskId": "task_2fce91cfde9d496f",
+            "orchestrationId": "orun_05f7b205c21040ad",
+            "projectId": "prj_f8c3c20bdf334718",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+            "usage": {
+              "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+              "attemptId": "run_0c67942564b946b4:1"
+            },
+            "createdAt": "2026-11-22T10:38:47.469Z",
+            "status": "success",
+            "pid": 9912,
+            "hostPid": 8676,
+            "startedAt": "2026-11-22T10:38:47.538Z",
+            "exitCode": 0,
+            "result": {
+              "ok": true,
+              "summary": "scripted 已写入 src/planned-1.js; tests exit 0"
+            },
+            "endedAt": "2026-11-22T10:38:48.934Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers/worker-run_0c67942564b946b4",
+      "status": 200,
+      "body": {
+        "workerId": "worker-run_0c67942564b946b4",
+        "runId": "run_0c67942564b946b4",
+        "taskId": "task_2fce91cfde9d496f",
+        "orchestrationId": "orun_05f7b205c21040ad",
+        "projectId": "prj_f8c3c20bdf334718",
+        "provider": "scripted",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+        "usage": {
+          "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+          "attemptId": "run_0c67942564b946b4:1"
+        },
+        "createdAt": "2026-11-22T10:38:47.469Z",
+        "status": "success",
+        "pid": 9912,
+        "hostPid": 8676,
+        "startedAt": "2026-11-22T10:38:47.538Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 src/planned-1.js; tests exit 0"
+        },
+        "endedAt": "2026-11-22T10:38:48.934Z"
+      }
+    },
+    {
+      "p": "/api/workers/worker-run_0c67942564b946b4/logs?limit=20",
+      "status": 200,
+      "body": {
+        "workerId": "worker-run_0c67942564b946b4",
+        "lines": [
+          "{\"type\":\"run.started\",\"runId\":\"run_0c67942564b946b4\",\"taskId\":\"task_2fce91cfde9d496f\",\"workspace\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-ZrxiNw\\\\workspaces\\\\prj_f8c3c20bdf334718\\\\task_2fce91cfde9d496f\"}",
+          "{\"type\":\"worker.started\",\"hostPid\":8676,\"workerPid\":9912}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":3,\"timestamp\":\"2026-11-22T10:38:47.543Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"Running\",\"event\":{\"type\":\"scripted.started\",\"message\":\"准备写入 1 个文件\",\"at\":\"2026-11-22T10:38:47.543Z\"},\"at\":\"2026-11-22T10:38:47.543Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":4,\"timestamp\":\"2026-11-22T10:38:48.757Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"Running\",\"event\":{\"type\":\"scripted.file_written\",\"message\":\"src/planned-1.js\",\"data\":{\"path\":\"src/planned-1.js\",\"bytes\":21},\"at\":\"2026-11-22T10:38:48.757Z\"},\"at\":\"2026-11-22T10:38:48.757Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":5,\"timestamp\":\"2026-11-22T10:38:48.757Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"provider_done\",\"summary\":\"已写入 1 个文件\",\"data\":{\"files\":[\"src/planned-1.js\"]},\"at\":\"2026-11-22T10:38:48.757Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":6,\"timestamp\":\"2026-11-22T10:38:48.758Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"testing\",\"at\":\"2026-11-22T10:38:48.758Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":7,\"timestamp\":\"2026-11-22T10:38:48.758Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"Running\",\"event\":{\"type\":\"test.started\",\"message\":\"node --test（未发现测试）\",\"at\":\"2026-11-22T10:38:48.758Z\"},\"at\":\"2026-11-22T10:38:48.758Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":8,\"timestamp\":\"2026-11-22T10:38:48.899Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"completed\",\"summary\":\"scripted 已写入 src/planned-1.js\",\"data\":{\"testResultId\":\"test-task_2fce91cfde9d496f\",\"changedFiles\":[\"src/planned-1.js\"]},\"at\":\"2026-11-22T10:38:48.899Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":9,\"timestamp\":\"2026-11-22T10:38:48.899Z\",\"type\":\"task.progress\",\"taskId\":\"task_2fce91cfde9d496f\",\"phase\":\"Running\",\"event\":{\"type\":\"task.evidence\",\"message\":\"scripted 已写入 src/planned-1.js\",\"at\":\"2026-11-22T10:38:48.899Z\",\"data\":{\"commit\":\"944cd4e8c007c6d91ed479dcc0508bc5e18fe314\",\"testExitCode\":0,\"changedFiles\":[\"src/planned-1.js\"]}},\"at\":\"2026-11-22T10:38:48.899Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_0c67942564b946b4\",\"sequence\":10,\"timestamp\":\"2026-11-22T10:38:48.899Z\",\"type\":\"task.result\",\"id\":\"req_1795343927541_p2zt8b\",\"requestId\":\"req_1795343927541_p2zt8b\",\"taskId\":\"task_2fce91cfde9d496f\",\"ok\":true,\"summary\":\"scripted 已写入 src/planned-1.js; tests exit 0\",\"usage\":[],\"evidence\":{\"testResult\":{\"id\":\"test-task_2fce91cfde9d496f\",\"taskId\":\"task_2fce91cfde9d496f\",\"command\":\"--test\",\"passed\":true,\"exitCode\":0,\"cwd\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-ZrxiNw\\\\workspaces\\\\prj_f8c3c20bdf334718\\\\task_2fce91cfde9d496f\",\"durationMs\":0,\"stdoutPath\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-ZrxiNw\\\\runs\\\\run_0c67942564b946b4\\\\test.stdout.log\",\"stderrPath\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-ZrxiNw\\\\runs\\\\run_0c67942564b946b4\\\\test.stderr.log\",\"startedAt\":\"2026-11-22T10:38:48.800Z\",\"endedAt\":\"2026-11-22T10:38:48.800Z\",\"createdAt\":\"2026-11-22T10:38:48.800Z\"},\"changedFiles\":[\"src/planned-1.js\"],\"gitHead\":\"944cd4e8c007c6d91ed479dcc0508bc5e18fe314\"},\"pid\":9912,\"at\":\"2026-11-22T10:38:48.899Z\"}",
+          "TAP version 13",
+          "1..0",
+          "# tests 0",
+          "# suites 0",
+          "# pass 0",
+          "# fail 0",
+          "# cancelled 0",
+          "# skipped 0",
+          "# todo 0",
+          "# duration_ms 3.4663"
+        ]
+      }
+    },
+    {
+      "p": "/api/workers/worker-run_0c67942564b946b4/result",
+      "status": 200,
+      "body": {
+        "status": "success",
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 src/planned-1.js; tests exit 0"
+        }
       }
     }
   ],
-  "restart": null
+  "restart": {
+    "workerId": "worker-run_0c67942564b946b4",
+    "runId": "run_0c67942564b946b4",
+    "taskId": "task_2fce91cfde9d496f",
+    "orchestrationId": "orun_05f7b205c21040ad",
+    "projectId": "prj_f8c3c20bdf334718",
+    "provider": "scripted",
+    "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\workspaces\\prj_f8c3c20bdf334718\\task_2fce91cfde9d496f",
+    "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-ZrxiNw\\runs\\run_0c67942564b946b4",
+    "usage": {
+      "requestId": "run_0c67942564b946b4:task_2fce91cfde9d496f",
+      "attemptId": "run_0c67942564b946b4:1"
+    },
+    "createdAt": "2026-11-22T10:38:47.469Z",
+    "status": "success",
+    "pid": 9912,
+    "hostPid": 8676,
+    "startedAt": "2026-11-22T10:38:47.538Z",
+    "exitCode": 0,
+    "result": {
+      "ok": true,
+      "summary": "scripted 已写入 src/planned-1.js; tests exit 0"
+    },
+    "endedAt": "2026-11-22T10:38:48.934Z"
+  },
+  "restartControl": {
+    "status": 409,
+    "body": {
+      "error": "invalid worker state",
+      "status": "success"
+    }
+  }
 }

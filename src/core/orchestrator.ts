@@ -53,6 +53,7 @@ export interface OrchestratorOptions {
   costPolicy?: CostPolicy;
   workspacesDir?: string;
   concurrency?: number;
+  workerMode?: boolean;
   plannerMode?: 'rules' | 'ai';
   reviewerMode?: 'deterministic' | 'ai';
   orchestrationId?: string;
@@ -366,6 +367,7 @@ export class AutonomousOrchestrator {
       budget: this.budget,
       providerFactory: this.options.providerFactory,
       contextManager: this.context,
+      workerMode: this.options.workerMode,
       ipcEventSink: (event) => {
         audit.projectLog.append({
           eventId: String(event.eventId || `ipc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),

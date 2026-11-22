@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: 成本策略：四模型与未知成本独立统计，价格可追溯
+ok 1 - 成本策略：四模型与未知成本独立统计，价格可追溯
+  ---
+  duration_ms: 1.1363
+  ...
+# Subtest: 预算策略：阈值可配置，50/80/100 产生不同级别
+ok 2 - 预算策略：阈值可配置，50/80/100 产生不同级别
+  ---
+  duration_ms: 0.2545
+  ...
+# Subtest: 模型/Provider 预算与手动指定不自动切换
+ok 3 - 模型/Provider 预算与手动指定不自动切换
+  ---
+  duration_ms: 1.8714
+  ...
+# Subtest: 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+ok 4 - 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+  ---
+  duration_ms: 1.3525
+  ...
+# Subtest: 预算配置持久化后重新加载，未知价格保持 unknown
+ok 5 - 预算配置持久化后重新加载，未知价格保持 unknown
+  ---
+  duration_ms: 6.1796
+  ...
+# Subtest: 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+ok 6 - 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+  ---
+  duration_ms: 953.5568
+  ...
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 7 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 22.9881
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 8 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 15.955
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 9 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 10.3955
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 10 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 8.7492
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 11 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 13.7143
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 12 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.98
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 13 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 687.873
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 14 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 660.0022
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 15 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 664.3486
+  ...
+# Subtest: ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+ok 16 - ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+  ---
+  duration_ms: 4.0188
+  ...
+# Subtest: ModelRegistry 记录真实 usage / cost，并区分未知额度
+ok 17 - ModelRegistry 记录真实 usage / cost，并区分未知额度
+  ---
+  duration_ms: 6.3833
+  ...
+# Subtest: ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+ok 18 - ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+  ---
+  duration_ms: 8.5893
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3308.4829

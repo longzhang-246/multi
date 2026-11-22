@@ -293,7 +293,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!projectId || !goal) return writeJson(res, 400, { error: 'projectId and goal are required' });
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: 'project not found' });
         if (/[\r\n\0]/.test(goal) || goal.length > 2000) return writeJson(res, 400, { error: 'invalid goal' });
-        const run = orchestrationService.create({ projectId, goal, options: { concurrency: 1, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted', finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000 } as Record<string, unknown> });
+        const payloads: Record<string, string> = {};
+        if (body.payloads && typeof body.payloads === 'object' && !Array.isArray(body.payloads)) {
+          for (const [file, content] of Object.entries(body.payloads as Record<string, unknown>)) {
+            if (!/^(?![.])[A-Za-z0-9_./-]+$/.test(file) || file.includes('..') || typeof content !== 'string' || content.length > 200000) return writeJson(res, 400, { error: 'invalid payloads' });
+            payloads[file] = content;
+          }
+        }
+        const run = orchestrationService.create({ projectId, goal, options: { concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted', finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
         return writeJson(res, 202, { runId: run.id, status: run.status, message: 'Worker run created through orchestration service' });
       }
 
