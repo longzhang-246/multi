@@ -1,6 +1,7 @@
 import { BudgetConfig, BudgetGuard, loadBudgetConfig } from './budget';
 import { StateStore, newId, nowIso } from './store';
 import { ProviderKind, ProviderUsage, ProviderUsageInput } from './types';
+import { CostPolicy, loadCostPolicyConfig } from './cost-policy';
 
 export interface ModelCallRecord {
   provider: ProviderKind;
@@ -22,16 +23,20 @@ export interface ModelCallRecord {
  * 没有真实 usage 时必须写 unknown，不能补 0 token 或伪造费用。
  */
 export class BudgetManager extends BudgetGuard {
+  private readonly priceResolver: (provider: ProviderKind, model: string, inputTokens?: number, outputTokens?: number) => number | undefined;
   constructor(
     private readonly usageStore: StateStore,
     config: BudgetConfig,
     clock: () => Date = () => new Date(),
+    priceResolver: (provider: ProviderKind, model: string, inputTokens?: number, outputTokens?: number) => number | undefined = () => undefined,
   ) {
     super(usageStore, config, clock);
+    this.priceResolver = priceResolver;
   }
 
   static fromStore(store: StateStore, baseDir: string): BudgetManager {
-    return new BudgetManager(store, loadBudgetConfig(baseDir));
+    const policy = new CostPolicy(loadCostPolicyConfig(baseDir));
+    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens));
   }
 
   preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>): void {
@@ -143,6 +148,9 @@ export class BudgetManager extends BudgetGuard {
           typeof usage.outputTokens === 'number' ||
           typeof usage.costUsd === 'number'),
     );
+    const estimatedCost = usage?.costUsd === undefined && usage && (usage.inputTokens !== undefined || usage.outputTokens !== undefined)
+      ? this.priceResolver(input.provider, input.model || '', usage.inputTokens, usage.outputTokens)
+      : undefined;
     const record: ProviderUsage = {
       id: newId('use'),
       provider: input.provider,
@@ -161,7 +169,7 @@ export class BudgetManager extends BudgetGuard {
         : undefined,
       requestId: input.requestId,
       attemptId: input.attemptId,
-      costUsd: actual ? usage?.costUsd : undefined,
+      costUsd: actual ? (usage?.costUsd ?? estimatedCost) : undefined,
       calls: usage?.calls ?? input.calls ?? 1,
       usageStatus: actual ? 'actual' : 'unknown',
       meta: actual ? undefined : { reason: 'provider_did_not_return_usage' },

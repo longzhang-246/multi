@@ -55,15 +55,16 @@ export class AgentRuntime {
     purpose: string;
     usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; calls?: number };
   }): void {
+    const resolvedModel = input.model || (input.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL || 'deepseek-chat' : input.provider === 'openai' ? process.env.OPENAI_MODEL || 'gpt-4o-mini' : input.provider === 'qwen' ? process.env.QWEN_MODEL || 'qwen-max' : input.provider === 'codex' ? 'codex-cli' : 'scripted');
     if (this.budget instanceof BudgetManager) {
-      this.budget.record({ ...input, orchestrationId: input.orchestrationId, requestId: input.requestId, attemptId: input.attemptId, usage: input.usage });
+      this.budget.record({ ...input, model: resolvedModel, orchestrationId: input.orchestrationId, requestId: input.requestId, attemptId: input.attemptId, usage: input.usage });
       return;
     }
     if (!input.usage) return;
     this.store.addUsage({
       id: newId('use'),
       provider: input.provider,
-      model: input.model,
+      model: resolvedModel,
       taskId: input.taskId,
       runId: input.runId,
       agentId: input.agentId,

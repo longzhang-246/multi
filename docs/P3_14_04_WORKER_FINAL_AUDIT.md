@@ -56,3 +56,4 @@ Batch 11 update: Usage/Cost API and restart readback evidence added for DeepSeek
 Batch 12 update: baseline/build verified. Automatic Worker Provider Usage-to-API persistence remains open because current fixture bypasses server BudgetManager; no new production seam added.
 Batch 13 update: production HTTP Worker path now forwards DeepSeek local base/model and automatically persists task.usage through BudgetManager/StateStore. Full multi-provider and browser acceptance remain open.
 Batch 14 update: OpenAI and Qwen automatic HTTP Worker Usage paths pass. Cost report price-source alignment, Fallback ledger and browser acceptance remain open.
+Batch 15 update: BudgetManager now resolves cost from shared CostPolicy prices and AgentRuntime supplies provider model defaults. Known-cost Worker E2E passes for OpenAI/Qwen.
