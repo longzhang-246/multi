@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+ok 1 - 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+  ---
+  duration_ms: 11.6407
+  ...
+# Subtest: Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+ok 2 - Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+  ---
+  duration_ms: 9.8822
+  ...
+# Subtest: RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+ok 3 - RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+  ---
+  duration_ms: 10.9313
+  ...
+# Subtest: 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+ok 4 - 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+  ---
+  duration_ms: 9.7302
+  ...
+# Subtest: 预算日期边界：重启后仍按本地日历读取当天 usage
+ok 5 - 预算日期边界：重启后仍按本地日历读取当天 usage
+  ---
+  duration_ms: 6.6945
+  ...
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 6 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 23.2262
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 7 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 15.1453
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 8 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 9.8716
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 9 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 8.7219
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 10 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 14.2178
+  ...
+# Subtest: GPT 无 Key 时必须显示未配置并 Blocked，不能伪造在线
+ok 11 - GPT 无 Key 时必须显示未配置并 Blocked，不能伪造在线
+  ---
+  duration_ms: 1.1446
+  ...
+# Subtest: GPT 配置后可按结构化 JSON 分配执行模型与审核
+ok 12 - GPT 配置后可按结构化 JSON 分配执行模型与审核
+  ---
+  duration_ms: 1.2915
+  ...
+# Subtest: GPT 调用也经过 BudgetManager，并记录真实 usage
+ok 13 - GPT 调用也经过 BudgetManager，并记录真实 usage
+  ---
+  duration_ms: 7.8223
+  ...
+# Subtest: GPT 连接检查：200 /models 才可用，403 保持 blocked
+ok 14 - GPT 连接检查：200 /models 才可用，403 保持 blocked
+  ---
+  duration_ms: 0.4805
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 15 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.9355
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 16 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 680.4285
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 17 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 630.7521
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 18 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 640.9844
+  ...
+# Subtest: Qwen 无 Key 必须 Blocked，不伪造 Online
+ok 19 - Qwen 无 Key 必须 Blocked，不伪造 Online
+  ---
+  duration_ms: 1.3575
+  ...
+# Subtest: Qwen chat 返回真实 usage，并支持结构化 JSON
+ok 20 - Qwen chat 返回真实 usage，并支持结构化 JSON
+  ---
+  duration_ms: 1.2805
+  ...
+# Subtest: Qwen 错误分类保留 HTTP 状态且不泄漏 Key
+ok 21 - Qwen 错误分类保留 HTTP 状态且不泄漏 Key
+  ---
+  duration_ms: 0.3491
+  ...
+# Subtest: Qwen write_files tool 写入前做 JS 语法检查；合法内容写入
+ok 22 - Qwen write_files tool 写入前做 JS 语法检查；合法内容写入
+  ---
+  duration_ms: 7.5858
+  ...
+# Subtest: Qwen 生成非法 JS 时拒绝写入，不标记成功
+ok 23 - Qwen 生成非法 JS 时拒绝写入，不标记成功
+  ---
+  duration_ms: 5.1025
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2348.1802

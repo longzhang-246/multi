@@ -48,3 +48,4 @@ Batch 03 update: configurable scripted delay hook added. Real success/restart qu
 Batch 04 update: real controlled Worker fixture verifies running, pause, resume, cancel and abnormal exit. HTTP orchestration lifecycle and browser acceptance remain open.
 Batch 05 update: protected HTTP fixture backed by real WorkerSupervisor verifies running, pause, resume, cancel, result and restart control boundary. Timeout/abnormal/PID disappearance and browser evidence remain open.
 Batch 06 update: HTTP fixture timeout and crash modes now persist cancelled/abnormal_exit states and process identifiers. Provider-backed cost and browser acceptance remain open.
+Batch 07 update: local Provider/Budget/Fallback tests pass and Codex CLI health is authenticated. Worker synthetic fixture still lacks real token/cost accounting; browser acceptance remains open.
