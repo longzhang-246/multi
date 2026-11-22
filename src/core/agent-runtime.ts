@@ -484,6 +484,10 @@ export class AgentRuntime {
       if (process.env.OPENAI_BASE_URL) env.OPENAI_BASE_URL = process.env.OPENAI_BASE_URL;
       if (process.env.OPENAI_MODEL) env.OPENAI_MODEL = process.env.OPENAI_MODEL;
     }
+    if (task.provider === 'codex') {
+      if (process.env.CODEX_EXE) env.CODEX_EXE = process.env.CODEX_EXE;
+      if (process.env.CODEX_MODEL) env.CODEX_MODEL = process.env.CODEX_MODEL;
+    }
     if (task.provider === 'scripted') env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
     const workerId = 'worker-' + runId;
     const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };

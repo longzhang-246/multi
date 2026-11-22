@@ -1,0 +1,112 @@
+[
+  {
+    "provider": "deepseek",
+    "http": 202,
+    "run": "completed",
+    "workers": [
+      {
+        "provider": "deepseek",
+        "status": "success"
+      }
+    ],
+    "usage": [
+      "deepseek"
+    ],
+    "allWorkersMatch": true,
+    "allUsageMatch": true,
+    "calls": [
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "deepseek",
+        "path": "/chat/completions"
+      }
+    ]
+  },
+  {
+    "provider": "openai",
+    "http": 202,
+    "run": "completed",
+    "workers": [
+      {
+        "provider": "openai",
+        "status": "success"
+      }
+    ],
+    "usage": [
+      "openai"
+    ],
+    "allWorkersMatch": true,
+    "allUsageMatch": true,
+    "calls": [
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "deepseek",
+        "path": "/chat/completions"
+      },
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "openai",
+        "path": "/chat/completions"
+      }
+    ]
+  },
+  {
+    "provider": "qwen",
+    "http": 202,
+    "run": "completed",
+    "workers": [
+      {
+        "provider": "qwen",
+        "status": "success"
+      }
+    ],
+    "usage": [
+      "qwen"
+    ],
+    "allWorkersMatch": true,
+    "allUsageMatch": true,
+    "calls": [
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "deepseek",
+        "path": "/chat/completions"
+      },
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "openai",
+        "path": "/chat/completions"
+      },
+      {
+        "kind": "openai",
+        "path": "/models"
+      },
+      {
+        "kind": "qwen",
+        "path": "/chat/completions"
+      }
+    ]
+  }
+]
