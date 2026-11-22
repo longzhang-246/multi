@@ -1,0 +1,3242 @@
+{
+  "startedAt": "2026-11-22T22:42:04.984Z",
+  "scenarios": [
+    {
+      "name": "deepseek-to-gpt",
+      "initial": "deepseek",
+      "order": [
+        "openai"
+      ],
+      "expectedFinal": "openai",
+      "runStatus": "completed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:05.786Z",
+          "projectId": "prj_055b6398c7dc48c8",
+          "taskId": "task_6c29d081100b4732",
+          "runId": "run_b8a7475fc97a4ae9",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_b8a7475fc97a4ae9",
+          "requestId": "run_b8a7475fc97a4ae9:task_6c29d081100b4732",
+          "attemptId": "run_b8a7475fc97a4ae9:1",
+          "startedAt": "2026-11-22T22:42:05.786Z"
+        },
+        {
+          "at": "2026-11-22T22:42:05.957Z",
+          "projectId": "prj_055b6398c7dc48c8",
+          "taskId": "task_6c29d081100b4732",
+          "runId": "run_b8a7475fc97a4ae9",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_b8a7475fc97a4ae9",
+          "requestId": "run_b8a7475fc97a4ae9:task_6c29d081100b4732",
+          "attemptId": "run_b8a7475fc97a4ae9:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:05.957Z"
+        },
+        {
+          "at": "2026-11-22T22:42:06.376Z",
+          "projectId": "prj_055b6398c7dc48c8",
+          "taskId": "task_6c29d081100b4732",
+          "runId": "run_0219df07d5274bee",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_0219df07d5274bee",
+          "requestId": "run_0219df07d5274bee:task_6c29d081100b4732",
+          "attemptId": "run_0219df07d5274bee:2",
+          "startedAt": "2026-11-22T22:42:06.376Z"
+        },
+        {
+          "at": "2026-11-22T22:42:06.696Z",
+          "projectId": "prj_055b6398c7dc48c8",
+          "taskId": "task_6c29d081100b4732",
+          "runId": "run_0219df07d5274bee",
+          "phase": "succeeded",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_0219df07d5274bee",
+          "requestId": "run_0219df07d5274bee:task_6c29d081100b4732",
+          "attemptId": "run_0219df07d5274bee:2",
+          "endedAt": "2026-11-22T22:42:06.696Z"
+        }
+      ],
+      "usage": [
+        {
+          "id": "use_a9b6a826bb48489e",
+          "provider": "openai",
+          "model": "gpt-local",
+          "taskId": "task_6c29d081100b4732",
+          "runId": "run_0219df07d5274bee",
+          "orchestrationId": "orun_81d600560dff4524",
+          "agentId": "ag_bea3e5b94f914a00",
+          "workerId": "worker-run_0219df07d5274bee",
+          "purpose": "worker",
+          "inputTokens": 11,
+          "outputTokens": 7,
+          "totalTokens": 18,
+          "requestId": "run_0219df07d5274bee:task_6c29d081100b4732",
+          "attemptId": "run_0219df07d5274bee:2",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T22:42:06.485Z"
+        }
+      ],
+      "workers": [
+        {
+          "workerId": "worker-run_0219df07d5274bee",
+          "runId": "run_0219df07d5274bee",
+          "taskId": "task_6c29d081100b4732",
+          "orchestrationId": "orun_81d600560dff4524",
+          "projectId": "prj_055b6398c7dc48c8",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-deepseek-to-gpt-PfTiUC\\workspaces\\prj_055b6398c7dc48c8\\task_6c29d081100b4732",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-deepseek-to-gpt-PfTiUC\\runs\\run_0219df07d5274bee",
+          "usage": {
+            "requestId": "run_0219df07d5274bee:task_6c29d081100b4732",
+            "attemptId": "run_0219df07d5274bee:2"
+          },
+          "createdAt": "2026-11-22T22:42:06.384Z",
+          "status": "success",
+          "pid": 31600,
+          "hostPid": 32204,
+          "startedAt": "2026-11-22T22:42:06.454Z",
+          "exitCode": 0,
+          "result": {
+            "ok": true,
+            "summary": "openai success; tests exit 0"
+          },
+          "endedAt": "2026-11-22T22:42:06.687Z"
+        },
+        {
+          "workerId": "worker-run_b8a7475fc97a4ae9",
+          "runId": "run_b8a7475fc97a4ae9",
+          "taskId": "task_6c29d081100b4732",
+          "orchestrationId": "orun_81d600560dff4524",
+          "projectId": "prj_055b6398c7dc48c8",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-deepseek-to-gpt-PfTiUC\\workspaces\\prj_055b6398c7dc48c8\\task_6c29d081100b4732",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-deepseek-to-gpt-PfTiUC\\runs\\run_b8a7475fc97a4ae9",
+          "usage": {
+            "requestId": "run_b8a7475fc97a4ae9:task_6c29d081100b4732",
+            "attemptId": "run_b8a7475fc97a4ae9:1"
+          },
+          "createdAt": "2026-11-22T22:42:05.793Z",
+          "status": "failed",
+          "pid": 38076,
+          "hostPid": 27460,
+          "startedAt": "2026-11-22T22:42:05.870Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:05.956Z"
+        }
+      ],
+      "blocks": [],
+      "restart": {
+        "attempts": 4,
+        "usage": 1,
+        "costs": {
+          "generatedAt": "2026-11-22T22:42:07.746Z",
+          "day": "2026-11-23",
+          "totals": {
+            "calls": 1,
+            "knownCostUsd": 0,
+            "unknownCalls": 1
+          },
+          "providers": {
+            "openai": {
+              "calls": 1,
+              "knownCostUsd": 0,
+              "unknownCalls": 1
+            }
+          },
+          "runs": {
+            "run_0219df07d5274bee": {
+              "calls": 1,
+              "knownCostUsd": 0,
+              "unknownCalls": 1
+            }
+          },
+          "models": {
+            "gpt-local": {
+              "calls": 1,
+              "knownCostUsd": 0,
+              "unknownCalls": 1
+            }
+          },
+          "budget": {
+            "dailyCalls": 100,
+            "dailyCostUsd": 5,
+            "usedCalls": 1,
+            "usedCostUsd": 0,
+            "remainingCalls": 99,
+            "remainingCostUsd": 5,
+            "callsPercent": 1,
+            "costPercent": 0,
+            "unknownCalls": 1
+          }
+        },
+        "attemptIdsEqual": true
+      },
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        }
+      ]
+    },
+    {
+      "name": "gpt-to-qwen",
+      "initial": "openai",
+      "order": [
+        "qwen"
+      ],
+      "expectedFinal": "qwen",
+      "runStatus": "completed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:08.487Z",
+          "projectId": "prj_105efefd09324ce6",
+          "taskId": "task_16c578a60aaa44bf",
+          "runId": "run_9ca9b9b1592540c1",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_9ca9b9b1592540c1",
+          "requestId": "run_9ca9b9b1592540c1:task_16c578a60aaa44bf",
+          "attemptId": "run_9ca9b9b1592540c1:1",
+          "startedAt": "2026-11-22T22:42:08.487Z"
+        },
+        {
+          "at": "2026-11-22T22:42:08.647Z",
+          "projectId": "prj_105efefd09324ce6",
+          "taskId": "task_16c578a60aaa44bf",
+          "runId": "run_9ca9b9b1592540c1",
+          "phase": "failed",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_9ca9b9b1592540c1",
+          "requestId": "run_9ca9b9b1592540c1:task_16c578a60aaa44bf",
+          "attemptId": "run_9ca9b9b1592540c1:1",
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "endedAt": "2026-11-22T22:42:08.647Z"
+        },
+        {
+          "at": "2026-11-22T22:42:09.067Z",
+          "projectId": "prj_105efefd09324ce6",
+          "taskId": "task_16c578a60aaa44bf",
+          "runId": "run_abd561d2e6ce4396",
+          "phase": "started",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_abd561d2e6ce4396",
+          "requestId": "run_abd561d2e6ce4396:task_16c578a60aaa44bf",
+          "attemptId": "run_abd561d2e6ce4396:2",
+          "startedAt": "2026-11-22T22:42:09.067Z"
+        },
+        {
+          "at": "2026-11-22T22:42:09.393Z",
+          "projectId": "prj_105efefd09324ce6",
+          "taskId": "task_16c578a60aaa44bf",
+          "runId": "run_abd561d2e6ce4396",
+          "phase": "succeeded",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_abd561d2e6ce4396",
+          "requestId": "run_abd561d2e6ce4396:task_16c578a60aaa44bf",
+          "attemptId": "run_abd561d2e6ce4396:2",
+          "endedAt": "2026-11-22T22:42:09.393Z"
+        }
+      ],
+      "usage": [
+        {
+          "id": "use_2b567eb2257e4b20",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "taskId": "task_16c578a60aaa44bf",
+          "runId": "run_abd561d2e6ce4396",
+          "orchestrationId": "orun_3c67241a66934903",
+          "agentId": "ag_fd7aee7493c3470b",
+          "workerId": "worker-run_abd561d2e6ce4396",
+          "purpose": "worker",
+          "inputTokens": 11,
+          "outputTokens": 7,
+          "totalTokens": 18,
+          "requestId": "run_abd561d2e6ce4396:task_16c578a60aaa44bf",
+          "attemptId": "run_abd561d2e6ce4396:2",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T22:42:09.181Z"
+        }
+      ],
+      "workers": [
+        {
+          "workerId": "worker-run_abd561d2e6ce4396",
+          "runId": "run_abd561d2e6ce4396",
+          "taskId": "task_16c578a60aaa44bf",
+          "orchestrationId": "orun_3c67241a66934903",
+          "projectId": "prj_105efefd09324ce6",
+          "provider": "qwen",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-gpt-to-qwen-7lVYI5\\workspaces\\prj_105efefd09324ce6\\task_16c578a60aaa44bf",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-gpt-to-qwen-7lVYI5\\runs\\run_abd561d2e6ce4396",
+          "usage": {
+            "requestId": "run_abd561d2e6ce4396:task_16c578a60aaa44bf",
+            "attemptId": "run_abd561d2e6ce4396:2"
+          },
+          "createdAt": "2026-11-22T22:42:09.073Z",
+          "status": "success",
+          "pid": 21520,
+          "hostPid": 42556,
+          "startedAt": "2026-11-22T22:42:09.148Z",
+          "exitCode": 0,
+          "result": {
+            "ok": true,
+            "summary": "qwen success; tests exit 0"
+          },
+          "endedAt": "2026-11-22T22:42:09.384Z"
+        },
+        {
+          "workerId": "worker-run_9ca9b9b1592540c1",
+          "runId": "run_9ca9b9b1592540c1",
+          "taskId": "task_16c578a60aaa44bf",
+          "orchestrationId": "orun_3c67241a66934903",
+          "projectId": "prj_105efefd09324ce6",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-gpt-to-qwen-7lVYI5\\workspaces\\prj_105efefd09324ce6\\task_16c578a60aaa44bf",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-gpt-to-qwen-7lVYI5\\runs\\run_9ca9b9b1592540c1",
+          "usage": {
+            "requestId": "run_9ca9b9b1592540c1:task_16c578a60aaa44bf",
+            "attemptId": "run_9ca9b9b1592540c1:1"
+          },
+          "createdAt": "2026-11-22T22:42:08.493Z",
+          "status": "failed",
+          "pid": 32296,
+          "hostPid": 32324,
+          "startedAt": "2026-11-22T22:42:08.567Z",
+          "exitCode": 0,
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "result": {
+            "ok": false,
+            "summary": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}"
+          },
+          "endedAt": "2026-11-22T22:42:08.646Z"
+        }
+      ],
+      "blocks": [],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "qwen-to-deepseek",
+      "initial": "qwen",
+      "order": [
+        "deepseek"
+      ],
+      "expectedFinal": "deepseek",
+      "runStatus": "completed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:11.063Z",
+          "projectId": "prj_a73f0d20facb4a64",
+          "taskId": "task_5b2562e720564830",
+          "runId": "run_794c2d88159d4860",
+          "phase": "started",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_794c2d88159d4860",
+          "requestId": "run_794c2d88159d4860:task_5b2562e720564830",
+          "attemptId": "run_794c2d88159d4860:1",
+          "startedAt": "2026-11-22T22:42:11.063Z"
+        },
+        {
+          "at": "2026-11-22T22:42:11.223Z",
+          "projectId": "prj_a73f0d20facb4a64",
+          "taskId": "task_5b2562e720564830",
+          "runId": "run_794c2d88159d4860",
+          "phase": "failed",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_794c2d88159d4860",
+          "requestId": "run_794c2d88159d4860:task_5b2562e720564830",
+          "attemptId": "run_794c2d88159d4860:1",
+          "error": "injected qwen failure",
+          "endedAt": "2026-11-22T22:42:11.223Z"
+        },
+        {
+          "at": "2026-11-22T22:42:11.692Z",
+          "projectId": "prj_a73f0d20facb4a64",
+          "taskId": "task_5b2562e720564830",
+          "runId": "run_b529cfc680a846f2",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_b529cfc680a846f2",
+          "requestId": "run_b529cfc680a846f2:task_5b2562e720564830",
+          "attemptId": "run_b529cfc680a846f2:2",
+          "startedAt": "2026-11-22T22:42:11.692Z"
+        },
+        {
+          "at": "2026-11-22T22:42:12.008Z",
+          "projectId": "prj_a73f0d20facb4a64",
+          "taskId": "task_5b2562e720564830",
+          "runId": "run_b529cfc680a846f2",
+          "phase": "succeeded",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_b529cfc680a846f2",
+          "requestId": "run_b529cfc680a846f2:task_5b2562e720564830",
+          "attemptId": "run_b529cfc680a846f2:2",
+          "endedAt": "2026-11-22T22:42:12.008Z"
+        }
+      ],
+      "usage": [
+        {
+          "id": "use_ba439c2215654c05",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "taskId": "task_5b2562e720564830",
+          "runId": "run_b529cfc680a846f2",
+          "orchestrationId": "orun_467a022a92934b3c",
+          "agentId": "ag_4b736303b9c2410a",
+          "workerId": "worker-run_b529cfc680a846f2",
+          "purpose": "worker",
+          "inputTokens": 11,
+          "outputTokens": 7,
+          "totalTokens": 18,
+          "requestId": "run_b529cfc680a846f2:task_5b2562e720564830",
+          "attemptId": "run_b529cfc680a846f2:2",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T22:42:11.802Z"
+        }
+      ],
+      "workers": [
+        {
+          "workerId": "worker-run_b529cfc680a846f2",
+          "runId": "run_b529cfc680a846f2",
+          "taskId": "task_5b2562e720564830",
+          "orchestrationId": "orun_467a022a92934b3c",
+          "projectId": "prj_a73f0d20facb4a64",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-qwen-to-deepseek-cD3Lfa\\workspaces\\prj_a73f0d20facb4a64\\task_5b2562e720564830",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-qwen-to-deepseek-cD3Lfa\\runs\\run_b529cfc680a846f2",
+          "usage": {
+            "requestId": "run_b529cfc680a846f2:task_5b2562e720564830",
+            "attemptId": "run_b529cfc680a846f2:2"
+          },
+          "createdAt": "2026-11-22T22:42:11.699Z",
+          "status": "success",
+          "pid": 39616,
+          "hostPid": 27388,
+          "startedAt": "2026-11-22T22:42:11.773Z",
+          "exitCode": 0,
+          "result": {
+            "ok": true,
+            "summary": "deepseek success; tests exit 0"
+          },
+          "endedAt": "2026-11-22T22:42:11.999Z"
+        },
+        {
+          "workerId": "worker-run_794c2d88159d4860",
+          "runId": "run_794c2d88159d4860",
+          "taskId": "task_5b2562e720564830",
+          "orchestrationId": "orun_467a022a92934b3c",
+          "projectId": "prj_a73f0d20facb4a64",
+          "provider": "qwen",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-qwen-to-deepseek-cD3Lfa\\workspaces\\prj_a73f0d20facb4a64\\task_5b2562e720564830",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-qwen-to-deepseek-cD3Lfa\\runs\\run_794c2d88159d4860",
+          "usage": {
+            "requestId": "run_794c2d88159d4860:task_5b2562e720564830",
+            "attemptId": "run_794c2d88159d4860:1"
+          },
+          "createdAt": "2026-11-22T22:42:11.070Z",
+          "status": "failed",
+          "pid": 38676,
+          "hostPid": 36692,
+          "startedAt": "2026-11-22T22:42:11.140Z",
+          "exitCode": 0,
+          "error": "injected qwen failure",
+          "result": {
+            "ok": false,
+            "summary": "injected qwen failure"
+          },
+          "endedAt": "2026-11-22T22:42:11.222Z"
+        }
+      ],
+      "blocks": [],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "codex-to-gpt",
+      "initial": "codex",
+      "order": [
+        "openai"
+      ],
+      "expectedFinal": "openai",
+      "runStatus": "completed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:13.704Z",
+          "projectId": "prj_fb7ce8a505014918",
+          "taskId": "task_9c44664c3ec54679",
+          "runId": "run_5708a66b7f124e7d",
+          "phase": "started",
+          "provider": "codex",
+          "model": "codex",
+          "workerId": "worker-run_5708a66b7f124e7d",
+          "requestId": "run_5708a66b7f124e7d:task_9c44664c3ec54679",
+          "attemptId": "run_5708a66b7f124e7d:1",
+          "startedAt": "2026-11-22T22:42:13.704Z"
+        },
+        {
+          "at": "2026-11-22T22:42:13.990Z",
+          "projectId": "prj_fb7ce8a505014918",
+          "taskId": "task_9c44664c3ec54679",
+          "runId": "run_5708a66b7f124e7d",
+          "phase": "failed",
+          "provider": "codex",
+          "model": "codex",
+          "workerId": "worker-run_5708a66b7f124e7d",
+          "requestId": "run_5708a66b7f124e7d:task_9c44664c3ec54679",
+          "attemptId": "run_5708a66b7f124e7d:1",
+          "error": "Codex 退出码 1",
+          "endedAt": "2026-11-22T22:42:13.990Z"
+        },
+        {
+          "at": "2026-11-22T22:42:14.393Z",
+          "projectId": "prj_fb7ce8a505014918",
+          "taskId": "task_9c44664c3ec54679",
+          "runId": "run_aec670d9a8cc432b",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_aec670d9a8cc432b",
+          "requestId": "run_aec670d9a8cc432b:task_9c44664c3ec54679",
+          "attemptId": "run_aec670d9a8cc432b:2",
+          "startedAt": "2026-11-22T22:42:14.393Z"
+        },
+        {
+          "at": "2026-11-22T22:42:14.717Z",
+          "projectId": "prj_fb7ce8a505014918",
+          "taskId": "task_9c44664c3ec54679",
+          "runId": "run_aec670d9a8cc432b",
+          "phase": "succeeded",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_aec670d9a8cc432b",
+          "requestId": "run_aec670d9a8cc432b:task_9c44664c3ec54679",
+          "attemptId": "run_aec670d9a8cc432b:2",
+          "endedAt": "2026-11-22T22:42:14.717Z"
+        }
+      ],
+      "usage": [
+        {
+          "id": "use_179fe45933964a2a",
+          "provider": "openai",
+          "model": "gpt-local",
+          "taskId": "task_9c44664c3ec54679",
+          "runId": "run_aec670d9a8cc432b",
+          "orchestrationId": "orun_a763a3f2828f4241",
+          "agentId": "ag_6dc3f80c84094112",
+          "workerId": "worker-run_aec670d9a8cc432b",
+          "purpose": "worker",
+          "inputTokens": 11,
+          "outputTokens": 7,
+          "totalTokens": 18,
+          "requestId": "run_aec670d9a8cc432b:task_9c44664c3ec54679",
+          "attemptId": "run_aec670d9a8cc432b:2",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T22:42:14.501Z"
+        }
+      ],
+      "workers": [
+        {
+          "workerId": "worker-run_aec670d9a8cc432b",
+          "runId": "run_aec670d9a8cc432b",
+          "taskId": "task_9c44664c3ec54679",
+          "orchestrationId": "orun_a763a3f2828f4241",
+          "projectId": "prj_fb7ce8a505014918",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-codex-to-gpt-adhWTD\\workspaces\\prj_fb7ce8a505014918\\task_9c44664c3ec54679",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-codex-to-gpt-adhWTD\\runs\\run_aec670d9a8cc432b",
+          "usage": {
+            "requestId": "run_aec670d9a8cc432b:task_9c44664c3ec54679",
+            "attemptId": "run_aec670d9a8cc432b:2"
+          },
+          "createdAt": "2026-11-22T22:42:14.399Z",
+          "status": "success",
+          "pid": 24468,
+          "hostPid": 42352,
+          "startedAt": "2026-11-22T22:42:14.470Z",
+          "exitCode": 0,
+          "result": {
+            "ok": true,
+            "summary": "openai success; tests exit 0"
+          },
+          "endedAt": "2026-11-22T22:42:14.709Z"
+        },
+        {
+          "workerId": "worker-run_5708a66b7f124e7d",
+          "runId": "run_5708a66b7f124e7d",
+          "taskId": "task_9c44664c3ec54679",
+          "orchestrationId": "orun_a763a3f2828f4241",
+          "projectId": "prj_fb7ce8a505014918",
+          "provider": "codex",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-codex-to-gpt-adhWTD\\workspaces\\prj_fb7ce8a505014918\\task_9c44664c3ec54679",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-codex-to-gpt-adhWTD\\runs\\run_5708a66b7f124e7d",
+          "usage": {
+            "requestId": "run_5708a66b7f124e7d:task_9c44664c3ec54679",
+            "attemptId": "run_5708a66b7f124e7d:1"
+          },
+          "createdAt": "2026-11-22T22:42:13.710Z",
+          "status": "failed",
+          "pid": 41548,
+          "hostPid": 23868,
+          "startedAt": "2026-11-22T22:42:13.781Z",
+          "exitCode": 0,
+          "error": "Codex 退出码 1",
+          "result": {
+            "ok": false,
+            "summary": "Codex 退出码 1"
+          },
+          "endedAt": "2026-11-22T22:42:13.989Z"
+        }
+      ],
+      "blocks": [],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "all-fail",
+      "initial": "deepseek",
+      "order": [
+        "openai",
+        "qwen"
+      ],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:16.387Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "runId": "run_76e357932db64901",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_76e357932db64901",
+          "requestId": "run_76e357932db64901:task_18216bc650cd40db",
+          "attemptId": "run_76e357932db64901:1",
+          "startedAt": "2026-11-22T22:42:16.387Z"
+        },
+        {
+          "at": "2026-11-22T22:42:16.546Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "runId": "run_76e357932db64901",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_76e357932db64901",
+          "requestId": "run_76e357932db64901:task_18216bc650cd40db",
+          "attemptId": "run_76e357932db64901:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:16.546Z"
+        },
+        {
+          "at": "2026-11-22T22:42:16.986Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "runId": "run_493ce9a206b643fc",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_493ce9a206b643fc",
+          "requestId": "run_493ce9a206b643fc:task_18216bc650cd40db",
+          "attemptId": "run_493ce9a206b643fc:2",
+          "startedAt": "2026-11-22T22:42:16.986Z"
+        },
+        {
+          "at": "2026-11-22T22:42:17.152Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "runId": "run_493ce9a206b643fc",
+          "phase": "failed",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_493ce9a206b643fc",
+          "requestId": "run_493ce9a206b643fc:task_18216bc650cd40db",
+          "attemptId": "run_493ce9a206b643fc:2",
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "endedAt": "2026-11-22T22:42:17.152Z"
+        },
+        {
+          "at": "2026-11-22T22:42:17.549Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "runId": "run_4cd3419eacd54e17",
+          "phase": "started",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_4cd3419eacd54e17",
+          "requestId": "run_4cd3419eacd54e17:task_18216bc650cd40db",
+          "attemptId": "run_4cd3419eacd54e17:3",
+          "startedAt": "2026-11-22T22:42:17.549Z"
+        },
+        {
+          "at": "2026-11-22T22:42:17.712Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "runId": "run_4cd3419eacd54e17",
+          "phase": "failed",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_4cd3419eacd54e17",
+          "requestId": "run_4cd3419eacd54e17:task_18216bc650cd40db",
+          "attemptId": "run_4cd3419eacd54e17:3",
+          "error": "injected qwen failure",
+          "endedAt": "2026-11-22T22:42:17.712Z"
+        }
+      ],
+      "usage": [],
+      "workers": [
+        {
+          "workerId": "worker-run_4cd3419eacd54e17",
+          "runId": "run_4cd3419eacd54e17",
+          "taskId": "task_18216bc650cd40db",
+          "orchestrationId": "orun_4ba7c403d30b4d53",
+          "projectId": "prj_1e775d5bc0914222",
+          "provider": "qwen",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-fail-uviE2o\\workspaces\\prj_1e775d5bc0914222\\task_18216bc650cd40db",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-fail-uviE2o\\runs\\run_4cd3419eacd54e17",
+          "usage": {
+            "requestId": "run_4cd3419eacd54e17:task_18216bc650cd40db",
+            "attemptId": "run_4cd3419eacd54e17:3"
+          },
+          "createdAt": "2026-11-22T22:42:17.555Z",
+          "status": "failed",
+          "pid": 31000,
+          "hostPid": 35676,
+          "startedAt": "2026-11-22T22:42:17.625Z",
+          "exitCode": 0,
+          "error": "injected qwen failure",
+          "result": {
+            "ok": false,
+            "summary": "injected qwen failure"
+          },
+          "endedAt": "2026-11-22T22:42:17.711Z"
+        },
+        {
+          "workerId": "worker-run_493ce9a206b643fc",
+          "runId": "run_493ce9a206b643fc",
+          "taskId": "task_18216bc650cd40db",
+          "orchestrationId": "orun_4ba7c403d30b4d53",
+          "projectId": "prj_1e775d5bc0914222",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-fail-uviE2o\\workspaces\\prj_1e775d5bc0914222\\task_18216bc650cd40db",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-fail-uviE2o\\runs\\run_493ce9a206b643fc",
+          "usage": {
+            "requestId": "run_493ce9a206b643fc:task_18216bc650cd40db",
+            "attemptId": "run_493ce9a206b643fc:2"
+          },
+          "createdAt": "2026-11-22T22:42:16.994Z",
+          "status": "failed",
+          "pid": 30204,
+          "hostPid": 32208,
+          "startedAt": "2026-11-22T22:42:17.068Z",
+          "exitCode": 0,
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "result": {
+            "ok": false,
+            "summary": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}"
+          },
+          "endedAt": "2026-11-22T22:42:17.151Z"
+        },
+        {
+          "workerId": "worker-run_76e357932db64901",
+          "runId": "run_76e357932db64901",
+          "taskId": "task_18216bc650cd40db",
+          "orchestrationId": "orun_4ba7c403d30b4d53",
+          "projectId": "prj_1e775d5bc0914222",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-fail-uviE2o\\workspaces\\prj_1e775d5bc0914222\\task_18216bc650cd40db",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-fail-uviE2o\\runs\\run_76e357932db64901",
+          "usage": {
+            "requestId": "run_76e357932db64901:task_18216bc650cd40db",
+            "attemptId": "run_76e357932db64901:1"
+          },
+          "createdAt": "2026-11-22T22:42:16.393Z",
+          "status": "failed",
+          "pid": 41168,
+          "hostPid": 26348,
+          "startedAt": "2026-11-22T22:42:16.463Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:16.545Z"
+        }
+      ],
+      "blocks": [
+        {
+          "at": "2026-11-22T22:42:18.032Z",
+          "projectId": "prj_1e775d5bc0914222",
+          "taskId": "task_18216bc650cd40db",
+          "reason": "Provider 网络/服务异常",
+          "handoffId": "ho_a6211484ca51424b"
+        }
+      ],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "empty-order",
+      "initial": "deepseek",
+      "order": [],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:18.807Z",
+          "projectId": "prj_334e00be15eb48f3",
+          "taskId": "task_3989590a0729462f",
+          "runId": "run_adfd7d093ea7450e",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_adfd7d093ea7450e",
+          "requestId": "run_adfd7d093ea7450e:task_3989590a0729462f",
+          "attemptId": "run_adfd7d093ea7450e:1",
+          "startedAt": "2026-11-22T22:42:18.807Z"
+        },
+        {
+          "at": "2026-11-22T22:42:18.975Z",
+          "projectId": "prj_334e00be15eb48f3",
+          "taskId": "task_3989590a0729462f",
+          "runId": "run_adfd7d093ea7450e",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_adfd7d093ea7450e",
+          "requestId": "run_adfd7d093ea7450e:task_3989590a0729462f",
+          "attemptId": "run_adfd7d093ea7450e:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:18.975Z"
+        },
+        {
+          "at": "2026-11-22T22:42:19.712Z",
+          "projectId": "prj_334e00be15eb48f3",
+          "taskId": "task_3989590a0729462f",
+          "runId": "run_8839643783aa458d",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_8839643783aa458d",
+          "requestId": "run_8839643783aa458d:task_3989590a0729462f",
+          "attemptId": "run_8839643783aa458d:2",
+          "startedAt": "2026-11-22T22:42:19.712Z"
+        },
+        {
+          "at": "2026-11-22T22:42:19.872Z",
+          "projectId": "prj_334e00be15eb48f3",
+          "taskId": "task_3989590a0729462f",
+          "runId": "run_8839643783aa458d",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_8839643783aa458d",
+          "requestId": "run_8839643783aa458d:task_3989590a0729462f",
+          "attemptId": "run_8839643783aa458d:2",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:19.872Z"
+        }
+      ],
+      "usage": [],
+      "workers": [
+        {
+          "workerId": "worker-run_8839643783aa458d",
+          "runId": "run_8839643783aa458d",
+          "taskId": "task_3989590a0729462f",
+          "orchestrationId": "orun_ef60076a25fa46a9",
+          "projectId": "prj_334e00be15eb48f3",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-empty-order-i2ytzu\\workspaces\\prj_334e00be15eb48f3\\task_3989590a0729462f",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-empty-order-i2ytzu\\runs\\run_8839643783aa458d",
+          "usage": {
+            "requestId": "run_8839643783aa458d:task_3989590a0729462f",
+            "attemptId": "run_8839643783aa458d:2"
+          },
+          "createdAt": "2026-11-22T22:42:19.717Z",
+          "status": "failed",
+          "pid": 29264,
+          "hostPid": 42844,
+          "startedAt": "2026-11-22T22:42:19.787Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:19.871Z"
+        },
+        {
+          "workerId": "worker-run_adfd7d093ea7450e",
+          "runId": "run_adfd7d093ea7450e",
+          "taskId": "task_3989590a0729462f",
+          "orchestrationId": "orun_ef60076a25fa46a9",
+          "projectId": "prj_334e00be15eb48f3",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-empty-order-i2ytzu\\workspaces\\prj_334e00be15eb48f3\\task_3989590a0729462f",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-empty-order-i2ytzu\\runs\\run_adfd7d093ea7450e",
+          "usage": {
+            "requestId": "run_adfd7d093ea7450e:task_3989590a0729462f",
+            "attemptId": "run_adfd7d093ea7450e:1"
+          },
+          "createdAt": "2026-11-22T22:42:18.815Z",
+          "status": "failed",
+          "pid": 40416,
+          "hostPid": 40368,
+          "startedAt": "2026-11-22T22:42:18.886Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:18.974Z"
+        }
+      ],
+      "blocks": [
+        {
+          "at": "2026-11-22T22:42:19.301Z",
+          "projectId": "prj_334e00be15eb48f3",
+          "taskId": "task_3989590a0729462f",
+          "reason": "Provider 网络/服务异常",
+          "handoffId": "ho_246756d2d042459f"
+        },
+        {
+          "at": "2026-11-22T22:42:20.189Z",
+          "projectId": "prj_334e00be15eb48f3",
+          "taskId": "task_3989590a0729462f",
+          "reason": "Provider 网络/服务异常",
+          "handoffId": "ho_c06e7708210d4ea1"
+        }
+      ],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "locked-deepseek",
+      "initial": "deepseek",
+      "order": [
+        "openai",
+        "qwen"
+      ],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:20.981Z",
+          "projectId": "prj_b997a047076b4b82",
+          "taskId": "task_ca91c857ee8b47f6",
+          "runId": "run_2c57740c5bfc4ad9",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_2c57740c5bfc4ad9",
+          "requestId": "run_2c57740c5bfc4ad9:task_ca91c857ee8b47f6",
+          "attemptId": "run_2c57740c5bfc4ad9:1",
+          "startedAt": "2026-11-22T22:42:20.981Z"
+        },
+        {
+          "at": "2026-11-22T22:42:21.152Z",
+          "projectId": "prj_b997a047076b4b82",
+          "taskId": "task_ca91c857ee8b47f6",
+          "runId": "run_2c57740c5bfc4ad9",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_2c57740c5bfc4ad9",
+          "requestId": "run_2c57740c5bfc4ad9:task_ca91c857ee8b47f6",
+          "attemptId": "run_2c57740c5bfc4ad9:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:21.152Z"
+        }
+      ],
+      "usage": [],
+      "workers": [
+        {
+          "workerId": "worker-run_2c57740c5bfc4ad9",
+          "runId": "run_2c57740c5bfc4ad9",
+          "taskId": "task_ca91c857ee8b47f6",
+          "orchestrationId": "orun_3c54fe84269047bc",
+          "projectId": "prj_b997a047076b4b82",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-locked-deepseek-TBnCYA\\workspaces\\prj_b997a047076b4b82\\task_ca91c857ee8b47f6",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-locked-deepseek-TBnCYA\\runs\\run_2c57740c5bfc4ad9",
+          "usage": {
+            "requestId": "run_2c57740c5bfc4ad9:task_ca91c857ee8b47f6",
+            "attemptId": "run_2c57740c5bfc4ad9:1"
+          },
+          "createdAt": "2026-11-22T22:42:20.988Z",
+          "status": "failed",
+          "pid": 30100,
+          "hostPid": 10616,
+          "startedAt": "2026-11-22T22:42:21.065Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:21.151Z"
+        }
+      ],
+      "blocks": [
+        {
+          "at": "2026-11-22T22:42:21.269Z",
+          "projectId": "prj_b997a047076b4b82",
+          "taskId": "task_ca91c857ee8b47f6",
+          "reason": "providerLocked",
+          "failedProvider": "deepseek"
+        }
+      ],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:20.544Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:21.091Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "order-qwen-fail",
+      "initial": "deepseek",
+      "order": [
+        "qwen"
+      ],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:22.162Z",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "taskId": "task_2a05792f659c4ec7",
+          "runId": "run_925c099b238f4dba",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_925c099b238f4dba",
+          "requestId": "run_925c099b238f4dba:task_2a05792f659c4ec7",
+          "attemptId": "run_925c099b238f4dba:1",
+          "startedAt": "2026-11-22T22:42:22.162Z"
+        },
+        {
+          "at": "2026-11-22T22:42:22.337Z",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "taskId": "task_2a05792f659c4ec7",
+          "runId": "run_925c099b238f4dba",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_925c099b238f4dba",
+          "requestId": "run_925c099b238f4dba:task_2a05792f659c4ec7",
+          "attemptId": "run_925c099b238f4dba:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:22.337Z"
+        },
+        {
+          "at": "2026-11-22T22:42:22.743Z",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "taskId": "task_2a05792f659c4ec7",
+          "runId": "run_e40ae753493a4ec3",
+          "phase": "started",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_e40ae753493a4ec3",
+          "requestId": "run_e40ae753493a4ec3:task_2a05792f659c4ec7",
+          "attemptId": "run_e40ae753493a4ec3:2",
+          "startedAt": "2026-11-22T22:42:22.743Z"
+        },
+        {
+          "at": "2026-11-22T22:42:22.901Z",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "taskId": "task_2a05792f659c4ec7",
+          "runId": "run_e40ae753493a4ec3",
+          "phase": "failed",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_e40ae753493a4ec3",
+          "requestId": "run_e40ae753493a4ec3:task_2a05792f659c4ec7",
+          "attemptId": "run_e40ae753493a4ec3:2",
+          "error": "injected qwen failure",
+          "endedAt": "2026-11-22T22:42:22.901Z"
+        }
+      ],
+      "usage": [],
+      "workers": [
+        {
+          "workerId": "worker-run_e40ae753493a4ec3",
+          "runId": "run_e40ae753493a4ec3",
+          "taskId": "task_2a05792f659c4ec7",
+          "orchestrationId": "orun_b2c3e41321d14f73",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "provider": "qwen",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-order-qwen-fail-QKmI6P\\workspaces\\prj_81c1f800a18d4a0c\\task_2a05792f659c4ec7",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-order-qwen-fail-QKmI6P\\runs\\run_e40ae753493a4ec3",
+          "usage": {
+            "requestId": "run_e40ae753493a4ec3:task_2a05792f659c4ec7",
+            "attemptId": "run_e40ae753493a4ec3:2"
+          },
+          "createdAt": "2026-11-22T22:42:22.749Z",
+          "status": "failed",
+          "pid": 37992,
+          "hostPid": 42612,
+          "startedAt": "2026-11-22T22:42:22.819Z",
+          "exitCode": 0,
+          "error": "injected qwen failure",
+          "result": {
+            "ok": false,
+            "summary": "injected qwen failure"
+          },
+          "endedAt": "2026-11-22T22:42:22.900Z"
+        },
+        {
+          "workerId": "worker-run_925c099b238f4dba",
+          "runId": "run_925c099b238f4dba",
+          "taskId": "task_2a05792f659c4ec7",
+          "orchestrationId": "orun_b2c3e41321d14f73",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-order-qwen-fail-QKmI6P\\workspaces\\prj_81c1f800a18d4a0c\\task_2a05792f659c4ec7",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-order-qwen-fail-QKmI6P\\runs\\run_925c099b238f4dba",
+          "usage": {
+            "requestId": "run_925c099b238f4dba:task_2a05792f659c4ec7",
+            "attemptId": "run_925c099b238f4dba:1"
+          },
+          "createdAt": "2026-11-22T22:42:22.168Z",
+          "status": "failed",
+          "pid": 40280,
+          "hostPid": 39416,
+          "startedAt": "2026-11-22T22:42:22.243Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:22.336Z"
+        }
+      ],
+      "blocks": [
+        {
+          "at": "2026-11-22T22:42:23.215Z",
+          "projectId": "prj_81c1f800a18d4a0c",
+          "taskId": "task_2a05792f659c4ec7",
+          "reason": "Provider 网络/服务异常",
+          "handoffId": "ho_0b363ce838714689"
+        }
+      ],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:20.544Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:21.091Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:21.733Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:22.270Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:22.844Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "exclude-deepseek",
+      "initial": "openai",
+      "order": [
+        "qwen"
+      ],
+      "expectedFinal": "qwen",
+      "runStatus": "completed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:24.002Z",
+          "projectId": "prj_b952840d9a9548f1",
+          "taskId": "task_e251f7b7311a4086",
+          "runId": "run_2996edfb5fbf4ed0",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_2996edfb5fbf4ed0",
+          "requestId": "run_2996edfb5fbf4ed0:task_e251f7b7311a4086",
+          "attemptId": "run_2996edfb5fbf4ed0:1",
+          "startedAt": "2026-11-22T22:42:24.002Z"
+        },
+        {
+          "at": "2026-11-22T22:42:24.159Z",
+          "projectId": "prj_b952840d9a9548f1",
+          "taskId": "task_e251f7b7311a4086",
+          "runId": "run_2996edfb5fbf4ed0",
+          "phase": "failed",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_2996edfb5fbf4ed0",
+          "requestId": "run_2996edfb5fbf4ed0:task_e251f7b7311a4086",
+          "attemptId": "run_2996edfb5fbf4ed0:1",
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "endedAt": "2026-11-22T22:42:24.159Z"
+        },
+        {
+          "at": "2026-11-22T22:42:24.571Z",
+          "projectId": "prj_b952840d9a9548f1",
+          "taskId": "task_e251f7b7311a4086",
+          "runId": "run_dd6e9331a65a4bd6",
+          "phase": "started",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_dd6e9331a65a4bd6",
+          "requestId": "run_dd6e9331a65a4bd6:task_e251f7b7311a4086",
+          "attemptId": "run_dd6e9331a65a4bd6:2",
+          "startedAt": "2026-11-22T22:42:24.571Z"
+        },
+        {
+          "at": "2026-11-22T22:42:24.885Z",
+          "projectId": "prj_b952840d9a9548f1",
+          "taskId": "task_e251f7b7311a4086",
+          "runId": "run_dd6e9331a65a4bd6",
+          "phase": "succeeded",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_dd6e9331a65a4bd6",
+          "requestId": "run_dd6e9331a65a4bd6:task_e251f7b7311a4086",
+          "attemptId": "run_dd6e9331a65a4bd6:2",
+          "endedAt": "2026-11-22T22:42:24.885Z"
+        }
+      ],
+      "usage": [
+        {
+          "id": "use_adf19e31b4894e16",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "taskId": "task_e251f7b7311a4086",
+          "runId": "run_dd6e9331a65a4bd6",
+          "orchestrationId": "orun_52c80df452884330",
+          "agentId": "ag_891feb6c965f4cb2",
+          "workerId": "worker-run_dd6e9331a65a4bd6",
+          "purpose": "worker",
+          "inputTokens": 11,
+          "outputTokens": 7,
+          "totalTokens": 18,
+          "requestId": "run_dd6e9331a65a4bd6:task_e251f7b7311a4086",
+          "attemptId": "run_dd6e9331a65a4bd6:2",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T22:42:24.677Z"
+        }
+      ],
+      "workers": [
+        {
+          "workerId": "worker-run_dd6e9331a65a4bd6",
+          "runId": "run_dd6e9331a65a4bd6",
+          "taskId": "task_e251f7b7311a4086",
+          "orchestrationId": "orun_52c80df452884330",
+          "projectId": "prj_b952840d9a9548f1",
+          "provider": "qwen",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-exclude-deepseek-NKjCm5\\workspaces\\prj_b952840d9a9548f1\\task_e251f7b7311a4086",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-exclude-deepseek-NKjCm5\\runs\\run_dd6e9331a65a4bd6",
+          "usage": {
+            "requestId": "run_dd6e9331a65a4bd6:task_e251f7b7311a4086",
+            "attemptId": "run_dd6e9331a65a4bd6:2"
+          },
+          "createdAt": "2026-11-22T22:42:24.578Z",
+          "status": "success",
+          "pid": 5032,
+          "hostPid": 39048,
+          "startedAt": "2026-11-22T22:42:24.649Z",
+          "exitCode": 0,
+          "result": {
+            "ok": true,
+            "summary": "qwen success; tests exit 0"
+          },
+          "endedAt": "2026-11-22T22:42:24.876Z"
+        },
+        {
+          "workerId": "worker-run_2996edfb5fbf4ed0",
+          "runId": "run_2996edfb5fbf4ed0",
+          "taskId": "task_e251f7b7311a4086",
+          "orchestrationId": "orun_52c80df452884330",
+          "projectId": "prj_b952840d9a9548f1",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-exclude-deepseek-NKjCm5\\workspaces\\prj_b952840d9a9548f1\\task_e251f7b7311a4086",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-exclude-deepseek-NKjCm5\\runs\\run_2996edfb5fbf4ed0",
+          "usage": {
+            "requestId": "run_2996edfb5fbf4ed0:task_e251f7b7311a4086",
+            "attemptId": "run_2996edfb5fbf4ed0:1"
+          },
+          "createdAt": "2026-11-22T22:42:24.008Z",
+          "status": "failed",
+          "pid": 12208,
+          "hostPid": 32028,
+          "startedAt": "2026-11-22T22:42:24.080Z",
+          "exitCode": 0,
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "result": {
+            "ok": false,
+            "summary": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}"
+          },
+          "endedAt": "2026-11-22T22:42:24.158Z"
+        }
+      ],
+      "blocks": [],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:20.544Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:21.091Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:21.733Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:22.270Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:22.844Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:23.578Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.101Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.109Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:24.673Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "budget-block",
+      "initial": "deepseek",
+      "order": [
+        "openai"
+      ],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:26.622Z",
+          "projectId": "prj_068a615e78e143d1",
+          "taskId": "task_c00dac15c1d24a42",
+          "runId": "run_95eefe94eb7d4bbd",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_95eefe94eb7d4bbd",
+          "requestId": "run_95eefe94eb7d4bbd:task_c00dac15c1d24a42",
+          "attemptId": "run_95eefe94eb7d4bbd:1",
+          "startedAt": "2026-11-22T22:42:26.622Z"
+        },
+        {
+          "at": "2026-11-22T22:42:26.796Z",
+          "projectId": "prj_068a615e78e143d1",
+          "taskId": "task_c00dac15c1d24a42",
+          "runId": "run_95eefe94eb7d4bbd",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_95eefe94eb7d4bbd",
+          "requestId": "run_95eefe94eb7d4bbd:task_c00dac15c1d24a42",
+          "attemptId": "run_95eefe94eb7d4bbd:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:26.796Z"
+        },
+        {
+          "at": "2026-11-22T22:42:27.329Z",
+          "projectId": "prj_068a615e78e143d1",
+          "taskId": "task_c00dac15c1d24a42",
+          "runId": "run_5f43a7d1b8ae451e",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_5f43a7d1b8ae451e",
+          "requestId": "run_5f43a7d1b8ae451e:task_c00dac15c1d24a42",
+          "attemptId": "run_5f43a7d1b8ae451e:2",
+          "startedAt": "2026-11-22T22:42:27.329Z"
+        },
+        {
+          "at": "2026-11-22T22:42:27.492Z",
+          "projectId": "prj_068a615e78e143d1",
+          "taskId": "task_c00dac15c1d24a42",
+          "runId": "run_5f43a7d1b8ae451e",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_5f43a7d1b8ae451e",
+          "requestId": "run_5f43a7d1b8ae451e:task_c00dac15c1d24a42",
+          "attemptId": "run_5f43a7d1b8ae451e:2",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:27.492Z"
+        }
+      ],
+      "usage": [
+        {
+          "id": "seed-openai",
+          "provider": "openai",
+          "model": "gpt-local",
+          "calls": 1,
+          "inputTokens": 1,
+          "outputTokens": 0,
+          "costUsd": 0,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T22:42:26.088Z",
+          "purpose": "seed"
+        }
+      ],
+      "workers": [
+        {
+          "workerId": "worker-run_5f43a7d1b8ae451e",
+          "runId": "run_5f43a7d1b8ae451e",
+          "taskId": "task_c00dac15c1d24a42",
+          "orchestrationId": "orun_dcf0a77129b34b1d",
+          "projectId": "prj_068a615e78e143d1",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-budget-block-9kNpbm\\workspaces\\prj_068a615e78e143d1\\task_c00dac15c1d24a42",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-budget-block-9kNpbm\\runs\\run_5f43a7d1b8ae451e",
+          "usage": {
+            "requestId": "run_5f43a7d1b8ae451e:task_c00dac15c1d24a42",
+            "attemptId": "run_5f43a7d1b8ae451e:2"
+          },
+          "createdAt": "2026-11-22T22:42:27.336Z",
+          "status": "failed",
+          "pid": 35464,
+          "hostPid": 17052,
+          "startedAt": "2026-11-22T22:42:27.408Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:27.491Z"
+        },
+        {
+          "workerId": "worker-run_95eefe94eb7d4bbd",
+          "runId": "run_95eefe94eb7d4bbd",
+          "taskId": "task_c00dac15c1d24a42",
+          "orchestrationId": "orun_dcf0a77129b34b1d",
+          "projectId": "prj_068a615e78e143d1",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-budget-block-9kNpbm\\workspaces\\prj_068a615e78e143d1\\task_c00dac15c1d24a42",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-budget-block-9kNpbm\\runs\\run_95eefe94eb7d4bbd",
+          "usage": {
+            "requestId": "run_95eefe94eb7d4bbd:task_c00dac15c1d24a42",
+            "attemptId": "run_95eefe94eb7d4bbd:1"
+          },
+          "createdAt": "2026-11-22T22:42:26.630Z",
+          "status": "failed",
+          "pid": 34168,
+          "hostPid": 37724,
+          "startedAt": "2026-11-22T22:42:26.708Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:26.795Z"
+        }
+      ],
+      "blocks": [
+        {
+          "at": "2026-11-22T22:42:26.916Z",
+          "projectId": "prj_068a615e78e143d1",
+          "taskId": "task_c00dac15c1d24a42",
+          "reason": "Fallback 预算阻断: 模型 gpt-local 调用已达上限 1",
+          "provider": "openai",
+          "model": "gpt-local"
+        },
+        {
+          "at": "2026-11-22T22:42:27.599Z",
+          "projectId": "prj_068a615e78e143d1",
+          "taskId": "task_c00dac15c1d24a42",
+          "reason": "Fallback 预算阻断: 模型 gpt-local 调用已达上限 1",
+          "provider": "openai",
+          "model": "gpt-local"
+        }
+      ],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:20.544Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:21.091Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:21.733Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:22.270Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:22.844Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:23.578Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.101Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.109Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:24.673Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:26.157Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:26.733Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:27.434Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "cycle-a-b-a",
+      "initial": "deepseek",
+      "order": [
+        "openai",
+        "deepseek"
+      ],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:28.396Z",
+          "projectId": "prj_9da8467955f64187",
+          "taskId": "task_2ca31fe8d7714892",
+          "runId": "run_714ea28b3c8c473d",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_714ea28b3c8c473d",
+          "requestId": "run_714ea28b3c8c473d:task_2ca31fe8d7714892",
+          "attemptId": "run_714ea28b3c8c473d:1",
+          "startedAt": "2026-11-22T22:42:28.396Z"
+        },
+        {
+          "at": "2026-11-22T22:42:28.560Z",
+          "projectId": "prj_9da8467955f64187",
+          "taskId": "task_2ca31fe8d7714892",
+          "runId": "run_714ea28b3c8c473d",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_714ea28b3c8c473d",
+          "requestId": "run_714ea28b3c8c473d:task_2ca31fe8d7714892",
+          "attemptId": "run_714ea28b3c8c473d:1",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:28.560Z"
+        },
+        {
+          "at": "2026-11-22T22:42:28.976Z",
+          "projectId": "prj_9da8467955f64187",
+          "taskId": "task_2ca31fe8d7714892",
+          "runId": "run_4aee95a9d3f04429",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_4aee95a9d3f04429",
+          "requestId": "run_4aee95a9d3f04429:task_2ca31fe8d7714892",
+          "attemptId": "run_4aee95a9d3f04429:2",
+          "startedAt": "2026-11-22T22:42:28.976Z"
+        },
+        {
+          "at": "2026-11-22T22:42:29.147Z",
+          "projectId": "prj_9da8467955f64187",
+          "taskId": "task_2ca31fe8d7714892",
+          "runId": "run_4aee95a9d3f04429",
+          "phase": "failed",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_4aee95a9d3f04429",
+          "requestId": "run_4aee95a9d3f04429:task_2ca31fe8d7714892",
+          "attemptId": "run_4aee95a9d3f04429:2",
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "endedAt": "2026-11-22T22:42:29.147Z"
+        }
+      ],
+      "usage": [],
+      "workers": [
+        {
+          "workerId": "worker-run_4aee95a9d3f04429",
+          "runId": "run_4aee95a9d3f04429",
+          "taskId": "task_2ca31fe8d7714892",
+          "orchestrationId": "orun_5e36b96acbe64b38",
+          "projectId": "prj_9da8467955f64187",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-cycle-a-b-a-HdofIB\\workspaces\\prj_9da8467955f64187\\task_2ca31fe8d7714892",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-cycle-a-b-a-HdofIB\\runs\\run_4aee95a9d3f04429",
+          "usage": {
+            "requestId": "run_4aee95a9d3f04429:task_2ca31fe8d7714892",
+            "attemptId": "run_4aee95a9d3f04429:2"
+          },
+          "createdAt": "2026-11-22T22:42:28.982Z",
+          "status": "failed",
+          "pid": 20944,
+          "hostPid": 40160,
+          "startedAt": "2026-11-22T22:42:29.054Z",
+          "exitCode": 0,
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "result": {
+            "ok": false,
+            "summary": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}"
+          },
+          "endedAt": "2026-11-22T22:42:29.146Z"
+        },
+        {
+          "workerId": "worker-run_714ea28b3c8c473d",
+          "runId": "run_714ea28b3c8c473d",
+          "taskId": "task_2ca31fe8d7714892",
+          "orchestrationId": "orun_5e36b96acbe64b38",
+          "projectId": "prj_9da8467955f64187",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-cycle-a-b-a-HdofIB\\workspaces\\prj_9da8467955f64187\\task_2ca31fe8d7714892",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-cycle-a-b-a-HdofIB\\runs\\run_714ea28b3c8c473d",
+          "usage": {
+            "requestId": "run_714ea28b3c8c473d:task_2ca31fe8d7714892",
+            "attemptId": "run_714ea28b3c8c473d:1"
+          },
+          "createdAt": "2026-11-22T22:42:28.402Z",
+          "status": "failed",
+          "pid": 23384,
+          "hostPid": 20296,
+          "startedAt": "2026-11-22T22:42:28.473Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:28.560Z"
+        }
+      ],
+      "blocks": [
+        {
+          "at": "2026-11-22T22:42:29.477Z",
+          "projectId": "prj_9da8467955f64187",
+          "taskId": "task_2ca31fe8d7714892",
+          "reason": "Provider 网络/服务异常",
+          "handoffId": "ho_c3978094ee264f85"
+        }
+      ],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:20.544Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:21.091Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:21.733Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:22.270Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:22.844Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:23.578Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.101Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.109Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:24.673Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:26.157Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:26.733Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:27.434Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:27.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:28.499Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:29.076Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:29.085Z",
+          "path": "/chat/completions"
+        }
+      ]
+    },
+    {
+      "name": "all-four-fail",
+      "initial": "codex",
+      "order": [
+        "deepseek",
+        "openai",
+        "qwen"
+      ],
+      "expectedFinal": "none",
+      "runStatus": "failed",
+      "attempts": [
+        {
+          "at": "2026-11-22T22:42:30.266Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_038caa6b1ea94bbd",
+          "phase": "started",
+          "provider": "codex",
+          "model": "codex",
+          "workerId": "worker-run_038caa6b1ea94bbd",
+          "requestId": "run_038caa6b1ea94bbd:task_209aa95c85dc4fb0",
+          "attemptId": "run_038caa6b1ea94bbd:1",
+          "startedAt": "2026-11-22T22:42:30.266Z"
+        },
+        {
+          "at": "2026-11-22T22:42:30.557Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_038caa6b1ea94bbd",
+          "phase": "failed",
+          "provider": "codex",
+          "model": "codex",
+          "workerId": "worker-run_038caa6b1ea94bbd",
+          "requestId": "run_038caa6b1ea94bbd:task_209aa95c85dc4fb0",
+          "attemptId": "run_038caa6b1ea94bbd:1",
+          "error": "Codex 退出码 1",
+          "endedAt": "2026-11-22T22:42:30.557Z"
+        },
+        {
+          "at": "2026-11-22T22:42:31.033Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_7b333a7fe7f84389",
+          "phase": "started",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_7b333a7fe7f84389",
+          "requestId": "run_7b333a7fe7f84389:task_209aa95c85dc4fb0",
+          "attemptId": "run_7b333a7fe7f84389:2",
+          "startedAt": "2026-11-22T22:42:31.033Z"
+        },
+        {
+          "at": "2026-11-22T22:42:31.217Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_7b333a7fe7f84389",
+          "phase": "failed",
+          "provider": "deepseek",
+          "model": "deep-local",
+          "workerId": "worker-run_7b333a7fe7f84389",
+          "requestId": "run_7b333a7fe7f84389:task_209aa95c85dc4fb0",
+          "attemptId": "run_7b333a7fe7f84389:2",
+          "error": "injected deepseek failure",
+          "endedAt": "2026-11-22T22:42:31.217Z"
+        },
+        {
+          "at": "2026-11-22T22:42:31.642Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_37c6bb5cf13643a1",
+          "phase": "started",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_37c6bb5cf13643a1",
+          "requestId": "run_37c6bb5cf13643a1:task_209aa95c85dc4fb0",
+          "attemptId": "run_37c6bb5cf13643a1:3",
+          "startedAt": "2026-11-22T22:42:31.642Z"
+        },
+        {
+          "at": "2026-11-22T22:42:31.811Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_37c6bb5cf13643a1",
+          "phase": "failed",
+          "provider": "openai",
+          "model": "gpt-local",
+          "workerId": "worker-run_37c6bb5cf13643a1",
+          "requestId": "run_37c6bb5cf13643a1:task_209aa95c85dc4fb0",
+          "attemptId": "run_37c6bb5cf13643a1:3",
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "endedAt": "2026-11-22T22:42:31.811Z"
+        },
+        {
+          "at": "2026-11-22T22:42:32.287Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_174a815c6d644064",
+          "phase": "started",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_174a815c6d644064",
+          "requestId": "run_174a815c6d644064:task_209aa95c85dc4fb0",
+          "attemptId": "run_174a815c6d644064:4",
+          "startedAt": "2026-11-22T22:42:32.287Z"
+        },
+        {
+          "at": "2026-11-22T22:42:32.456Z",
+          "projectId": "prj_a137e16361cb41b9",
+          "taskId": "task_209aa95c85dc4fb0",
+          "runId": "run_174a815c6d644064",
+          "phase": "failed",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "workerId": "worker-run_174a815c6d644064",
+          "requestId": "run_174a815c6d644064:task_209aa95c85dc4fb0",
+          "attemptId": "run_174a815c6d644064:4",
+          "error": "injected qwen failure",
+          "endedAt": "2026-11-22T22:42:32.456Z"
+        }
+      ],
+      "usage": [],
+      "workers": [
+        {
+          "workerId": "worker-run_174a815c6d644064",
+          "runId": "run_174a815c6d644064",
+          "taskId": "task_209aa95c85dc4fb0",
+          "orchestrationId": "orun_cd34ac3bf2eb4dc9",
+          "projectId": "prj_a137e16361cb41b9",
+          "provider": "qwen",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\workspaces\\prj_a137e16361cb41b9\\task_209aa95c85dc4fb0",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\runs\\run_174a815c6d644064",
+          "usage": {
+            "requestId": "run_174a815c6d644064:task_209aa95c85dc4fb0",
+            "attemptId": "run_174a815c6d644064:4"
+          },
+          "createdAt": "2026-11-22T22:42:32.294Z",
+          "status": "failed",
+          "pid": 38004,
+          "hostPid": 13620,
+          "startedAt": "2026-11-22T22:42:32.368Z",
+          "exitCode": 0,
+          "error": "injected qwen failure",
+          "result": {
+            "ok": false,
+            "summary": "injected qwen failure"
+          },
+          "endedAt": "2026-11-22T22:42:32.455Z"
+        },
+        {
+          "workerId": "worker-run_37c6bb5cf13643a1",
+          "runId": "run_37c6bb5cf13643a1",
+          "taskId": "task_209aa95c85dc4fb0",
+          "orchestrationId": "orun_cd34ac3bf2eb4dc9",
+          "projectId": "prj_a137e16361cb41b9",
+          "provider": "openai",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\workspaces\\prj_a137e16361cb41b9\\task_209aa95c85dc4fb0",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\runs\\run_37c6bb5cf13643a1",
+          "usage": {
+            "requestId": "run_37c6bb5cf13643a1:task_209aa95c85dc4fb0",
+            "attemptId": "run_37c6bb5cf13643a1:3"
+          },
+          "createdAt": "2026-11-22T22:42:31.649Z",
+          "status": "failed",
+          "pid": 39836,
+          "hostPid": 29320,
+          "startedAt": "2026-11-22T22:42:31.729Z",
+          "exitCode": 0,
+          "error": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}",
+          "result": {
+            "ok": false,
+            "summary": "GPT 请求失败: GPT HTTP 500: {\"error\":{\"message\":\"injected openai failure\"}}"
+          },
+          "endedAt": "2026-11-22T22:42:31.811Z"
+        },
+        {
+          "workerId": "worker-run_7b333a7fe7f84389",
+          "runId": "run_7b333a7fe7f84389",
+          "taskId": "task_209aa95c85dc4fb0",
+          "orchestrationId": "orun_cd34ac3bf2eb4dc9",
+          "projectId": "prj_a137e16361cb41b9",
+          "provider": "deepseek",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\workspaces\\prj_a137e16361cb41b9\\task_209aa95c85dc4fb0",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\runs\\run_7b333a7fe7f84389",
+          "usage": {
+            "requestId": "run_7b333a7fe7f84389:task_209aa95c85dc4fb0",
+            "attemptId": "run_7b333a7fe7f84389:2"
+          },
+          "createdAt": "2026-11-22T22:42:31.041Z",
+          "status": "failed",
+          "pid": 37156,
+          "hostPid": 39524,
+          "startedAt": "2026-11-22T22:42:31.126Z",
+          "exitCode": 0,
+          "error": "injected deepseek failure",
+          "result": {
+            "ok": false,
+            "summary": "injected deepseek failure"
+          },
+          "endedAt": "2026-11-22T22:42:31.216Z"
+        },
+        {
+          "workerId": "worker-run_038caa6b1ea94bbd",
+          "runId": "run_038caa6b1ea94bbd",
+          "taskId": "task_209aa95c85dc4fb0",
+          "orchestrationId": "orun_cd34ac3bf2eb4dc9",
+          "projectId": "prj_a137e16361cb41b9",
+          "provider": "codex",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\workspaces\\prj_a137e16361cb41b9\\task_209aa95c85dc4fb0",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fb-all-four-fail-gpK6KH\\runs\\run_038caa6b1ea94bbd",
+          "usage": {
+            "requestId": "run_038caa6b1ea94bbd:task_209aa95c85dc4fb0",
+            "attemptId": "run_038caa6b1ea94bbd:1"
+          },
+          "createdAt": "2026-11-22T22:42:30.272Z",
+          "status": "failed",
+          "pid": 14528,
+          "hostPid": 38696,
+          "startedAt": "2026-11-22T22:42:30.344Z",
+          "exitCode": 0,
+          "error": "Codex 退出码 1",
+          "result": {
+            "ok": false,
+            "summary": "Codex 退出码 1"
+          },
+          "endedAt": "2026-11-22T22:42:30.556Z"
+        }
+      ],
+      "blocks": [],
+      "calls": [
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:05.336Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:05.898Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.475Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:06.484Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:07.741Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.062Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.588Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:08.595Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:09.175Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:10.640Z",
+          "path": "/models"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:11.165Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:11.797Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:13.271Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.492Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:14.500Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:15.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:16.487Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.090Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:17.098Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:17.649Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:18.389Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:18.912Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:19.812Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:20.544Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:21.091Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:21.733Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:22.270Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:22.844Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:23.578Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.101Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:24.109Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:24.673Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:26.157Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:26.733Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:27.434Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:27.972Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:28.499Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:29.076Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:29.085Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:29.833Z",
+          "path": "/models"
+        },
+        {
+          "kind": "deepseek",
+          "at": "2026-11-22T22:42:31.154Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:31.752Z",
+          "path": "/models"
+        },
+        {
+          "kind": "openai",
+          "at": "2026-11-22T22:42:31.761Z",
+          "path": "/chat/completions"
+        },
+        {
+          "kind": "qwen",
+          "at": "2026-11-22T22:42:32.395Z",
+          "path": "/chat/completions"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Codex CLI 未使用真实计费执行；本地 Codex 进程替身未在本脚本覆盖",
+    "budget/providerLocked/cycle 需专项测试，不包含在本 HTTP 矩阵"
+  ]
+}

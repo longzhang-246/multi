@@ -86,14 +86,15 @@ export class ProviderFailureHandler {
     failedProvider: ProviderKind,
     role: ModelRole,
     classification: FailureClassification,
-    preferred: ProviderKind[] = [],
+    preferred?: ProviderKind[],
     excluded: ReadonlySet<ProviderKind> = new Set(),
   ): FailureFallback | undefined {
-    const candidates = registry.candidates(role).filter((record) => record.provider !== failedProvider && !excluded.has(record.provider));
+    const candidates = registry.candidates(role).filter((record) => record.provider !== failedProvider && !excluded.has(record.provider) && (preferred === undefined || preferred.includes(record.provider)));
     if (candidates.length) {
+      const preferredList = preferred ?? [];
       const rank = (provider: ProviderKind) => {
-        const index = preferred.indexOf(provider);
-        return index >= 0 ? index : preferred.length;
+        const index = preferredList.indexOf(provider);
+        return index >= 0 ? index : preferredList.length;
       };
       const record = candidates.sort((a, b) =>
         rank(a.provider) - rank(b.provider) || b.metrics.successRate - a.metrics.successRate,
@@ -105,7 +106,7 @@ export class ProviderFailureHandler {
         reason: `cross_model: ${failedProvider} → ${record.provider}; ${classification.reason}`,
       };
     }
-    if (classification.sameProviderRetryAllowed) {
+    if (classification.sameProviderRetryAllowed && !excluded.has(failedProvider)) {
       const record = registry.get(failedProvider);
       if (record?.status === 'Online' && record.quota === 'ok') {
         return {

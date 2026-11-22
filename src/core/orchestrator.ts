@@ -83,6 +83,8 @@ export interface OrchestratorOptions {
   reviewConsensus?: boolean;
   consensusReviewers?: ProviderKind[];
   takeoverPreference?: ProviderKind[];
+  maxTakeovers?: number;
+  providerLocked?: boolean;
   /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
   fixerProvider?: ProviderKind;
   /** 专项测试可固定/裁剪 Planner 产物；生产不设置，Qwen 规划不变。 */
@@ -409,7 +411,7 @@ export class AutonomousOrchestrator {
                 workspaces: this.workspaces,
                 registry: this.registry!,
                 contextLimitTokens: this.options.contextLimitTokens,
-                maxTakeovers: 2,
+                maxTakeovers: Math.max(0, Math.min(4, this.options.maxTakeovers ?? 2)),
                 fallbackPreference: this.options.takeoverPreference,
                 budget: this.budget,
               });
@@ -454,7 +456,24 @@ export class AutonomousOrchestrator {
     state: RunState,
     role: 'developer' | 'fixer',
   ): void {
-    if (!this.registry || this.options.providerOverride) return;
+    if (!this.registry) return;
+    if (this.options.providerOverride) {
+      for (const task of tasks) {
+        if (!task.providerLocked && task.provider !== this.options.providerOverride) {
+          this.store.updateTask(task.id, { provider: this.options.providerOverride });
+          state.modelRoutes.push({
+            taskId: task.id,
+            taskKey: task.taskKey,
+            role,
+            executor: this.options.providerOverride,
+            reason: 'explicit_provider_override',
+            alternatives: [],
+            strategy: 'specified',
+          });
+        }
+      }
+      return;
+    }
     for (const task of tasks) {
       if (role === 'fixer' && this.options.fixerProvider) {
         this.store.updateTask(task.id, { provider: this.options.fixerProvider });
@@ -1480,6 +1499,9 @@ export class AutonomousOrchestrator {
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
       const tasks = plannerImpl.materialize(workerPlan, this.store);
       this.assignModelProviders(tasks, state, 'developer');
+      if (this.options.providerLocked) {
+        for (const task of tasks) this.store.updateTask(task.id, { provider: providerKind, providerLocked: true, maxAttempts: 1 });
+      }
       for (const task of tasks) {
         this.store.updateTask(task.id, { orchestrationId: audit.orchestrationId });
         const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1);

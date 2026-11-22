@@ -1,0 +1,36 @@
+{
+  "status": "completed",
+  "workers": [
+    {
+      "provider": "openai",
+      "status": "success"
+    },
+    {
+      "provider": "openai",
+      "status": "failed"
+    }
+  ],
+  "allOpenAI": true,
+  "calls": [
+    {
+      "kind": "openai",
+      "path": "/models"
+    },
+    {
+      "kind": "openai",
+      "path": "/models"
+    },
+    {
+      "kind": "openai",
+      "path": "/chat/completions"
+    },
+    {
+      "kind": "openai",
+      "path": "/models"
+    },
+    {
+      "kind": "openai",
+      "path": "/chat/completions"
+    }
+  ]
+}
