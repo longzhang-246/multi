@@ -1,3 +1,1 @@
-{"type":"worker.spawn","instanceId":"gen_1795344059627_mriu44","generation":1,"taskId":"r13-stdout","workerId":"r13-stdout"}
-{"direction":"send","requestId":"gen_1795344059627_mriu44:pause:stdout","instanceId":"gen_1795344059627_mriu44","message":{"type":"pause","requestId":"gen_1795344059627_mriu44:pause:stdout","id":"gen_1795344059627_mriu44:pause:stdout"},"at":"2026-11-22T10:40:59.701Z","taskId":"r13-stdout","workerId":"r13-stdout","workerPid":12024,"generation":1}
-{"type":"worker.exit","workerPid":12024,"code":1,"instanceId":"gen_1795344059627_mriu44","generation":1,"taskId":"r13-stdout","workerId":"r13-stdout"}
+{"direction":"send","requestId":"gen_1795254126196_uf0spj:pause:stdout","instanceId":"gen_1795254126196_uf0spj","message":{"type":"pause","requestId":"gen_1795254126196_uf0spj:pause:stdout","id":"gen_1795254126196_uf0spj:pause:stdout"},"at":"2026-11-21T09:42:06.281Z"}
