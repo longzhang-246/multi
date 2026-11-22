@@ -21,6 +21,7 @@ export interface BudgetLimit {
 export interface CostPolicyConfig {
   enabled: boolean;
   daily: BudgetLimit;
+  monthly: BudgetLimit;
   providers: Partial<Record<ProviderKind, BudgetLimit>>;
   models: Record<string, BudgetLimit>;
   warningPercent: number[];
@@ -77,6 +78,7 @@ export function defaultCostPolicyConfig(): CostPolicyConfig {
   return {
     enabled: true,
     daily: {},
+    monthly: {},
     providers: {},
     models: {},
     warningPercent: [50, 80, 100],
@@ -95,7 +97,7 @@ export function loadCostPolicyConfig(baseDir: string): CostPolicyConfig {
       ...defaults,
       ...parsed,
       daily: { ...defaults.daily, ...(parsed.daily || {}) },
-      providers: { ...defaults.providers, ...(parsed.providers || {}) },
+      monthly: { ...defaults.monthly, ...(parsed.monthly || {}) },
       models: { ...defaults.models, ...(parsed.models || {}) },
       routing: { ...defaults.routing, ...(parsed.routing || {}) },
       warningPercent: parsed.warningPercent?.length ? parsed.warningPercent : defaults.warningPercent,

@@ -34,6 +34,10 @@ test('成本历史：按天/Provider/模型/Run 聚合，未知成本独立', ()
   assert.equal(may10.providers.qwen.unknownCalls, 1);
   assert.equal(may10.models['qwen-max'].unknownCalls, 1);
   assert.equal(may10.runs['run-b'].calls, 1);
+  const withBudget = buildCostHistory([usage('u5', now.toISOString(), 'qwen', 'run-c', 0.5)], now, 30, 2);
+  assert.equal(withBudget.monthlyBudget.configured, true);
+  assert.equal(withBudget.monthlyBudget.percent, 25);
+  assert.equal(withBudget.monthlyBudget.remainingUsd, 1.5);
 });
 
 test('价格历史：相同价格不重复记录，变更价格追加审计版本', () => {
@@ -65,6 +69,11 @@ test('成本历史 API：/api/costs/history 与 /api/cost-prices/history 返回�
     assert.equal(history.days.length, 1);
     assert.equal(history.days[0].knownCostUsd, 0.5);
     assert.equal(history.days[0].providers.qwen.calls, 1);
+    assert.equal(history.monthlyBudget.configured, false);
+    const usageResponse = await fetch(`${server.url}/api/usage?limit=10`);
+    const usageBody = await usageResponse.json() as any;
+    assert.equal(usageBody.usage[0].provider, 'qwen');
+    assert.equal(usageBody.usage[0].costUsd, 0.5);
     const prices = await (await fetch(`${server.url}/api/cost-prices/history`)).json() as any;
     assert.ok(Array.isArray(prices.history));
   } finally {

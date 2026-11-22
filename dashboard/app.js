@@ -396,6 +396,29 @@ async function loadCostHistory() {
     if (node) node.textContent = 'unavailable';
   }
 }
+
+async function loadUsageDetails() {
+  try {
+    const response = await authFetch('/api/usage?limit=100');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { usage } = await response.json();
+    const root = $('#usageDetail');
+    if (!root) return;
+    root.innerHTML = usage.length ? usage.map((item) => `
+      <div class="takeover-row">
+        <b>${escapeHtml(item.provider)} / ${escapeHtml(item.model || 'unknown')}</b>
+        <span class="tag">run ${escapeHtml(item.runId || '—')}</span>
+        <span class="tag">task ${escapeHtml(item.taskId || '—')}</span>
+        <span class="tag">tok ${item.totalTokens === undefined ? 'unknown' : item.totalTokens}</span>
+        <span class="tag">cost ${typeof item.costUsd === 'number' ? `$${Number(item.costUsd).toFixed(4)}` : 'unknown'}</span>
+        <span class="tag">req ${escapeHtml(item.requestId || '—')} / att ${escapeHtml(item.attemptId || '—')}</span>
+        <span class="tag">${escapeHtml(item.usageStatus || 'unknown')}</span>
+      </div>`).join('') : '<div class="empty">No usage</div>';
+    $('#usageState').textContent = `${usage.length} record(s)`;
+  } catch (error) {
+    $('#usageState').textContent = 'unavailable';
+  }
+}
 async function loadOps() {
   try {
     const [healthResponse, queueResponse] = await Promise.all([

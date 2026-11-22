@@ -105,16 +105,23 @@ export interface CostHistoryReport {
   generatedAt: string;
   month: string;
   monthTotals: CostBucket;
+  monthlyBudget: {
+    configured: boolean;
+    limitUsd?: number;
+    usedUsd: number;
+    remainingUsd?: number;
+    percent?: number;
+    unknownCalls: number;
+  };
   days: CostDayBucket[];
 }
 
-/**
- * 按本地日历汇总历史 usage；未知成本保持独立，不按 0 美元处理。
- */
+/** 按本地日历汇总历史 usage；未知成本保持独立。 */
 export function buildCostHistory(
   usages: readonly ProviderUsage[],
   now: Date = new Date(),
   days = 30,
+  monthlyCostUsd?: number,
 ): CostHistoryReport {
   const month = localDateKey(now).slice(0, 7);
   const byDay = new Map<string, CostDayBucket>();
@@ -138,5 +145,19 @@ export function buildCostHistory(
   const daysList = [...byDay.values()]
     .sort((a, b) => a.day.localeCompare(b.day))
     .slice(-Math.max(1, Math.min(366, days)));
-  return { generatedAt: now.toISOString(), month, monthTotals, days: daysList };
+  const configured = typeof monthlyCostUsd === 'number' && monthlyCostUsd > 0;
+  return {
+    generatedAt: now.toISOString(),
+    month,
+    monthTotals,
+    monthlyBudget: {
+      configured,
+      limitUsd: configured ? monthlyCostUsd : undefined,
+      usedUsd: Number(monthTotals.knownCostUsd.toFixed(6)),
+      remainingUsd: configured ? Number(Math.max(0, monthlyCostUsd! - monthTotals.knownCostUsd).toFixed(6)) : undefined,
+      percent: configured ? Number(((monthTotals.knownCostUsd / monthlyCostUsd!) * 100).toFixed(1)) : undefined,
+      unknownCalls: monthTotals.unknownCalls,
+    },
+    days: daysList,
+  };
 }

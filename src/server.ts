@@ -286,7 +286,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/costs/history') {
         const days = Number(url.searchParams.get('days') || 30);
-        return writeJson(res, 200, buildCostHistory(store.state.usage, new Date(), Number.isFinite(days) ? days : 30));
+        const monthlyLimit = loadCostPolicyConfig(baseDir).monthly.costUsd;
+        return writeJson(res, 200, buildCostHistory(store.state.usage, new Date(), Number.isFinite(days) ? days : 30, monthlyLimit));
+      }
+
+      if (req.method === 'GET' && pathname === '/api/usage') {
+        const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') || 100)));
+        return writeJson(res, 200, { usage: store.state.usage.slice(-limit).reverse() });
       }
 
       if (req.method === 'GET' && pathname === '/api/cost-prices/history') {
