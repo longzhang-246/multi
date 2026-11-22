@@ -134,3 +134,8 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-27-R2
 - WorkerSupervisor.terminate 加固（exited 后 taskkill、SIGKILL worker/host、stdio 清理）。
 - 串行 204/204 PASS；默认并行仍会挂起（worker-supervisor/r11），5轮未完成。
+
+
+## BATCH-28
+- WorkerSupervisor.terminate 修复真正提交（exited 后仍 taskkill/SIGKILL/stdio 清理）。
+- 专项通过，串行 204/204；默认并行 5 轮：4 轮完成但失败，1 轮 jobkeeper 挂起。R26 仍 BLOCKED。

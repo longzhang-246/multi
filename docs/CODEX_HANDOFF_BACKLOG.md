@@ -135,3 +135,9 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Hardened WorkerSupervisor.terminate: kill host/worker even after exit, bounded taskkill, destroy stdio.
 - Serial 204/204. Default parallel still hangs in worker-supervisor/r11 under load; 5-round acceptance incomplete.
 - R26 remains BLOCKED for Codex.
+
+## BATCH-28 update
+
+- Production terminate fix committed: no early return after exited, force taskkill/SIGKILL worker+host, destroy stdio.
+- Removed SuspendedLauncher leaks in targeted tests; serial 204/204.
+- Default 5 rounds: 4 completed with failures (create timeout, git under load, integrator race), round 5 hung at jobkeeper. R26 still blocked.

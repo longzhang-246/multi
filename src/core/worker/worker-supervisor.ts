@@ -215,16 +215,28 @@ export class WorkerSupervisor extends EventEmitter {
   }
 
   async terminate(): Promise<void> {
-    if (this.exited) return;
     const pid = this.hostPid;
+    if (this.exited && !pid) return;
     this.status = 'exited';
     this.phase = 'Completed';
     try {
       if (pid) {
         const killer = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
         await new Promise<void>((resolve) => {
-          killer.once('close', () => resolve());
-          killer.once('error', () => { this.child.kill(); resolve(); });
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(() => {
+            try { this.child.kill(); } catch { /* already gone */ }
+            finish();
+          }, 2000);
+          timer.unref();
+          killer.once('close', finish);
+          killer.once('error', () => { try { this.child.kill(); } catch { /* ignore */ } finish(); });
         });
       } else {
         this.child.kill();
@@ -236,6 +248,12 @@ export class WorkerSupervisor extends EventEmitter {
         item.reject(new Error('worker terminated'));
       }
       this.pending.clear();
+      try { if (this.workerPid) process.kill(this.workerPid, 'SIGKILL'); } catch { /* already gone */ }
+      try { if (this.hostPid) process.kill(this.hostPid, 'SIGKILL'); } catch { /* already gone */ }
+      for (const stream of [this.child.stdin, this.child.stdout, this.child.stderr]) {
+        try { stream?.destroy(); } catch { /* ignore */ }
+      }
+      try { this.child.unref(); } catch { /* ignore */ }
     }
   }
 
