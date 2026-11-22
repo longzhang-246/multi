@@ -11,8 +11,8 @@ const {startServer}=require('../dist/src/server');
  async function req(p,opt){const r=await fetch(baseUrl+p,opt);let b;try{b=await r.json()}catch{b={}};out.steps.push({p,status:r.status,body:b});return {r,b};}
  await req('/api/workers');
  const created=await req('/api/workers',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({projectId:project.id,goal:'create src/planned-1.js',payloads:{'src/planned-1.js':'module.exports = 1;\\n'}})});
- const runId=created.b.runId; let worker;
- for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,250)); const list=await req('/api/workers'); worker=list.b.workers?.[0]; if(worker && ['success','failed','cancelled','abnormal_exit'].includes(worker.status)) break;}
+ const runId=created.b.runId; let worker; let controlled=false;
+ for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,100)); const list=await req('/api/workers'); worker=list.b.workers?.[0]; if(worker && worker.status==='running' && !controlled){ controlled=true; await req('/api/workers/'+worker.workerId+'/pause',{method:'POST'}); await new Promise(r=>setTimeout(r,100)); await req('/api/workers/'+worker.workerId+'/resume',{method:'POST'}); } if(worker && ['success','failed','cancelled','abnormal_exit'].includes(worker.status)) break;}
  if(worker){await req('/api/workers/'+worker.workerId);await req('/api/workers/'+worker.workerId+'/logs?limit=20');await req('/api/workers/'+worker.workerId+'/result');}
  await server.close();
  const restarted=await startServer({port:0,baseDir:base,dataDir:path.join(base,'data')});
