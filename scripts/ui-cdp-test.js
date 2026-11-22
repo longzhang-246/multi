@@ -68,7 +68,8 @@ function connectWs(wsUrl) {
 async function main() {
   await sleep(2500);
   const pages = await getJson('/json/list');
-  const page = pages.find((p) => p.type === 'page' && p.url.includes('7802')) || pages.find((p) => p.type === 'page');
+  const wantPort = new URL(url).port;
+  const page = pages.find((p) => p.type === 'page' && (() => { try { return new URL(p.url).port === wantPort; } catch { return false; } })()) || pages.find((p) => p.type === 'page' && p.url.startsWith('http'));
   if (!page) throw new Error('no page');
   const ws = await connectWs(page.webSocketDebuggerUrl);
   let seq = 0;
@@ -91,6 +92,16 @@ async function main() {
   await evaluate(`[...document.querySelectorAll('#performanceSwitch button')].find(b=>b.dataset.performance==='low').click()`);
   await sleep(500);
   const low = await evaluate(`({mode:document.body.className, saved:localStorage.getItem('mdc.v11.performance'), active:document.querySelector('#performanceSwitch .active')?.dataset.performance})`);
+  const fault = [];
+  if (url.includes('7804')) {
+    for (const mode of ['500', 'timeout', 'offline', 'normal']) {
+      await fetch(`http://127.0.0.1:7804/__fault?mode=${mode}`);
+      await sleep(mode === 'timeout' ? 6500 : 5500);
+      if (mode === 'normal') { await evaluate('location.reload()'); await sleep(3000); }
+      const state = await evaluate(`({ apiState:document.body.dataset.apiState, hidden:document.getElementById('commandError')?.hidden, text:document.getElementById('commandErrorText')?.textContent, health:document.getElementById('commandHealth')?.textContent })`);
+      fault.push({ mode, state });
+    }
+  }
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   fs.writeFileSync(path.join(outDir, 'command-center-cdp.png'), Buffer.from(shot.result.data, 'base64'));
 
@@ -106,8 +117,8 @@ async function main() {
       actionResult.push({ requested: act, clicked, status });
     }
   }
-  fs.writeFileSync(path.join(outDir, 'cdp-result.json'), JSON.stringify({ before, high, low, action: actionResult }, null, 2));
-  console.log(JSON.stringify({ before, high, low, action: actionResult }, null, 2));
+  fs.writeFileSync(path.join(outDir, 'cdp-result.json'), JSON.stringify({ before, high, low, fault, action: actionResult }, null, 2));
+  console.log(JSON.stringify({ before, high, low, fault, action: actionResult }, null, 2));
   ws.close(); browser.kill();
 }
 main().catch((e) => { console.error(e); browser.kill(); process.exit(1); });

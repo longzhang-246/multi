@@ -1,0 +1,22 @@
+{
+  "at": "2026-11-22T14:39:21.269Z",
+  "normal": {
+    "width": 1440,
+    "height": 920
+  },
+  "minimized": true,
+  "maximized": true,
+  "maximizedBounds": {
+    "x": -8,
+    "y": -8,
+    "width": 2576,
+    "height": 1408
+  },
+  "restored": true,
+  "restoredBounds": {
+    "x": 560,
+    "y": 236,
+    "width": 1440,
+    "height": 920
+  }
+}

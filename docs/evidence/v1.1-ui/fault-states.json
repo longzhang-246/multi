@@ -1,0 +1,8 @@
+﻿{
+  "api500": { "result": "error banner visible", "evidence": "fault-500-dom.html" },
+  "offline": { "result": "error banner visible", "evidence": "cdp-result.json" },
+  "networkRecovery": { "result": "fresh page auto-refreshed to ok", "evidence": "fault-recovered-dom.html" },
+  "timeout": { "result": "NOT_CAPTURED", "note": "proxy injects 15s delay; UI abort is 12s; browser dump does not terminate while request is pending" },
+  "performanceModes": { "high": "body.performance-high, localStorage=high", "low": "body.performance-low, localStorage=low", "balanced": "default" },
+  "electron": { "normal": "1440x920", "minimized": true, "maximized": true, "restored": true, "evidence": "electron-window-state.json" }
+}

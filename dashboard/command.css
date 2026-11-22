@@ -162,3 +162,11 @@ body.performance-high .model-orb i { animation-duration: 4.5s; }
 
 .command-deck.fallback-flash { box-shadow: 0 0 0 1px rgba(251,191,36,.55), 0 0 38px rgba(251,191,36,.18), inset 0 1px 0 rgba(255,255,255,.05); }
 #workersPanel[data-running="true"] .panel-head h2::after { content: " LIVE"; color: var(--cmd-cyan); font-family: var(--mono); font-size: 8px; letter-spacing: 1px; margin-left: 6px; animation: live-pulse 1.6s ease-in-out infinite; }
+.command-error { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; padding: 7px 10px; border: 1px solid rgba(251,113,133,.38); border-radius: 9px; background: rgba(251,113,133,.075); font-size: 10px; color: #fecdd3; }
+.command-error[hidden] { display: none; }
+.command-error b { font-family: var(--mono); letter-spacing: .6px; color: var(--cmd-rose); }
+.command-error span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-api-state="error"] .live-dot { background: var(--cmd-rose); box-shadow: 0 0 12px var(--cmd-rose); }
+body[data-api-state="error"] .command-deck { border-color: rgba(251,113,133,.35); }
+body[data-api-state="recovered"] .command-deck { animation: recover-flash 1.2s ease-out; }
+@keyframes recover-flash { 0% { box-shadow: 0 0 0 1px rgba(94,234,212,.65), 0 0 36px rgba(94,234,212,.25); } 100% { box-shadow: 0 22px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); } }

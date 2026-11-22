@@ -549,10 +549,23 @@ async function start() {
 
   if (capture) {
     mainWindow.webContents.once('did-finish-load', async () => {
-      await delay(2200);
+      await delay(6000);
       const image = await mainWindow.webContents.capturePage();
       fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
       fs.writeFileSync(path.join(root, 'shots', 'dashboard.png'), image.toPNG());
+      const windowState = { at: new Date().toISOString(), normal: { width: mainWindow.getBounds().width, height: mainWindow.getBounds().height } };
+      mainWindow.minimize();
+      await delay(350);
+      windowState.minimized = mainWindow.isMinimized();
+      mainWindow.maximize();
+      await delay(350);
+      windowState.maximized = mainWindow.isMaximized();
+      windowState.maximizedBounds = mainWindow.getBounds();
+      mainWindow.unmaximize();
+      await delay(350);
+      windowState.restored = !mainWindow.isMaximized() && !mainWindow.isMinimized();
+      windowState.restoredBounds = mainWindow.getBounds();
+      fs.writeFileSync(path.join(root, 'shots', 'window-state.json'), JSON.stringify(windowState, null, 2));
       // capture 是开发/验收模式；如果 Supervisor 是本进程启动的，结束它，
       // 避免 detached 子进程持有 stdout 让 npm 管道不退出。
       if (supervisorOwned) {

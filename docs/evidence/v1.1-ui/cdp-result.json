@@ -3,7 +3,7 @@
     "models": 4,
     "deck": true,
     "mode": "performance-balanced",
-    "api": "1/4 providers · 1 workers · 0 runs"
+    "api": "1/4 providers · 0 workers · 0 runs"
   },
   "high": {
     "mode": "performance-high",
@@ -15,69 +15,43 @@
     "saved": "low",
     "active": "low"
   },
-  "action": [
+  "fault": [
     {
-      "requested": "pause",
-      "clicked": {
-        "clicked": true,
-        "text": "暂停"
-      },
-      "status": [
-        {
-          "id": "worker-run_fixture_1795357069319_ndt18",
-          "status": "paused"
-        },
-        {
-          "id": "worker-run_fixture_1795356997369_0np4v",
-          "status": "abnormal_exit"
-        },
-        {
-          "id": "worker-run_fixture_1795356946036_f7cg1",
-          "status": "abnormal_exit"
-        }
-      ]
+      "mode": "500",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
     },
     {
-      "requested": "resume",
-      "clicked": {
-        "clicked": true,
-        "text": "恢复"
-      },
-      "status": [
-        {
-          "id": "worker-run_fixture_1795357069319_ndt18",
-          "status": "running"
-        },
-        {
-          "id": "worker-run_fixture_1795356997369_0np4v",
-          "status": "abnormal_exit"
-        },
-        {
-          "id": "worker-run_fixture_1795356946036_f7cg1",
-          "status": "abnormal_exit"
-        }
-      ]
+      "mode": "timeout",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
     },
     {
-      "requested": "cancel",
-      "clicked": {
-        "clicked": true,
-        "text": "取消"
-      },
-      "status": [
-        {
-          "id": "worker-run_fixture_1795357069319_ndt18",
-          "status": "cancelled"
-        },
-        {
-          "id": "worker-run_fixture_1795356997369_0np4v",
-          "status": "abnormal_exit"
-        },
-        {
-          "id": "worker-run_fixture_1795356946036_f7cg1",
-          "status": "abnormal_exit"
-        }
-      ]
+      "mode": "offline",
+      "state": {
+        "apiState": "error",
+        "hidden": false,
+        "text": "6 个 API 请求失败 / 超时",
+        "health": "0/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "normal",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
     }
-  ]
+  ],
+  "action": null
 }

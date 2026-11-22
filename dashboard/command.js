@@ -20,14 +20,37 @@
 
   async function token() {
     try { if (window.mdcAuth?.getToken) return (await window.mdcAuth.getToken()) || ''; } catch { /* public */ }
-    try { if (typeof authToken === 'string') return authToken; } catch { /* not defined yet */ }
+    try { if (typeof authToken === 'string' && authToken) return authToken; } catch { /* not defined yet */ }
+    if (typeof window.__mdcToken === 'string') return window.__mdcToken;
     return '';
   }
   async function api(path) {
     const t = await token();
-    const res = await fetch(path, { headers: t ? { 'x-mdc-token': t } : {} });
-    if (!res.ok) throw new Error(`${path} ${res.status}`);
-    return res.json();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(path, { headers: t ? { 'x-mdc-token': t } : {}, signal: controller.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error(`${path} ${res.status}`);
+      return await res.json();
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error(`${path} timeout`);
+      throw error;
+    } finally { clearTimeout(timeout); }
+  }
+  function setApiError(message) {
+    document.body.dataset.apiState = 'error';
+    const box = $('#commandError');
+    const text = $('#commandErrorText');
+    if (box) box.hidden = false;
+    if (text) text.textContent = message;
+    const h = $('#commandHealth');
+    if (h) { h.textContent = 'API 异常 · 自动重试'; h.classList.add('warn'); }
+  }
+  function setApiOk() {
+    const wasError = document.body.dataset.apiState === 'error';
+    document.body.dataset.apiState = wasError ? 'recovered' : 'ok';
+    const box = $('#commandError'); if (box) box.hidden = true;
+    if (wasError) setTimeout(() => { if (document.body.dataset.apiState === 'recovered') document.body.dataset.apiState = 'ok'; }, 1400);
   }
   function setPerf(mode) {
     perf = ['high', 'balanced', 'low'].includes(mode) ? mode : 'balanced';
@@ -79,14 +102,18 @@
   async function refresh() {
     schedule();
     try {
+      let failures = 0;
+      const failed = [];
+      const safe = (promise, label, fallback) => promise.catch((error) => { failures += 1; failed.push(label + ':' + (error.message || 'error')); return fallback; });
       const [health, state, workers, usage, fallback, system] = await Promise.all([
-        api('/api/health').catch(() => ({ providers: {} })),
-        api('/api/state').catch(() => ({ runs: [], agents: [], tasks: [], projects: [] })),
-        api('/api/workers').catch(() => ({ workers: [] })),
-        api('/api/usage?limit=200').catch(() => ({ usage: [] })),
-        api('/api/fallback-attempts?limit=12').catch(() => ({ attempts: [] })),
-        api('/api/system').catch(() => null),
+        safe(api('/api/health'), 'health', { providers: {} }),
+        safe(api('/api/state'), 'state', { runs: [], agents: [], tasks: [], projects: [] }),
+        safe(api('/api/workers'), 'workers', { workers: [] }),
+        safe(api('/api/usage?limit=200'), 'usage', { usage: [] }),
+        safe(api('/api/fallback-attempts?limit=12'), 'fallback', { attempts: [] }),
+        safe(api('/api/system'), 'system', null),
       ]);
+      if (failures > 0) setApiError(failed.join(' | ')); else setApiOk();
       const providerHealth = health.providers || {};
       const usageRows = Array.isArray(usage.usage) ? usage.usage : [];
       const workerRows = Array.isArray(workers.workers) ? workers.workers : [];
@@ -103,10 +130,11 @@
         perModel[m].tokens += Number(row.inputTokens || 0) + Number(row.outputTokens || 0);
         if (row.costUsd == null || row.usageStatus === 'unknown') perModel[m].costKnown = false; else perModel[m].cost += Number(row.costUsd);
       }
+      const liveProviders = new Set(workerRows.filter((w) => ['running', 'paused', 'starting'].includes(w.status)).map((w) => w.provider));
       for (const m of MODELS) {
         const p = providerHealth[m] || {};
         const used = perModel[m];
-        const stateName = used.tokens > 0 ? 'active' : p.available ? 'online' : 'offline';
+        const stateName = liveProviders.has(m) ? 'active' : used.tokens > 0 ? 'online' : p.available ? 'online' : 'offline';
         setModel(m, { provider: p, state: stateName, tokens: used.tokens, cost: used.cost, costKnown: used.costKnown });
       }
 
@@ -160,7 +188,7 @@
       const clock = $('#commandClock'); if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
       const mode = $('#commandMode'); if (mode) mode.textContent = perf.toUpperCase() + ' / REAL STATE';
     } catch (error) {
-      const h = $('#commandHealth'); if (h) { h.textContent = `API 异常: ${error.message}`; h.classList.add('warn'); }
+      setApiError(error.message || 'API 请求失败');
     }
   }
 
@@ -183,6 +211,10 @@
   }
   function startCursors() { if (!raf) raf = requestAnimationFrame(animateCursors); }
 
+  const retry = $('#commandRetry');
+  if (retry) retry.addEventListener('click', () => refresh());
+  window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
+  window.addEventListener('online', () => refresh());
   $$('#performanceSwitch button').forEach((b) => b.addEventListener('click', () => setPerf(b.dataset.performance)));
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
   setPerf(perf);
