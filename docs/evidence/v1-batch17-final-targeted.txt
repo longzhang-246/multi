@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+ok 1 - 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+  ---
+  duration_ms: 11.245
+  ...
+# Subtest: Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+ok 2 - Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+  ---
+  duration_ms: 8.5797
+  ...
+# Subtest: RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+ok 3 - RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+  ---
+  duration_ms: 8.875
+  ...
+# Subtest: 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+ok 4 - 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+  ---
+  duration_ms: 8.6845
+  ...
+# Subtest: 预算日期边界：重启后仍按本地日历读取当天 usage
+ok 5 - 预算日期边界：重启后仍按本地日历读取当天 usage
+  ---
+  duration_ms: 5.7585
+  ...
+# Subtest: 成本策略：四模型与未知成本独立统计，价格可追溯
+ok 6 - 成本策略：四模型与未知成本独立统计，价格可追溯
+  ---
+  duration_ms: 1.161
+  ...
+# Subtest: 预算策略：阈值可配置，50/80/100 产生不同级别
+ok 7 - 预算策略：阈值可配置，50/80/100 产生不同级别
+  ---
+  duration_ms: 0.2591
+  ...
+# Subtest: 模型/Provider 预算与手动指定不自动切换
+ok 8 - 模型/Provider 预算与手动指定不自动切换
+  ---
+  duration_ms: 1.9404
+  ...
+# Subtest: 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+ok 9 - 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+  ---
+  duration_ms: 1.4425
+  ...
+# Subtest: 预算配置持久化后重新加载，未知价格保持 unknown
+ok 10 - 预算配置持久化后重新加载，未知价格保持 unknown
+  ---
+  duration_ms: 6.2249
+  ...
+# Subtest: 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+ok 11 - 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+  ---
+  duration_ms: 922.6167
+  ...
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 12 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 24.0492
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 13 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 14.3564
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 14 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 11.1956
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 15 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 10.0623
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 16 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 15.1181
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 17 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.8798
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 18 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 663.4162
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 19 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 634.1714
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 20 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 646.3227
+  ...
+# Subtest: real controlled Worker fixture: running -> paused -> running -> cancelled
+ok 21 - real controlled Worker fixture: running -> paused -> running -> cancelled
+  ---
+  duration_ms: 187.598
+  ...
+# Subtest: real controlled Worker fixture: abnormal exit is observable and cleaned up
+ok 22 - real controlled Worker fixture: abnormal exit is observable and cleaned up
+  ---
+  duration_ms: 321.4617
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3795.0997
