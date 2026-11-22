@@ -2,7 +2,7 @@
   "created": {
     "status": 202,
     "body": {
-      "runId": "orun_197c862268c441a4",
+      "runId": "orun_eab5c499c0134afa",
       "status": "queued",
       "message": "Worker run created through orchestration service"
     }
@@ -11,12 +11,12 @@
     "status": 200,
     "body": {
       "run": {
-        "id": "orun_197c862268c441a4",
-        "projectId": "prj_f7d2d2cc173e42c2",
+        "id": "orun_eab5c499c0134afa",
+        "projectId": "prj_0b2d9fbc430e4389",
         "goal": "create src/fallback.js",
         "status": "failed",
         "realAi": true,
-        "createdAt": "2026-11-22T11:46:59.744Z",
+        "createdAt": "2026-11-22T11:50:22.797Z",
         "maxDurationMs": 900000,
         "plannerMode": "rules",
         "reviewerMode": "deterministic",
@@ -24,19 +24,19 @@
         "providerOverride": "deepseek",
         "events": [
           {
-            "at": "2026-11-22T11:46:59.744Z",
+            "at": "2026-11-22T11:50:22.797Z",
             "stage": "queue",
             "status": "info",
             "message": "已创建，等待后台执行"
           },
           {
-            "at": "2026-11-22T11:46:59.757Z",
+            "at": "2026-11-22T11:50:22.808Z",
             "stage": "provider",
             "status": "started",
             "message": "检查真实 AI Provider"
           },
           {
-            "at": "2026-11-22T11:46:59.816Z",
+            "at": "2026-11-22T11:50:22.865Z",
             "stage": "provider",
             "status": "completed",
             "message": "provider=deepseek realAi=true",
@@ -46,13 +46,13 @@
             }
           },
           {
-            "at": "2026-11-22T11:46:59.817Z",
+            "at": "2026-11-22T11:50:22.867Z",
             "stage": "planner",
             "status": "started",
             "message": "生成开发计划"
           },
           {
-            "at": "2026-11-22T11:46:59.853Z",
+            "at": "2026-11-22T11:50:22.899Z",
             "stage": "planner",
             "status": "completed",
             "message": "扫描 1 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
@@ -62,7 +62,7 @@
             }
           },
           {
-            "at": "2026-11-22T11:46:59.897Z",
+            "at": "2026-11-22T11:50:22.945Z",
             "stage": "develop",
             "status": "started",
             "message": "并行执行开发任务",
@@ -71,7 +71,7 @@
             }
           },
           {
-            "at": "2026-11-22T11:47:00.923Z",
+            "at": "2026-11-22T11:50:23.907Z",
             "stage": "develop",
             "status": "completed",
             "message": "开发任务执行结束",
@@ -88,49 +88,49 @@
             }
           },
           {
-            "at": "2026-11-22T11:47:00.924Z",
+            "at": "2026-11-22T11:50:23.909Z",
             "stage": "review",
             "status": "started",
             "message": "独立 Review + Fixer 循环"
           },
           {
-            "at": "2026-11-22T11:47:01.002Z",
+            "at": "2026-11-22T11:50:23.987Z",
             "stage": "review",
             "status": "completed",
             "message": "Review + Test 通过"
           },
           {
-            "at": "2026-11-22T11:47:01.003Z",
+            "at": "2026-11-22T11:50:23.988Z",
             "stage": "final_review",
             "status": "completed",
             "message": "独立 Final Review 通过"
           },
           {
-            "at": "2026-11-22T11:47:01.005Z",
+            "at": "2026-11-22T11:50:23.989Z",
             "stage": "context",
             "status": "started",
             "message": "检查上下文 Handoff"
           },
           {
-            "at": "2026-11-22T11:47:01.079Z",
+            "at": "2026-11-22T11:50:24.061Z",
             "stage": "context",
             "status": "completed",
             "message": "上下文检查结束"
           },
           {
-            "at": "2026-11-22T11:47:01.080Z",
+            "at": "2026-11-22T11:50:24.062Z",
             "stage": "integrate",
             "status": "started",
             "message": "Integrator 合并与集成测试"
           },
           {
-            "at": "2026-11-22T11:47:01.082Z",
+            "at": "2026-11-22T11:50:24.063Z",
             "stage": "integrate",
             "status": "failed",
             "message": "未发现可执行验收命令"
           },
           {
-            "at": "2026-11-22T11:47:01.101Z",
+            "at": "2026-11-22T11:50:24.083Z",
             "stage": "finish",
             "status": "failed",
             "message": "failed",
@@ -156,7 +156,7 @@
               },
               "parallel": {
                 "workerRuns": 2,
-                "startDeltaMs": 434,
+                "startDeltaMs": 408,
                 "overlapping": true
               },
               "modelRoutes": []
@@ -164,10 +164,10 @@
           }
         ],
         "priority": 0,
-        "startedAt": "2026-11-22T11:46:59.747Z",
+        "startedAt": "2026-11-22T11:50:22.801Z",
         "currentStage": "finish",
         "provider": "deepseek",
-        "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fallback-e2e-8SrQrd\\runs\\orch_9b1016afd8f2446c\\report.json",
+        "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-fallback-e2e-MLOHSd\\runs\\orch_cd63a30abfab473b\\report.json",
         "reportSummary": {
           "ok": false,
           "realAi": true,
@@ -190,13 +190,13 @@
           },
           "parallel": {
             "workerRuns": 2,
-            "startDeltaMs": 434,
+            "startDeltaMs": 408,
             "overlapping": true
           },
           "modelRoutes": []
         },
         "error": "未发现可执行验收命令",
-        "finishedAt": "2026-11-22T11:47:01.101Z"
+        "finishedAt": "2026-11-22T11:50:24.083Z"
       }
     }
   },
@@ -205,57 +205,57 @@
     "body": {
       "attempts": [
         {
-          "at": "2026-11-22T11:47:00.160Z",
-          "projectId": "prj_f7d2d2cc173e42c2",
-          "taskId": "task_278d362b86a84723",
-          "runId": "run_5905ef4f2a274cde",
+          "at": "2026-11-22T11:50:23.184Z",
+          "projectId": "prj_0b2d9fbc430e4389",
+          "taskId": "task_a50a4cb808ab4186",
+          "runId": "run_ae6ae275cf454e27",
           "phase": "started",
           "provider": "deepseek",
           "model": "deep-local",
-          "workerId": "worker-run_5905ef4f2a274cde",
-          "requestId": "run_5905ef4f2a274cde:task_278d362b86a84723",
-          "attemptId": "run_5905ef4f2a274cde:1",
-          "startedAt": "2026-11-22T11:47:00.160Z"
+          "workerId": "worker-run_ae6ae275cf454e27",
+          "requestId": "run_ae6ae275cf454e27:task_a50a4cb808ab4186",
+          "attemptId": "run_ae6ae275cf454e27:1",
+          "startedAt": "2026-11-22T11:50:23.184Z"
         },
         {
-          "at": "2026-11-22T11:47:00.339Z",
-          "projectId": "prj_f7d2d2cc173e42c2",
-          "taskId": "task_278d362b86a84723",
-          "runId": "run_5905ef4f2a274cde",
+          "at": "2026-11-22T11:50:23.340Z",
+          "projectId": "prj_0b2d9fbc430e4389",
+          "taskId": "task_a50a4cb808ab4186",
+          "runId": "run_ae6ae275cf454e27",
           "phase": "failed",
           "provider": "deepseek",
           "model": "deep-local",
-          "workerId": "worker-run_5905ef4f2a274cde",
-          "requestId": "run_5905ef4f2a274cde:task_278d362b86a84723",
-          "attemptId": "run_5905ef4f2a274cde:1",
+          "workerId": "worker-run_ae6ae275cf454e27",
+          "requestId": "run_ae6ae275cf454e27:task_a50a4cb808ab4186",
+          "attemptId": "run_ae6ae275cf454e27:1",
           "error": "local provider failure",
-          "endedAt": "2026-11-22T11:47:00.339Z"
+          "endedAt": "2026-11-22T11:50:23.340Z"
         },
         {
-          "at": "2026-11-22T11:47:00.591Z",
-          "projectId": "prj_f7d2d2cc173e42c2",
-          "taskId": "task_278d362b86a84723",
-          "runId": "run_39b9a405ed744414",
+          "at": "2026-11-22T11:50:23.591Z",
+          "projectId": "prj_0b2d9fbc430e4389",
+          "taskId": "task_a50a4cb808ab4186",
+          "runId": "run_5a694b03d0894758",
           "phase": "started",
           "provider": "qwen",
           "model": "qwen-local",
-          "workerId": "worker-run_39b9a405ed744414",
-          "requestId": "run_39b9a405ed744414:task_278d362b86a84723",
-          "attemptId": "run_39b9a405ed744414:2",
-          "startedAt": "2026-11-22T11:47:00.591Z"
+          "workerId": "worker-run_5a694b03d0894758",
+          "requestId": "run_5a694b03d0894758:task_a50a4cb808ab4186",
+          "attemptId": "run_5a694b03d0894758:2",
+          "startedAt": "2026-11-22T11:50:23.591Z"
         },
         {
-          "at": "2026-11-22T11:47:00.892Z",
-          "projectId": "prj_f7d2d2cc173e42c2",
-          "taskId": "task_278d362b86a84723",
-          "runId": "run_39b9a405ed744414",
+          "at": "2026-11-22T11:50:23.873Z",
+          "projectId": "prj_0b2d9fbc430e4389",
+          "taskId": "task_a50a4cb808ab4186",
+          "runId": "run_5a694b03d0894758",
           "phase": "succeeded",
           "provider": "qwen",
           "model": "qwen-local",
-          "workerId": "worker-run_39b9a405ed744414",
-          "requestId": "run_39b9a405ed744414:task_278d362b86a84723",
-          "attemptId": "run_39b9a405ed744414:2",
-          "endedAt": "2026-11-22T11:47:00.892Z"
+          "workerId": "worker-run_5a694b03d0894758",
+          "requestId": "run_5a694b03d0894758:task_a50a4cb808ab4186",
+          "attemptId": "run_5a694b03d0894758:2",
+          "endedAt": "2026-11-22T11:50:23.873Z"
         }
       ]
     }
@@ -265,23 +265,23 @@
     "body": {
       "usage": [
         {
-          "id": "use_3dbbc96426b04118",
+          "id": "use_1a3483ea47484a6e",
           "provider": "qwen",
           "model": "qwen-local",
-          "taskId": "task_278d362b86a84723",
-          "runId": "run_39b9a405ed744414",
-          "orchestrationId": "orun_197c862268c441a4",
-          "agentId": "ag_457c9572ba8f4bfe",
-          "workerId": "worker-run_39b9a405ed744414",
+          "taskId": "task_a50a4cb808ab4186",
+          "runId": "run_5a694b03d0894758",
+          "orchestrationId": "orun_eab5c499c0134afa",
+          "agentId": "ag_6207a6567dfe4ccd",
+          "workerId": "worker-run_5a694b03d0894758",
           "purpose": "worker",
           "inputTokens": 21,
           "outputTokens": 9,
           "totalTokens": 30,
-          "requestId": "run_39b9a405ed744414:task_278d362b86a84723",
-          "attemptId": "run_39b9a405ed744414:2",
+          "requestId": "run_5a694b03d0894758:task_a50a4cb808ab4186",
+          "attemptId": "run_5a694b03d0894758:2",
           "calls": 1,
           "usageStatus": "actual",
-          "createdAt": "2026-11-22T11:47:00.696Z"
+          "createdAt": "2026-11-22T11:50:23.690Z"
         }
       ]
     }
@@ -289,11 +289,11 @@
   "calls": [
     {
       "provider": "deepseek",
-      "at": "2026-11-22T11:47:00.280Z"
+      "at": "2026-11-22T11:50:23.286Z"
     },
     {
       "provider": "qwen",
-      "at": "2026-11-22T11:47:00.691Z"
+      "at": "2026-11-22T11:50:23.685Z"
     }
   ]
 }
