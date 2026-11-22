@@ -129,3 +129,8 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 - Fallback DeepSeek→Qwen 生产 E2E 重跑 PASS（4 attempts, Qwen usage 21/9/30）。
 - 默认并行第2轮挂起，5轮验收未完成；R26 仍 BLOCKED。
 - Soak/发布未执行。
+
+
+## BATCH-27-R2
+- WorkerSupervisor.terminate 加固（exited 后 taskkill、SIGKILL worker/host、stdio 清理）。
+- 串行 204/204 PASS；默认并行仍会挂起（worker-supervisor/r11），5轮未完成。

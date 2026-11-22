@@ -129,3 +129,9 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Re-ran production Fallback DeepSeek 500 -> Qwen Worker success; Run completed; 4 fallback_attempts; Qwen usage 21/9/30.
 - Default parallel round 2 hung at R10 Cancel after 240s; 5-round acceptance incomplete; R26 remains blocked.
 - No Soak/release.
+
+## BATCH-27-R2 update
+
+- Hardened WorkerSupervisor.terminate: kill host/worker even after exit, bounded taskkill, destroy stdio.
+- Serial 204/204. Default parallel still hangs in worker-supervisor/r11 under load; 5-round acceptance incomplete.
+- R26 remains BLOCKED for Codex.
