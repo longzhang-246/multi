@@ -120,11 +120,31 @@
             <div class="telemetry-grid">
               <div class="telem"><span>CPU</span><b id="telemetryCpu">--</b><canvas id="cpuCanvas" width="220" height="34"></canvas></div>
               <div class="telem"><span>RSS</span><b id="telemetryRss">--</b><canvas id="rssCanvas" width="220" height="34"></canvas></div>
+              <div class="telem"><span>HEAP</span><b id="telemetryHeap">--</b><em>Node heapUsed</em></div>
               <div class="telem"><span>WORKERS</span><b id="telemetryWorkers">--</b><em id="telemetryRunning">0 running</em></div>
               <div class="telem"><span>EVENT LOOP</span><b id="telemetryLoop">--</b><em>real /api/system</em></div>
             </div>
             <div class="fallback-feed"><div class="stage-head"><span>FALLBACK STREAM</span><b id="fallbackCount">0</b></div><div id="fallbackFeed" class="fallback-feed-list"><span class="feed-empty">暂无接管事件</span></div></div>
           </div>
+        </div>
+        <div class="command-task-center">
+          <div class="panel-head"><div><h2>实时任务中心</h2><p>来自 Store 的队列、执行、完成、失败与接管状态</p></div><span class="mono" id="commandTaskState">—</span></div>
+          <div class="command-task-grid" id="commandTaskGrid"><div class="empty">读取任务中</div></div>
+        </div>
+      </section>
+
+      <section class="panel mode-devops devops-workspace" id="devopsWorkspace">
+        <div class="panel-head"><div><h2>专业开发工作区</h2><p>项目、文件、Diff、任务与版本状态共用真实 Store/API</p></div><span class="mono" id="devopsProjectState">—</span></div>
+        <div class="devops-toolbar">
+          <label>项目 <select id="devopsProjectSelect"></select></label>
+          <button class="btn tiny ghost" id="devopsRefresh">刷新工作区</button>
+          <button class="btn tiny ghost" id="devopsPlan">生成任务计划</button>
+          <button class="btn tiny primary" id="devopsRun">运行 AI 编程任务</button>
+        </div>
+        <div class="devops-grid">
+          <aside class="devops-files"><div class="takeover-head">文件树</div><div id="devopsFileTree" class="file-tree"><div class="empty">选择项目后加载</div></div></aside>
+          <section class="devops-editor"><div class="takeover-head">代码 / Diff 预览</div><pre id="devopsEditor" class="code-preview">选择任务或文件查看真实内容</pre></section>
+          <aside class="devops-inspector"><div class="takeover-head">版本与验收</div><div id="devopsInspector" class="inspector-list"><div class="empty">读取中</div></div></aside>
         </div>
       </section>
 

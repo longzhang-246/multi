@@ -127,6 +127,45 @@
     card.querySelectorAll('[data-field="cost"]').forEach((el) => { el.textContent = info.costKnown ? `$${info.cost.toFixed(4)}` : 'unknown'; });
   }
 
+  function renderTaskCenter(tasks) {
+    const root = $('#commandTaskGrid');
+    if (!root) return;
+    const groups = [
+      ['queue', '待执行', ['Pending', 'Ready']], ['running', '执行中', ['Running', 'Retrying']],
+      ['done', '已完成', ['Completed']], ['error', '失败 / 接管', ['Failed', 'Blocked', 'Cancelled']],
+    ];
+    root.innerHTML = groups.map(([id, title, states]) => {
+      const rows = tasks.filter((task) => states.includes(task.status));
+      return `<div class="task-lane" data-lane="${id}"><div class="task-lane-head"><b>${title}</b><span>${rows.length}</span></div>${rows.slice(0, 5).map((task) => `<div class="task-row"><b>${String(task.title || task.id).slice(0, 42)}</b><span>${task.provider || '—'} · ${task.status}</span><em>${task.attempts || 0} attempts</em></div>`).join('') || '<div class="empty">暂无</div>'}</div>`;
+    }).join('');
+    const stateEl = $('#commandTaskState'); if (stateEl) stateEl.textContent = `${tasks.length} tasks`;
+  }
+
+  function renderDevopsWorkspace(data, workers, system) {
+    const projects = Array.isArray(data.projects) ? data.projects : [];
+    const select = $('#devopsProjectSelect');
+    if (!select) return;
+    const selected = select.value || projects[0]?.id || '';
+    select.innerHTML = projects.map((p) => `<option value="${String(p.id)}">${String(p.name || p.id)}</option>`).join('');
+    if (projects.some((p) => p.id === selected)) select.value = selected;
+    const project = projects.find((p) => p.id === select.value) || projects[0];
+    const tasks = (data.tasks || []).filter((task) => !project || task.projectId === project.id);
+    const files = tasks.flatMap((task) => Object.keys(task.payload || {})).filter(Boolean).slice(0, 18);
+    const tree = $('#devopsFileTree');
+    if (tree) tree.innerHTML = files.length ? files.map((file) => `<button class="file-node" data-file="${file}">${file}</button>`).join('') : `<div class="file-node muted">${project?.rootPath || '无项目文件声明'}</div>`;
+    const inspector = $('#devopsInspector');
+    if (inspector) inspector.innerHTML = `<div><span>项目</span><b>${project?.name || '—'}</b></div><div><span>根目录</span><b class="mono">${project?.rootPath || '—'}</b></div><div><span>分支</span><b class="mono">${project?.baseBranch || '—'}</b></div><div><span>任务</span><b>${tasks.length}</b></div><div><span>Worker</span><b>${(workers.workers || []).filter((w) => w.projectId === project?.id).length}</b></div><div><span>CPU / RSS</span><b>${system ? `${system.cpuPercent}% / ${system.rssMb} MB` : '—'}</b></div>`;
+    const stateEl = $('#devopsProjectState'); if (stateEl) stateEl.textContent = project ? `${project.name} · ${tasks.length} tasks` : 'no project';
+    if (!$('#devopsEditor').dataset.bound) {
+      $('#devopsEditor').dataset.bound = '1';
+      $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node) return; const task = tasks.find((item) => item.payload && Object.prototype.hasOwnProperty.call(item.payload, node.dataset.file)); $('#devopsEditor').textContent = task?.payload?.[node.dataset.file] || `No inline payload for ${node.dataset.file}`; });
+      $('#devopsProjectSelect').addEventListener('change', () => renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem));
+      $('#devopsRefresh').addEventListener('click', refresh);
+      $('#devopsPlan').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the development goal' : '输入开发目标'); if (goal) fetch('/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then(() => refresh()).catch(() => undefined); });
+      $('#devopsRun').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the AI coding task' : '输入 AI 编程任务'); if (goal) fetch('/api/workers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value, provider: 'scripted' }) }).then(() => refresh()).catch(() => undefined); });
+    }
+  }
+
   async function refresh() {
     schedule();
     try {
@@ -149,6 +188,9 @@
       const runRows = Array.isArray(state.runs) ? state.runs : [];
       const activeRuns = runRows.filter((r) => ['queued', 'running', 'paused', 'testing'].includes(r.status)).length;
       const agents = Array.isArray(state.agents) ? state.agents : [];
+      renderTaskCenter(Array.isArray(state.tasks) ? state.tasks : []);
+      window.__mdcWorkers = workers; window.__mdcSystem = system;
+      renderDevopsWorkspace(state, workers, system);
       activeAgents = Math.max(running, activeRuns, agents.filter((a) => ['working', 'running', 'busy'].includes(a.status)).length);
 
       const perModel = Object.fromEntries(MODELS.map((m) => [m, { tokens: 0, cost: 0, costKnown: true }]));
@@ -183,6 +225,7 @@
         const cpuEl = $('#telemetryCpu'), rssEl = $('#telemetryRss'), wEl = $('#telemetryWorkers');
         if (cpuEl) cpuEl.textContent = `${system.cpuPercent}%`;
         if (rssEl) rssEl.textContent = `${system.rssMb} MB`;
+        if ($('#telemetryHeap')) $('#telemetryHeap').textContent = `${system.heapUsedMb ?? '--'} MB`;
         if (wEl) wEl.textContent = String(running);
         const loopEl = $('#telemetryLoop');
         if (loopEl) loopEl.textContent = `${(system.eventLoopMeanMs ?? 0).toFixed ? Number(system.eventLoopMeanMs || 0).toFixed(2) : '--'} ms`;
