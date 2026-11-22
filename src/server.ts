@@ -289,6 +289,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { config, report: new CostPolicy(config).report(store.state.usage) });
       }
 
+      if (req.method === 'GET' && pathname === '/api/model-routes') {
+        return writeJson(res, 200, {
+          routes: store.readEvents(0, 5000)
+            .filter((event) => event.type === 'model_routed')
+            .map((event) => ({ at: event.at, ...(event.data as Record<string, unknown>) })),
+        });
+      }
+
       if (req.method === 'POST' && pathname === '/api/cost-policy') {
         const body = await readBody(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return writeJson(res, 400, { error: 'invalid config' });

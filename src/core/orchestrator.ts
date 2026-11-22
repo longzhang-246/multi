@@ -12,6 +12,7 @@ import { ProjectSessionLog } from './project-session-log';
 import { ProjectLogStore } from './project-log';
 import { OrchestrationLease } from './orchestration-lease';
 import { LogConsistencyGuard, hashGitFiles, hashWorkingFiles } from './log-consistency';
+import { CostPolicy, loadCostPolicyConfig } from './cost-policy';
 import { approvalFromFindings, ReviewOutputError } from './review-schema';
 import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
@@ -49,6 +50,7 @@ export interface OrchestrationControl {
 export interface OrchestratorOptions {
   baseDir: string;
   runsDir?: string;
+  costPolicy?: CostPolicy;
   workspacesDir?: string;
   concurrency?: number;
   plannerMode?: 'rules' | 'ai';
@@ -221,6 +223,7 @@ export class AutonomousOrchestrator {
   private readonly budget: BudgetManager;
   private readonly registry?: ModelRegistry;
   private readonly router = new ExecutionRouter();
+  private readonly costPolicy: CostPolicy;
 
   constructor(
     private readonly store: StateStore,
@@ -241,6 +244,7 @@ export class AutonomousOrchestrator {
     });
     this.budget = options.budget || BudgetManager.fromStore(store, options.baseDir);
     this.registry = options.registry;
+    this.costPolicy = options.costPolicy || new CostPolicy(loadCostPolicyConfig(options.baseDir));
   }
 
   private createAgent(role: AgentRole, provider: ProviderKind, index: number): Agent {
@@ -475,15 +479,39 @@ export class AutonomousOrchestrator {
         continue;
       }
       try {
-        const decision = this.router.routeFromRegistry(this.registry, {
-          taskKey: task.taskKey,
-          role,
-          language: task.fileClaims.some((file) => file.endsWith('.py')) ? 'python'
-            : task.fileClaims.some((file) => file.endsWith('.rs')) ? 'rust'
-              : 'typescript',
-          complexity: Math.min(10, Math.max(1, Math.ceil(task.description.length / 200))),
-          strategy: this.options.routingStrategy || 'auto',
-        });
+        const language = task.fileClaims.some((file) => file.endsWith('.py')) ? 'python'
+          : task.fileClaims.some((file) => file.endsWith('.rs')) ? 'rust'
+            : 'typescript';
+        const complexity = Math.min(10, Math.max(1, Math.ceil(task.description.length / 200)));
+        const strategy = this.options.routingStrategy || 'auto';
+        const decision = strategy === 'auto'
+          ? (() => {
+              const costDecision = this.costPolicy.chooseModel(this.registry!, {
+                role,
+                complexity,
+                language,
+                strategy: 'auto',
+              }, this.store.state.usage);
+              return {
+                executor: costDecision.provider,
+                reason: `strategy=auto, ${costDecision.reason}`,
+                alternatives: costDecision.alternatives,
+                strategy: 'auto' as const,
+                costDecision,
+              };
+            })()
+          : {
+              ...this.router.routeFromRegistry(this.registry, {
+                taskKey: task.taskKey,
+                role,
+                language,
+                complexity,
+                strategy,
+              }),
+              costDecision: undefined,
+            };
+        const fromProvider = task.provider;
+        const switched = fromProvider !== decision.executor;
         this.store.updateTask(task.id, { provider: decision.executor as ProviderKind });
         const route = {
           taskId: task.id,
@@ -493,14 +521,23 @@ export class AutonomousOrchestrator {
           reason: decision.reason,
           alternatives: decision.alternatives,
           strategy: decision.strategy,
+          switched,
+          fromProvider: switched ? fromProvider : undefined,
+          toProvider: switched ? decision.executor : undefined,
+          priceImpact: decision.costDecision?.switchRecord?.priceImpact || (switched ? 'unknown' : 'none'),
+          warnings: decision.costDecision?.warnings || [],
         };
         state.modelRoutes.push(route);
         this.store.appendEvent('model_routed', { projectId: task.projectId, taskId: task.id, data: route });
       } catch (error) {
+        const message = (error as Error).message;
+        if (/预算|上限|budget|没有满足预算/i.test(message)) {
+          this.store.setTaskStatus(task.id, 'Blocked', { lastError: `cost routing blocked: ${message}` });
+        }
         this.store.appendEvent('model_routing_blocked', {
           projectId: task.projectId,
           taskId: task.id,
-          data: { message: (error as Error).message, keptProvider: task.provider },
+          data: { message, keptProvider: task.provider },
         });
       }
     }
