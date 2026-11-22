@@ -54,3 +54,4 @@ Batch 09 update: real Worker -> TaskExecutor -> local DeepSeek-compatible HTTP A
 Batch 10 update: real Worker OpenAI and Qwen local HTTP Adapter execution passes with token Usage. Dashboard readback and full Fallback accounting remain open.
 Batch 11 update: Usage/Cost API and restart readback evidence added for DeepSeek/OpenAI/Qwen/Codex identities. Automatic Worker persistence and browser acceptance remain open.
 Batch 12 update: baseline/build verified. Automatic Worker Provider Usage-to-API persistence remains open because current fixture bypasses server BudgetManager; no new production seam added.
+Batch 13 update: production HTTP Worker path now forwards DeepSeek local base/model and automatically persists task.usage through BudgetManager/StateStore. Full multi-provider and browser acceptance remain open.

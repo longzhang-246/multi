@@ -323,7 +323,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             payloads[file] = content;
           }
         }
-        const run = orchestrationService.create({ projectId, goal, options: { concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted', finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
+        const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'scripted'].includes(body.provider) ? body.provider : 'scripted';
+        const run = orchestrationService.create({ projectId, goal, options: { concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: requestedProvider, finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
         return writeJson(res, 202, { runId: run.id, status: run.status, message: 'Worker run created through orchestration service' });
       }
 

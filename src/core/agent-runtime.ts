@@ -468,7 +468,11 @@ export class AgentRuntime {
       USERPROFILE: process.env.USERPROFILE || '', APPDATA: process.env.APPDATA || '',
       LOCALAPPDATA: process.env.LOCALAPPDATA || '',
     };
-    if (task.provider === 'deepseek') env.DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
+    if (task.provider === 'deepseek') {
+      env.DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
+      if (process.env.DEEPSEEK_BASE_URL) env.DEEPSEEK_BASE_URL = process.env.DEEPSEEK_BASE_URL;
+      if (process.env.DEEPSEEK_MODEL) env.DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL;
+    }
     if (task.provider === 'qwen') {
       env.DASHSCOPE_API_KEY = process.env.DASHSCOPE_API_KEY || '';
       env.QWEN_MODEL = process.env.QWEN_MODEL || 'qwen-max';
