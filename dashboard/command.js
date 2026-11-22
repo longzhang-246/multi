@@ -8,11 +8,9 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const MODELS = ['deepseek', 'openai', 'codex', 'qwen'];
   const COLORS = { deepseek: '#60a5fa', openai: '#5eead4', codex: '#cbd5e1', qwen: '#a78bfa' };
-  const perfKey = 'mdc.v11.performance';
   const modeKey = 'mdc.v12.mode';
   const langKey = 'mdc.v12.language';
   const charts = { cpu: [], rss: [], workers: [] };
-  let perf = localStorage.getItem(perfKey) || 'balanced';
   let timer = 0;
   let activeAgents = 0;
   let lastFallbackCount = -1;
@@ -85,20 +83,10 @@
     const box = $('#commandError'); if (box) box.hidden = true;
     if (wasError) setTimeout(() => { if (document.body.dataset.apiState === 'recovered') document.body.dataset.apiState = 'ok'; }, 1400);
   }
-  function setPerf(mode) {
-    perf = ['high', 'balanced', 'low'].includes(mode) ? mode : 'balanced';
-    localStorage.setItem(perfKey, perf);
-    document.body.classList.remove('performance-high', 'performance-balanced', 'performance-low');
-    document.body.classList.add(`performance-${perf}`);
-    $$('#performanceSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.performance === perf));
-    deck.dataset.performance = perf;
-    schedule();
-  }
   function schedule() {
     clearTimeout(timer);
     if (document.hidden) return;
-    const ms = perf === 'high' ? 2000 : perf === 'balanced' ? 4000 : 12000;
-    timer = setTimeout(refresh, ms);
+    timer = setTimeout(refresh, 4000);
   }
 
   function drawChart(canvas, values, color, maxValue) {
@@ -287,22 +275,22 @@
       const wp = document.getElementById('workersPanel');
       if (wp) wp.dataset.running = running > 0 ? 'true' : 'false';
       const clock = $('#commandClock'); if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-      const mode = $('#commandMode'); if (mode) mode.textContent = perf.toUpperCase() + ' / REAL STATE';
+      const mode = $('#commandMode'); if (mode) mode.textContent = 'STANDARD / REAL STATE';
     } catch (error) {
       setApiError(error.message || 'API 请求失败');
     }
   }
 
   function animateCursors() {
-    if (document.hidden || perf === 'low' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { raf = 0; return; }
+    if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { raf = 0; return; }
     const count = Math.min(activeAgents, 4);
-    cursorPhase += perf === 'high' ? 0.012 : 0.006;
+    cursorPhase += 0.006;
     const cursors = [['cursorDeepSeek', 0], ['cursorOpenAI', 1], ['cursorCodex', 2], ['cursorQwen', 3]];
     for (const [id, index] of cursors) {
       const el = document.getElementById(id);
       if (!el) continue;
       if (index >= count) { el.style.opacity = '0'; continue; }
-      el.style.opacity = perf === 'high' ? '.9' : '.55';
+      el.style.opacity = '.65';
       const t = cursorPhase + index * 1.7;
       const x = 18 + (Math.sin(t * 0.9 + index) * 0.5 + 0.5) * 62;
       const y = 22 + (Math.cos(t * 0.7 + index * 1.3) * 0.5 + 0.5) * 66;
@@ -316,11 +304,9 @@
   if (retry) retry.addEventListener('click', () => refresh());
   window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
   window.addEventListener('online', () => refresh());
-  $$('#performanceSwitch button').forEach((b) => b.addEventListener('click', () => setPerf(b.dataset.performance)));
   $$('#modeSwitch button').forEach((b) => b.addEventListener('click', () => { uiMode = b.dataset.mode; applyMode(); }));
   $('#languageToggle')?.addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; localStorage.setItem(langKey, language); applyLanguage(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
-  setPerf(perf);
   applyMode();
   applyLanguage();
   refresh();

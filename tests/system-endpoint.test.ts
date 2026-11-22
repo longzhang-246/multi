@@ -5,13 +5,12 @@ import path from 'node:path';
 import { startServer } from '../src/server';
 import { tempDir } from './helpers';
 
-test('V1.1 UI contract：四模型矩阵、动态层、性能三档与真实 /api/system', async () => {
+test('V1.2 UI contract：四模型矩阵、标准动态层与真实 /api/system', async () => {
   const html = fs.readFileSync(path.join(process.cwd(), 'dashboard', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(process.cwd(), 'dashboard', 'command.js'), 'utf8');
   for (const model of ['deepseek', 'openai', 'codex', 'qwen']) assert.match(html, new RegExp(`data-model="${model}"`));
-  assert.match(html, /data-performance="high"/);
-  assert.match(html, /data-performance="balanced"/);
-  assert.match(html, /data-performance="low"/);
+  assert.doesNotMatch(html, /data-performance="(?:high|balanced|low)"/);
+  assert.doesNotMatch(js, /performanceSwitch|perfKey|setPerf/);
   assert.match(html, /command\.css/);
   assert.match(html, /command\.js/);
   assert.match(js, /prefers-reduced-motion/);

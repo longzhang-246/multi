@@ -23,17 +23,6 @@ body::before {
 }
 .app { position: relative; z-index: 1; }
 
-.performance-switch {
-  display: inline-flex; padding: 3px; border-radius: 10px;
-  border: 1px solid var(--cmd-line); background: rgba(255,255,255,.025);
-  gap: 2px;
-}
-.performance-switch button {
-  border: 0; background: transparent; color: var(--muted);
-  font-size: 10px; padding: 6px 9px; border-radius: 7px; cursor: pointer;
-  transition: background .18s, color .18s;
-}
-.performance-switch button.active { color: #041b18; background: linear-gradient(135deg, var(--cmd-cyan), var(--cmd-blue)); font-weight: 700; }
 .mode-switch { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid rgba(167,139,250,.28); border-radius: 999px; background: rgba(12,18,31,.8); }
 .mode-switch button { border: 0; border-radius: 999px; padding: 5px 9px; color: var(--dim); background: transparent; font: 700 9px var(--mono); cursor: pointer; }
 .mode-switch button.active { color: #0b1020; background: linear-gradient(135deg, #a78bfa, #60a5fa); }
@@ -157,15 +146,6 @@ body[data-language="en"] .side-note p { max-width: 210px; }
 .cursor-codex { color: #cbd5e1; } .cursor-qwen { color: var(--cmd-violet); }
 body[data-active-agents="true"] .agent-cursor { opacity: .8; }
 
-body.performance-low .command-deck::after,
-body.performance-low .model-orb i,
-body.performance-low .live-dot,
-body.performance-low .flow-dot { animation: none !important; }
-body.performance-low .agent-cursor { display: none; }
-body.performance-low #agentStage { height: 120px; }
-body.performance-balanced .command-deck::after { animation-duration: 14s; }
-body.performance-high .command-deck::after { animation-duration: 6s; }
-body.performance-high .model-orb i { animation-duration: 4.5s; }
 @media (prefers-reduced-motion: reduce) {
   .command-deck::after, .model-orb i, .live-dot, .flow-dot, .mesh-path { animation: none !important; }
   .agent-cursor { display: none !important; }
@@ -180,7 +160,6 @@ body.performance-high .model-orb i { animation-duration: 4.5s; }
   .command-deck { padding: 12px; }
   .model-matrix { grid-template-columns: 1fr 1fr; gap: 7px; }
   .model-card { min-height: 86px; padding: 9px; }
-  .performance-switch button { padding: 5px 6px; font-size: 9px; }
   .command-title .command-mode { display: none; }
   .telemetry-grid { grid-template-columns: 1fr 1fr; }
 }
