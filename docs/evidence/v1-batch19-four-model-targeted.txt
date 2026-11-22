@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 1 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 19.7266
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 2 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 13.7596
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 3 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 10.5597
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 4 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 8.4932
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 5 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 14.245
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 6 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.8703
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 7 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 668.5497
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 8 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 627.8654
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 9 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 652.9932
+  ...
+# Subtest: ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+ok 10 - ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+  ---
+  duration_ms: 4.3217
+  ...
+# Subtest: ModelRegistry 记录真实 usage / cost，并区分未知额度
+ok 11 - ModelRegistry 记录真实 usage / cost，并区分未知额度
+  ---
+  duration_ms: 6.9086
+  ...
+# Subtest: ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+ok 12 - ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+  ---
+  duration_ms: 8.6518
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2185.8926

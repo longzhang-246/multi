@@ -101,10 +101,8 @@ export class AgentHandoffCoordinator {
       this.roleFor(task),
       classification,
       this.options.fallbackPreference,
+      attemptedProviders,
     );
-    if (fallback && attemptedProviders.has(fallback.provider)) {
-      return { recovered: false, mode: 'none', reason: `Fallback 循环被阻止: ${[...attemptedProviders].join(' -> ')} -> ${fallback.provider}` };
-    }
     if (fallback && this.options.budget) {
       try {
         this.options.budget.preflightCall({ provider: fallback.provider, model: fallback.record.model, taskId: task.id });

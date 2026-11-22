@@ -87,8 +87,9 @@ export class ProviderFailureHandler {
     role: ModelRole,
     classification: FailureClassification,
     preferred: ProviderKind[] = [],
+    excluded: ReadonlySet<ProviderKind> = new Set(),
   ): FailureFallback | undefined {
-    const candidates = registry.candidates(role).filter((record) => record.provider !== failedProvider);
+    const candidates = registry.candidates(role).filter((record) => record.provider !== failedProvider && !excluded.has(record.provider));
     if (candidates.length) {
       const rank = (provider: ProviderKind) => {
         const index = preferred.indexOf(provider);
