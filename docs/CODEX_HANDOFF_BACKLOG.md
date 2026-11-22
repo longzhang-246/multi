@@ -89,3 +89,4 @@ Batch 12: PARTIAL. Exact blocker is HTTP fixture bypassing production BudgetMana
 Batch 13: PARTIAL. Automatic production Usage chain now passes for DeepSeek through HTTP orchestration, including tokens, identities and restart API readback. Need OpenAI/Qwen automatic paths, real Fallback attempt ledger and Edge evidence.
 Batch 14: PARTIAL. Automatic OpenAI/Qwen Worker Usage paths pass with restart readback. Known-cost report source mismatch remains. Need production Fallback ledger and Edge evidence.
 Batch 15: PARTIAL. Known-cost automatic Worker path now passes with shared CostPolicy/BudgetManager calculation. Remaining final integrated stage: Fallback ledger, Edge, R26, multi-Worker, Soak, recovery, packaging and approval.
+Batch 16 final boundary: targeted regression passes, but V1.0 is NOT APPROVED. Remaining final integrated work is Fallback ledger, Edge, R26, multi-Worker, Soak, packaging and full regression.
