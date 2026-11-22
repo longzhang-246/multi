@@ -160,3 +160,9 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-31
 - 发布候选包 v1.0.0-rc1 构建/独立解压/启动/重启冒烟 PASS，SHA256 已生成。
 - 2h Soak NOT_RUN；四模型全矩阵与 Dashboard 点击未完成，V1.0 未批准。
+
+
+## BATCH-32
+- 独立后台 Soak Runner 已开发并短跑验证。
+- 正式 7200s Soak 已启动：PID 11356，60s 首条监控正常；当前 RUNNING，未完成。
+- 四模型矩阵/Dashboard 点击/正式包未完成，V1.0 未批准。
