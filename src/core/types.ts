@@ -195,10 +195,12 @@ export interface ProviderUsage {
   model?: string;
   taskId?: string;
   runId?: string;
+  orchestrationId?: string;
   agentId?: string;
   purpose?: string;
   inputTokens?: number;
   outputTokens?: number;
+  totalTokens?: number;
   costUsd?: number;
   calls: number;
   /** actual=Provider 返回真实 usage；unknown=未返回，不得伪造 token/cost。 */

@@ -344,6 +344,26 @@ function renderTakeovers() {
   `).join('');
 }
 
+
+async function loadModelRoutes() {
+  try {
+    const response = await authFetch('/api/model-routes');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { routes } = await response.json();
+    const root = $('#modelRoutes');
+    if (!root) return;
+    root.innerHTML = routes.length ? routes.slice(-12).reverse().map((route) => `
+      <div class="takeover-row">
+        <b>${escapeHtml(route.fromProvider || route.executor || '—')} → ${escapeHtml(route.toProvider || route.executor || '—')}</b>
+        <span class="tag">${escapeHtml(route.fromModel || '?')} → ${escapeHtml(route.toModel || '?')}</span>
+        <span class="tag">${escapeHtml(route.reason || '')}</span>
+        <span class="tag">${escapeHtml(route.priceImpact || '')}</span>
+      </div>`).join('') : '<div class="empty">No routes</div>';
+    $('#modelRoutesState').textContent = `${routes.length} route(s)`;
+  } catch (error) {
+    $('#modelRoutesState').textContent = 'unavailable';
+  }
+}
 async function loadOps() {
   try {
     const [healthResponse, queueResponse] = await Promise.all([
@@ -730,6 +750,7 @@ resolveAuthToken()
   .then(() => fetchState())
   .then(() => loadAiRoster())
   .then(() => loadOps())
+  .then(() => loadModelRoutes())
   .then(() => renderDag())
   .then(() => renderTakeovers())
   .then(() => connectEvents())

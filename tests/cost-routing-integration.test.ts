@@ -50,6 +50,7 @@ test('真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并
     const state = { modelRoutes: [] as Array<Record<string, unknown>> };
     (orchestrator as any).assignModelProviders([task], state, 'developer');
     assert.equal(store.getTask(task.id)?.provider, 'qwen');
+    assert.equal(store.getTask(task.id)?.model, 'qwen-max');
     assert.equal(state.modelRoutes[0].switched, true);
     assert.equal(state.modelRoutes[0].fromProvider, 'scripted');
     assert.equal(state.modelRoutes[0].toProvider, 'qwen');
@@ -104,6 +105,31 @@ test('真实 Orchestrator：providerLocked 任务保持原 Provider', () => {
     (orchestrator as any).assignModelProviders([task], state, 'developer');
     assert.equal(store.getTask(task.id)?.provider, 'deepseek');
     assert.equal(state.modelRoutes[0].reason, 'commander_assigned_locked');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次', () => {
+  const { dir, store } = setup();
+  try {
+    const manager = new (require('../src/core/budget-manager').BudgetManager)(store, {
+      enabled: true, dailyCalls: 10, dailyCostUsd: 5, maxCallsPerTask: 10, maxCostPerTask: 5,
+    });
+    const usage = manager.record({
+      provider: 'qwen', model: 'qwen-max', taskId: 'task_cost_route', runId: 'run-1',
+      orchestrationId: 'orch-1', agentId: 'agent-1', purpose: 'developer',
+      usage: { inputTokens: 100, outputTokens: 50, costUsd: 0.01, calls: 1 },
+    });
+    assert.equal(usage.provider, 'qwen');
+    assert.equal(usage.model, 'qwen-max');
+    assert.equal(usage.inputTokens, 100);
+    assert.equal(usage.outputTokens, 50);
+    assert.equal(usage.totalTokens, 150);
+    assert.equal(usage.runId, 'run-1');
+    assert.equal(usage.orchestrationId, 'orch-1');
+    assert.equal(usage.agentId, 'agent-1');
+    assert.equal(store.state.usage.filter((item) => item.id === usage.id).length, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

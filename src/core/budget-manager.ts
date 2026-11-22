@@ -7,6 +7,7 @@ export interface ModelCallRecord {
   model?: string;
   taskId?: string;
   runId?: string;
+  orchestrationId?: string;
   agentId?: string;
   purpose: string;
   usage?: ProviderUsageInput;
@@ -139,11 +140,15 @@ export class BudgetManager extends BudgetGuard {
       model: input.model,
       taskId: input.taskId,
       runId: input.runId,
+      orchestrationId: input.orchestrationId,
       agentId: input.agentId,
       purpose: input.purpose,
       // unknown 时保持 undefined，不写 0 冒充真实 token/cost。
       inputTokens: actual ? usage?.inputTokens : undefined,
       outputTokens: actual ? usage?.outputTokens : undefined,
+      totalTokens: actual && (usage?.inputTokens !== undefined || usage?.outputTokens !== undefined)
+        ? (usage?.inputTokens || 0) + (usage?.outputTokens || 0)
+        : undefined,
       costUsd: actual ? usage?.costUsd : undefined,
       calls: usage?.calls ?? input.calls ?? 1,
       usageStatus: actual ? 'actual' : 'unknown',

@@ -46,12 +46,13 @@ export class AgentRuntime {
     model?: string;
     taskId: string;
     runId: string;
+    orchestrationId?: string;
     agentId: string;
     purpose: string;
     usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; calls?: number };
   }): void {
     if (this.budget instanceof BudgetManager) {
-      this.budget.record({ ...input, usage: input.usage });
+      this.budget.record({ ...input, orchestrationId: input.orchestrationId, usage: input.usage });
       return;
     }
     if (!input.usage) return;

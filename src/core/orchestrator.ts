@@ -511,8 +511,11 @@ export class AutonomousOrchestrator {
               costDecision: undefined,
             };
         const fromProvider = task.provider;
+        const fromModel = task.model;
         const switched = fromProvider !== decision.executor;
-        this.store.updateTask(task.id, { provider: decision.executor as ProviderKind });
+        const toModel = (decision as { costDecision?: { model?: string } }).costDecision?.model
+          || this.registry.get(decision.executor as ProviderKind)?.model;
+        this.store.updateTask(task.id, { provider: decision.executor as ProviderKind, model: toModel });
         const route = {
           taskId: task.id,
           taskKey: task.taskKey,
@@ -523,6 +526,8 @@ export class AutonomousOrchestrator {
           strategy: decision.strategy,
           switched,
           fromProvider: switched ? fromProvider : undefined,
+          fromModel: switched ? fromModel : undefined,
+          toModel,
           toProvider: switched ? decision.executor : undefined,
           priceImpact: decision.costDecision?.switchRecord?.priceImpact || (switched ? 'unknown' : 'none'),
           warnings: decision.costDecision?.warnings || [],
