@@ -112,3 +112,8 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-23
 - 多 Worker 真实 HTTP 隔离测试 PASS。
 - 默认并行 3 次：1/3 通过，create 超时仍复现，R26 未修复。
+
+
+## BATCH-25
+- 生产 Orchestrator 多 Worker（2 Run/2 OS Worker/独立 PID/workspace）TEST_PASS。
+- 串行 203/203；默认并行 202/203，create 2161ms 仍失败。
