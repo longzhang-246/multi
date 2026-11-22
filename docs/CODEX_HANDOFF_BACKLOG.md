@@ -1,0 +1,73 @@
+# CODEX_HANDOFF_BACKLOG
+
+本文件记录 Din 开发中未能闭环、需要更强模型/独立审查的遗留任务。  
+状态严格区分：NOT_IMPLEMENTED / NOT_RUN / PARTIAL / FAILED / REAL_PASS。
+
+## 1. C1 四模型执行闭环
+
+状态：**PARTIAL**
+
+- 分支：`p3-14-06-c1-2e-planner-success`
+- HEAD：`73c0556`
+- 相关源码：`src/core/orchestrator.ts`、`src/core/agent-runtime.ts`、`src/core/cost-policy.ts`、`src/core/providers/*`
+- 已通过：
+  - DeepSeek/GPT/Qwen Adapter 本地测试；
+  - Planner localhost TCP HTTP + Usage 归属；
+  - CostPolicy 预算、Provider/model 锁定；
+  - Usage requestId/attemptId 持久化幂等；
+  - model_routed 事件与 `/api/model-routes`。
+- 未完成：
+  - Codex CLI 真实进程 E2E（参数/cwd/stdout/stderr/退出码/超时/取消/清理）；
+  - 生产级 Provider Fallback（错误分类、最大次数、循环保护、预算复检、失败 Usage）；
+  - 外部 DeepSeek/GPT/Codex/Qwen API 验证。
+- 证据：`docs/P3_14_06_C1_FINAL.md`、`docs/evidence/c1-final-*.txt`、`docs/evidence/c1-2b-*.txt`。
+- 下一步：用临时 OS 可执行程序验证 Codex 进程；在 AgentRuntime 执行层实现 fallback 状态机。
+
+## 2. R26 稳定性专项
+
+状态：**PARTIAL / FROZEN**
+
+- 分支：`p3-14-04-c-r26-3d-d1-r6`
+- HEAD：`9e49940`
+- 问题：
+  - 默认并行 `orchestration-service` create 偶发 >1.5s；
+  - CPU Profile top 为 `spawnSync`（36,512 samples），集中在测试 setup/Orchestrator worktree/planner git；
+  - Event Loop 单次 725ms 长延迟；
+  - Worker/JobKeeper/ConPTY 进程树未完整采集。
+- 已通过：
+  - per-run AuditContext 独立生命周期；
+  - concurrency 2/4/8/1 全通过；
+  - 串行 175/175（当时基线）。
+- 证据：`docs/P3_14_04_C_R26_3D_D1_R6_ROOT_CAUSE.md`、`docs/evidence/d1-r6-*`。
+- 下一步：进程树 + 最小测试组合二分；将同步 git 改为异步/隔离。
+
+## 3. P3-14-04 Worker
+
+状态：**PARTIAL**
+
+- WorkerSupervisor PoC 有真实 PID/Job，但 TaskExecutor/Provider 未接入生产执行。
+- 缺 Worker PID/Job Dashboard 展示。
+- 下一步：接入 AgentRuntime workerMode，补三模型 Worker 并行与 Job 验证。
+
+## 4. P3-14-05 Soak / V1.0
+
+状态：**NOT_RUN**
+
+- 2h soak、崩溃恢复、最终 V1.0 验收未开始。
+- 依赖 C1 与 R26 闭环。
+- 不进入 P3-14-05。
+
+## 5. Dashboard / 成本历史
+
+状态：**PARTIAL**
+
+- 已新增 `/api/costs/history`、`/api/cost-prices/history` 与 Dashboard 面板；
+- 待完成实际浏览器截图/交互验收。
+- 不得把 unknown 显示为 0。
+
+## 6. 开发纪律
+
+- 不合并 main。
+- 不修改 R26 冻结分支。
+- 不降低测试阈值/默认并发。
+- 每个未闭环项必须更新本文件。

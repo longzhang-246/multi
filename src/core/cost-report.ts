@@ -93,3 +93,50 @@ export function buildCostReport(
   b.unknownCalls = report.totals.unknownCalls;
   return report;
 }
+
+export interface CostDayBucket extends CostBucket {
+  day: string;
+  providers: Record<string, CostBucket>;
+  models: Record<string, CostBucket>;
+  runs: Record<string, CostBucket>;
+}
+
+export interface CostHistoryReport {
+  generatedAt: string;
+  month: string;
+  monthTotals: CostBucket;
+  days: CostDayBucket[];
+}
+
+/**
+ * 按本地日历汇总历史 usage；未知成本保持独立，不按 0 美元处理。
+ */
+export function buildCostHistory(
+  usages: readonly ProviderUsage[],
+  now: Date = new Date(),
+  days = 30,
+): CostHistoryReport {
+  const month = localDateKey(now).slice(0, 7);
+  const byDay = new Map<string, CostDayBucket>();
+  const monthTotals = emptyBucket();
+  for (const usage of usages) {
+    const at = new Date(usage.createdAt);
+    if (Number.isNaN(at.getTime())) continue;
+    const day = localDateKey(at);
+    if (!byDay.has(day)) {
+      const bucket = emptyBucket() as CostDayBucket;
+      Object.assign(bucket, { day, providers: {}, models: {}, runs: {} });
+      byDay.set(day, bucket);
+    }
+    const bucket = byDay.get(day)!;
+    add(bucket, usage);
+    addTo(bucket.providers, usage.provider, usage);
+    addTo(bucket.models, usage.model || 'unknown', usage);
+    addTo(bucket.runs, usage.runId || 'unknown', usage);
+    if (day.startsWith(month)) add(monthTotals, usage);
+  }
+  const daysList = [...byDay.values()]
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .slice(-Math.max(1, Math.min(366, days)));
+  return { generatedAt: now.toISOString(), month, monthTotals, days: daysList };
+}

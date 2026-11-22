@@ -28,9 +28,9 @@ import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
 import { RunQueue } from './core/run-queue';
 import { AgentHealthMonitor } from './core/agent-health';
-import { buildCostReport } from './core/cost-report';
+import { buildCostHistory, buildCostReport } from './core/cost-report';
 import { loadBudgetConfig } from './core/budget';
-import { CostPolicy, loadCostPolicyConfig, saveCostPolicyConfig } from './core/cost-policy';
+import { CostPolicy, loadCostPolicyConfig, readPriceHistory, saveCostPolicyConfig } from './core/cost-policy';
 import { BudgetManager } from './core/budget-manager';
 
 export interface ServerOptions {
@@ -282,6 +282,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/costs') {
         return writeJson(res, 200, buildCostReport(store.state.usage, loadBudgetConfig(baseDir)));
+      }
+
+      if (req.method === 'GET' && pathname === '/api/costs/history') {
+        const days = Number(url.searchParams.get('days') || 30);
+        return writeJson(res, 200, buildCostHistory(store.state.usage, new Date(), Number.isFinite(days) ? days : 30));
+      }
+
+      if (req.method === 'GET' && pathname === '/api/cost-prices/history') {
+        return writeJson(res, 200, { history: readPriceHistory(baseDir) });
       }
 
       if (req.method === 'GET' && pathname === '/api/cost-policy') {

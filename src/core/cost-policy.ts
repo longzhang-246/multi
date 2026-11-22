@@ -110,6 +110,28 @@ export function saveCostPolicyConfig(baseDir: string, config: CostPolicyConfig):
   const dir = path.join(baseDir, 'config');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'cost-policy.json'), JSON.stringify(config, null, 2), 'utf8');
+  const auditFile = path.join(dir, 'cost-price-history.jsonl');
+  const fingerprint = JSON.stringify(config.prices.map((price) => ({
+    provider: price.provider, model: price.model,
+    input: price.inputPerMillionUsd, output: price.outputPerMillionUsd,
+    source: price.source, effectiveAt: price.effectiveAt,
+  })));
+  let previous = '';
+  try {
+    const lines = fs.readFileSync(auditFile, 'utf8').trim().split('\n').filter(Boolean);
+    previous = lines.length ? String(JSON.parse(lines[lines.length - 1]).fingerprint || '') : '';
+  } catch { /* no history yet */ }
+  if (previous !== fingerprint) {
+    fs.appendFileSync(auditFile, JSON.stringify({ recordedAt: new Date().toISOString(), fingerprint, prices: config.prices }) + '\n', 'utf8');
+  }
+}
+
+export function readPriceHistory(baseDir: string): Array<Record<string, unknown>> {
+  const file = path.join(baseDir, 'config', 'cost-price-history.jsonl');
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => {
+    try { return JSON.parse(line) as Record<string, unknown>; } catch { return { error: 'invalid history line' }; }
+  });
 }
 
 function addBucket(map: Record<string, { calls: number; knownCostUsd: number; unknownCalls: number }>, key: string, usage: ProviderUsage): void {

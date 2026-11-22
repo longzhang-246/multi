@@ -364,6 +364,38 @@ async function loadModelRoutes() {
     $('#modelRoutesState').textContent = 'unavailable';
   }
 }
+
+async function loadCostHistory() {
+  try {
+    const [historyResponse, pricesResponse] = await Promise.all([
+      authFetch('/api/costs/history?days=30'),
+      authFetch('/api/cost-prices/history'),
+    ]);
+    if (!historyResponse.ok) throw new Error(`HTTP ${historyResponse.status}`);
+    const history = await historyResponse.json();
+    const prices = pricesResponse.ok ? await pricesResponse.json() : { history: [] };
+    const root = $('#costHistory');
+    if (root) {
+      root.innerHTML = history.days.length ? history.days.slice().reverse().map((day) => `
+        <div class="takeover-row">
+          <b>${escapeHtml(day.day)}</b>
+          <span class="tag">${day.calls} calls</span>
+          <span class="tag">known $${Number(day.knownCostUsd || 0).toFixed(4)}</span>
+          <span class="tag">unknown ${day.unknownCalls || 0}</span>
+          <span class="tag">${Object.keys(day.providers || {}).map((p) => `${p}:${day.providers[p].calls}`).join(' · ')}</span>
+        </div>`).join('') : '<div class="empty">No history</div>';
+      $('#costHistoryState').textContent = `${history.days.length} day(s) · month $${Number(history.monthTotals?.knownCostUsd || 0).toFixed(4)}`;
+    }
+    const priceRoot = $('#priceHistory');
+    if (priceRoot) {
+      priceRoot.innerHTML = (prices.history || []).length ? prices.history.slice().reverse().map((item) => `
+        <div class="takeover-row"><b>${escapeHtml(item.recordedAt || '')}</b><span class="tag">${(item.prices || []).length} price(s)</span></div>`).join('') : '<div class="empty">No price versions</div>';
+    }
+  } catch (error) {
+    const node = $('#costHistoryState');
+    if (node) node.textContent = 'unavailable';
+  }
+}
 async function loadOps() {
   try {
     const [healthResponse, queueResponse] = await Promise.all([
