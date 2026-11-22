@@ -1,0 +1,584 @@
+{
+  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-msosGK",
+  "baseUrl": "http://127.0.0.1:59911",
+  "projectId": "prj_7e09bc06c09541ff",
+  "steps": [
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 202,
+      "body": {
+        "runId": "orun_6f5d581671b941ee",
+        "status": "queued",
+        "message": "Worker run created through orchestration service"
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": []
+      }
+    }
+  ],
+  "restart": null
+}

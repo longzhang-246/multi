@@ -81,3 +81,4 @@ Worker Dashboard 未实现。
 
 见 `docs/CODEX_HANDOFF_BACKLOG.md` 与 `docs/P3_14_04_WORKER_FINAL_AUDIT.md`。
 P3-14-04 Stage 2: PARTIAL. Worker API routes, bounded logs, lifecycle controls and dashboard added. Build and targeted tests pass. Full serial suite hangs at test 166. Live API/browser evidence remains NOT_RUN.
+P3-14-04 Stage 3: PARTIAL. Real HTTP server and Worker creation endpoint tested. Orchestration blocked before Worker creation in temporary project, so lifecycle and restart API acceptance remain NOT_RUN. Targeted tests 5/5 pass.

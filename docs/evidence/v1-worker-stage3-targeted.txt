@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+ok 1 - Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+  ---
+  duration_ms: 16.0235
+  ...
+# Subtest: 生产 Worker：IPC 自动写 JSONL，Worker 崩溃后保留
+ok 2 - 生产 Worker：IPC 自动写 JSONL，Worker 崩溃后保留
+  ---
+  duration_ms: 454.0661
+  ...
+# Subtest: 生产 Worker：三 Worker 共用日志文件，事件不互相覆盖
+ok 3 - 生产 Worker：三 Worker 共用日志文件，事件不互相覆盖
+  ---
+  duration_ms: 190.4983
+  ...
+# Subtest: R17：三个真实 Worker IPC 汇入同一项目统一日志
+ok 4 - R17：三个真实 Worker IPC 汇入同一项目统一日志
+  ---
+  duration_ms: 187.7102
+  ...
+# Subtest: WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+ok 5 - WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+  ---
+  duration_ms: 343.0345
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1360.1075
