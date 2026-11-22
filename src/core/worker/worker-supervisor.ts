@@ -195,6 +195,25 @@ export class WorkerSupervisor extends EventEmitter {
     await this.spawn();
   }
 
+  async shutdown(): Promise<void> {
+    if (this.exited) throw new Error('worker already exited');
+    const child = this.child;
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => finish(new Error('worker shutdown timeout')), 5000);
+      const onClose = (code: number | null) => finish(code === 0 ? undefined : new Error('worker shutdown exit: ' + code));
+      const finish = (error?: Error) => {
+        clearTimeout(timer);
+        child.off('close', onClose);
+        if (error) reject(error);
+        else resolve();
+      };
+      child.once('close', onClose);
+      child.stdin?.write(JSON.stringify({ type: 'shutdown' }) + '\n', (error) => {
+        if (error) finish(error);
+      });
+    });
+  }
+
   async terminate(): Promise<void> {
     if (this.exited) return;
     const pid = this.hostPid;
@@ -203,7 +222,10 @@ export class WorkerSupervisor extends EventEmitter {
     try {
       if (pid) {
         const killer = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
-        await new Promise<void>((resolve) => killer.on('close', () => resolve()));
+        await new Promise<void>((resolve) => {
+          killer.once('close', () => resolve());
+          killer.once('error', () => { this.child.kill(); resolve(); });
+        });
       } else {
         this.child.kill();
       }
@@ -233,6 +255,7 @@ export class WorkerSupervisor extends EventEmitter {
       this.stderr += chunk.toString('utf8');
       if (this.stderr.length > 16000) this.stderr = this.stderr.slice(-16000);
     });
+    this.child.stdin?.on('error', (error) => { this.lastError = error.message; });
     this.child.on('error', (error) => {
       this.fail(error.message);
     });
@@ -367,7 +390,7 @@ export class WorkerSupervisor extends EventEmitter {
     this.phase = 'Failed';
     this.lastError = message;
     this.exited = true;
-    this.emit('error', new Error(message));
+    if (this.listenerCount('error')) this.emit('error', new Error(message));
     for (const item of this.pending.values()) {
       clearTimeout(item.timer);
       item.reject(new Error(message));

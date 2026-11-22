@@ -1,3 +1,4 @@
+import { WorkerRegistry } from './core/worker/worker-registry';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -231,6 +232,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     },
   });
 
+  const workers = new WorkerRegistry(path.join(baseDir, 'runs'));
   let demoRunning = false;
   let latestDemo: { demoId: string; summaryPath: string; finishedAt: string } | null = null;
 
@@ -278,6 +280,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/health') {
         return writeJson(res, 200, { providers, at: nowIso() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/workers') {
+        return writeJson(res, 200, { workers: workers.list() });
+      }
+
+      const workerMatch = /^\/api\/workers\/([^/]+)(\/result)?$/.exec(pathname);
+      if (req.method === 'GET' && workerMatch) {
+        const worker = workers.get(workerMatch[1]);
+        if (!worker) return writeJson(res, 404, { error: 'Worker not found' });
+        return writeJson(res, 200, workerMatch[2] ? { status: worker.status, result: worker.result ?? null } : worker);
       }
 
       if (req.method === 'GET' && pathname === '/api/costs') {

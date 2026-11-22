@@ -9,6 +9,7 @@ import { redactSecrets } from './security';
 import { BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
 import { BudgetManager } from './budget-manager';
 import { TaskExecutor } from './task-executor';
+import { WorkerRegistry } from './worker/worker-registry';
 import { WorkerSupervisor } from './worker/worker-supervisor';
 
 export interface AgentRuntimeOptions {
@@ -167,7 +168,11 @@ export class AgentRuntime {
     heartbeat.unref();
 
     if (this.workerMode) {
-      return this.executeWorkerTask(task, agent, workspace, runId, artifactDir, logPath, signal);
+      try {
+        return await this.executeWorkerTask(task, agent, workspace, runId, artifactDir, logPath, signal);
+      } finally {
+        clearInterval(heartbeat);
+      }
     }
 
     const provider = this.options.providerFactory
@@ -474,21 +479,32 @@ export class AgentRuntime {
       if (process.env.OPENAI_BASE_URL) env.OPENAI_BASE_URL = process.env.OPENAI_BASE_URL;
       if (process.env.OPENAI_MODEL) env.OPENAI_MODEL = process.env.OPENAI_MODEL;
     }
+    const workerId = 'worker-' + runId;
+    const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };
+    const registration = new WorkerRegistry(this.options.runsDir).create({
+      workerId, runId, taskId: task.id, orchestrationId: task.orchestrationId, projectId: task.projectId,
+      provider: task.provider, model: task.model, workspacePath: workspace.path, artifactDir, usage,
+    });
     let worker: WorkerSupervisor;
     try {
       worker = await WorkerSupervisor.start({
-        workerId: `worker-${task.id}`, taskId: task.id, cwd: workspace.path,
+        workerId, runId, taskId: task.id, cwd: workspace.path,
         isolateEnv: true, env, readyTimeoutMs: 15000,
       });
     } catch (error) {
+      registration.update({ status: 'failed', error: (error as Error).message });
+      this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'internal', errorMessage: (error as Error).message });
       return { ok: false, summary: `Worker 启动失败: ${(error as Error).message}`, errorCode: 'internal', retryable: false, blocked: true };
     }
+    let exitCode: number | null | undefined;
+    worker.once('exit', (exit: { code: number | null }) => { exitCode = exit.code; });
     const snapshot = worker.snapshot();
+    registration.update({ status: 'running', pid: snapshot.workerPid, hostPid: snapshot.hostPid, startedAt: nowIso() });
     this.store.updateRun(runId, { pid: snapshot.workerPid, status: 'running', heartbeatAt: nowIso() });
     this.appendLog(logPath, { type: 'worker.started', hostPid: snapshot.hostPid, workerPid: snapshot.workerPid });
     const onMessage = (message: Record<string, unknown>) => {
       if (message.type === 'task.usage' && message.usage) {
-        this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, orchestrationId: task.orchestrationId, requestId: `${runId}:${task.id}`, attemptId: `${runId}:${task.attempts}`, workerId: `worker-${task.id}`, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
+        this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, orchestrationId: task.orchestrationId, ...usage, workerId, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
       }
       if (message.type === 'task.progress' && message.phase) {
         this.store.updateRun(runId, { heartbeatAt: nowIso(), status: message.phase === 'testing' ? 'testing' : 'running' });
@@ -499,7 +515,11 @@ export class AgentRuntime {
     const onAbort = () => { void worker.terminate(); };
     signal.addEventListener('abort', onAbort, { once: true });
     try {
+      signal.throwIfAborted();
       const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai', taskId: task.id });
+      await worker.shutdown();
+      const summary = String(message.summary || (message.ok ? 'worker completed' : 'worker failed'));
+      registration.update({ status: message.ok ? 'success' : 'failed', exitCode, error: message.ok ? undefined : summary, result: { ok: Boolean(message.ok), summary } });
       if (!message.ok) {
         this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: String(message.errorCode || 'provider_error'), errorMessage: String(message.summary || 'worker failed') });
         return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: true };
@@ -509,6 +529,7 @@ export class AgentRuntime {
       this.store.updateRun(runId, { status: 'completed', endedAt: nowIso(), exitCode: 0, summary: String(message.summary || '') });
       return { ok: true, summary: String(message.summary || 'worker completed'), evidence };
     } catch (error) {
+      registration.update({ status: signal.aborted ? 'cancelled' : exitCode !== undefined ? 'abnormal_exit' : 'failed', exitCode, error: (error as Error).message });
       this.store.updateRun(runId, { status: signal.aborted ? 'timed_out' : 'crashed', endedAt: nowIso(), errorCode: signal.aborted ? 'timeout' : 'internal', errorMessage: (error as Error).message });
       return { ok: false, summary: (error as Error).message, errorCode: signal.aborted ? 'timeout' : 'internal', retryable: true };
     } finally {
@@ -571,7 +592,11 @@ export class AgentRuntime {
     heartbeat.unref();
 
     if (this.workerMode) {
-      return this.executeWorkerTask(task, agent, workspace, runId, artifactDir, logPath, signal);
+      try {
+        return await this.executeWorkerTask(task, agent, workspace, runId, artifactDir, logPath, signal);
+      } finally {
+        clearInterval(heartbeat);
+      }
     }
 
     const provider = this.options.providerFactory
