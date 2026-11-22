@@ -119,7 +119,7 @@ test('Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 
     });
     const usage = manager.record({
       provider: 'qwen', model: 'qwen-max', taskId: 'task_cost_route', runId: 'run-1',
-      orchestrationId: 'orch-1', agentId: 'agent-1', purpose: 'developer',
+      orchestrationId: 'orch-1', agentId: 'agent-1', workerId: 'worker-1', purpose: 'developer',
       usage: { inputTokens: 100, outputTokens: 50, costUsd: 0.01, calls: 1 },
     });
     assert.equal(usage.provider, 'qwen');
@@ -130,6 +130,7 @@ test('Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 
     assert.equal(usage.runId, 'run-1');
     assert.equal(usage.orchestrationId, 'orch-1');
     assert.equal(usage.agentId, 'agent-1');
+    assert.equal(usage.workerId, 'worker-1');
     assert.equal(store.state.usage.filter((item) => item.id === usage.id).length, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -145,7 +146,7 @@ test('Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立�
     });
     const input = {
       provider: 'qwen' as const, model: 'qwen-max', taskId: 'task_cost_route', runId: 'run-1',
-      orchestrationId: 'orch-1', agentId: 'agent-1', purpose: 'developer',
+      orchestrationId: 'orch-1', agentId: 'agent-1', workerId: 'worker-1', purpose: 'developer',
       requestId: 'req-1', attemptId: 'attempt-1',
       usage: { inputTokens: 10, outputTokens: 5, costUsd: 0.01, calls: 1 },
     };

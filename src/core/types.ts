@@ -197,6 +197,7 @@ export interface ProviderUsage {
   runId?: string;
   orchestrationId?: string;
   agentId?: string;
+  workerId?: string;
   purpose?: string;
   inputTokens?: number;
   outputTokens?: number;

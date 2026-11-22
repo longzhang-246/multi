@@ -49,6 +49,7 @@ export class AgentRuntime {
     orchestrationId?: string;
     requestId?: string;
     attemptId?: string;
+    workerId?: string;
     agentId: string;
     purpose: string;
     usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; calls?: number };
@@ -487,7 +488,7 @@ export class AgentRuntime {
     this.appendLog(logPath, { type: 'worker.started', hostPid: snapshot.hostPid, workerPid: snapshot.workerPid });
     const onMessage = (message: Record<string, unknown>) => {
       if (message.type === 'task.usage' && message.usage) {
-        this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
+        this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, orchestrationId: task.orchestrationId, requestId: `${runId}:${task.id}`, attemptId: `${runId}:${task.attempts}`, workerId: `worker-${task.id}`, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
       }
       if (message.type === 'task.progress' && message.phase) {
         this.store.updateRun(runId, { heartbeatAt: nowIso(), status: message.phase === 'testing' ? 'testing' : 'running' });
