@@ -79,6 +79,14 @@ export class AgentHandoffCoordinator {
     if (count >= this.maxTakeovers) {
       return { recovered: false, mode: 'none', reason: `达到最大接管次数 ${this.maxTakeovers}` };
     }
+    if (task.providerLocked) {
+      this.store.appendEvent('model_takeover_blocked', { taskId: task.id, projectId: task.projectId, data: { reason: 'providerLocked', failedProvider: task.provider } });
+      return { recovered: false, mode: 'none', reason: 'Provider 已手动锁定，禁止自动接管' };
+    }
+    const attemptedProviders = new Set<ProviderKind>([
+      task.provider,
+      ...this.store.state.handoffs.filter((handoff) => handoff.taskId === task.id && handoff.failedProvider).map((handoff) => handoff.failedProvider as ProviderKind),
+    ]);
     const workspace = this.store.state.workspaces.find(
       (candidate) => candidate.taskId === task.id && candidate.status === 'active',
     );
@@ -92,6 +100,9 @@ export class AgentHandoffCoordinator {
       classification,
       this.options.fallbackPreference,
     );
+    if (fallback && attemptedProviders.has(fallback.provider)) {
+      return { recovered: false, mode: 'none', reason: `Fallback 循环被阻止: ${[...attemptedProviders].join(' -> ')} -> ${fallback.provider}` };
+    }
     let checkpoint: Checkpoint | undefined;
     let diff = '';
     let gitHead = '';

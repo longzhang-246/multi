@@ -42,3 +42,4 @@
 Stage 2 update: Worker routes and dashboard implemented, with bounded logs and active Supervisor controls. PARTIAL pending live API/browser E2E and restart verification.
 Stage 3 update: Real server/API attempt retained. Temporary project blocked before Worker creation, so lifecycle, restart and browser acceptance remain NOT_RUN. Resource fields display unavailable when uncollected.
 Mega batch update: Worker API now explicitly enables workerMode and validates bounded payloads. Real HTTP scripted Worker success and restart history query were observed. Full lifecycle and browser acceptance remain open.
+Batch 01 update: production Worker path now forwards workerMode and validates payloads. Real HTTP success and restart query pass. Full lifecycle and browser evidence remain open.
