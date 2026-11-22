@@ -1,0 +1,82 @@
+﻿
+# V1.0 总进度与 Worker 收尾报告
+
+## 当前基线
+
+- branch: `p3-14-06-cost-worker-batch`
+- HEAD: `d326cf6`
+- main: `db227ca`
+- 串行全量：197/197（最近一次）
+- 默认并行：最近一次挂起（未完成，不能标 PASS）
+
+## P3-14-04 Worker
+
+状态：**PARTIAL**
+
+已有：
+- WorkerSupervisor 真实 OS 子进程；
+- worker-main；
+- TaskExecutor；
+- Provider 调用；
+- pause/resume/cancel；
+- IPC；
+- Worker Usage（workerId/requestId/attemptId）。
+
+未完成（本轮未实施）：
+- WorkerRegistry（持久化、重启恢复）；
+- Worker API（列表/详情/创建/控制/日志/结果）；
+- Worker Dashboard；
+- CPU/RSS；
+- Worker 超时/异常退出/重启查询 API；
+- 多 Worker 并行（冻结）。
+
+未留下半成品；Worker API/Dashboard 仍需下一轮实施。
+
+## P3-14-05
+
+状态：**NOT_RUN**
+
+2h soak、崩溃/重启、最终 V1.0 验收未开始。
+
+## P3-14-06
+
+状态：**PARTIAL**
+
+已完成：
+- 四模型成本统计、预算、价格；
+- CostPolicy 路由/预算/幂等；
+- Planner 真实 HTTP；
+- 成本历史/月度预算/Usage 明细 Dashboard（API/静态页面）。
+
+未完成：
+- Codex CLI；
+- 生产 Fallback；
+- 外部 API；
+- 浏览器截图验收。
+
+## P3-14-07 Dashboard
+
+状态：**PARTIAL**
+
+已有成本、路由、Usage、Worker 尚无面板。
+Worker Dashboard 未实现。
+
+## P3-14-08 V1.0 最终验收
+
+状态：**NOT_RUN**
+
+## 一级任务
+
+已完成/可交付：P3-14-00、P3-14-03、P3-14-06（成本部分）、P3-14-07（成本部分）。
+未完成：P3-14-04、P3-14-05、P3-14-08；P3-14-06/07 剩余部分。
+
+## 阻断
+
+1. 默认并行稳定性（R26，冻结）；
+2. C1 Codex/Fallback；
+3. Worker Registry/API/Dashboard；
+4. 外部 API 验证。
+
+## Codex 接管
+
+见 `docs/CODEX_HANDOFF_BACKLOG.md` 与 `docs/P3_14_04_WORKER_FINAL_AUDIT.md`。
