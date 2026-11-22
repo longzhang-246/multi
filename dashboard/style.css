@@ -247,3 +247,14 @@ h1 { margin: 8px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.6px; 
 .health-row b { color:var(--text); }
 .health-row .tag { color:var(--dim); }
 @media (max-width:1100px){ .ops-grid{grid-template-columns:1fr;} }
+
+.budget-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.budget-cell { background: rgba(148,163,184,.08); border: 1px solid rgba(148,163,184,.18); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.budget-cell span { color: #94a3b8; font-size: 12px; }
+.budget-cell strong { font-size: 18px; color: #e2e8f0; }
+.budget-bar { height: 8px; border-radius: 999px; background: rgba(148,163,184,.18); overflow: hidden; margin-bottom: 8px; }
+.budget-bar > span { display: block; height: 100%; background: linear-gradient(90deg,#22c55e,#eab308,#ef4444); }
+.usage-row { align-items: flex-start; }
+.usage-row .tag { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .budget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .budget-grid { grid-template-columns: 1fr; } .usage-row .tag { max-width: 100%; white-space: normal; } }

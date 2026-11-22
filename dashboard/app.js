@@ -375,6 +375,7 @@ async function loadCostHistory() {
     if (!historyResponse.ok) throw new Error(`HTTP ${historyResponse.status}`);
     const history = await historyResponse.json();
     const prices = pricesResponse.ok ? await pricesResponse.json() : { history: [] };
+    renderMonthlyBudget(history.monthlyBudget, history.monthTotals);
     const root = $('#costHistory');
     if (root) {
       root.innerHTML = history.days.length ? history.days.slice().reverse().map((day) => `
@@ -398,6 +399,27 @@ async function loadCostHistory() {
   }
 }
 
+function renderMonthlyBudget(mb, totals) {
+  const root = $('#monthlyBudgetBody');
+  if (!root) return;
+  if (!mb || !mb.configured) {
+    root.innerHTML = '<div class="empty">Monthly budget not configured</div>';
+    $('#monthlyBudgetState').textContent = 'not configured';
+    return;
+  }
+  const pct = Math.max(0, Math.min(100, Number(mb.percent || 0)));
+  root.innerHTML = `
+    <div class="budget-grid">
+      <div class="budget-cell"><span>Limit</span><strong>$${Number(mb.limitUsd).toFixed(2)}</strong></div>
+      <div class="budget-cell"><span>Used</span><strong>$${Number(mb.usedUsd || 0).toFixed(4)}</strong></div>
+      <div class="budget-cell"><span>Remaining</span><strong>$${Number(mb.remainingUsd || 0).toFixed(4)}</strong></div>
+      <div class="budget-cell"><span>Unknown calls</span><strong>${Number(mb.unknownCalls || 0)}</strong></div>
+    </div>
+    <div class="budget-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
+    <div class="mono">${pct}% of monthly budget${totals ? ` · ${totals.calls} calls` : ''}</div>`;
+  $('#monthlyBudgetState').textContent = `${pct}%`;
+}
+
 async function loadUsageDetails() {
   try {
     const response = await authFetch('/api/usage?limit=100');
@@ -406,20 +428,24 @@ async function loadUsageDetails() {
     const root = $('#usageDetail');
     if (!root) return;
     root.innerHTML = usage.length ? usage.map((item) => `
-      <div class="takeover-row">
+      <div class="takeover-row usage-row">
         <b>${escapeHtml(item.provider)} / ${escapeHtml(item.model || 'unknown')}</b>
-        <span class="tag">run ${escapeHtml(item.runId || '—')}</span>
-        <span class="tag">task ${escapeHtml(item.taskId || '—')}</span>
-        <span class="tag">tok ${item.totalTokens === undefined ? 'unknown' : item.totalTokens}</span>
+        <span class="tag">worker ${escapeHtml(item.workerId || 'unavailable')}</span>
+        <span class="tag">run ${escapeHtml(item.runId || 'unavailable')}</span>
+        <span class="tag">task ${escapeHtml(item.taskId || 'unavailable')}</span>
+        <span class="tag">agent ${escapeHtml(item.agentId || 'unavailable')}</span>
+        <span class="tag">in ${item.inputTokens ?? 'unknown'} / out ${item.outputTokens ?? 'unknown'} / total ${item.totalTokens ?? 'unknown'}</span>
         <span class="tag">cost ${typeof item.costUsd === 'number' ? `$${Number(item.costUsd).toFixed(4)}` : 'unknown'}</span>
-        <span class="tag">req ${escapeHtml(item.requestId || '—')} / att ${escapeHtml(item.attemptId || '—')}</span>
+        <span class="tag" title="${escapeHtml(item.requestId || '')}">req ${escapeHtml(item.requestId || 'unavailable')} / att ${escapeHtml(item.attemptId || 'unavailable')}</span>
         <span class="tag">${escapeHtml(item.usageStatus || 'unknown')}</span>
+        <span class="tag">${escapeHtml(item.createdAt || '')}</span>
       </div>`).join('') : '<div class="empty">No usage</div>';
     $('#usageState').textContent = `${usage.length} record(s)`;
   } catch (error) {
     $('#usageState').textContent = 'unavailable';
   }
 }
+
 async function loadOps() {
   try {
     const [healthResponse, queueResponse] = await Promise.all([

@@ -1,55 +1,79 @@
-﻿
-# P3-14-07 Dashboard 浏览器验收
+# P3-14-07 Dashboard 浏览器验收（FINAL）
 
 ## 环境
 
-- Microsoft Edge Headless
-- 本地 fixture server（临时 dataDir + 复制 dashboard）
+- Microsoft Edge Headless（真实浏览器）
+- 本地 fixture server：临时 dataDir + 复制 dashboard
 - 无外部 API Key，无真实模型费用
+- 1920x1080 / 1440x900 / 1366x768 / 1024x768
 
-## 发现并修复
+## 修复的前端缺陷
 
-缺陷：`dashboard/app.js` 的 `render()` 未调用 `renderCostModels()`，bootstrap 未调用 `loadCostHistory()` / `loadUsageDetails()`。
+`dashboard/app.js`：
 
-结果：Four-Model、Cost History、Usage Details 面板即使 API 有数据也显示 No usage/No history。
+- `render()` 未调用 `renderCostModels()`；
+- bootstrap 未调用 `loadCostHistory()` / `loadUsageDetails()`；
+- 导致 API 有数据时 Four-Model、Cost History、Usage 仍显示 No usage/No history。
 
-修复：
+修复后所有面板读取真实 API。
 
-- `render()` 增加 `renderCostModels()`；
-- bootstrap 增加 `loadCostHistory()`、`loadUsageDetails()`。
+## 新增/完善
+
+- Monthly Budget 面板：
+  - Limit / Used / Remaining / Unknown calls；
+  - 进度条与百分比；
+  - 未配置时显示 `Monthly budget not configured`。
+- Usage Details：
+  - workerId、agentId；
+  - input/output/total tokens；
+  - cost（unknown 显示 unknown）；
+  - requestId/attemptId；
+  - usageStatus、createdAt；
+  - 长 ID 省略与 title。
+- 响应式 CSS：
+  - 1920/1440 四列预算卡片；
+  - ≤1100px 两列；
+  - ≤640px 单列。
 
 ## 浏览器结果
 
-- 页面正常打开；
-- Today Cost = $0.3400；
-- Unknown Cost Calls = 1；
-- Four-Model：openai 1 call/$0.34，codex 1 call/unknown 1，deepseek/qwen 0；
-- Cost History：2 days，month $0.4600；
-- Usage Details：4 records，requestId/attemptId/usageStatus 显示；
-- Model Routing：deepseek→openai，reason/priceImpact 显示；
-- Price History：1 个版本，4 prices；
-- 页面刷新（虚拟时间 8s）数据保留。
+| 检查 | 结果 |
+| --- | --- |
+| 页面打开 | PASS |
+| Today Cost | $0.3400 |
+| Unknown Cost Calls | 1 |
+| Four-Model | openai 1/$0.34；codex 1/unknown 1 |
+| Monthly Budget | $5.00 / used $0.4600 / remaining $4.5400 / 9.2% |
+| Cost History | 2 days |
+| Usage Details | 4 records；worker-demo、req-u4、att-u4 |
+| Model Routing | deepseek→openai，reason/priceImpact |
+| Price History | 1 版本，4 prices |
+| 刷新后数据 | 保留 |
+| 1920/1440/1366/1024 布局 | 无重叠/横向溢出 |
 
-截图：
+DOM 一致性：12 项检查全部 true（见 browser-test-results.txt）。
 
-- `docs/evidence/dashboard-browser/dashboard-fixed.png`
-- `docs/evidence/dashboard-browser/dashboard-fixed-dom.html`
-- 修复前：`dashboard.png`
+## 证据
 
-## 已知限制
+```text
+docs/evidence/dashboard-final/
+  desktop-full.png
+  desktop-cost.png
+  usage-details.png
+  monthly-budget.png
+  responsive-1366.png
+  responsive-1024.png
+  dashboard-dom.html
+  browser-test-results.txt
+```
 
-- 月度预算文本未能加入 UI（API `monthlyBudget` 已存在）；页面当前显示 month cost，未显示 budget 百分比；
-- 未做交互按钮自动化；
-- 未做多分辨率截图。
+## 未完成
 
-## 测试
-
-- JS 语法检查：PASS；
-- 成本历史 API 专项：3/3 PASS；
-- 串行全量（最近）：197/197 PASS；
-- 默认并行（最近）：197/197 PASS（单次）。
+- 按钮点击自动化：NOT_RUN（无 Playwright/CDP driver）；
+- API 失败/空数据注入：NOT_RUN；
+- 默认并行仍可能存在已知 create 超时。
 
 ## 状态
 
-**REAL_PASS（浏览器加载/数据一致性）**  
-月度预算 UI：PARTIAL
+**REAL_PASS（浏览器加载、数据一致性、多分辨率布局）**  
+按钮交互/错误注入：NOT_RUN
