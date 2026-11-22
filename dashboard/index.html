@@ -137,7 +137,7 @@
               <div class="telem"><span>RSS</span><b id="telemetryRss">--</b><canvas id="rssCanvas" width="220" height="34"></canvas></div>
               <div class="telem"><span>HEAP</span><b id="telemetryHeap">--</b><em>Node heapUsed</em></div>
               <div class="telem"><span>WORKERS</span><b id="telemetryWorkers">--</b><em id="telemetryRunning">0 running</em></div>
-              <div class="telem"><span>EVENT LOOP</span><b id="telemetryLoop">--</b><em>real /api/system</em></div>
+              <div class="telem"><span>EVENT LOOP</span><b id="telemetryLoop">--</b><em>real /api/system</em></div><div class="telem"><span>RUNS</span><b id="telemetryRuns">--</b><em>active / total</em></div>
             </div>
             <div class="fallback-feed"><div class="stage-head"><span>FALLBACK STREAM</span><b id="fallbackCount">0</b></div><div id="fallbackFeed" class="fallback-feed-list"><span class="feed-empty">暂无接管事件</span></div></div>
           </div>
@@ -161,7 +161,8 @@
         </div>
         <div class="devops-grid">
           <aside class="devops-files"><div class="takeover-head">项目 / 文件树 / Git</div><div id="devopsFileTree" class="file-tree"><div class="empty">选择项目后加载</div></div></aside>
-          <section class="devops-editor"><div class="takeover-head">代码 / Diff 预览</div><pre id="devopsEditor" class="code-preview">选择任务或文件查看真实内容</pre></section>
+          <section class="devops-editor"><div class="takeover-head">代码预览</div><pre id="devopsEditor" class="code-preview">选择任务或文件查看真实内容</pre></section>
+          <section class="ide-diff"><div class="takeover-head">Git Diff</div><pre id="ideDiff" class="code-preview">点击 Git Diff 查看真实改动</pre></section>
           <div class="ide-right">
             <aside class="devops-inspector"><div class="takeover-head">版本与验收</div><div id="devopsInspector" class="inspector-list"><div class="empty">读取中</div></div></aside>
             <aside class="ide-ai-panel">

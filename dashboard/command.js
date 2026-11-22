@@ -160,7 +160,7 @@
       $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node || !select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(node.dataset.file)}`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = `${body.path}\n// ${body.size} bytes · ${body.status}\n\n${body.content || ''}`; }).catch((error) => { $('#devopsEditor').textContent = `File read failed: ${error.message}`; }); });
       $('#devopsProjectSelect').addEventListener('change', () => renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem));
       $('#devopsRefresh').addEventListener('click', refresh);
-      $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#devopsEditor').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
+      $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#ideDiff').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
       $('#devopsPlan').addEventListener('click', () => { const goal = String($('#devopsGoal')?.value || '').trim(); if (!goal) { $('#devopsEditor').textContent = language === 'en' ? 'Enter a development goal first.' : '请先输入开发需求。'; return; } workspaceFetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { pendingPlan = body.plan || null; $('#devopsEditor').textContent = JSON.stringify(pendingPlan || body, null, 2); }).catch((error) => { $('#devopsEditor').textContent = `Plan failed: ${error.message}`; }); });
       $('#devopsRun').addEventListener('click', async () => {
         if (!pendingPlan || pendingPlan.projectId !== select.value) { $('#devopsEditor').textContent = language === 'en' ? 'Generate and review a plan first.' : '请先生成并检查任务计划。'; return; }
@@ -255,6 +255,7 @@
       }
       if ($('#telemetryRunning')) $('#telemetryRunning').textContent = `${running} running`;
       if ($('#telemetryWorkers')) $('#telemetryWorkers').textContent = String(running);
+      if ($('#telemetryRuns')) $('#telemetryRuns').textContent = `${activeRuns} / ${runRows.length}`;
 
       const attempts = Array.isArray(fallback.attempts) ? fallback.attempts : [];
       const feed = $('#fallbackFeed');

@@ -558,7 +558,9 @@ async function start() {
         await mainWindow.webContents.executeJavaScript("localStorage.setItem('mdc.v12.mode','devops'); location.reload();");
         await delay(3500);
         await mainWindow.webContents.executeJavaScript("document.querySelector('.file-node')?.click();");
-        await delay(1500);
+        await delay(1200);
+        await mainWindow.webContents.executeJavaScript("document.getElementById('devopsDiff')?.click();");
+        await delay(1200);
       }
       const image = await mainWindow.webContents.capturePage();
       fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
