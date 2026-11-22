@@ -95,3 +95,4 @@ Batch 18: PARTIAL. Production attempt instrumentation and bounded API now exist 
 Batch 19: PARTIAL. Production fallback now checks target budget immediately before takeover and persists model_takeover_blocked. Need six-scenario local HTTP Orchestrator E2E and remaining final acceptance work.
 BATCH-19 supplement: four-model fallback selection production path updated with configurable fallbackOrder and attempted-provider exclusion. Need real multi-provider Orchestrator E2E to verify all scenarios.
 Batch 20: PARTIAL. Codex Worker protocol boundary fixed in production code and 9/9 targeted tests pass. Need real four-model Orchestrator fallback scenarios and final acceptance work.
+Batch 21: PARTIAL. First real Orchestrator fallback path now observed with local HTTP DeepSeek 500 -> Qwen success, distinct Worker/Run/request/attempt IDs and Usage. Need complete acceptance matrix and fix/prepare integration fixture.
