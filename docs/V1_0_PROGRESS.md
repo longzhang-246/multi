@@ -155,3 +155,8 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 - 分段：server readBody/client/create/response 均 2–3ms；2.2s 是测试客户端 CPU 饥饿。
 - 新增 os-heavy-guard，序列化 16 个真实 OS 子进程测试文件，不降低 Node 并发/阈值。
 - 连续 5 轮默认并行 204/204 PASS；串行 204/204；无 launcher/jobkeeper 残留。R26 关闭。
+
+
+## BATCH-31
+- 发布候选包 v1.0.0-rc1 构建/独立解压/启动/重启冒烟 PASS，SHA256 已生成。
+- 2h Soak NOT_RUN；四模型全矩阵与 Dashboard 点击未完成，V1.0 未批准。

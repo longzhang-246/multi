@@ -11,3 +11,8 @@ workspaces/
 !docs/evidence/*.log
 .DS_Store
 Thumbs.db
+# Release binaries (local build artifacts)
+release/*.zip
+release/*.sha256
+release/v1.0.0-rc1/
+release/extract-test/

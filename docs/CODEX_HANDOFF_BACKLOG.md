@@ -158,3 +158,8 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Added tests/os-heavy-guard.ts locking 16 OS-heavy test files; Node test concurrency unchanged.
 - Default parallel 5/5 rounds 204/204 PASS; serial 204/204; no launcher/jobkeeper leftovers. R26 closed.
 - Remaining: 2h Soak, release package, four-model matrix, dashboard click automation.
+
+## BATCH-31 update
+
+- Release candidate v1.0.0-rc1 built and smoke-tested from independent extract; SHA256 recorded.
+- 2h Soak NOT_RUN (no fake shortened run); four-model matrix partial; dashboard browser clicks not run. V1.0 NOT APPROVED.
