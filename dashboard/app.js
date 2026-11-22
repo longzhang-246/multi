@@ -91,6 +91,7 @@ function latestProjectRuns(tasks) {
 function render() {
   if (!state.data) return;
   renderProviders();
+  renderCostModels();
   renderDag();
   renderTakeovers();
   renderMetrics();
@@ -806,6 +807,8 @@ resolveAuthToken()
   .then(() => loadAiRoster())
   .then(() => loadOps())
   .then(() => loadModelRoutes())
+  .then(() => loadCostHistory())
+  .then(() => loadUsageDetails())
   .then(() => renderDag())
   .then(() => renderTakeovers())
   .then(() => connectEvents())
