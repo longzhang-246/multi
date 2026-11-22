@@ -59,7 +59,7 @@
 状态：**PARTIAL**
 
 已有成本、路由、Usage、Worker 尚无面板。
-Worker Dashboard 未实现。
+Worker Dashboard 已实现并通过 Edge 真实 Worker 进程验收；多 Worker/Soak 未完成。
 
 ## P3-14-08 V1.0 最终验收
 

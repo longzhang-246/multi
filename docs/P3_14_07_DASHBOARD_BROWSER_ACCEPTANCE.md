@@ -77,3 +77,15 @@ docs/evidence/dashboard-final/
 
 **REAL_PASS（浏览器加载、数据一致性、多分辨率布局）**  
 按钮交互/错误注入：NOT_RUN
+
+## Worker Dashboard（本轮补充）
+
+- 真实 Worker fixture（OS 子进程）通过 `/api/workers` 创建；
+- Dashboard 显示 Total/Running/Success/Failed/Cancelled/Abnormal；
+- PID/hostPid/provider/model/run/task 显示；
+- CPU/RSS/Job 不可用明确显示 unavailable；
+- pause/resume/cancel API 实测通过；
+- 取消后重启同一 dataDir 仍查询到 cancelled worker 和 result；
+- 截图：worker-dashboard.png、worker-dashboard-cancelled.png；
+- DOM：worker-dashboard-dom.html、worker-dashboard-cancelled-dom.html；
+- 证据：worker-test-results.txt。

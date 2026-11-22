@@ -1,0 +1,14 @@
+﻿
+Worker Dashboard browser evidence
+- Edge headless 1440x4200
+- Worker created through POST /api/workers fixture=true
+- initial: total=1 running=1 PID=8324 hostPid=27868 provider=scripted model=fixture
+- pause -> paused
+- resume -> running
+- cancel -> cancelled
+- detail after cancel: status=cancelled, result={ok:false,summary:cancelled}
+- restart same dataDir: GET /api/workers returns cancelled worker, PID 8324, result cancelled
+- Worker panel DOM: Total 1 / Running 0 / Success 0 / Failed 0 / Cancelled 1 / Abnormal 0
+- CPU/RSS shown unavailable; Job shown unavailable (not fabricated)
+- screenshots: worker-dashboard.png, worker-dashboard-cancelled.png
+- DOM: worker-dashboard-dom.html, worker-dashboard-cancelled-dom.html
