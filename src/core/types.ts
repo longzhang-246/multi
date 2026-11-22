@@ -201,6 +201,8 @@ export interface ProviderUsage {
   inputTokens?: number;
   outputTokens?: number;
   totalTokens?: number;
+  requestId?: string;
+  attemptId?: string;
   costUsd?: number;
   calls: number;
   /** actual=Provider 返回真实 usage；unknown=未返回，不得伪造 token/cost。 */

@@ -10,6 +10,8 @@ export interface ModelCallRecord {
   orchestrationId?: string;
   agentId?: string;
   purpose: string;
+  requestId?: string;
+  attemptId?: string;
   usage?: ProviderUsageInput;
   calls?: number;
 }
@@ -127,6 +129,12 @@ export class BudgetManager extends BudgetGuard {
   }
 
   record(input: ModelCallRecord): ProviderUsage {
+    if (input.requestId && input.attemptId) {
+      const existing = this.usageStore.state.usage.find(
+        (item) => item.requestId === input.requestId && item.attemptId === input.attemptId,
+      );
+      if (existing) return existing;
+    }
     const usage = input.usage;
     const actual = Boolean(
       usage &&
@@ -149,6 +157,8 @@ export class BudgetManager extends BudgetGuard {
       totalTokens: actual && (usage?.inputTokens !== undefined || usage?.outputTokens !== undefined)
         ? (usage?.inputTokens || 0) + (usage?.outputTokens || 0)
         : undefined,
+      requestId: input.requestId,
+      attemptId: input.attemptId,
       costUsd: actual ? usage?.costUsd : undefined,
       calls: usage?.calls ?? input.calls ?? 1,
       usageStatus: actual ? 'actual' : 'unknown',

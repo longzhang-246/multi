@@ -1435,13 +1435,18 @@ export class AutonomousOrchestrator {
       if (this.options.plannerMode === 'ai') {
         if (!this.options.aiPlanner) throw new Error('AI Planner 模式需要 aiPlanner；未配置，不能用规则拆分冒充 AI');
         const plannerProvider = this.options.aiPlanner.provider || 'deepseek';
+        const plannerModel = this.options.aiPlanner.model || (plannerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : plannerProvider);
+        const plannerBudget = this.costPolicy.canCall(this.store.state.usage, plannerProvider, plannerModel);
+        if (!plannerBudget.allowed) {
+          throw new Error(`Planner budget blocked: ${plannerBudget.reason}`);
+        }
         this.budget.preflightCall({ provider: plannerProvider });
         const scanner = new DynamicPlanner({ provider: providerKind });
         const scan = scanner.scan(project.rootPath);
         plan = await this.options.aiPlanner.plan({ project, goal, scan });
         this.budget.record({
           provider: plannerProvider,
-          model: this.options.aiPlanner.model || (plannerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : plannerProvider),
+          model: plannerModel,
           purpose: 'ai-planner',
           usage: this.options.aiPlanner.lastUsage,
         });

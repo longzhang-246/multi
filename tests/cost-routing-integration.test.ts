@@ -135,3 +135,37 @@ test('Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重', () => {
+  const { dir, store } = setup();
+  try {
+    const { BudgetManager } = require('../src/core/budget-manager');
+    const manager = new BudgetManager(store, {
+      enabled: true, dailyCalls: 10, dailyCostUsd: 5, maxCallsPerTask: 10, maxCostPerTask: 5,
+    });
+    const input = {
+      provider: 'qwen' as const, model: 'qwen-max', taskId: 'task_cost_route', runId: 'run-1',
+      orchestrationId: 'orch-1', agentId: 'agent-1', purpose: 'developer',
+      requestId: 'req-1', attemptId: 'attempt-1',
+      usage: { inputTokens: 10, outputTokens: 5, costUsd: 0.01, calls: 1 },
+    };
+    const first = manager.record(input);
+    const duplicate = manager.record(input);
+    assert.equal(first.id, duplicate.id);
+    assert.equal(store.state.usage.length, 1);
+    manager.record({ ...input, attemptId: 'attempt-2' });
+    assert.equal(store.state.usage.length, 2);
+    const reloaded = new StateStore(path.join(dir, 'data'));
+    reloaded.load();
+    const manager2 = new BudgetManager(reloaded, {
+      enabled: true, dailyCalls: 10, dailyCostUsd: 5, maxCallsPerTask: 10, maxCostPerTask: 5,
+    });
+    manager2.record(input);
+    assert.equal(reloaded.state.usage.length, 2);
+    const unknown = manager2.record({ ...input, requestId: 'req-unknown', attemptId: 'attempt-x', usage: undefined });
+    assert.equal(unknown.usageStatus, 'unknown');
+    assert.equal(unknown.costUsd, undefined);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
