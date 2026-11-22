@@ -141,3 +141,8 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Production terminate fix committed: no early return after exited, force taskkill/SIGKILL worker+host, destroy stdio.
 - Removed SuspendedLauncher leaks in targeted tests; serial 204/204.
 - Default 5 rounds: 4 completed with failures (create timeout, git under load, integrator race), round 5 hung at jobkeeper. R26 still blocked.
+
+## BATCH-29 update
+
+- JobKeeper.close now waits for child exit, kills on timeout, destroys stdio.
+- Default parallel 5 rounds completed with no hang; create still fails all 5 at 2.2s. R26 not closed.

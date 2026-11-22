@@ -136,19 +136,31 @@ export class JobKeeperClient {
     try {
       await this.send('exit', 1000);
     } catch {
-      /* ignore */
+      /* process may already be gone */
     }
     try {
       this.child.stdin.end();
     } catch {
       /* ignore */
     }
-    setTimeout(() => {
-      try {
-        this.child.kill();
-      } catch {
-        /* ignore */
-      }
-    }, 500).unref();
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        try { this.child.kill(); } catch { /* ignore */ }
+        finish();
+      }, 1000);
+      this.child.once('exit', finish);
+      if (this.closed) finish();
+    });
+    this.closed = true;
+    for (const stream of [this.child.stdin, this.child.stdout, this.child.stderr]) {
+      try { stream?.destroy(); } catch { /* ignore */ }
+    }
   }
 }

@@ -139,3 +139,8 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-28
 - WorkerSupervisor.terminate 修复真正提交（exited 后仍 taskkill/SIGKILL/stdio 清理）。
 - 专项通过，串行 204/204；默认并行 5 轮：4 轮完成但失败，1 轮 jobkeeper 挂起。R26 仍 BLOCKED。
+
+
+## BATCH-29
+- JobKeeper.close 有界等待/杀进程/销毁管道；专项 3/3。
+- 默认并行 5 轮全部完成，无 HANG；但 create 5/5 失败（2.2s），R26 仍 BLOCKED。
