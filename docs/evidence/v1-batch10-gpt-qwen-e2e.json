@@ -1,0 +1,127 @@
+{
+  "port": 50796,
+  "cases": [
+    {
+      "provider": "openai",
+      "worker": {
+        "workerId": "worker-openai-e2e",
+        "hostPid": 19960,
+        "workerPid": 19896,
+        "jobStatus": "exited",
+        "status": "exited",
+        "phase": "Completed",
+        "heartbeatAt": "2026-11-22T11:15:16.652Z"
+      },
+      "result": {
+        "schemaVersion": 1,
+        "workerId": "worker-openai-e2e",
+        "sequence": 9,
+        "timestamp": "2026-11-22T11:15:16.809Z",
+        "type": "task.result",
+        "id": "req_1795346116653_496rqg",
+        "requestId": "req_1795346116653_496rqg",
+        "taskId": "task-openai-e2e",
+        "ok": true,
+        "summary": "local provider; tests exit 0",
+        "usage": [
+          {
+            "inputTokens": 17,
+            "outputTokens": 8,
+            "calls": 1
+          }
+        ],
+        "evidence": {
+          "testResult": {
+            "id": "test-task-openai-e2e",
+            "taskId": "task-openai-e2e",
+            "command": "-e ",
+            "passed": true,
+            "exitCode": 0,
+            "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-openai-D763xr",
+            "durationMs": 0,
+            "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-openai-D763xr\\artifacts\\test.stdout.log",
+            "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-openai-D763xr\\artifacts\\test.stderr.log",
+            "startedAt": "2026-11-22T11:15:16.716Z",
+            "endedAt": "2026-11-22T11:15:16.716Z",
+            "createdAt": "2026-11-22T11:15:16.716Z"
+          },
+          "changedFiles": [
+            "src/answer.js"
+          ],
+          "gitHead": "0e35792369f743940d567cf8b70bf356a899122d"
+        },
+        "pid": 19896,
+        "at": "2026-11-22T11:15:16.809Z"
+      },
+      "usages": [
+        {
+          "inputTokens": 17,
+          "outputTokens": 8,
+          "calls": 1
+        }
+      ],
+      "written": "module.exports = 42;\n"
+    },
+    {
+      "provider": "qwen",
+      "worker": {
+        "workerId": "worker-qwen-e2e",
+        "hostPid": 35792,
+        "workerPid": 8372,
+        "jobStatus": "exited",
+        "status": "exited",
+        "phase": "Completed",
+        "heartbeatAt": "2026-11-22T11:15:16.997Z"
+      },
+      "result": {
+        "schemaVersion": 1,
+        "workerId": "worker-qwen-e2e",
+        "sequence": 10,
+        "timestamp": "2026-11-22T11:15:17.133Z",
+        "type": "task.result",
+        "id": "req_1795346116998_blvnk4",
+        "requestId": "req_1795346116998_blvnk4",
+        "taskId": "task-qwen-e2e",
+        "ok": true,
+        "summary": "local provider; tests exit 0",
+        "usage": [
+          {
+            "inputTokens": 17,
+            "outputTokens": 8,
+            "calls": 1
+          }
+        ],
+        "evidence": {
+          "testResult": {
+            "id": "test-task-qwen-e2e",
+            "taskId": "task-qwen-e2e",
+            "command": "-e ",
+            "passed": true,
+            "exitCode": 0,
+            "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-qwen-td5y9D",
+            "durationMs": 0,
+            "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-qwen-td5y9D\\artifacts\\test.stdout.log",
+            "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-qwen-td5y9D\\artifacts\\test.stderr.log",
+            "startedAt": "2026-11-22T11:15:17.054Z",
+            "endedAt": "2026-11-22T11:15:17.054Z",
+            "createdAt": "2026-11-22T11:15:17.054Z"
+          },
+          "changedFiles": [
+            "src/answer.js"
+          ],
+          "gitHead": "0e35792369f743940d567cf8b70bf356a899122d"
+        },
+        "pid": 8372,
+        "at": "2026-11-22T11:15:17.133Z"
+      },
+      "usages": [
+        {
+          "inputTokens": 17,
+          "outputTokens": 8,
+          "calls": 1
+        }
+      ],
+      "written": "module.exports = 42;\n"
+    }
+  ]
+}

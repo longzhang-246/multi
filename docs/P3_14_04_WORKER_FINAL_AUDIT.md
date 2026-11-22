@@ -51,3 +51,4 @@ Batch 06 update: HTTP fixture timeout and crash modes now persist cancelled/abno
 Batch 07 update: local Provider/Budget/Fallback tests pass and Codex CLI health is authenticated. Worker synthetic fixture still lacks real token/cost accounting; browser acceptance remains open.
 Batch 08 update: Provider/Budget/Fallback and local adapter tests pass. Real Worker Provider token/cost integration and Edge browser acceptance remain open.
 Batch 09 update: real Worker -> TaskExecutor -> local DeepSeek-compatible HTTP Adapter path verified with token Usage and BudgetManager StateStore/idempotency evidence. Full four-model and browser acceptance remain open.
+Batch 10 update: real Worker OpenAI and Qwen local HTTP Adapter execution passes with token Usage. Dashboard readback and full Fallback accounting remain open.
