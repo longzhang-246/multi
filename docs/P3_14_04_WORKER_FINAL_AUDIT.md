@@ -52,3 +52,4 @@ Batch 07 update: local Provider/Budget/Fallback tests pass and Codex CLI health 
 Batch 08 update: Provider/Budget/Fallback and local adapter tests pass. Real Worker Provider token/cost integration and Edge browser acceptance remain open.
 Batch 09 update: real Worker -> TaskExecutor -> local DeepSeek-compatible HTTP Adapter path verified with token Usage and BudgetManager StateStore/idempotency evidence. Full four-model and browser acceptance remain open.
 Batch 10 update: real Worker OpenAI and Qwen local HTTP Adapter execution passes with token Usage. Dashboard readback and full Fallback accounting remain open.
+Batch 11 update: Usage/Cost API and restart readback evidence added for DeepSeek/OpenAI/Qwen/Codex identities. Automatic Worker persistence and browser acceptance remain open.

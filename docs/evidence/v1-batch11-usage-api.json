@@ -1,0 +1,345 @@
+{
+  "first": {
+    "usage": {
+      "usage": [
+        {
+          "id": "use_d8757120e96f444c",
+          "provider": "codex",
+          "model": "codex-unknown",
+          "taskId": "task-codex",
+          "runId": "run-codex",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-codex",
+          "purpose": "developer",
+          "inputTokens": 4,
+          "outputTokens": 3,
+          "totalTokens": 7,
+          "requestId": "run-codex:request",
+          "attemptId": "run-codex:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.890Z"
+        },
+        {
+          "id": "use_94192754a2bf4d4c",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "taskId": "task-worker-qwen",
+          "runId": "run-worker-qwen",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-qwen",
+          "purpose": "developer",
+          "inputTokens": 19,
+          "outputTokens": 7,
+          "totalTokens": 26,
+          "requestId": "run-worker-qwen:request",
+          "attemptId": "run-worker-qwen:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.889Z"
+        },
+        {
+          "id": "use_cbe01e3169524ac0",
+          "provider": "openai",
+          "model": "gpt-local",
+          "taskId": "task-worker-openai",
+          "runId": "run-worker-openai",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-openai",
+          "purpose": "developer",
+          "inputTokens": 17,
+          "outputTokens": 8,
+          "totalTokens": 25,
+          "requestId": "run-worker-openai:request",
+          "attemptId": "run-worker-openai:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.888Z"
+        },
+        {
+          "id": "use_46f2c15ddfd84df9",
+          "provider": "deepseek",
+          "model": "deepseek-local",
+          "taskId": "task-worker-deep",
+          "runId": "run-worker-deep",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-deep",
+          "purpose": "developer",
+          "inputTokens": 13,
+          "outputTokens": 9,
+          "totalTokens": 22,
+          "requestId": "run-worker-deep:request",
+          "attemptId": "run-worker-deep:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.885Z"
+        }
+      ]
+    },
+    "costs": {
+      "generatedAt": "2026-11-22T11:17:47.821Z",
+      "day": "2026-11-22",
+      "totals": {
+        "calls": 4,
+        "knownCostUsd": 0,
+        "unknownCalls": 4
+      },
+      "providers": {
+        "deepseek": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "openai": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "qwen": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "codex": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        }
+      },
+      "runs": {
+        "run-worker-deep": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "run-worker-openai": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "run-worker-qwen": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "run-codex": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        }
+      },
+      "models": {
+        "deepseek-local": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "gpt-local": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "qwen-local": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "codex-unknown": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        }
+      },
+      "budget": {
+        "dailyCalls": 100,
+        "dailyCostUsd": 5,
+        "usedCalls": 4,
+        "usedCostUsd": 0,
+        "remainingCalls": 96,
+        "remainingCostUsd": 5,
+        "callsPercent": 4,
+        "costPercent": 0,
+        "unknownCalls": 4
+      }
+    }
+  },
+  "afterRestart": {
+    "usage": {
+      "usage": [
+        {
+          "id": "use_d8757120e96f444c",
+          "provider": "codex",
+          "model": "codex-unknown",
+          "taskId": "task-codex",
+          "runId": "run-codex",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-codex",
+          "purpose": "developer",
+          "inputTokens": 4,
+          "outputTokens": 3,
+          "totalTokens": 7,
+          "requestId": "run-codex:request",
+          "attemptId": "run-codex:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.890Z"
+        },
+        {
+          "id": "use_94192754a2bf4d4c",
+          "provider": "qwen",
+          "model": "qwen-local",
+          "taskId": "task-worker-qwen",
+          "runId": "run-worker-qwen",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-qwen",
+          "purpose": "developer",
+          "inputTokens": 19,
+          "outputTokens": 7,
+          "totalTokens": 26,
+          "requestId": "run-worker-qwen:request",
+          "attemptId": "run-worker-qwen:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.889Z"
+        },
+        {
+          "id": "use_cbe01e3169524ac0",
+          "provider": "openai",
+          "model": "gpt-local",
+          "taskId": "task-worker-openai",
+          "runId": "run-worker-openai",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-openai",
+          "purpose": "developer",
+          "inputTokens": 17,
+          "outputTokens": 8,
+          "totalTokens": 25,
+          "requestId": "run-worker-openai:request",
+          "attemptId": "run-worker-openai:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.888Z"
+        },
+        {
+          "id": "use_46f2c15ddfd84df9",
+          "provider": "deepseek",
+          "model": "deepseek-local",
+          "taskId": "task-worker-deep",
+          "runId": "run-worker-deep",
+          "orchestrationId": "orch-usage",
+          "agentId": "agent-worker",
+          "workerId": "worker-deep",
+          "purpose": "developer",
+          "inputTokens": 13,
+          "outputTokens": 9,
+          "totalTokens": 22,
+          "requestId": "run-worker-deep:request",
+          "attemptId": "run-worker-deep:1",
+          "calls": 1,
+          "usageStatus": "actual",
+          "createdAt": "2026-11-22T11:17:46.885Z"
+        }
+      ]
+    },
+    "costs": {
+      "generatedAt": "2026-11-22T11:17:48.638Z",
+      "day": "2026-11-22",
+      "totals": {
+        "calls": 4,
+        "knownCostUsd": 0,
+        "unknownCalls": 4
+      },
+      "providers": {
+        "deepseek": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "openai": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "qwen": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "codex": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        }
+      },
+      "runs": {
+        "run-worker-deep": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "run-worker-openai": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "run-worker-qwen": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "run-codex": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        }
+      },
+      "models": {
+        "deepseek-local": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "gpt-local": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "qwen-local": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        },
+        "codex-unknown": {
+          "calls": 1,
+          "knownCostUsd": 0,
+          "unknownCalls": 1
+        }
+      },
+      "budget": {
+        "dailyCalls": 100,
+        "dailyCostUsd": 5,
+        "usedCalls": 4,
+        "usedCostUsd": 0,
+        "remainingCalls": 96,
+        "remainingCostUsd": 5,
+        "callsPercent": 4,
+        "costPercent": 0,
+        "unknownCalls": 4
+      }
+    }
+  },
+  "usageCount": 4,
+  "workerIds": [
+    "worker-codex",
+    "worker-qwen",
+    "worker-openai",
+    "worker-deep"
+  ]
+}
