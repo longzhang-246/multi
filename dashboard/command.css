@@ -53,6 +53,8 @@ body[data-language="en"] .side-note p { max-width: 210px; }
 .devops-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
 .devops-toolbar label { color:var(--dim); font:10px var(--mono); }
 .devops-toolbar select { margin-left:5px; min-width:180px; padding:7px 9px; border:1px solid rgba(96,165,250,.28); border-radius:6px; background:#0b1220; color:var(--text); }
+.devops-goal { flex:1; min-width:260px; padding:7px 9px; border:1px solid rgba(167,139,250,.3); border-radius:6px; background:#0b1220; color:var(--text); }
+.devops-confirm { color:var(--dim); font:10px var(--mono); white-space:nowrap; }
 .devops-grid { display:grid; grid-template-columns: 1fr 2fr 1fr; gap:10px; }
 .devops-files,.devops-editor,.devops-inspector { min-height:190px; border:1px solid rgba(148,163,184,.14); border-radius:9px; padding:10px; background:rgba(8,14,24,.48); }
 .file-tree { display:grid; gap:4px; }
