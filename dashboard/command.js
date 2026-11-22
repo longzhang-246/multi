@@ -19,6 +19,7 @@
   let raf = 0;
   let cursorPhase = 0;
   let workerPulse = 0;
+  let pendingPlan = null;
   let uiMode = localStorage.getItem(modeKey) || 'command';
   let language = localStorage.getItem(langKey) || 'zh';
 
@@ -168,8 +169,18 @@
       $('#devopsProjectSelect').addEventListener('change', () => renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem));
       $('#devopsRefresh').addEventListener('click', refresh);
       $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; fetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#devopsEditor').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
-      $('#devopsPlan').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the development goal' : '输入开发目标'); if (goal) fetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = JSON.stringify(body.plan || body, null, 2); }).catch(() => undefined); });
-      $('#devopsRun').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the AI coding task' : '输入 AI 编程任务'); if (goal) fetch('/api/workers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value, provider: 'scripted' }) }).then(() => refresh()).catch(() => undefined); });
+      $('#devopsPlan').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the development goal' : '输入开发目标'); if (!goal) return; fetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { pendingPlan = body.plan || null; $('#devopsEditor').textContent = JSON.stringify(pendingPlan || body, null, 2); }).catch((error) => { $('#devopsEditor').textContent = `Plan failed: ${error.message}`; }); });
+      $('#devopsRun').addEventListener('click', async () => {
+        if (!pendingPlan || pendingPlan.projectId !== select.value) { $('#devopsEditor').textContent = language === 'en' ? 'Generate and review a plan first.' : '请先生成并检查任务计划。'; return; }
+        const confirmed = window.confirm(language === 'en' ? 'Confirm this plan and modify the selected project with the local scripted provider?' : '确认任务计划，并使用本地确定性 Provider 修改当前项目？');
+        if (!confirmed) return;
+        const payloads = {};
+        for (const task of pendingPlan.tasks || []) for (const file of task.fileClaims || []) payloads[file] = `// scripted workspace change\n// task: ${task.title}\n`;
+        const response = await fetch('/api/orchestrator/runs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: select.value, goal: pendingPlan.goal, testMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', payloads }) });
+        const body = await response.json();
+        $('#devopsEditor').textContent = JSON.stringify(body, null, 2);
+        if (response.ok) { pendingPlan = null; setTimeout(refresh, 900); }
+      });
     }
   }
 

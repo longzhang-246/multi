@@ -44,6 +44,8 @@ export interface ServerOptions {
   dataDir?: string;
   /** Supervisor 模式下必须提供；未提供时用于单元测试/内嵌演示，关闭认证。 */
   authToken?: string;
+  /** Enables local deterministic scripted orchestration for isolated tests only. */
+  allowScriptedOrchestrator?: boolean;
 }
 
 export interface ConsoleServer {
@@ -120,6 +122,7 @@ function publicState(store: StateStore, providers: Record<string, ProviderHealth
     tasks: [...state.tasks].slice(-100).reverse(),
     dependencies: state.dependencies,
     runs: [...state.runs].slice(-100).reverse(),
+    workspaces: [...state.workspaces].slice(-100).reverse(),
     tests: [...state.testResults].slice(-100).reverse(),
     usage: state.usage.slice(-50).reverse(),
     eventsSeq: state.lastEventSeq,
@@ -599,7 +602,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const goal = String(body.goal || '').trim();
           if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
           if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
-          const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
+          const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
           const client = new DeepSeekPlanningClient();
           const qwenCommander = qwen.available ? new QwenCommander(new QwenProvider()) : undefined;
           const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
