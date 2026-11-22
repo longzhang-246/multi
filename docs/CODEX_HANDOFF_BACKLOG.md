@@ -105,3 +105,9 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Dashboard cost/monthly/usage/price/routing + Worker panel Edge screenshots: REAL_PASS (button click automation still NOT_RUN).
 - Default parallel: 201/201 PASS once; serial 201/201 PASS.
 - Remaining Codex: R26/create timeout/spawnSync, 2h soak, multi-Worker, Codex authenticated CLI execution, external APIs, final release.
+
+## BATCH-23 update
+
+- Multi-Worker real HTTP isolation: TEST_PASS (4 OS workers, restart history).
+- R26 default parallel: 1/3 pass; create timeout 2132/2338ms still reproducible; no production fix.
+- Remaining Codex: R26 root cause, 2h soak, release package, external APIs, Dashboard click automation.
