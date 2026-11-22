@@ -169,15 +169,21 @@ export class DynamicPlanner {
       const claims = [...new Set([...item.matchAll(pathPattern)].map((match) => match[1].replace(/\\/g, '/')))]
         .filter((entry) => !entry.startsWith('/') && !entry.includes('..'));
       const fileClaims = claims.length ? claims : [`src/planned-${index + 1}.js`];
+      const taskAcceptance = scan.testCommand || {
+        file: process.execPath,
+        args: ['-e', `const fs=require('node:fs');for(const f of ${JSON.stringify(fileClaims)}){if(!fs.existsSync(f))process.exit(1)}`],
+        display: `node -e verify ${fileClaims.join(', ')}`,
+        timeoutMs: 120000,
+      };
       tasks.push({
         key: `work-${index + 1}`,
         title: item.length > 80 ? `${item.slice(0, 77)}…` : item,
-        description: `${item}\n\n验收命令：${acceptance.display}\n修改文件：${fileClaims.join(', ')}`,
+        description: `${item}\n\n验收命令：${taskAcceptance.display}\n修改文件：${fileClaims.join(', ')}`,
         role: 'worker',
         provider: provider.provider,
         dependsOn: [],
         fileClaims,
-        acceptance: { ...acceptance, expectedFiles: fileClaims },
+        acceptance: { ...taskAcceptance, expectedFiles: fileClaims },
       });
     });
     const integration: PlannedTask = {
