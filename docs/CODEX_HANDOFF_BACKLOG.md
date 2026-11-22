@@ -111,3 +111,9 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Multi-Worker real HTTP isolation: TEST_PASS (4 OS workers, restart history).
 - R26 default parallel: 1/3 pass; create timeout 2132/2338ms still reproducible; no production fix.
 - Remaining Codex: R26 root cause, 2h soak, release package, external APIs, Dashboard click automation.
+
+## BATCH-25 update
+
+- Production Orchestrator multi-worker: TEST_PASS (2 concurrent runs, 2 OS workers, distinct PID/task/workspace).
+- Root cause of earlier "0 workers": test filtered WorkerRegistry.runId instead of orchestrationId; production records were present.
+- R26 default parallel: serial 203/203; default 202/203 with create 2161ms fail. R26 still open for Codex.
