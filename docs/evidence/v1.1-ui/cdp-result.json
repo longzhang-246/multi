@@ -39,7 +39,7 @@
       "state": {
         "apiState": "error",
         "hidden": false,
-        "text": "6 个 API 请求失败 / 超时",
+        "text": "state:Failed to fetch | workers:Failed to fetch | usage:Failed to fetch | health:Failed to fetch | fallback:Failed to fetch | system:Failed to fetch",
         "health": "0/4 providers · 0 workers · 0 runs"
       }
     },

@@ -96,10 +96,15 @@ async function main() {
   if (url.includes('7804')) {
     for (const mode of ['500', 'timeout', 'offline', 'normal']) {
       await fetch(`http://127.0.0.1:7804/__fault?mode=${mode}`);
-      await sleep(mode === 'timeout' ? 6500 : 5500);
+      await evaluate(`document.getElementById('commandRetry')?.click()`);
+      await sleep(mode === 'timeout' ? 14000 : 5500);
       if (mode === 'normal') { await evaluate('location.reload()'); await sleep(3000); }
       const state = await evaluate(`({ apiState:document.body.dataset.apiState, hidden:document.getElementById('commandError')?.hidden, text:document.getElementById('commandErrorText')?.textContent, health:document.getElementById('commandHealth')?.textContent })`);
       fault.push({ mode, state });
+      if (mode === 'timeout' || mode === 'normal') {
+        const shotState = await send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(outDir, mode === 'timeout' ? 'timeout-error.png' : 'recovered.png'), Buffer.from(shotState.result.data, 'base64'));
+      }
     }
   }
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });

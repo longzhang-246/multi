@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
   if (!u.pathname.startsWith('/api/')) return proxy(req, res);
   if (mode === '500') { res.writeHead(500, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: 'injected 500' })); return; }
   if (mode === 'offline') { req.socket.destroy(); return; }
-  if (mode === 'timeout') { setTimeout(() => { if (!res.writableEnded) { res.writeHead(504); res.end('timeout'); } }, 5000); return; }
+  if (mode === 'timeout') { setTimeout(() => { if (!res.writableEnded) { res.writeHead(504); res.end('timeout'); } }, 20000); return; }
   proxy(req, res);
 });
 server.listen(port, '127.0.0.1', () => console.log(JSON.stringify({ url: `http://127.0.0.1:${port}`, upstream })));
