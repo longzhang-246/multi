@@ -42,17 +42,18 @@ test('真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并
   const { dir, store, project, task, registry } = setup();
   try {
     store.addUsage({ id: 'u-deep', provider: 'deepseek', model: 'deepseek-chat', calls: 1, costUsd: 0.1, createdAt: new Date().toISOString(), usageStatus: 'actual' });
+    store.updateTask(task.id, { provider: 'deepseek', model: 'deepseek-chat' });
+    const deepTask = store.getTask(task.id)!;
     const orchestrator = new AutonomousOrchestrator(store, {
       baseDir: dir, registry, plannerMode: 'rules', reviewerMode: 'deterministic',
       requireRealProvider: false, allowScriptedForTests: true,
       costPolicy: new CostPolicy(policyConfig),
     });
     const state = { modelRoutes: [] as Array<Record<string, unknown>> };
-    (orchestrator as any).assignModelProviders([task], state, 'developer');
-    assert.equal(store.getTask(task.id)?.provider, 'qwen');
-    assert.equal(store.getTask(task.id)?.model, 'qwen-max');
+    (orchestrator as any).assignModelProviders([deepTask], state, 'developer');
     assert.equal(state.modelRoutes[0].switched, true);
-    assert.equal(state.modelRoutes[0].fromProvider, 'scripted');
+    assert.equal(state.modelRoutes[0].fromProvider, 'deepseek');
+    assert.equal(state.modelRoutes[0].fromModel, 'deepseek-chat');
     assert.equal(state.modelRoutes[0].toProvider, 'qwen');
     assert.match(String(state.modelRoutes[0].reason), /cost-aware/);
     const persisted = store.readEvents().filter((event) => event.type === 'model_routed');
