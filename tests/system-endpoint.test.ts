@@ -13,6 +13,10 @@ test('V1.2 UI contract：四模型矩阵、标准动态层与真实 /api/system'
   assert.doesNotMatch(js, /performanceSwitch|perfKey|setPerf/);
   assert.match(html, /command\.css/);
   assert.match(html, /command\.js/);
+  assert.match(html, /ideTerminal/);
+  assert.match(html, /ideTaskList/);
+  assert.match(html, /ideTests/);
+  assert.match(html, /class="devops-grid"/);
   assert.match(js, /prefers-reduced-motion/);
   assert.match(js, /visibilitychange/);
   const dir = tempDir();

@@ -554,6 +554,12 @@ async function start() {
   if (capture) {
     mainWindow.webContents.once('did-finish-load', async () => {
       await delay(6000);
+      if (process.argv.includes('--workspace')) {
+        await mainWindow.webContents.executeJavaScript("localStorage.setItem('mdc.v12.mode','devops'); location.reload();");
+        await delay(3500);
+        await mainWindow.webContents.executeJavaScript("document.querySelector('.file-node')?.click();");
+        await delay(1500);
+      }
       const image = await mainWindow.webContents.capturePage();
       fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
       fs.writeFileSync(path.join(root, 'shots', 'dashboard.png'), image.toPNG());

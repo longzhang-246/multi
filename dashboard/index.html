@@ -43,8 +43,8 @@
         </div>
         <div class="actions">
           <div class="mode-switch" id="modeSwitch" aria-label="工作模式">
-            <button data-mode="command" class="active">指挥中心</button>
-            <button data-mode="devops">开发运维</button>
+            <button data-mode="command" class="active">AI 指挥中心</button>
+            <button data-mode="devops">开发工作区</button>
           </div>
           <button class="btn ghost" id="languageToggle" type="button">EN</button>
           <button class="btn ghost" id="refresh">刷新</button>
@@ -94,20 +94,40 @@
         <div class="command-grid">
           <div class="stage-panel">
             <div class="stage-head"><span>AGENT MESH</span><b id="stageActive">0 active</b></div>
-            <svg id="agentStage" viewBox="0 0 760 260" preserveAspectRatio="none" aria-label="Agent 任务连线">
+            <svg id="agentStage" viewBox="0 0 900 300" preserveAspectRatio="none" aria-label="Agent 任务连线">
               <defs>
-                <linearGradient id="meshLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4" stop-opacity=".65"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".25"/></linearGradient>
-                <filter id="glow"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                <linearGradient id="meshLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4" stop-opacity=".75"/><stop offset=".55" stop-color="#60a5fa" stop-opacity=".4"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".25"/></linearGradient>
+                <radialGradient id="meshCore"><stop offset="0" stop-color="#5eead4" stop-opacity=".22"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient>
+                <filter id="glow"><feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
               </defs>
-              <path class="mesh-path" d="M70 190 C 190 40, 300 40, 380 130 S 560 230, 690 70" />
-              <path class="mesh-path alt" d="M70 70 C 210 210, 330 220, 380 130 S 560 30, 690 190" />
-              <circle class="mesh-node" cx="70" cy="190" r="7" data-node="planner"><title>Planner</title></circle>
-              <circle class="mesh-node" cx="380" cy="130" r="9" data-node="orchestrator"><title>Orchestrator</title></circle>
-              <circle class="mesh-node" cx="690" cy="70" r="7" data-node="integrator"><title>Integrator</title></circle>
-              <circle class="mesh-node alt" cx="70" cy="70" r="6" data-node="reviewer"><title>Reviewer</title></circle>
-              <circle class="mesh-node alt" cx="690" cy="190" r="6" data-node="worker"><title>Worker</title></circle>
-              <circle class="flow-dot dot-a" r="3.5" filter="url(#glow)"><animateMotion dur="4.2s" repeatCount="indefinite" path="M70 190 C 190 40, 300 40, 380 130 S 560 230, 690 70" /></circle>
-              <circle class="flow-dot dot-b" r="3" filter="url(#glow)"><animateMotion dur="5.4s" repeatCount="indefinite" path="M70 70 C 210 210, 330 220, 380 130 S 560 30, 690 190" /></circle>
+              <circle class="mesh-orbit orbit-a" cx="450" cy="150" r="118" />
+              <circle class="mesh-orbit orbit-b" cx="450" cy="150" r="174" />
+              <circle cx="450" cy="150" r="120" fill="url(#meshCore)" />
+              <path class="mesh-path" d="M110 212 C 220 70, 330 60, 450 150 S 650 245, 790 84" />
+              <path class="mesh-path alt" d="M110 84 C 240 230, 350 240, 450 150 S 670 40, 790 212" />
+              <path class="mesh-path faint" d="M250 78 C 310 130, 380 145, 450 150 S 590 180, 650 218" />
+              <g class="mesh-agent" data-agent="planner" transform="translate(110 212)">
+                <circle class="agent-halo" r="34"/><polygon class="agent-core" points="0,-13 11,-7 11,7 0,13 -11,7 -11,-7"/>
+                <text class="agent-label" y="52">PLANNER</text><text class="agent-sub" y="66">任务拆解</text>
+              </g>
+              <g class="mesh-agent" data-agent="orchestrator" transform="translate(450 150)">
+                <circle class="agent-halo" r="43"/><circle class="agent-ring" r="28"/><polygon class="agent-core" points="0,-16 14,-8 14,8 0,16 -14,8 -14,-8"/>
+                <text class="agent-label" y="62">ORCHESTRATOR</text><text class="agent-sub" y="76">调度中枢</text>
+              </g>
+              <g class="mesh-agent" data-agent="worker" transform="translate(650 218)">
+                <circle class="agent-halo" r="30"/><polygon class="agent-core" points="0,-11 10,-5 10,6 0,11 -10,5 -10,-6"/>
+                <text class="agent-label" y="48">WORKER</text><text class="agent-sub" y="62">真实进程</text>
+              </g>
+              <g class="mesh-agent" data-agent="integrator" transform="translate(790 84)">
+                <circle class="agent-halo" r="30"/><polygon class="agent-core" points="0,-11 10,-5 10,6 0,11 -10,5 -10,-6"/>
+                <text class="agent-label" y="48">INTEGRATOR</text><text class="agent-sub" y="62">验收合并</text>
+              </g>
+              <g class="mesh-agent minor" data-agent="reviewer" transform="translate(250 78)">
+                <circle class="agent-halo" r="20"/><circle class="agent-core" r="6"/>
+                <text class="agent-label" y="34">REVIEW</text>
+              </g>
+              <circle class="flow-dot dot-a" r="3.8" filter="url(#glow)"><animateMotion dur="4.2s" repeatCount="indefinite" path="M110 212 C 220 70, 330 60, 450 150 S 650 245, 790 84" /></circle>
+              <circle class="flow-dot dot-b" r="3.2" filter="url(#glow)"><animateMotion dur="5.4s" repeatCount="indefinite" path="M110 84 C 240 230, 350 240, 450 150 S 670 40, 790 212" /></circle>
             </svg>
             <div class="stage-legend"><span><i class="lg-mint"></i>Planner</span><span><i class="lg-violet"></i>Worker</span><span><i class="lg-amber"></i>Fallback</span></div>
           </div>
@@ -140,9 +160,27 @@
           <button class="btn tiny primary" id="devopsRun">运行 AI 编程任务</button>
         </div>
         <div class="devops-grid">
-          <aside class="devops-files"><div class="takeover-head">文件树</div><div id="devopsFileTree" class="file-tree"><div class="empty">选择项目后加载</div></div></aside>
+          <aside class="devops-files"><div class="takeover-head">项目 / 文件树 / Git</div><div id="devopsFileTree" class="file-tree"><div class="empty">选择项目后加载</div></div></aside>
           <section class="devops-editor"><div class="takeover-head">代码 / Diff 预览</div><pre id="devopsEditor" class="code-preview">选择任务或文件查看真实内容</pre></section>
-          <aside class="devops-inspector"><div class="takeover-head">版本与验收</div><div id="devopsInspector" class="inspector-list"><div class="empty">读取中</div></div></aside>
+          <div class="ide-right">
+            <aside class="devops-inspector"><div class="takeover-head">版本与验收</div><div id="devopsInspector" class="inspector-list"><div class="empty">读取中</div></div></aside>
+            <aside class="ide-ai-panel">
+              <div class="stage-head"><span>AI TASK / PLAN</span><b id="ideTaskCount">0</b></div>
+              <div id="ideTaskList" class="ide-list"><div class="empty">暂无任务</div></div>
+              <div class="takeover-head">计划与执行</div>
+              <div id="idePlanList" class="ide-list"><div class="empty">暂无计划</div></div>
+            </aside>
+          </div>
+        </div>
+        <div class="ide-bottom">
+          <section class="ide-terminal-pane">
+            <div class="stage-head"><span>TERMINAL / EVENTS</span><b>LIVE</b></div>
+            <pre id="ideTerminal" class="ide-terminal">等待真实事件…</pre>
+          </section>
+          <section class="ide-tests-pane">
+            <div class="stage-head"><span>TEST / ACCEPTANCE</span><b id="ideTestCount">0</b></div>
+            <div id="ideTests" class="ide-list"><div class="empty">暂无测试结果</div></div>
+          </section>
         </div>
       </section>
 

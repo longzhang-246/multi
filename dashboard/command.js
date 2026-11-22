@@ -276,11 +276,31 @@
       if (wp) wp.dataset.running = running > 0 ? 'true' : 'false';
       const clock = $('#commandClock'); if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
       const mode = $('#commandMode'); if (mode) mode.textContent = 'STANDARD / REAL STATE';
+      renderWorkspace();
     } catch (error) {
       setApiError(error.message || 'API 请求失败');
     }
   }
 
+  function renderWorkspace() {
+    const data = typeof state !== 'undefined' ? state.data : null;
+    const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
+    const runs = Array.isArray(data?.runs) ? data.runs : [];
+    const tests = Array.isArray(data?.tests) ? data.tests : [];
+    const events = typeof state !== 'undefined' && Array.isArray(state.events) ? state.events : [];
+    const taskCount = document.getElementById('ideTaskCount');
+    if (taskCount) taskCount.textContent = String(tasks.length);
+    const taskList = document.getElementById('ideTaskList');
+    if (taskList) taskList.innerHTML = tasks.length ? tasks.slice(-6).reverse().map((t) => `<div class="ide-item"><b>${String(t.title || t.taskKey || t.id)}</b>${String(t.status || '')} · ${String(t.provider || '?')} / ${String(t.role || '')}</div>`).join('') : '<div class="empty">暂无任务</div>';
+    const planList = document.getElementById('idePlanList');
+    if (planList) planList.innerHTML = runs.length ? runs.slice(-5).reverse().map((r) => `<div class="ide-item"><b>${String(r.goal || r.id)}</b>${String(r.status || '')} · ${String(r.providerOverride || 'auto')}</div>`).join('') : '<div class="empty">暂无计划</div>';
+    const testCount = document.getElementById('ideTestCount');
+    if (testCount) testCount.textContent = String(tests.length);
+    const testList = document.getElementById('ideTests');
+    if (testList) testList.innerHTML = tests.length ? tests.slice(-6).reverse().map((t) => `<div class="ide-item"><b>${t.passed ? 'PASS' : 'FAIL'} · exit ${t.exitCode}</b>${String(t.command || '')}</div>`).join('') : '<div class="empty">暂无测试结果</div>';
+    const terminal = document.getElementById('ideTerminal');
+    if (terminal) terminal.textContent = events.length ? events.slice(-30).map((e) => `${String(e.at || '').slice(11, 19)} ${String(e.type || 'event')} ${String(e.message || '')}`).join('\n') : (runs.length || tasks.length ? [...runs.slice(-4).map((r) => `${String(r.status || '')} ${String(r.goal || r.id)}`), ...tasks.slice(-4).map((t) => `${String(t.status || '')} ${String(t.title || t.id)}`)].join('\n') : '等待真实事件…');
+  }
   function animateCursors() {
     if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { raf = 0; return; }
     const count = Math.min(activeAgents, 4);
