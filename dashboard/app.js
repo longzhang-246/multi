@@ -451,6 +451,9 @@ function renderMetrics() {
   $('#mDone').textContent = done;
   $('#mRunning').textContent = running;
   $('#mBlocked').textContent = bad;
+  const cost = state.data?.costReport;
+  $('#mCost').textContent = cost ? `$${Number(cost.totals?.knownCostUsd || 0).toFixed(4)}` : '—';
+  $('#mUnknown').textContent = cost ? String(cost.totals?.unknownCalls || 0) : '—';
 }
 
 function taskCard(task) {

@@ -28,6 +28,8 @@ import { QwenCommander } from './core/supervisor/qwen-commander';
 import { ModelRegistry } from './core/model-registry';
 import { RunQueue } from './core/run-queue';
 import { AgentHealthMonitor } from './core/agent-health';
+import { buildCostReport } from './core/cost-report';
+import { loadBudgetConfig } from './core/budget';
 import { BudgetManager } from './core/budget-manager';
 
 export interface ServerOptions {
@@ -102,7 +104,7 @@ function serveStatic(res: http.ServerResponse, dashboardDir: string, pathname: s
   });
 }
 
-function publicState(store: StateStore, providers: Record<string, ProviderHealth>, demoRunning: boolean): unknown {
+function publicState(store: StateStore, providers: Record<string, ProviderHealth>, demoRunning: boolean, baseDir: string): unknown {
   const state = store.state;
   return {
     at: nowIso(),
@@ -117,6 +119,7 @@ function publicState(store: StateStore, providers: Record<string, ProviderHealth
     eventsSeq: state.lastEventSeq,
     providers,
     demoRunning,
+    costReport: buildCostReport(state.usage, loadBudgetConfig(baseDir)),
   };
 }
 
@@ -262,7 +265,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/state') {
         return writeJson(res, 200, {
-          ...((publicState(store, providers, demoRunning) as object) || {}),
+          ...((publicState(store, providers, demoRunning, baseDir) as object) || {}),
           latestDemo,
           visualSessions: visual.list(),
           approvals: approvals.list(),
@@ -273,6 +276,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/health') {
         return writeJson(res, 200, { providers, at: nowIso() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/costs') {
+        return writeJson(res, 200, buildCostReport(store.state.usage, loadBudgetConfig(baseDir)));
       }
 
       if (req.method === 'GET' && pathname === '/api/gpt/status') {
