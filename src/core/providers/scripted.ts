@@ -26,7 +26,7 @@ export class ScriptedProvider implements Provider {
   readonly id = 'scripted';
   readonly kind = 'scripted' as const;
 
-  constructor(private readonly delayMs = 1200) {}
+  constructor(private readonly delayMs = Number(process.env.MDC_SCRIPTED_DELAY_MS || 1200)) {}
 
   async health(): Promise<ProviderHealth> {
     return {

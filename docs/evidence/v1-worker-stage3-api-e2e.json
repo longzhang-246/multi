@@ -1,7 +1,7 @@
 {
-  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1",
-  "baseUrl": "http://127.0.0.1:54116",
-  "projectId": "prj_0671eb88aa17494f",
+  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U",
+  "baseUrl": "http://127.0.0.1:50430",
+  "projectId": "prj_42a27e11aa974f6b",
   "steps": [
     {
       "p": "/api/workers",
@@ -14,7 +14,7 @@
       "p": "/api/workers",
       "status": 202,
       "body": {
-        "runId": "orun_7d4736e2665e49bc",
+        "runId": "orun_27253f569b0b4b08",
         "status": "queued",
         "message": "Worker run created through orchestration service"
       }
@@ -25,76 +25,76 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z"
           }
         ]
       }
     },
     {
-      "p": "/api/workers/worker-run_8b899c461ef34d00/pause",
+      "p": "/api/workers/worker-run_be3d4d8c0c29427d/pause",
       "status": 200,
       "body": {
         "worker": {
-          "workerId": "worker-run_8b899c461ef34d00",
-          "runId": "run_8b899c461ef34d00",
-          "taskId": "task_ef262a66c76640bb",
-          "orchestrationId": "orun_7d4736e2665e49bc",
-          "projectId": "prj_0671eb88aa17494f",
+          "workerId": "worker-run_be3d4d8c0c29427d",
+          "runId": "run_be3d4d8c0c29427d",
+          "taskId": "task_692c5c854bb84f5d",
+          "orchestrationId": "orun_27253f569b0b4b08",
+          "projectId": "prj_42a27e11aa974f6b",
           "provider": "scripted",
-          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
           "usage": {
-            "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-            "attemptId": "run_8b899c461ef34d00:1"
+            "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+            "attemptId": "run_be3d4d8c0c29427d:1"
           },
-          "createdAt": "2026-11-22T10:52:11.873Z",
+          "createdAt": "2026-11-22T10:55:37.748Z",
           "status": "paused",
-          "pid": 11224,
-          "hostPid": 4200,
-          "startedAt": "2026-11-22T10:52:11.942Z",
-          "endedAt": "2026-11-22T10:52:11.996Z"
+          "pid": 16484,
+          "hostPid": 4980,
+          "startedAt": "2026-11-22T10:55:37.817Z",
+          "endedAt": "2026-11-22T10:55:37.870Z"
         }
       }
     },
     {
-      "p": "/api/workers/worker-run_8b899c461ef34d00/resume",
+      "p": "/api/workers/worker-run_be3d4d8c0c29427d/resume",
       "status": 200,
       "body": {
         "worker": {
-          "workerId": "worker-run_8b899c461ef34d00",
-          "runId": "run_8b899c461ef34d00",
-          "taskId": "task_ef262a66c76640bb",
-          "orchestrationId": "orun_7d4736e2665e49bc",
-          "projectId": "prj_0671eb88aa17494f",
+          "workerId": "worker-run_be3d4d8c0c29427d",
+          "runId": "run_be3d4d8c0c29427d",
+          "taskId": "task_692c5c854bb84f5d",
+          "orchestrationId": "orun_27253f569b0b4b08",
+          "projectId": "prj_42a27e11aa974f6b",
           "provider": "scripted",
-          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
           "usage": {
-            "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-            "attemptId": "run_8b899c461ef34d00:1"
+            "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+            "attemptId": "run_be3d4d8c0c29427d:1"
           },
-          "createdAt": "2026-11-22T10:52:11.873Z",
+          "createdAt": "2026-11-22T10:55:37.748Z",
           "status": "running",
-          "pid": 11224,
-          "hostPid": 4200,
-          "startedAt": "2026-11-22T10:52:11.942Z",
-          "endedAt": "2026-11-22T10:52:11.996Z"
+          "pid": 16484,
+          "hostPid": 4980,
+          "startedAt": "2026-11-22T10:55:37.817Z",
+          "endedAt": "2026-11-22T10:55:37.870Z"
         }
       }
     },
@@ -104,24 +104,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -132,24 +132,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -160,24 +160,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -188,24 +188,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -216,24 +216,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -244,24 +244,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -272,24 +272,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -300,24 +300,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -328,24 +328,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -356,24 +356,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -384,24 +384,24 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "running",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z"
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
           }
         ]
       }
@@ -412,24 +412,1004 @@
       "body": {
         "workers": [
           {
-            "workerId": "worker-run_8b899c461ef34d00",
-            "runId": "run_8b899c461ef34d00",
-            "taskId": "task_ef262a66c76640bb",
-            "orchestrationId": "orun_7d4736e2665e49bc",
-            "projectId": "prj_0671eb88aa17494f",
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
             "provider": "scripted",
-            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
             "usage": {
-              "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-              "attemptId": "run_8b899c461ef34d00:1"
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
             },
-            "createdAt": "2026-11-22T10:52:11.873Z",
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
+            "status": "running",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z"
+          }
+        ]
+      }
+    },
+    {
+      "p": "/api/workers",
+      "status": 200,
+      "body": {
+        "workers": [
+          {
+            "workerId": "worker-run_be3d4d8c0c29427d",
+            "runId": "run_be3d4d8c0c29427d",
+            "taskId": "task_692c5c854bb84f5d",
+            "orchestrationId": "orun_27253f569b0b4b08",
+            "projectId": "prj_42a27e11aa974f6b",
+            "provider": "scripted",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
+            "usage": {
+              "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+              "attemptId": "run_be3d4d8c0c29427d:1"
+            },
+            "createdAt": "2026-11-22T10:55:37.748Z",
             "status": "success",
-            "pid": 11224,
-            "hostPid": 4200,
-            "startedAt": "2026-11-22T10:52:11.942Z",
-            "endedAt": "2026-11-22T10:52:11.996Z",
+            "pid": 16484,
+            "hostPid": 4980,
+            "startedAt": "2026-11-22T10:55:37.817Z",
+            "endedAt": "2026-11-22T10:55:37.870Z",
             "exitCode": 0,
             "result": {
               "ok": true,
@@ -440,27 +1420,27 @@
       }
     },
     {
-      "p": "/api/workers/worker-run_8b899c461ef34d00",
+      "p": "/api/workers/worker-run_be3d4d8c0c29427d",
       "status": 200,
       "body": {
-        "workerId": "worker-run_8b899c461ef34d00",
-        "runId": "run_8b899c461ef34d00",
-        "taskId": "task_ef262a66c76640bb",
-        "orchestrationId": "orun_7d4736e2665e49bc",
-        "projectId": "prj_0671eb88aa17494f",
+        "workerId": "worker-run_be3d4d8c0c29427d",
+        "runId": "run_be3d4d8c0c29427d",
+        "taskId": "task_692c5c854bb84f5d",
+        "orchestrationId": "orun_27253f569b0b4b08",
+        "projectId": "prj_42a27e11aa974f6b",
         "provider": "scripted",
-        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
         "usage": {
-          "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-          "attemptId": "run_8b899c461ef34d00:1"
+          "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+          "attemptId": "run_be3d4d8c0c29427d:1"
         },
-        "createdAt": "2026-11-22T10:52:11.873Z",
+        "createdAt": "2026-11-22T10:55:37.748Z",
         "status": "success",
-        "pid": 11224,
-        "hostPid": 4200,
-        "startedAt": "2026-11-22T10:52:11.942Z",
-        "endedAt": "2026-11-22T10:52:11.996Z",
+        "pid": 16484,
+        "hostPid": 4980,
+        "startedAt": "2026-11-22T10:55:37.817Z",
+        "endedAt": "2026-11-22T10:55:37.870Z",
         "exitCode": 0,
         "result": {
           "ok": true,
@@ -469,21 +1449,21 @@
       }
     },
     {
-      "p": "/api/workers/worker-run_8b899c461ef34d00/logs?limit=20",
+      "p": "/api/workers/worker-run_be3d4d8c0c29427d/logs?limit=20",
       "status": 200,
       "body": {
-        "workerId": "worker-run_8b899c461ef34d00",
+        "workerId": "worker-run_be3d4d8c0c29427d",
         "lines": [
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":3,\"timestamp\":\"2026-11-22T10:52:11.947Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"Running\",\"event\":{\"type\":\"scripted.started\",\"message\":\"准备写入 1 个文件\",\"at\":\"2026-11-22T10:52:11.947Z\"},\"at\":\"2026-11-22T10:52:11.947Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":4,\"timestamp\":\"2026-11-22T10:52:11.995Z\",\"type\":\"paused\",\"id\":\"gen_1795344731874_gbqufj:pause:1795344731995\",\"pid\":11224}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":5,\"timestamp\":\"2026-11-22T10:52:12.104Z\",\"type\":\"resumed\",\"id\":\"gen_1795344731874_gbqufj:resume:1795344732103\",\"pid\":11224}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":6,\"timestamp\":\"2026-11-22T10:52:13.157Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"Running\",\"event\":{\"type\":\"scripted.file_written\",\"message\":\"src/planned-1.js\",\"data\":{\"path\":\"src/planned-1.js\",\"bytes\":21},\"at\":\"2026-11-22T10:52:13.157Z\"},\"at\":\"2026-11-22T10:52:13.157Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":7,\"timestamp\":\"2026-11-22T10:52:13.157Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"provider_done\",\"summary\":\"已写入 1 个文件\",\"data\":{\"files\":[\"src/planned-1.js\"]},\"at\":\"2026-11-22T10:52:13.157Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":8,\"timestamp\":\"2026-11-22T10:52:13.157Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"testing\",\"at\":\"2026-11-22T10:52:13.157Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":9,\"timestamp\":\"2026-11-22T10:52:13.157Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"Running\",\"event\":{\"type\":\"test.started\",\"message\":\"node --test（未发现测试）\",\"at\":\"2026-11-22T10:52:13.157Z\"},\"at\":\"2026-11-22T10:52:13.157Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":10,\"timestamp\":\"2026-11-22T10:52:13.318Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"completed\",\"summary\":\"scripted 已写入 src/planned-1.js\",\"data\":{\"testResultId\":\"test-task_ef262a66c76640bb\",\"changedFiles\":[\"src/planned-1.js\"]},\"at\":\"2026-11-22T10:52:13.318Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":11,\"timestamp\":\"2026-11-22T10:52:13.318Z\",\"type\":\"task.progress\",\"taskId\":\"task_ef262a66c76640bb\",\"phase\":\"Running\",\"event\":{\"type\":\"task.evidence\",\"message\":\"scripted 已写入 src/planned-1.js\",\"at\":\"2026-11-22T10:52:13.318Z\",\"data\":{\"commit\":\"c717e79e14f6f47acf6e7bb8abf10205c796a027\",\"testExitCode\":0,\"changedFiles\":[\"src/planned-1.js\"]}},\"at\":\"2026-11-22T10:52:13.318Z\"}",
-          "{\"schemaVersion\":1,\"workerId\":\"worker-run_8b899c461ef34d00\",\"sequence\":12,\"timestamp\":\"2026-11-22T10:52:13.318Z\",\"type\":\"task.result\",\"id\":\"req_1795344731945_4ll32e\",\"requestId\":\"req_1795344731945_4ll32e\",\"taskId\":\"task_ef262a66c76640bb\",\"ok\":true,\"summary\":\"scripted 已写入 src/planned-1.js; tests exit 0\",\"usage\":[],\"evidence\":{\"testResult\":{\"id\":\"test-task_ef262a66c76640bb\",\"taskId\":\"task_ef262a66c76640bb\",\"command\":\"--test\",\"passed\":true,\"exitCode\":0,\"cwd\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-wk8gj1\\\\workspaces\\\\prj_0671eb88aa17494f\\\\task_ef262a66c76640bb\",\"durationMs\":0,\"stdoutPath\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-wk8gj1\\\\runs\\\\run_8b899c461ef34d00\\\\test.stdout.log\",\"stderrPath\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-wk8gj1\\\\runs\\\\run_8b899c461ef34d00\\\\test.stderr.log\",\"startedAt\":\"2026-11-22T10:52:13.206Z\",\"endedAt\":\"2026-11-22T10:52:13.206Z\",\"createdAt\":\"2026-11-22T10:52:13.206Z\"},\"changedFiles\":[\"src/planned-1.js\"],\"gitHead\":\"c717e79e14f6f47acf6e7bb8abf10205c796a027\"},\"pid\":11224,\"at\":\"2026-11-22T10:52:13.318Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":5,\"timestamp\":\"2026-11-22T10:55:37.990Z\",\"type\":\"resumed\",\"id\":\"gen_1795344937749_ugopwj:resume:1795344937990\",\"pid\":16484}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":6,\"timestamp\":\"2026-11-22T10:55:39.829Z\",\"type\":\"heartbeat\",\"pid\":16484,\"phase\":\"Idle\",\"paused\":false,\"at\":\"2026-11-22T10:55:39.829Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":7,\"timestamp\":\"2026-11-22T10:55:41.840Z\",\"type\":\"heartbeat\",\"pid\":16484,\"phase\":\"Idle\",\"paused\":false,\"at\":\"2026-11-22T10:55:41.840Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":8,\"timestamp\":\"2026-11-22T10:55:42.828Z\",\"type\":\"task.progress\",\"taskId\":\"task_692c5c854bb84f5d\",\"phase\":\"Running\",\"event\":{\"type\":\"scripted.file_written\",\"message\":\"src/planned-1.js\",\"data\":{\"path\":\"src/planned-1.js\",\"bytes\":21},\"at\":\"2026-11-22T10:55:42.828Z\"},\"at\":\"2026-11-22T10:55:42.828Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":9,\"timestamp\":\"2026-11-22T10:55:42.828Z\",\"type\":\"task.progress\",\"taskId\":\"task_692c5c854bb84f5d\",\"phase\":\"provider_done\",\"summary\":\"已写入 1 个文件\",\"data\":{\"files\":[\"src/planned-1.js\"]},\"at\":\"2026-11-22T10:55:42.828Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":10,\"timestamp\":\"2026-11-22T10:55:42.828Z\",\"type\":\"task.progress\",\"taskId\":\"task_692c5c854bb84f5d\",\"phase\":\"testing\",\"at\":\"2026-11-22T10:55:42.828Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":11,\"timestamp\":\"2026-11-22T10:55:42.829Z\",\"type\":\"task.progress\",\"taskId\":\"task_692c5c854bb84f5d\",\"phase\":\"Running\",\"event\":{\"type\":\"test.started\",\"message\":\"node --test（未发现测试）\",\"at\":\"2026-11-22T10:55:42.828Z\"},\"at\":\"2026-11-22T10:55:42.828Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":12,\"timestamp\":\"2026-11-22T10:55:42.982Z\",\"type\":\"task.progress\",\"taskId\":\"task_692c5c854bb84f5d\",\"phase\":\"completed\",\"summary\":\"scripted 已写入 src/planned-1.js\",\"data\":{\"testResultId\":\"test-task_692c5c854bb84f5d\",\"changedFiles\":[\"src/planned-1.js\"]},\"at\":\"2026-11-22T10:55:42.982Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":13,\"timestamp\":\"2026-11-22T10:55:42.982Z\",\"type\":\"task.progress\",\"taskId\":\"task_692c5c854bb84f5d\",\"phase\":\"Running\",\"event\":{\"type\":\"task.evidence\",\"message\":\"scripted 已写入 src/planned-1.js\",\"at\":\"2026-11-22T10:55:42.982Z\",\"data\":{\"commit\":\"d83424a2e09386e29a2accf88046b46e89442f48\",\"testExitCode\":0,\"changedFiles\":[\"src/planned-1.js\"]}},\"at\":\"2026-11-22T10:55:42.982Z\"}",
+          "{\"schemaVersion\":1,\"workerId\":\"worker-run_be3d4d8c0c29427d\",\"sequence\":14,\"timestamp\":\"2026-11-22T10:55:42.982Z\",\"type\":\"task.result\",\"id\":\"req_1795344937819_ymanho\",\"requestId\":\"req_1795344937819_ymanho\",\"taskId\":\"task_692c5c854bb84f5d\",\"ok\":true,\"summary\":\"scripted 已写入 src/planned-1.js; tests exit 0\",\"usage\":[],\"evidence\":{\"testResult\":{\"id\":\"test-task_692c5c854bb84f5d\",\"taskId\":\"task_692c5c854bb84f5d\",\"command\":\"--test\",\"passed\":true,\"exitCode\":0,\"cwd\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-VLPX0U\\\\workspaces\\\\prj_42a27e11aa974f6b\\\\task_692c5c854bb84f5d\",\"durationMs\":0,\"stdoutPath\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-VLPX0U\\\\runs\\\\run_be3d4d8c0c29427d\\\\test.stdout.log\",\"stderrPath\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\mdc-worker-stage3-VLPX0U\\\\runs\\\\run_be3d4d8c0c29427d\\\\test.stderr.log\",\"startedAt\":\"2026-11-22T10:55:42.873Z\",\"endedAt\":\"2026-11-22T10:55:42.873Z\",\"createdAt\":\"2026-11-22T10:55:42.873Z\"},\"changedFiles\":[\"src/planned-1.js\"],\"gitHead\":\"d83424a2e09386e29a2accf88046b46e89442f48\"},\"pid\":16484,\"at\":\"2026-11-22T10:55:42.982Z\"}",
           "TAP version 13",
           "1..0",
           "# tests 0",
@@ -493,12 +1473,12 @@
           "# cancelled 0",
           "# skipped 0",
           "# todo 0",
-          "# duration_ms 2.9426"
+          "# duration_ms 3.3572"
         ]
       }
     },
     {
-      "p": "/api/workers/worker-run_8b899c461ef34d00/result",
+      "p": "/api/workers/worker-run_be3d4d8c0c29427d/result",
       "status": 200,
       "body": {
         "status": "success",
@@ -510,24 +1490,24 @@
     }
   ],
   "restart": {
-    "workerId": "worker-run_8b899c461ef34d00",
-    "runId": "run_8b899c461ef34d00",
-    "taskId": "task_ef262a66c76640bb",
-    "orchestrationId": "orun_7d4736e2665e49bc",
-    "projectId": "prj_0671eb88aa17494f",
+    "workerId": "worker-run_be3d4d8c0c29427d",
+    "runId": "run_be3d4d8c0c29427d",
+    "taskId": "task_692c5c854bb84f5d",
+    "orchestrationId": "orun_27253f569b0b4b08",
+    "projectId": "prj_42a27e11aa974f6b",
     "provider": "scripted",
-    "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
-    "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+    "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\workspaces\\prj_42a27e11aa974f6b\\task_692c5c854bb84f5d",
+    "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-VLPX0U\\runs\\run_be3d4d8c0c29427d",
     "usage": {
-      "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
-      "attemptId": "run_8b899c461ef34d00:1"
+      "requestId": "run_be3d4d8c0c29427d:task_692c5c854bb84f5d",
+      "attemptId": "run_be3d4d8c0c29427d:1"
     },
-    "createdAt": "2026-11-22T10:52:11.873Z",
+    "createdAt": "2026-11-22T10:55:37.748Z",
     "status": "success",
-    "pid": 11224,
-    "hostPid": 4200,
-    "startedAt": "2026-11-22T10:52:11.942Z",
-    "endedAt": "2026-11-22T10:52:11.996Z",
+    "pid": 16484,
+    "hostPid": 4980,
+    "startedAt": "2026-11-22T10:55:37.817Z",
+    "endedAt": "2026-11-22T10:55:37.870Z",
     "exitCode": 0,
     "result": {
       "ok": true,

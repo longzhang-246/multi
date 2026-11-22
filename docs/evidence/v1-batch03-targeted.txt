@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: Codex CLI protocol harness: real OS process cwd/args/stdout/stderr/exit/timeout/abort
+ok 1 - Codex CLI protocol harness: real OS process cwd/args/stdout/stderr/exit/timeout/abort
+  ---
+  duration_ms: 221.5819
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 2 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 1.0244
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 3 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 678.013
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 4 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 670.7133
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 5 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 672.4057
+  ...
+# Subtest: WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+ok 6 - WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+  ---
+  duration_ms: 366.8068
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2999.616

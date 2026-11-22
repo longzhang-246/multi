@@ -479,6 +479,7 @@ export class AgentRuntime {
       if (process.env.OPENAI_BASE_URL) env.OPENAI_BASE_URL = process.env.OPENAI_BASE_URL;
       if (process.env.OPENAI_MODEL) env.OPENAI_MODEL = process.env.OPENAI_MODEL;
     }
+    if (task.provider === 'scripted') env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
     const workerId = 'worker-' + runId;
     const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };
     const registration = new WorkerRegistry(this.options.runsDir).create({
