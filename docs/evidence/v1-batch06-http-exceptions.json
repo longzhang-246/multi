@@ -1,0 +1,143 @@
+{
+  "base": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7",
+  "cases": [
+    {
+      "mode": "timeout",
+      "created": {
+        "status": 202,
+        "body": {
+          "worker": {
+            "workerId": "worker-run_fixture_1795345553135_xggk2",
+            "runId": "run_fixture_1795345553135_xggk2",
+            "taskId": "task-fixture",
+            "projectId": "prj_6161dcbacd5347a8",
+            "provider": "scripted",
+            "model": "fixture",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7\\runs\\run_fixture_1795345553135_xggk2",
+            "usage": {
+              "requestId": "run_fixture_1795345553135_xggk2:request",
+              "attemptId": "run_fixture_1795345553135_xggk2:1"
+            },
+            "createdAt": "2026-11-22T11:05:53.135Z",
+            "status": "running",
+            "pid": 23744,
+            "hostPid": 3064,
+            "startedAt": "2026-11-22T11:05:53.203Z"
+          }
+        }
+      },
+      "detail": {
+        "status": 200,
+        "body": {
+          "workerId": "worker-run_fixture_1795345553135_xggk2",
+          "runId": "run_fixture_1795345553135_xggk2",
+          "taskId": "task-fixture",
+          "projectId": "prj_6161dcbacd5347a8",
+          "provider": "scripted",
+          "model": "fixture",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7\\runs\\run_fixture_1795345553135_xggk2",
+          "usage": {
+            "requestId": "run_fixture_1795345553135_xggk2:request",
+            "attemptId": "run_fixture_1795345553135_xggk2:1"
+          },
+          "createdAt": "2026-11-22T11:05:53.135Z",
+          "status": "cancelled",
+          "pid": 23744,
+          "hostPid": 3064,
+          "startedAt": "2026-11-22T11:05:53.203Z",
+          "error": "fixture timeout",
+          "endedAt": "2026-11-22T11:05:53.513Z",
+          "result": {
+            "ok": false,
+            "summary": "cancelled"
+          }
+        }
+      },
+      "logs": {
+        "status": 200,
+        "body": {
+          "workerId": "worker-run_fixture_1795345553135_xggk2",
+          "lines": []
+        }
+      },
+      "result": {
+        "status": 200,
+        "body": {
+          "status": "cancelled",
+          "result": {
+            "ok": false,
+            "summary": "cancelled"
+          }
+        }
+      }
+    },
+    {
+      "mode": "crash",
+      "created": {
+        "status": 202,
+        "body": {
+          "worker": {
+            "workerId": "worker-run_fixture_1795345553533_s9del",
+            "runId": "run_fixture_1795345553533_s9del",
+            "taskId": "task-fixture",
+            "projectId": "prj_6161dcbacd5347a8",
+            "provider": "scripted",
+            "model": "fixture",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7",
+            "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7\\runs\\run_fixture_1795345553533_s9del",
+            "usage": {
+              "requestId": "run_fixture_1795345553533_s9del:request",
+              "attemptId": "run_fixture_1795345553533_s9del:1"
+            },
+            "createdAt": "2026-11-22T11:05:53.533Z",
+            "status": "running",
+            "pid": 16100,
+            "hostPid": 14592,
+            "startedAt": "2026-11-22T11:05:53.603Z"
+          }
+        }
+      },
+      "detail": {
+        "status": 200,
+        "body": {
+          "workerId": "worker-run_fixture_1795345553533_s9del",
+          "runId": "run_fixture_1795345553533_s9del",
+          "taskId": "task-fixture",
+          "projectId": "prj_6161dcbacd5347a8",
+          "provider": "scripted",
+          "model": "fixture",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7",
+          "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage6-azT4h7\\runs\\run_fixture_1795345553533_s9del",
+          "usage": {
+            "requestId": "run_fixture_1795345553533_s9del:request",
+            "attemptId": "run_fixture_1795345553533_s9del:1"
+          },
+          "createdAt": "2026-11-22T11:05:53.533Z",
+          "status": "abnormal_exit",
+          "pid": 16100,
+          "hostPid": 14592,
+          "startedAt": "2026-11-22T11:05:53.603Z",
+          "exitCode": 23,
+          "error": "worker exited 23",
+          "endedAt": "2026-11-22T11:05:53.861Z"
+        }
+      },
+      "logs": {
+        "status": 200,
+        "body": {
+          "workerId": "worker-run_fixture_1795345553533_s9del",
+          "lines": []
+        }
+      },
+      "result": {
+        "status": 200,
+        "body": {
+          "status": "abnormal_exit",
+          "result": null
+        }
+      }
+    }
+  ]
+}

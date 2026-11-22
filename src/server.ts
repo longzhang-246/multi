@@ -301,11 +301,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const supervisor = await WorkerSupervisor.start({ workerId, runId, taskId: String(body.taskId || 'task-fixture'), cwd: baseDir });
           fixtureWorkers.set(workerId, supervisor);
           registration.bindControls({ pause: () => supervisor.pause(), resume: () => supervisor.resume(), cancel: () => supervisor.cancel() });
+          supervisor.once('exit', (event: { code?: number | null }) => {
+            const current = workers.get(workerId);
+            if (current && event.code !== 0 && !['success', 'cancelled'].includes(current.status)) registration.update({ status: 'abnormal_exit', exitCode: event.code, error: `worker exited ${event.code ?? 'unknown'}` });
+          });
           const snapshot = supervisor.snapshot();
           registration.update({ status: 'running', pid: snapshot.workerPid, hostPid: snapshot.hostPid, startedAt: nowIso() });
           void supervisor.execute('sleep', { sleepMs: Math.max(1000, Math.min(120000, Number(body.sleepMs || 30000))) }).then((result) => {
             registration.update({ status: result.ok ? 'success' : result.errorCode === 'cancelled' ? 'cancelled' : 'failed', exitCode: result.exitCode, result: { ok: Boolean(result.ok), summary: String(result.summary || '') } });
-          }).catch((error) => registration.update({ status: 'failed', error: (error as Error).message })).finally(() => { fixtureWorkers.delete(workerId); void supervisor.terminate().catch(() => undefined); });
+          }).catch((error) => { if (workers.get(workerId)?.status !== 'abnormal_exit') registration.update({ status: 'failed', error: (error as Error).message }); }).finally(() => { fixtureWorkers.delete(workerId); void supervisor.terminate().catch(() => undefined); });
+          const fixtureMode = String(body.mode || 'success');
+          if (fixtureMode === 'crash') setTimeout(() => void supervisor.crashNatural(23), 250).unref();
+          if (fixtureMode === 'timeout') setTimeout(() => { void supervisor.cancel().catch(() => undefined); registration.update({ status: 'failed', error: 'fixture timeout' }); }, Math.max(100, Math.min(10000, Number(body.timeoutMs || 500)))).unref();
           return writeJson(res, 202, { worker: workers.get(workerId) });
         }
         if (/[\r\n\0]/.test(goal) || goal.length > 2000) return writeJson(res, 400, { error: 'invalid goal' });

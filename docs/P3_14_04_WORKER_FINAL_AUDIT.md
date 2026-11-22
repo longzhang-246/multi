@@ -47,3 +47,4 @@ Batch 02 update: Real Worker success/restart query revalidated. Full pause/resum
 Batch 03 update: configurable scripted delay hook added. Real success/restart query remains valid, but control lifecycle timing evidence is still NOT_RUN.
 Batch 04 update: real controlled Worker fixture verifies running, pause, resume, cancel and abnormal exit. HTTP orchestration lifecycle and browser acceptance remain open.
 Batch 05 update: protected HTTP fixture backed by real WorkerSupervisor verifies running, pause, resume, cancel, result and restart control boundary. Timeout/abnormal/PID disappearance and browser evidence remain open.
+Batch 06 update: HTTP fixture timeout and crash modes now persist cancelled/abnormal_exit states and process identifiers. Provider-backed cost and browser acceptance remain open.
