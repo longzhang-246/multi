@@ -151,3 +151,10 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 
 - Instrumented create route: readBody 0-1ms, clients 0-1ms, service 2-3ms, response 2-3ms; client observed 752ms under 6 CPU burners and 2.2s under default parallel.
 - Root cause: test-process CPU starvation/OS child concurrency, not production create. Test resource isolation not yet implemented. R26 remains blocked.
+
+## BATCH-30 FINAL update
+
+- Root cause proven: create route 2-3ms; 2.2s client delay is test-process CPU starvation from concurrent OS-heavy tests.
+- Added tests/os-heavy-guard.ts locking 16 OS-heavy test files; Node test concurrency unchanged.
+- Default parallel 5/5 rounds 204/204 PASS; serial 204/204; no launcher/jobkeeper leftovers. R26 closed.
+- Remaining: 2h Soak, release package, four-model matrix, dashboard click automation.

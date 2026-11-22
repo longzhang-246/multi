@@ -149,3 +149,9 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-30
 - 分段证明 create 路由内 2-3ms，客户端 fetch 在 CPU 饥饿下 752ms/2.2s；根因是测试进程调度/OS 子进程竞争，不是生产 create。
 - 未实施测试资源隔离；R26 仍 BLOCKED。
+
+
+## BATCH-30 FINAL
+- 分段：server readBody/client/create/response 均 2–3ms；2.2s 是测试客户端 CPU 饥饿。
+- 新增 os-heavy-guard，序列化 16 个真实 OS 子进程测试文件，不降低 Node 并发/阈值。
+- 连续 5 轮默认并行 204/204 PASS；串行 204/204；无 launcher/jobkeeper 残留。R26 关闭。

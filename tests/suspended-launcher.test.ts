@@ -1,4 +1,5 @@
-﻿import { test } from 'node:test';
+import './os-heavy-guard';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runProcess } from '../src/core/exec';
 import { findSuspendedLauncher } from '../src/core/exec';
