@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-22T15:38:17.939Z",
+  "cpuPercent": 0,
+  "rssMb": 52,
+  "heapUsedMb": 9,
+  "loadAverage": [
+    0,
+    0,
+    0
+  ],
+  "uptimeSec": 132,
+  "node": "v20.20.2",
+  "platform": "win32",
+  "eventLoopMeanMs": 31.4
+}

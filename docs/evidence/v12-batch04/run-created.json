@@ -1,0 +1,25 @@
+{
+  "runId": "orun_414d8a10ec234f32",
+  "run": {
+    "id": "orun_414d8a10ec234f32",
+    "projectId": "prj_03f5bba642b34209",
+    "goal": "修改 app.js",
+    "status": "queued",
+    "realAi": false,
+    "createdAt": "2026-11-22T15:38:04.949Z",
+    "maxDurationMs": 900000,
+    "plannerMode": "rules",
+    "reviewerMode": "deterministic",
+    "allowScripted": true,
+    "providerOverride": "scripted",
+    "events": [
+      {
+        "at": "2026-11-22T15:38:04.949Z",
+        "stage": "queue",
+        "status": "info",
+        "message": "已创建，等待后台执行"
+      }
+    ],
+    "priority": 0
+  }
+}

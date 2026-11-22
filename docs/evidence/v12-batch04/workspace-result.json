@@ -1,0 +1,25 @@
+{
+  "content": "module.exports = 2;",
+  "diff": [
+    "diff --git a/app.js b/app.js",
+    "index bd816ea..d6fbb17 100644",
+    "--- a/app.js",
+    "+++ b/app.js",
+    "@@ -1 +1 @@",
+    "-module.exports = 1;",
+    "+module.exports = 2;",
+    "\\ No newline at end of file"
+  ],
+  "workspace": {
+    "id": "ws_9b363e1a33a94f14",
+    "projectId": "prj_03f5bba642b34209",
+    "path": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch04\\workspaces\\prj_03f5bba642b34209\\integration",
+    "branch": "integration",
+    "baseBranch": "master",
+    "baseCommit": "61ba6f24f139708bdd3b6e444099c0c76f370c2b",
+    "status": "active",
+    "fileClaims": [],
+    "createdAt": "2026-11-22T15:38:07.358Z",
+    "updatedAt": "2026-11-22T15:38:07.358Z"
+  }
+}
