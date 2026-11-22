@@ -123,3 +123,9 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 - Production `/api/workers` concurrency now configurable (default 2, max 4).
 - Same-orchestration multi-worker TEST_PASS: one run, two tasks, two OS workers, overlapping intervals, distinct PID/workspace.
 - Serial 204/204; default parallel 204/204 once. R26 create timeout still not fixed.
+
+## BATCH-27 update
+
+- Re-ran production Fallback DeepSeek 500 -> Qwen Worker success; Run completed; 4 fallback_attempts; Qwen usage 21/9/30.
+- Default parallel round 2 hung at R10 Cancel after 240s; 5-round acceptance incomplete; R26 remains blocked.
+- No Soak/release.

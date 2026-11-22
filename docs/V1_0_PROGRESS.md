@@ -123,3 +123,9 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 - /api/workers 并发改为可配置（默认 2，上限 4）。
 - 同一 orchestrationId/同一 Orchestrator 下 2 个真实 Worker 并行通过（时间重叠、不同 PID/workspace）。
 - 串行 204/204；默认并行 204/204（本次）。R26 仍未修复。
+
+
+## BATCH-27
+- Fallback DeepSeek→Qwen 生产 E2E 重跑 PASS（4 attempts, Qwen usage 21/9/30）。
+- 默认并行第2轮挂起，5轮验收未完成；R26 仍 BLOCKED。
+- Soak/发布未执行。
