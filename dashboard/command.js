@@ -9,6 +9,8 @@
   const MODELS = ['deepseek', 'openai', 'codex', 'qwen'];
   const COLORS = { deepseek: '#60a5fa', openai: '#5eead4', codex: '#cbd5e1', qwen: '#a78bfa' };
   const perfKey = 'mdc.v11.performance';
+  const modeKey = 'mdc.v12.mode';
+  const langKey = 'mdc.v12.language';
   const charts = { cpu: [], rss: [], workers: [] };
   let perf = localStorage.getItem(perfKey) || 'balanced';
   let timer = 0;
@@ -17,6 +19,32 @@
   let raf = 0;
   let cursorPhase = 0;
   let workerPulse = 0;
+  let uiMode = localStorage.getItem(modeKey) || 'command';
+  let language = localStorage.getItem(langKey) || 'zh';
+
+  const translations = {
+    '开发控制台': 'Dev Console', '任务拆分 · 并行隔离 · 真实测试 · 可恢复执行': 'Task split · isolated parallelism · real tests · recoverable execution',
+    '总览': 'Overview', '任务板': 'Tasks', '证据': 'Evidence', '日志': 'Logs', '刷新': 'Refresh',
+    '高效果': 'High', '平衡': 'Balanced', '低功耗': 'Low power', '指挥中心': 'Command center', '开发运维': 'DevOps',
+    'Worker 管理': 'Worker management', '任务板': 'Task board', '验收证据': 'Acceptance evidence', 'Agent 工位': 'Agent workstations'
+  };
+  function applyLanguage() {
+    document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
+    document.body.dataset.language = language;
+    document.querySelectorAll('#languageToggle').forEach((b) => { b.textContent = language === 'en' ? '中' : 'EN'; });
+    document.querySelectorAll('.nav a, .head h1, .head .sub, .actions button, .panel h2, .panel-head p, .notice b, .notice span').forEach((el) => {
+      if (!el.dataset.zh) el.dataset.zh = el.textContent.trim();
+      if (language === 'en') el.textContent = translations[el.dataset.zh] || el.dataset.zh;
+      else el.textContent = el.dataset.zh;
+    });
+  }
+  function applyMode() {
+    document.body.dataset.uiMode = uiMode;
+    document.querySelectorAll('#modeSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.mode === uiMode));
+    document.querySelectorAll('.mode-command').forEach((el) => { el.hidden = uiMode !== 'command'; });
+    document.querySelectorAll('.mode-devops').forEach((el) => { el.hidden = uiMode !== 'devops'; });
+    localStorage.setItem(modeKey, uiMode);
+  }
 
   async function token() {
     try { if (window.mdcAuth?.getToken) return (await window.mdcAuth.getToken()) || ''; } catch { /* public */ }
@@ -216,8 +244,12 @@
   window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
   window.addEventListener('online', () => refresh());
   $$('#performanceSwitch button').forEach((b) => b.addEventListener('click', () => setPerf(b.dataset.performance)));
+  $$('#modeSwitch button').forEach((b) => b.addEventListener('click', () => { uiMode = b.dataset.mode; applyMode(); }));
+  $('#languageToggle')?.addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; localStorage.setItem(langKey, language); applyLanguage(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
   setPerf(perf);
+  applyMode();
+  applyLanguage();
   refresh();
   startCursors();
   window.setInterval(() => { const c = $('#commandClock'); if (c) c.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); }, 1000);

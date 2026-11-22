@@ -42,6 +42,11 @@
           <p class="sub">任务拆分 · 并行隔离 · 真实测试 · 可恢复执行</p>
         </div>
         <div class="actions">
+          <div class="mode-switch" id="modeSwitch" aria-label="工作模式">
+            <button data-mode="command" class="active">指挥中心</button>
+            <button data-mode="devops">开发运维</button>
+          </div>
+          <button class="btn ghost" id="languageToggle" type="button">EN</button>
           <div class="performance-switch" id="performanceSwitch" title="动画性能模式">
             <button data-performance="high">高效果</button>
             <button data-performance="balanced" class="active">平衡</button>
@@ -52,7 +57,7 @@
         </div>
       </header>
 
-      <section class="command-deck" id="commandDeck" aria-label="多 AI 动态指挥中心">
+      <section class="command-deck mode-command" id="commandDeck" aria-label="多 AI 动态指挥中心">
         <div class="command-topline">
           <div class="command-title">
             <span class="live-dot"></span>
@@ -123,7 +128,7 @@
         </div>
       </section>
 
-      <section class="notice" id="notice">
+      <section class="notice mode-command" id="notice">
         <div class="notice-icon">!</div>
         <div>
           <b>当前演示不是 AI 调用</b>
@@ -131,7 +136,7 @@
         </div>
       </section>
 
-      <section class="metrics" id="metrics">
+      <section class="metrics mode-command" id="metrics">
         <div class="metric"><span>任务总数</span><strong id="mTotal">0</strong><em>本次运行范围</em></div>
         <div class="metric accent"><span>已完成</span><strong id="mDone">0</strong><em>需真实测试证据</em></div>
         <div class="metric"><span>运行中</span><strong id="mRunning">0</strong><em>并发槽</em></div>
@@ -140,7 +145,7 @@
         <div class="metric warn"><span>Unknown Cost Calls</span><strong id="mUnknown">0</strong><em>cannot reconcile</em></div>
       </section>
 
-      <section class="panel providers" id="providers">
+      <section class="panel providers mode-command" id="providers">
         <div class="panel-head">
           <div><h2>Provider 状态</h2><p>来自真实 CLI / 环境变量检查</p></div>
           <span class="mono" id="providerTime">—</span>
@@ -181,19 +186,19 @@
         <pre class="log" id="workerDetail">Select a worker to inspect logs and result.</pre>
       </section>
 
-      <section class="panel" id="threeAi">
+      <section class="panel mode-command" id="threeAi">
         <div class="panel-head"><div><h2>三 AI 指挥台</h2><p>GPT 总指挥 · DeepSeek / Codex 执行 Agent；不准用登录状态冒充 GPT API</p></div><span class="mono" id="gptState">checking</span></div>
         <div class="ai-roster" id="aiRoster"><div class="empty">读取中</div></div>
         <div class="takeover-head">模型交接历史</div>
         <div class="takeover-list" id="takeoverTimeline"><div class="empty">暂无交接</div></div>
       </section>
 
-      <section class="panel" id="dagPanel">
+      <section class="panel mode-command" id="dagPanel">
         <div class="panel-head"><div><h2>任务 DAG · 并行时间线</h2><p>真实 Store：Provider / Agent / Review / Fixer / 接管</p></div><span class="mono" id="dagState">—</span></div>
         <div class="dag-wrap"><div class="dag-list" id="taskDag"><div class="empty">暂无任务</div></div><div class="timeline-list" id="parallelTimeline"><div class="empty">暂无运行</div></div></div>
       </section>
 
-      <section class="panel" id="opsPanel">
+      <section class="panel mode-devops" id="opsPanel">
         <div class="panel-head"><div><h2>Agent 健康 · Run 队列</h2><p>真实 heartbeat / run 状态 / 队列并发；无 heartbeat 不误判死机</p></div><span class="mono" id="queueState">—</span></div>
         <div class="ops-grid">
           <div><div class="takeover-head">Agent Health</div><div class="health-list" id="agentHealth"><div class="empty">读取中</div></div></div>
@@ -201,7 +206,7 @@
         </div>
       </section>
 
-      <section class="panel" id="tasks">
+      <section class="panel mode-devops" id="tasks">
         <div class="panel-head">
           <div><h2>任务板</h2><p id="boardMeta">等待运行</p></div>
           <span class="legend"><i class="dot done"></i>完成需测试通过</span>
@@ -210,22 +215,22 @@
       </section>
 
       <div class="two-col">
-        <section class="panel" id="agents">
+        <section class="panel mode-devops" id="agents">
           <div class="panel-head"><div><h2>Agent 工位</h2><p>独立 worktree / 独立日志</p></div></div>
           <div class="agent-grid" id="agentGrid"><div class="empty">尚未创建 Agent</div></div>
         </section>
 
-        <section class="panel" id="evidence">
+        <section class="panel mode-devops" id="evidence">
           <div class="panel-head"><div><h2>验收证据</h2><p>真实命令与退出码</p></div><span class="mono" id="parallelBadge">—</span></div>
           <div class="evidence-list" id="evidenceList"><div class="empty">还没有测试结果</div></div>
         </section>
 
-        <section class="panel" id="approvals">
+        <section class="panel mode-devops" id="approvals">
           <div class="panel-head"><div><h2>危险操作审批</h2><p>pending / approved / denied · 审批不自动执行命令</p></div><span class="mono" id="approvalBadge">0</span></div>
           <div class="approval-list" id="approvalList"><div class="empty">暂无审批</div></div>
         </section>
 
-        <section class="panel" id="autonomous">
+        <section class="panel mode-devops" id="autonomous">
           <div class="panel-head"><div><h2>自主开发闭环</h2><p>Planner → Developer → Reviewer → Fixer → Tester → Integrator；没有真实 Provider 时明确阻塞</p></div><span class="mono" id="autonomyState">idle</span></div>
           <div class="autonomy-control">
             <input id="autonomyGoal" type="text" placeholder="输入一个完整开发目标，例如：实现 src/add.js 与 src/multiply.js，并保证测试通过">
