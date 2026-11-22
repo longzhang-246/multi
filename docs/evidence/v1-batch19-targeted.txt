@@ -1,0 +1,80 @@
+TAP version 13
+# Subtest: 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+ok 1 - 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+  ---
+  duration_ms: 9.1518
+  ...
+# Subtest: Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+ok 2 - Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+  ---
+  duration_ms: 7.0907
+  ...
+# Subtest: RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+ok 3 - RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+  ---
+  duration_ms: 8.1021
+  ...
+# Subtest: 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+ok 4 - 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+  ---
+  duration_ms: 7.7883
+  ...
+# Subtest: 预算日期边界：重启后仍按本地日历读取当天 usage
+ok 5 - 预算日期边界：重启后仍按本地日历读取当天 usage
+  ---
+  duration_ms: 8.9522
+  ...
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 6 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 20.2747
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 7 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 15.8513
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 8 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 11.7184
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 9 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 8.4576
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 10 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 14.3755
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 11 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 1.1628
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 12 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 716.3208
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 13 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 638.5528
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 14 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 674.0915
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2294.8625

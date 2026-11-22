@@ -3,6 +3,7 @@ import { WorkspaceManager } from './workspace';
 import { FailureClassification, FailureFallback, FailureInput, ProviderFailureHandler } from './failure-handler';
 import { ModelRegistry, ModelRole } from './model-registry';
 import { Checkpoint, ExecutionOutcome, Handoff, ProviderKind, Task, ContextUsage } from './types';
+import { BudgetManager } from './budget-manager';
 
 export interface TakeoverResult {
   recovered: boolean;
@@ -19,6 +20,7 @@ export interface HandoffCoordinatorOptions {
   contextLimitTokens?: number;
   maxTakeovers?: number;
   fallbackPreference?: ProviderKind[];
+  budget?: BudgetManager;
 }
 
 /**
@@ -102,6 +104,15 @@ export class AgentHandoffCoordinator {
     );
     if (fallback && attemptedProviders.has(fallback.provider)) {
       return { recovered: false, mode: 'none', reason: `Fallback 循环被阻止: ${[...attemptedProviders].join(' -> ')} -> ${fallback.provider}` };
+    }
+    if (fallback && this.options.budget) {
+      try {
+        this.options.budget.preflightCall({ provider: fallback.provider, model: fallback.record.model, taskId: task.id });
+      } catch (error) {
+        const reason = `Fallback 预算阻断: ${(error as Error).message}`;
+        this.store.appendEvent('model_takeover_blocked', { taskId: task.id, projectId: task.projectId, data: { reason, provider: fallback.provider, model: fallback.record.model } });
+        return { recovered: false, mode: 'none', reason };
+      }
     }
     let checkpoint: Checkpoint | undefined;
     let diff = '';

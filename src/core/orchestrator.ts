@@ -411,6 +411,7 @@ export class AutonomousOrchestrator {
                 contextLimitTokens: this.options.contextLimitTokens,
                 maxTakeovers: 2,
                 fallbackPreference: this.options.takeoverPreference,
+                budget: this.budget,
               });
               const result = coordinator.handleFailure(task, outcome);
               if (result.recovered) {
