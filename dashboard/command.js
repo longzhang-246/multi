@@ -150,18 +150,25 @@
     if (projects.some((p) => p.id === selected)) select.value = selected;
     const project = projects.find((p) => p.id === select.value) || projects[0];
     const tasks = (data.tasks || []).filter((task) => !project || task.projectId === project.id);
-    const files = tasks.flatMap((task) => Object.keys(task.payload || {})).filter(Boolean).slice(0, 18);
     const tree = $('#devopsFileTree');
-    if (tree) tree.innerHTML = files.length ? files.map((file) => `<button class="file-node" data-file="${file}">${file}</button>`).join('') : `<div class="file-node muted">${project?.rootPath || '无项目文件声明'}</div>`;
+    if (tree && project && tree.dataset.projectId !== project.id) {
+      tree.dataset.projectId = project.id;
+      tree.innerHTML = '<div class="empty">读取真实文件树中…</div>';
+      fetch(`/api/projects/${encodeURIComponent(project.id)}/files`, { cache: 'no-store' }).then((response) => response.json()).then((body) => {
+        const files = Array.isArray(body.files) ? body.files : [];
+        tree.innerHTML = files.length ? files.map((file) => `<button class="file-node" data-file="${String(file.path)}" title="${String(file.size)} bytes">${String(file.path)} <small>${Math.ceil(Number(file.size || 0) / 1024)} KB</small></button>`).join('') : `<div class="file-node muted">${project.rootPath || '无文件'}</div>`;
+      }).catch((error) => { tree.innerHTML = `<div class="empty">文件树失败: ${error.message}</div>`; });
+    }
     const inspector = $('#devopsInspector');
     if (inspector) inspector.innerHTML = `<div><span>项目</span><b>${project?.name || '—'}</b></div><div><span>根目录</span><b class="mono">${project?.rootPath || '—'}</b></div><div><span>分支</span><b class="mono">${project?.baseBranch || '—'}</b></div><div><span>任务</span><b>${tasks.length}</b></div><div><span>Worker</span><b>${(workers.workers || []).filter((w) => w.projectId === project?.id).length}</b></div><div><span>CPU / RSS</span><b>${system ? `${system.cpuPercent}% / ${system.rssMb} MB` : '—'}</b></div>`;
     const stateEl = $('#devopsProjectState'); if (stateEl) stateEl.textContent = project ? `${project.name} · ${tasks.length} tasks` : 'no project';
     if (!$('#devopsEditor').dataset.bound) {
       $('#devopsEditor').dataset.bound = '1';
-      $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node) return; const task = tasks.find((item) => item.payload && Object.prototype.hasOwnProperty.call(item.payload, node.dataset.file)); $('#devopsEditor').textContent = task?.payload?.[node.dataset.file] || `No inline payload for ${node.dataset.file}`; });
+      $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node || !select.value) return; fetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(node.dataset.file)}`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = `${body.path}\n// ${body.size} bytes · ${body.status}\n\n${body.content || ''}`; }).catch((error) => { $('#devopsEditor').textContent = `File read failed: ${error.message}`; }); });
       $('#devopsProjectSelect').addEventListener('change', () => renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem));
       $('#devopsRefresh').addEventListener('click', refresh);
-      $('#devopsPlan').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the development goal' : '输入开发目标'); if (goal) fetch('/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then(() => refresh()).catch(() => undefined); });
+      $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; fetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#devopsEditor').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
+      $('#devopsPlan').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the development goal' : '输入开发目标'); if (goal) fetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = JSON.stringify(body.plan || body, null, 2); }).catch(() => undefined); });
       $('#devopsRun').addEventListener('click', () => { const goal = window.prompt(language === 'en' ? 'Describe the AI coding task' : '输入 AI 编程任务'); if (goal) fetch('/api/workers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value, provider: 'scripted' }) }).then(() => refresh()).catch(() => undefined); });
     }
   }

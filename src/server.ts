@@ -36,6 +36,7 @@ import { buildCostHistory, buildCostReport } from './core/cost-report';
 import { loadBudgetConfig } from './core/budget';
 import { CostPolicy, loadCostPolicyConfig, readPriceHistory, saveCostPolicyConfig } from './core/cost-policy';
 import { BudgetManager } from './core/budget-manager';
+import { execFileSync } from 'node:child_process';
 
 export interface ServerOptions {
   port?: number;
@@ -127,6 +128,40 @@ function publicState(store: StateStore, providers: Record<string, ProviderHealth
     costReport: buildCostReport(state.usage, loadBudgetConfig(baseDir)),
     costPolicy: new CostPolicy(loadCostPolicyConfig(baseDir)).report(state.usage),
   };
+}
+
+const PROJECT_EXCLUDED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage']);
+const PROJECT_TEXT_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.json', '.md', '.css', '.html', '.yml', '.yaml', '.py', '.go', '.rs', '.java', '.c', '.cpp', '.h', '.sql', '.sh']);
+
+function projectPath(projectRoot: string, relativePath = ''): string {
+  const root = path.resolve(projectRoot);
+  const target = path.resolve(root, relativePath);
+  if (target !== root && !target.startsWith(`${root}${path.sep}`)) throw new Error('path outside project');
+  return target;
+}
+
+function listProjectFiles(projectRoot: string, max = 500): Array<{ path: string; size: number; modifiedAt: string; kind: 'file' }> {
+  const root = projectPath(projectRoot);
+  const result: Array<{ path: string; size: number; modifiedAt: string; kind: 'file' }> = [];
+  const walk = (dir: string): void => {
+    if (result.length >= max) return;
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (result.length >= max || PROJECT_EXCLUDED_DIRS.has(entry.name)) continue;
+      const absolute = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(absolute); continue; }
+      if (!entry.isFile()) continue;
+      const stat = fs.statSync(absolute);
+      result.push({ path: path.relative(root, absolute).replaceAll(path.sep, '/'), size: stat.size, modifiedAt: stat.mtime.toISOString(), kind: 'file' });
+    }
+  };
+  walk(root);
+  return result;
+}
+
+function gitOutput(projectRoot: string, args: string[]): string {
+  try { return execFileSync('git', ['-C', projectRoot, ...args], { encoding: 'utf8', timeout: 8000, maxBuffer: 2 * 1024 * 1024 }); } catch { return ''; }
 }
 
 export async function startServer(options: ServerOptions = {}): Promise<ConsoleServer> {
@@ -284,6 +319,38 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           handoffs: store.state.handoffs,
           reviews: store.state.reviews,
         });
+      }
+
+      const projectFilesMatch = /^\/api\/projects\/([^/]+)\/files$/.exec(pathname);
+      const projectFileMatch = /^\/api\/projects\/([^/]+)\/file$/.exec(pathname);
+      const projectDiffMatch = /^\/api\/projects\/([^/]+)\/diff$/.exec(pathname);
+      if (req.method === 'GET' && (projectFilesMatch || projectFileMatch || projectDiffMatch)) {
+        const projectId = decodeURIComponent((projectFilesMatch || projectFileMatch || projectDiffMatch)![1]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        if (projectFilesMatch) return writeJson(res, 200, { projectId, rootPath: project.rootPath, files: listProjectFiles(project.rootPath) });
+        if (projectFileMatch) {
+          const relativePath = String(url.searchParams.get('path') || '');
+          if (!relativePath || relativePath.includes('\\') || relativePath.split('/').some((part) => part === '..')) return writeJson(res, 400, { error: 'invalid path' });
+          const absolute = projectPath(project.rootPath, relativePath);
+          const stat = fs.statSync(absolute);
+          if (!stat.isFile() || stat.size > 1024 * 1024) return writeJson(res, 413, { error: 'file too large or not a file' });
+          const extension = path.extname(absolute).toLowerCase();
+          if (!PROJECT_TEXT_EXTENSIONS.has(extension)) return writeJson(res, 415, { error: 'binary or unsupported file' });
+          const content = fs.readFileSync(absolute, 'utf8');
+          const status = gitOutput(project.rootPath, ['status', '--short', '--', relativePath]).trim();
+          return writeJson(res, 200, { projectId, path: relativePath, content, size: stat.size, modifiedAt: stat.mtime.toISOString(), status: status || 'clean' });
+        }
+        const requestedPath = String(url.searchParams.get('path') || '');
+        const changed = gitOutput(project.rootPath, ['status', '--short', '--untracked-files=all']).split(/\r?\n/).filter(Boolean).map((line) => ({ status: line.slice(0, 2).trim() || '?', path: line.slice(3).trim() })).filter((item) => !requestedPath || item.path === requestedPath);
+        const files = changed.slice(0, 100).map((item) => {
+          const diff = gitOutput(project.rootPath, ['diff', '--no-ext-diff', '--unified=40', '--', item.path]);
+          if (diff) return { ...item, diff };
+          let content = '';
+          try { content = fs.readFileSync(projectPath(project.rootPath, item.path), 'utf8'); } catch { /* deleted */ }
+          return { ...item, diff: content ? `--- /dev/null\n+++ b/${item.path}\n@@ -0,0 +1,${content.split(/\r?\n/).length} @@\n${content.split(/\r?\n/).map((line) => `+${line}`).join('\n')}` : '' };
+        });
+        return writeJson(res, 200, { projectId, branch: gitOutput(project.rootPath, ['branch', '--show-current']).trim(), files });
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
