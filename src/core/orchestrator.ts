@@ -1447,6 +1447,10 @@ export class AutonomousOrchestrator {
         this.budget.record({
           provider: plannerProvider,
           model: plannerModel,
+          runId: report.id,
+          orchestrationId: report.id,
+          requestId: `${report.id}:planner`,
+          attemptId: `${report.id}:planner:1`,
           purpose: 'ai-planner',
           usage: this.options.aiPlanner.lastUsage,
         });
