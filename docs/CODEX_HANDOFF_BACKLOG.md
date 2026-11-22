@@ -146,3 +146,8 @@ BATCH-22 Integrator blocker resolved. Root cause was integrate() reading only pl
 
 - JobKeeper.close now waits for child exit, kills on timeout, destroys stdio.
 - Default parallel 5 rounds completed with no hang; create still fails all 5 at 2.2s. R26 not closed.
+
+## BATCH-30 update
+
+- Instrumented create route: readBody 0-1ms, clients 0-1ms, service 2-3ms, response 2-3ms; client observed 752ms under 6 CPU burners and 2.2s under default parallel.
+- Root cause: test-process CPU starvation/OS child concurrency, not production create. Test resource isolation not yet implemented. R26 remains blocked.

@@ -144,3 +144,8 @@ BATCH-22 Integrator fix: production integrate() now consumes the integration Pla
 ## BATCH-29
 - JobKeeper.close 有界等待/杀进程/销毁管道；专项 3/3。
 - 默认并行 5 轮全部完成，无 HANG；但 create 5/5 失败（2.2s），R26 仍 BLOCKED。
+
+
+## BATCH-30
+- 分段证明 create 路由内 2-3ms，客户端 fetch 在 CPU 饥饿下 752ms/2.2s；根因是测试进程调度/OS 子进程竞争，不是生产 create。
+- 未实施测试资源隔离；R26 仍 BLOCKED。
