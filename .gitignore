@@ -16,3 +16,7 @@ release/*.zip
 release/*.sha256
 release/v1.0.0-rc1/
 release/extract-test/
+# V1.1 UI preview artifacts
+.ui-data/
+.ui-worker-id
+runs/

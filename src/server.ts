@@ -1,6 +1,8 @@
 import { WorkerRegistry } from './core/worker/worker-registry';
 import { WorkerSupervisor } from './core/worker/worker-supervisor';
 import fs from 'node:fs';
+import os from 'node:os';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import http from 'node:http';
 import path from 'node:path';
 import { URL } from 'node:url';
@@ -234,6 +236,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   });
 
   const workers = new WorkerRegistry(path.join(baseDir, 'runs'));
+  let systemCpu = process.cpuUsage();
+  let systemCpuAt = Date.now();
+  const loopHistogram = monitorEventLoopDelay({ resolution: 20 });
+  loopHistogram.enable();
   const fixtureWorkers = new Map<string, WorkerSupervisor>();
   let demoRunning = false;
   let latestDemo: { demoId: string; summaryPath: string; finishedAt: string } | null = null;
@@ -282,6 +288,27 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/health') {
         return writeJson(res, 200, { providers, at: nowIso() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/system') {
+        const now = Date.now();
+        const cpu = process.cpuUsage();
+        const elapsedMs = Math.max(1, now - systemCpuAt);
+        const user = cpu.user - systemCpu.user;
+        const system = cpu.system - systemCpu.system;
+        systemCpu = cpu; systemCpuAt = now;
+        const mem = process.memoryUsage();
+        return writeJson(res, 200, {
+          at: nowIso(),
+          cpuPercent: Math.max(0, Math.min(100, Math.round(((user + system) / 1000 / elapsedMs) * 100))),
+          rssMb: Math.round(mem.rss / 1048576),
+          heapUsedMb: Math.round(mem.heapUsed / 1048576),
+          loadAverage: os.loadavg(),
+          uptimeSec: Math.round(process.uptime()),
+          node: process.version,
+          platform: process.platform,
+          eventLoopMeanMs: Number.isFinite(loopHistogram.mean) ? Number((loopHistogram.mean / 1e6).toFixed(2)) : 0,
+        });
       }
 
       if (req.method === 'GET' && pathname === '/api/workers') {

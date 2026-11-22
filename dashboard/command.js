@@ -1,0 +1,192 @@
+'use strict';
+/* V1.1 command-center layer. Read-only over existing APIs; never drives fake state. */
+(() => {
+  const deck = document.getElementById('commandDeck');
+  if (!deck) return;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const MODELS = ['deepseek', 'openai', 'codex', 'qwen'];
+  const COLORS = { deepseek: '#60a5fa', openai: '#5eead4', codex: '#cbd5e1', qwen: '#a78bfa' };
+  const perfKey = 'mdc.v11.performance';
+  const charts = { cpu: [], rss: [], workers: [] };
+  let perf = localStorage.getItem(perfKey) || 'balanced';
+  let timer = 0;
+  let activeAgents = 0;
+  let lastFallbackCount = -1;
+  let raf = 0;
+  let cursorPhase = 0;
+  let workerPulse = 0;
+
+  async function token() {
+    try { if (window.mdcAuth?.getToken) return (await window.mdcAuth.getToken()) || ''; } catch { /* public */ }
+    try { if (typeof authToken === 'string') return authToken; } catch { /* not defined yet */ }
+    return '';
+  }
+  async function api(path) {
+    const t = await token();
+    const res = await fetch(path, { headers: t ? { 'x-mdc-token': t } : {} });
+    if (!res.ok) throw new Error(`${path} ${res.status}`);
+    return res.json();
+  }
+  function setPerf(mode) {
+    perf = ['high', 'balanced', 'low'].includes(mode) ? mode : 'balanced';
+    localStorage.setItem(perfKey, perf);
+    document.body.classList.remove('performance-high', 'performance-balanced', 'performance-low');
+    document.body.classList.add(`performance-${perf}`);
+    $$('#performanceSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.performance === perf));
+    deck.dataset.performance = perf;
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    const ms = perf === 'high' ? 2000 : perf === 'balanced' ? 4000 : 12000;
+    timer = setTimeout(refresh, ms);
+  }
+
+  function drawChart(canvas, values, color, maxValue) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (values.length < 2) return;
+    const max = Math.max(maxValue || 1, ...values);
+    ctx.beginPath();
+    values.forEach((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 3 - (v / max) * (h - 7);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, color + '55'); g.addColorStop(1, color + '00');
+    ctx.fillStyle = g; ctx.fill();
+  }
+
+  function setModel(model, info) {
+    const card = document.querySelector(`.model-card[data-model="${model}"]`);
+    if (!card) return;
+    const p = info.provider || {};
+    const state = info.state;
+    card.dataset.state = state;
+    const em = card.querySelector('.model-state');
+    if (em) em.textContent = state === 'active' ? '执行中' : state === 'online' ? (p.authenticated ? '已连接' : '可用') : state === 'budget' ? '预算限制' : state === 'error' ? '异常' : '未配置';
+    card.querySelectorAll('[data-field="tokens"]').forEach((el) => { el.textContent = `${info.tokens} tok`; });
+    card.querySelectorAll('[data-field="cost"]').forEach((el) => { el.textContent = info.costKnown ? `$${info.cost.toFixed(4)}` : 'unknown'; });
+  }
+
+  async function refresh() {
+    schedule();
+    try {
+      const [health, state, workers, usage, fallback, system] = await Promise.all([
+        api('/api/health').catch(() => ({ providers: {} })),
+        api('/api/state').catch(() => ({ runs: [], agents: [], tasks: [], projects: [] })),
+        api('/api/workers').catch(() => ({ workers: [] })),
+        api('/api/usage?limit=200').catch(() => ({ usage: [] })),
+        api('/api/fallback-attempts?limit=12').catch(() => ({ attempts: [] })),
+        api('/api/system').catch(() => null),
+      ]);
+      const providerHealth = health.providers || {};
+      const usageRows = Array.isArray(usage.usage) ? usage.usage : [];
+      const workerRows = Array.isArray(workers.workers) ? workers.workers : [];
+      const running = workerRows.filter((w) => ['running', 'paused', 'starting'].includes(w.status)).length;
+      const runRows = Array.isArray(state.runs) ? state.runs : [];
+      const activeRuns = runRows.filter((r) => ['queued', 'running', 'paused', 'testing'].includes(r.status)).length;
+      const agents = Array.isArray(state.agents) ? state.agents : [];
+      activeAgents = Math.max(running, activeRuns, agents.filter((a) => ['working', 'running', 'busy'].includes(a.status)).length);
+
+      const perModel = Object.fromEntries(MODELS.map((m) => [m, { tokens: 0, cost: 0, costKnown: true }]));
+      for (const row of usageRows) {
+        const m = row.provider;
+        if (!perModel[m]) continue;
+        perModel[m].tokens += Number(row.inputTokens || 0) + Number(row.outputTokens || 0);
+        if (row.costUsd == null || row.usageStatus === 'unknown') perModel[m].costKnown = false; else perModel[m].cost += Number(row.costUsd);
+      }
+      for (const m of MODELS) {
+        const p = providerHealth[m] || {};
+        const used = perModel[m];
+        const stateName = used.tokens > 0 ? 'active' : p.available ? 'online' : 'offline';
+        setModel(m, { provider: p, state: stateName, tokens: used.tokens, cost: used.cost, costKnown: used.costKnown });
+      }
+
+      const stage = $('#agentStage')?.closest('.stage-panel');
+      if (stage) stage.dataset.active = activeAgents > 0 ? 'true' : 'false';
+      document.body.dataset.activeAgents = activeAgents > 0 ? 'true' : 'false';
+      const activeEl = $('#stageActive'); if (activeEl) activeEl.textContent = `${activeAgents} active`;
+      const healthEl = $('#commandHealth');
+      if (healthEl) {
+        const online = MODELS.filter((m) => (providerHealth[m] || {}).available).length;
+        healthEl.textContent = `${online}/4 providers · ${running} workers · ${activeRuns} runs`;
+        healthEl.classList.toggle('warn', online === 0);
+      }
+
+      if (system) {
+        charts.cpu.push(Number(system.cpuPercent || 0)); charts.rss.push(Number(system.rssMb || 0)); charts.workers.push(running);
+        for (const key of Object.keys(charts)) if (charts[key].length > 40) charts[key].shift();
+        const cpuEl = $('#telemetryCpu'), rssEl = $('#telemetryRss'), wEl = $('#telemetryWorkers');
+        if (cpuEl) cpuEl.textContent = `${system.cpuPercent}%`;
+        if (rssEl) rssEl.textContent = `${system.rssMb} MB`;
+        if (wEl) wEl.textContent = String(running);
+        const loopEl = $('#telemetryLoop');
+        if (loopEl) loopEl.textContent = `${(system.eventLoopMeanMs ?? 0).toFixed ? Number(system.eventLoopMeanMs || 0).toFixed(2) : '--'} ms`;
+        drawChart($('#cpuCanvas'), charts.cpu, COLORS.openai, 100);
+        drawChart($('#rssCanvas'), charts.rss, COLORS.qwen);
+      } else {
+        if ($('#telemetryCpu')) $('#telemetryCpu').textContent = 'n/a';
+        if ($('#telemetryRss')) $('#telemetryRss').textContent = 'n/a';
+      }
+      if ($('#telemetryRunning')) $('#telemetryRunning').textContent = `${running} running`;
+      if ($('#telemetryWorkers')) $('#telemetryWorkers').textContent = String(running);
+
+      const attempts = Array.isArray(fallback.attempts) ? fallback.attempts : [];
+      const feed = $('#fallbackFeed');
+      const countEl = $('#fallbackCount');
+      if (countEl) countEl.textContent = String(attempts.length);
+      if (feed) {
+        if (!attempts.length) feed.innerHTML = '<span class="feed-empty">暂无接管事件</span>';
+        else feed.innerHTML = attempts.slice(-4).reverse().map((a) => {
+          const data = a.data || a;
+          return `<div class="feed-item"><i></i><b>${String(data.provider || data.from || '?')}</b><span>${String(data.phase || data.to || 'attempt')}${data.error ? ' · ' + String(data.error).slice(0, 48) : ''}</span></div>`;
+        }).join('');
+      }
+      if (lastFallbackCount >= 0 && attempts.length > lastFallbackCount) {
+        deck.classList.add('fallback-flash');
+        setTimeout(() => deck.classList.remove('fallback-flash'), 1600);
+      }
+      lastFallbackCount = attempts.length;
+      const wp = document.getElementById('workersPanel');
+      if (wp) wp.dataset.running = running > 0 ? 'true' : 'false';
+      const clock = $('#commandClock'); if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      const mode = $('#commandMode'); if (mode) mode.textContent = perf.toUpperCase() + ' / REAL STATE';
+    } catch (error) {
+      const h = $('#commandHealth'); if (h) { h.textContent = `API 异常: ${error.message}`; h.classList.add('warn'); }
+    }
+  }
+
+  function animateCursors() {
+    if (document.hidden || perf === 'low' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { raf = 0; return; }
+    const count = Math.min(activeAgents, 4);
+    cursorPhase += perf === 'high' ? 0.012 : 0.006;
+    const cursors = [['cursorDeepSeek', 0], ['cursorOpenAI', 1], ['cursorCodex', 2], ['cursorQwen', 3]];
+    for (const [id, index] of cursors) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      if (index >= count) { el.style.opacity = '0'; continue; }
+      el.style.opacity = perf === 'high' ? '.9' : '.55';
+      const t = cursorPhase + index * 1.7;
+      const x = 18 + (Math.sin(t * 0.9 + index) * 0.5 + 0.5) * 62;
+      const y = 22 + (Math.cos(t * 0.7 + index * 1.3) * 0.5 + 0.5) * 66;
+      el.style.transform = `translate3d(${x}vw, ${y}vh, 0)`;
+    }
+    raf = requestAnimationFrame(animateCursors);
+  }
+  function startCursors() { if (!raf) raf = requestAnimationFrame(animateCursors); }
+
+  $$('#performanceSwitch button').forEach((b) => b.addEventListener('click', () => setPerf(b.dataset.performance)));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
+  setPerf(perf);
+  refresh();
+  startCursors();
+  window.setInterval(() => { const c = $('#commandClock'); if (c) c.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); }, 1000);
+})();

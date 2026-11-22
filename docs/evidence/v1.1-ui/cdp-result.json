@@ -1,0 +1,83 @@
+{
+  "before": {
+    "models": 4,
+    "deck": true,
+    "mode": "performance-balanced",
+    "api": "1/4 providers · 1 workers · 0 runs"
+  },
+  "high": {
+    "mode": "performance-high",
+    "saved": "high",
+    "active": "high"
+  },
+  "low": {
+    "mode": "performance-low",
+    "saved": "low",
+    "active": "low"
+  },
+  "action": [
+    {
+      "requested": "pause",
+      "clicked": {
+        "clicked": true,
+        "text": "暂停"
+      },
+      "status": [
+        {
+          "id": "worker-run_fixture_1795357069319_ndt18",
+          "status": "paused"
+        },
+        {
+          "id": "worker-run_fixture_1795356997369_0np4v",
+          "status": "abnormal_exit"
+        },
+        {
+          "id": "worker-run_fixture_1795356946036_f7cg1",
+          "status": "abnormal_exit"
+        }
+      ]
+    },
+    {
+      "requested": "resume",
+      "clicked": {
+        "clicked": true,
+        "text": "恢复"
+      },
+      "status": [
+        {
+          "id": "worker-run_fixture_1795357069319_ndt18",
+          "status": "running"
+        },
+        {
+          "id": "worker-run_fixture_1795356997369_0np4v",
+          "status": "abnormal_exit"
+        },
+        {
+          "id": "worker-run_fixture_1795356946036_f7cg1",
+          "status": "abnormal_exit"
+        }
+      ]
+    },
+    {
+      "requested": "cancel",
+      "clicked": {
+        "clicked": true,
+        "text": "取消"
+      },
+      "status": [
+        {
+          "id": "worker-run_fixture_1795357069319_ndt18",
+          "status": "cancelled"
+        },
+        {
+          "id": "worker-run_fixture_1795356997369_0np4v",
+          "status": "abnormal_exit"
+        },
+        {
+          "id": "worker-run_fixture_1795356946036_f7cg1",
+          "status": "abnormal_exit"
+        }
+      ]
+    }
+  ]
+}
