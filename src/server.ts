@@ -390,6 +390,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         });
       }
 
+      if (req.method === 'GET' && pathname === '/api/fallback-attempts') {
+        const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') || 100)));
+        return writeJson(res, 200, { attempts: store.readEvents(0, 10000).filter((event) => event.type === 'fallback_attempt').slice(-limit).map((event) => ({ at: event.at, projectId: event.projectId, taskId: event.taskId, runId: event.runId, ...(event.data as Record<string, unknown>) })) });
+      }
+
       if (req.method === 'POST' && pathname === '/api/cost-policy') {
         const body = await readBody(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return writeJson(res, 400, { error: 'invalid config' });

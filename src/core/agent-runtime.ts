@@ -487,6 +487,8 @@ export class AgentRuntime {
     if (task.provider === 'scripted') env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
     const workerId = 'worker-' + runId;
     const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };
+    const attemptModel = task.model || (task.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL || 'deepseek-chat' : task.provider === 'openai' ? process.env.OPENAI_MODEL || 'gpt-4o-mini' : task.provider === 'qwen' ? process.env.QWEN_MODEL || 'qwen-max' : task.provider);
+    this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'started', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, startedAt: nowIso() } });
     const registration = new WorkerRegistry(this.options.runsDir).create({
       workerId, runId, taskId: task.id, orchestrationId: task.orchestrationId, projectId: task.projectId,
       provider: task.provider, model: task.model, workspacePath: workspace.path, artifactDir, usage,
@@ -528,16 +530,19 @@ export class AgentRuntime {
       const summary = String(message.summary || (message.ok ? 'worker completed' : 'worker failed'));
       registration.update({ status: message.ok ? 'success' : 'failed', exitCode, error: message.ok ? undefined : summary, result: { ok: Boolean(message.ok), summary } });
       if (!message.ok) {
+        this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'failed', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, error: String(message.summary || 'worker failed'), endedAt: nowIso() } });
         this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: String(message.errorCode || 'provider_error'), errorMessage: String(message.summary || 'worker failed') });
         return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: true };
       }
       const evidence = message.evidence as ExecutionEvidence | undefined;
       if (evidence?.testResult) this.store.addTestResult(evidence.testResult);
       this.store.updateRun(runId, { status: 'completed', endedAt: nowIso(), exitCode: 0, summary: String(message.summary || '') });
+      this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'succeeded', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, endedAt: nowIso() } });
       return { ok: true, summary: String(message.summary || 'worker completed'), evidence };
     } catch (error) {
       registration.update({ status: signal.aborted ? 'cancelled' : exitCode !== undefined ? 'abnormal_exit' : 'failed', exitCode, error: (error as Error).message });
       this.store.updateRun(runId, { status: signal.aborted ? 'timed_out' : 'crashed', endedAt: nowIso(), errorCode: signal.aborted ? 'timeout' : 'internal', errorMessage: (error as Error).message });
+      this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'failed', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, error: (error as Error).message, endedAt: nowIso() } });
       return { ok: false, summary: (error as Error).message, errorCode: signal.aborted ? 'timeout' : 'internal', retryable: true };
     } finally {
       signal.removeEventListener('abort', onAbort);
