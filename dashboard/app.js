@@ -90,6 +90,12 @@ function latestProjectRuns(tasks) {
 
 function render() {
   if (!state.data) return;
+  const projectSelect = $('#homeProject');
+  if (projectSelect) {
+    const current = projectSelect.value;
+    projectSelect.innerHTML = '<option value="">选择项目</option>' + (state.data.projects || []).map((project) => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name || project.id)}</option>`).join('');
+    projectSelect.value = current || state.data.projects?.[0]?.id || '';
+  }
   renderProviders();
   renderCostModels();
   renderDag();
@@ -236,14 +242,15 @@ async function connectAutonomyRun(runId) {
 async function runAutonomy() {
   const goal = ($('#homeGoal')?.value || $('#autonomyGoal')?.value || '').trim();
   if (!goal) { toast('请先输入开发目标', true); return; }
-  const project = state.data?.projects?.[0];
+  const selectedProject = $('#homeProject')?.value;
+  const project = (state.data?.projects || []).find((item) => item.id === selectedProject) || state.data?.projects?.[0];
   if (!project) { toast('没有项目，请先运行 demo', true); return; }
   $('#runAutonomy').disabled = true;
   try {
     const response = await authFetch('/api/orchestrator/runs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ goal, projectId: project.id }),
+    body: JSON.stringify({ goal, projectId: project.id }),
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);

@@ -246,8 +246,8 @@ async function createDashboard() {
   const credential = await issueCredential('dashboard');
   dashboardToken = credential?.token || '';
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 920,
+    width: Number(process.env.MDC_WINDOW_WIDTH || 1440),
+    height: Number(process.env.MDC_WINDOW_HEIGHT || 920),
     minWidth: 1100,
     minHeight: 720,
     backgroundColor: '#080b11',
@@ -554,6 +554,10 @@ async function start() {
   if (capture) {
     mainWindow.webContents.once('did-finish-load', async () => {
       await delay(6000);
+      if (process.env.MDC_UI_THEME === 'light' || process.env.MDC_UI_THEME === 'dark') {
+        await mainWindow.webContents.executeJavaScript(`localStorage.setItem('mdc.v12.theme','${process.env.MDC_UI_THEME}'); location.reload();`);
+        await delay(1200);
+      }
       if (process.argv.includes('--workspace')) {
         await mainWindow.webContents.executeJavaScript("localStorage.setItem('mdc.v12.mode','devops'); location.reload();");
         await delay(3500);

@@ -48,6 +48,7 @@
             <button data-mode="devops">开发工作区</button>
           </div>
           <button class="btn ghost" id="languageToggle" type="button">EN</button>
+          <button class="btn ghost" id="themeToggle" type="button" aria-label="切换主题">主题</button>
           <button class="btn ghost" id="refresh">刷新</button>
           <button class="btn primary" id="runDemo">运行 scripted 演示</button>
         </div>
@@ -61,7 +62,7 @@
           <div class="hero-task-box">
             <label for="homeGoal">你想让 AI 帮你做什么？</label>
             <textarea id="homeGoal" rows="3" placeholder="描述一个软件、功能或问题，AI 团队会为你制定计划并开始开发"></textarea>
-            <div class="hero-task-actions"><span>支持自然语言开发目标</span><button class="btn primary hero-start" id="homeStartTask" type="button">开始创建任务 <span>→</span></button></div>
+            <div class="hero-task-actions"><label class="hero-project">项目 <select id="homeProject" aria-label="选择项目"><option value="">选择项目</option></select></label><span>支持自然语言开发目标</span><button class="btn primary hero-start" id="homeStartTask" type="button">开始创建任务 <span>→</span></button></div>
           </div>
         </div>
         <div class="hero-orb" aria-hidden="true"><div class="orb-core"></div><i></i><i></i><i></i><span>AI</span></div>

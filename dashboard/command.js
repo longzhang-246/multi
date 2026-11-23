@@ -20,6 +20,16 @@
   let pendingPlan = null;
   let uiMode = localStorage.getItem(modeKey) || 'command';
   let language = localStorage.getItem(langKey) || 'zh';
+  const themeKey = 'mdc.v12.theme';
+  let theme = localStorage.getItem(themeKey) || 'system';
+  function applyTheme() {
+    const resolved = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
+    document.body.dataset.theme = resolved;
+    const button = document.getElementById('themeToggle');
+    if (button) button.textContent = theme === 'system' ? '系统主题' : theme === 'dark' ? '深色模式' : '浅色模式';
+    localStorage.setItem(themeKey, theme);
+  }
+  function cycleTheme() { theme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'; applyTheme(); }
 
   const translations = {
     '开发控制台': 'Dev Console', '任务拆分 · 并行隔离 · 真实测试 · 可恢复执行': 'Task split · isolated parallelism · real tests · recoverable execution',
@@ -332,6 +342,9 @@
   $('#languageToggle')?.addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; localStorage.setItem(langKey, language); applyLanguage(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
   applyMode();
+  applyTheme();
+  document.getElementById('themeToggle')?.addEventListener('click', cycleTheme);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (theme === 'system') applyTheme(); });
   applyLanguage();
   refresh();
   startCursors();

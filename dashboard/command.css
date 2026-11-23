@@ -218,6 +218,27 @@ body[data-ui-mode="devops"] { overflow: hidden; }
 body[data-ui-mode="devops"] .app { height: 100vh; }
 body[data-ui-mode="devops"] .sidebar { height: 100vh; }
 body[data-ui-mode="devops"] .main { max-width: none; width: calc(100% - 220px); height: 100vh; overflow: auto; padding: 16px 20px 12px; }
+
+/* UI-01 persistent system/light/dark theme */
+body[data-theme="dark"] {
+  --bg: #070b10; --bg2: #0b1118; --panel: rgba(12,20,32,.72); --line: rgba(255,255,255,.09); --line2: rgba(255,255,255,.16); --text: #e9f0f4; --muted: #8c9aa6; --dim: #5e6b76; --shadow: 0 18px 50px rgba(0,0,0,.24);
+  background: radial-gradient(1000px 500px at 10% -10%, rgba(45,212,191,.08), transparent 60%), radial-gradient(900px 500px at 100% 0%, rgba(96,165,250,.06), transparent 60%), var(--bg);
+}
+body[data-theme="dark"] .sidebar { background: rgba(7,12,20,.72); border-right-color: rgba(255,255,255,.09); }
+body[data-theme="dark"] .studio-hero { background: linear-gradient(135deg, rgba(18,28,48,.94), rgba(35,27,64,.84)); border-color: rgba(255,255,255,.12); }
+body[data-theme="dark"] .hero-copy h2, body[data-theme="dark"] .hero-task-box label { color: #eef3ff; }
+body[data-theme="dark"] .hero-copy p { color: #a3afc5; }
+body[data-theme="dark"] .hero-task-box { background: rgba(9,16,29,.82); border-color: rgba(255,255,255,.12); }
+body[data-theme="dark"] .hero-task-box textarea { color: #eef3ff; }
+body[data-theme="dark"] .panel, body[data-theme="dark"] .command-deck, body[data-theme="dark"] .notice, body[data-theme="dark"] .metrics .metric { background: rgba(9,16,27,.72); border-color: rgba(255,255,255,.11); box-shadow: 0 18px 50px rgba(0,0,0,.20); }
+body[data-theme="light"] .command-deck, body[data-theme="light"] .panel, body[data-theme="light"] .notice, body[data-theme="light"] .metrics .metric { background: rgba(255,255,255,.70); border-color: rgba(80,100,145,.12); }
+body[data-theme="light"] .command-deck { background: linear-gradient(135deg, rgba(255,255,255,.78), rgba(239,244,255,.78)); color: #23304b; }
+body[data-theme="light"] .model-card, body[data-theme="light"] .stage-panel, body[data-theme="light"] .telemetry-panel, body[data-theme="light"] .command-task-center { background: rgba(255,255,255,.62); border-color: rgba(80,100,145,.14); color: #283754; }
+body[data-theme="light"] .model-card .model-role, body[data-theme="light"] .model-card .model-state, body[data-theme="light"] .model-stats, body[data-theme="light"] .stage-head, body[data-theme="light"] .telem span, body[data-theme="light"] .telem em { color: #71809a; }
+body[data-theme="light"] .mesh-label, body[data-theme="light"] .agent-label, body[data-theme="light"] .agent-sub { fill: #51617c; color: #51617c; }
+.hero-project { display: inline-flex; align-items: center; gap: 6px; color: #7f8ba1; font-size: 11px; }
+.hero-project select { max-width: 150px; border: 1px solid rgba(100,120,170,.18); border-radius: 9px; padding: 7px 9px; color: var(--text); background: rgba(255,255,255,.38); }
+body[data-theme="dark"] .hero-project select { background: rgba(8,14,25,.76); border-color: rgba(255,255,255,.12); }
 body[data-ui-mode="devops"] .head { margin-bottom: 12px; }
 body[data-ui-mode="devops"] .head h1 { font-size: 24px; }
 body[data-ui-mode="devops"] .head .sub { display: none; }
