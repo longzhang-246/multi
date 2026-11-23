@@ -1,6 +1,7 @@
 import { RepoScan } from '../planner';
 import { Task } from '../types';
 import { BudgetManager } from '../budget-manager';
+import { modelFor } from '../model-config';
 
 export interface GptHealth {
   available: boolean;
@@ -84,7 +85,7 @@ export class OpenAiGptProvider {
   } = {}) {
     this.apiKey = options.apiKey ?? process.env.OPENAI_API_KEY ?? process.env.GPT_API_KEY ?? '';
     this.baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
-    this.model = options.model ?? process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
+    this.model = modelFor('openai', options.model ?? process.env.OPENAI_MODEL);
     this.maxOutputTokens = Math.max(1, Math.min(4096, options.maxOutputTokens ?? Number(process.env.OPENAI_MAX_OUTPUT_TOKENS || 256)));
     const configured = options.tokenLimitParam || process.env.OPENAI_TOKEN_LIMIT_PARAM;
     this.tokenLimitParam = configured === 'max_tokens' || configured === 'max_completion_tokens'

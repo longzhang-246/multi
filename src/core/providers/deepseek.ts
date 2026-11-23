@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
+import { modelFor } from '../model-config';
 
 type FetchLike = (input: string, init?: Record<string, unknown>) => Promise<{
   ok: boolean;
@@ -47,7 +48,7 @@ export class DeepSeekProvider implements Provider {
   constructor(options: DeepSeekOptions = {}) {
     this.apiKey = options.apiKey ?? process.env.DEEPSEEK_API_KEY ?? '';
     this.baseUrl = (options.baseUrl ?? process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com').replace(/\/+$/, '');
-    this.model = options.model ?? process.env.DEEPSEEK_MODEL ?? 'deepseek-chat';
+    this.model = modelFor('deepseek', options.model ?? process.env.DEEPSEEK_MODEL);
     this.timeoutMs = options.timeoutMs ?? 300000;
     this.fetchImpl =
       options.fetchImpl ??

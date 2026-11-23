@@ -24,6 +24,7 @@ import { BudgetManager } from './budget-manager';
 import { ModelRegistry } from './model-registry';
 import { ExecutionRouter, RoutingStrategy } from './execution-router';
 import { AgentHandoffCoordinator } from './agent-handoff-coordinator';
+import { modelFor } from './model-config';
 
 export interface AiReviewer {
   provider?: ProviderKind;
@@ -726,7 +727,7 @@ export class AutonomousOrchestrator {
               state.reviews.push(record);
               this.budget.record({
                 provider,
-                model: impl.model || (provider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : provider),
+                model: impl.model || modelFor(provider),
                 taskId: task.id,
                 runId: reviewerRunId,
                 orchestrationId: audit.orchestrationId,
@@ -824,7 +825,7 @@ export class AutonomousOrchestrator {
           }
           this.budget.record({
             provider: reviewerProvider,
-            model: reviewerImpl.model || (reviewerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : reviewerProvider),
+            model: reviewerImpl.model || modelFor(reviewerProvider),
             taskId: task.id,
             runId: reviewerRunId,
             orchestrationId: audit.orchestrationId,
@@ -1504,7 +1505,7 @@ export class AutonomousOrchestrator {
       if (this.options.plannerMode === 'ai') {
         if (!this.options.aiPlanner) throw new Error('AI Planner 模式需要 aiPlanner；未配置，不能用规则拆分冒充 AI');
         const plannerProvider = this.options.aiPlanner.provider || 'deepseek';
-        const plannerModel = this.options.aiPlanner.model || (plannerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : plannerProvider);
+        const plannerModel = this.options.aiPlanner.model || modelFor(plannerProvider);
         const plannerBudget = this.costPolicy.canCall(this.store.state.usage, plannerProvider, plannerModel);
         if (!plannerBudget.allowed) {
           throw new Error(`Planner budget blocked: ${plannerBudget.reason}`);

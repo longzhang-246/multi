@@ -9,6 +9,11 @@ export interface ModelPrice {
   model: string;
   inputPerMillionUsd?: number;
   outputPerMillionUsd?: number;
+  cachedInputPerMillionUsd?: number;
+  inputPerMillionUsdPeak?: number;
+  outputPerMillionUsdPeak?: number;
+  cachedInputPerMillionUsdPeak?: number;
+  priceVersion?: string;
   source: string;
   effectiveAt: string;
 }
@@ -73,6 +78,13 @@ export interface CostRouteDecision {
 }
 
 const PROVIDERS: ProviderKind[] = ['deepseek', 'openai', 'codex', 'qwen'];
+
+/** DeepSeek peak windows are UTC 01:00-04:00 and 06:00-10:00 on weekdays. */
+export function isDeepSeekPeakUtc(date: Date): boolean {
+  const day = date.getUTCDay();
+  const hour = date.getUTCHours();
+  return day >= 1 && day <= 5 && ((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10));
+}
 
 export function defaultCostPolicyConfig(): CostPolicyConfig {
   return {
@@ -155,12 +167,19 @@ export class CostPolicy {
     return this.config.prices.find((item) => item.provider === provider && item.model === model);
   }
 
-  estimateCost(provider: ProviderKind, model: string, inputTokens = 0, outputTokens = 0): number | undefined {
+  estimateCost(provider: ProviderKind, model: string, inputTokens = 0, outputTokens = 0, cachedInputTokens = 0): number | undefined {
     const price = this.price(provider, model);
     if (!price) return undefined;
-    if (price.inputPerMillionUsd === undefined && price.outputPerMillionUsd === undefined) return undefined;
-    const input = price.inputPerMillionUsd === undefined ? 0 : (inputTokens / 1_000_000) * price.inputPerMillionUsd;
-    const output = price.outputPerMillionUsd === undefined ? 0 : (outputTokens / 1_000_000) * price.outputPerMillionUsd;
+    const peak = provider === 'deepseek' && isDeepSeekPeakUtc(new Date());
+    const inputRate = peak ? price.inputPerMillionUsdPeak ?? price.inputPerMillionUsd : price.inputPerMillionUsd;
+    const outputRate = peak ? price.outputPerMillionUsdPeak ?? price.outputPerMillionUsd : price.outputPerMillionUsd;
+    if (inputRate === undefined && outputRate === undefined) return undefined;
+    const cachedRate = peak
+      ? price.cachedInputPerMillionUsdPeak ?? price.cachedInputPerMillionUsd ?? inputRate
+      : price.cachedInputPerMillionUsd ?? inputRate;
+    const uncachedTokens = Math.max(0, inputTokens - cachedInputTokens);
+    const input = inputRate === undefined ? 0 : (uncachedTokens / 1_000_000) * inputRate + (cachedInputTokens / 1_000_000) * (cachedRate || 0);
+    const output = outputRate === undefined ? 0 : (outputTokens / 1_000_000) * outputRate;
     return Number((input + output).toFixed(6));
   }
 

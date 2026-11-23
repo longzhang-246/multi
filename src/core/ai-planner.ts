@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { newId, nowIso } from './store';
 import { DevelopmentPlan, PlannedTask, RepoScan } from './planner';
 import { Project, ProviderKind, Task } from './types';
+import { modelFor } from './model-config';
 import {
   approvalFromFindings,
   formatFinding,
@@ -37,11 +38,13 @@ export class DeepSeekPlanningClient {
   constructor(
     private readonly apiKey = process.env.DEEPSEEK_API_KEY || '',
     private readonly baseUrl = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, ''),
-    private readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+    private readonly model = modelFor('deepseek', process.env.DEEPSEEK_MODEL),
     private readonly fetchImpl: FetchLike = ((input, init) =>
       (globalThis.fetch as unknown as FetchLike)(input, init)),
     private readonly timeoutMs = Number(process.env.DEEPSEEK_TIMEOUT_MS || 60000),
   ) {}
+
+  get selectedModel(): string { return this.model; }
 
   get available(): boolean {
     return Boolean(this.apiKey);
@@ -93,10 +96,10 @@ function stripFence(text: string): string {
 
 export class DeepSeekPlanner {
   readonly provider = 'deepseek' as const;
-  readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+  readonly model: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
 
-  constructor(private readonly client = new DeepSeekPlanningClient()) {}
+  constructor(private readonly client = new DeepSeekPlanningClient()) { this.model = client.selectedModel; }
 
   async plan(input: { project: Project; goal: string; scan: RepoScan }): Promise<DevelopmentPlan> {
     const prompt = [
@@ -180,10 +183,10 @@ export class DeepSeekPlanner {
 
 export class DeepSeekReviewer {
   readonly provider = 'deepseek' as const;
-  readonly model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+  readonly model: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
 
-  constructor(private readonly client = new DeepSeekPlanningClient()) {}
+  constructor(private readonly client = new DeepSeekPlanningClient()) { this.model = client.selectedModel; }
 
   async review(input: { task: Task; diff: string; testPassed: boolean }): Promise<{
     approved: boolean;

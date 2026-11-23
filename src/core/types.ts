@@ -404,6 +404,7 @@ export interface ProviderEvent {
 export interface ProviderUsageInput {
   inputTokens?: number;
   outputTokens?: number;
+  cachedInputTokens?: number;
   costUsd?: number;
   calls?: number;
 }

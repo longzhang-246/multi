@@ -1,5 +1,6 @@
 import { StateStore } from './store';
 import { ProviderHealth, ProviderKind } from './types';
+import { modelFor } from './model-config';
 
 export type ModelStatus =
   | 'Online'
@@ -130,7 +131,7 @@ export class ModelRegistry {
     }
     return {
       provider,
-      model: state?.model || (provider === 'deepseek' ? 'deepseek-chat' : provider),
+      model: modelFor(provider, state?.model),
       status,
       quota: state?.quota || (provider === 'codex' ? 'unknown' : 'ok'),
       authenticated: Boolean(health?.authenticated),

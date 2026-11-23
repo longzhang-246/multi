@@ -15,6 +15,9 @@ export interface BudgetConfig {
   maxModelCalls?: number;
   maxModelCostUsd?: number;
   warningPercent?: number;
+  maxInputTokens?: number;
+  maxOutputTokens?: number;
+  blockUnknownPrice?: boolean;
 }
 
 export class BudgetExceededError extends Error {
@@ -37,6 +40,9 @@ export function loadBudgetConfig(baseDir: string): BudgetConfig {
     maxModelCalls: process.env.MDC_MODEL_CALLS ? Number(process.env.MDC_MODEL_CALLS) : undefined,
     maxModelCostUsd: process.env.MDC_MODEL_COST_USD ? Number(process.env.MDC_MODEL_COST_USD) : undefined,
     warningPercent: process.env.MDC_BUDGET_WARNING_PERCENT ? Number(process.env.MDC_BUDGET_WARNING_PERCENT) : 80,
+    maxInputTokens: Number(process.env.MDC_MAX_INPUT_TOKENS || 32_000),
+    maxOutputTokens: Number(process.env.MDC_MAX_OUTPUT_TOKENS || 1_024),
+    blockUnknownPrice: process.env.MDC_BLOCK_UNKNOWN_PRICE !== '0',
   };
   const file = path.join(baseDir, 'config', 'budget.json');
   if (fs.existsSync(file)) {

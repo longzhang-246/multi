@@ -11,6 +11,7 @@ import { BudgetManager } from './budget-manager';
 import { TaskExecutor } from './task-executor';
 import { WorkerRegistry } from './worker/worker-registry';
 import { WorkerSupervisor } from './worker/worker-supervisor';
+import { modelFor } from './model-config';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
@@ -55,7 +56,7 @@ export class AgentRuntime {
     purpose: string;
     usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; calls?: number };
   }): void {
-    const resolvedModel = input.model || (input.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL || 'deepseek-chat' : input.provider === 'openai' ? process.env.OPENAI_MODEL || 'gpt-4o-mini' : input.provider === 'qwen' ? process.env.QWEN_MODEL || 'qwen-max' : input.provider === 'codex' ? 'codex-cli' : 'scripted');
+    const resolvedModel = modelFor(input.provider, input.model || (input.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL : input.provider === 'openai' ? process.env.OPENAI_MODEL : input.provider === 'qwen' ? process.env.QWEN_MODEL : undefined));
     if (this.budget instanceof BudgetManager) {
       this.budget.record({ ...input, model: resolvedModel, orchestrationId: input.orchestrationId, requestId: input.requestId, attemptId: input.attemptId, usage: input.usage });
       return;
@@ -491,7 +492,7 @@ export class AgentRuntime {
     if (task.provider === 'scripted') env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
     const workerId = 'worker-' + runId;
     const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };
-    const attemptModel = task.model || (task.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL || 'deepseek-chat' : task.provider === 'openai' ? process.env.OPENAI_MODEL || 'gpt-4o-mini' : task.provider === 'qwen' ? process.env.QWEN_MODEL || 'qwen-max' : task.provider);
+    const attemptModel = modelFor(task.provider, task.model || (task.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL : task.provider === 'openai' ? process.env.OPENAI_MODEL : task.provider === 'qwen' ? process.env.QWEN_MODEL : undefined));
     this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'started', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, startedAt: nowIso() } });
     const registration = new WorkerRegistry(this.options.runsDir).create({
       workerId, runId, taskId: task.id, orchestrationId: task.orchestrationId, projectId: task.projectId,

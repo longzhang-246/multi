@@ -13,6 +13,7 @@ import { DeepSeekProvider } from './core/providers/deepseek';
 import { QwenProvider } from './core/providers/qwen-provider';
 import { ScriptedProvider } from './core/providers/scripted';
 import { ProviderHealth } from './core/types';
+import { modelFor } from './core/model-config';
 import { VisualSessionManager } from './core/visual/session-manager';
 import { VisualSessionSpec } from './core/visual/types';
 import { ApprovalService } from './core/approvals';
@@ -217,7 +218,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const gptReviewer = new GptReviewer(new OpenAiGptProvider({ maxOutputTokens: 1024 }));
   const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
   const modelRegistry = new ModelRegistry(store, {
-    deepseek: { health: deepseek, model: process.env.DEEPSEEK_MODEL || 'deepseek-chat', quota: 'ok' },
+    deepseek: { health: deepseek, model: modelFor('deepseek', process.env.DEEPSEEK_MODEL), quota: 'ok' },
     codex: { health: codex, model: 'codex-cli', quota: 'unknown' },
     qwen: {
       health: qwen,
@@ -232,7 +233,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         authenticated: gptStatus.authenticated,
         reason: gptStatus.reason,
       },
-      model: gptStatus.model || 'gpt-4o-mini',
+      model: gptStatus.model || modelFor('openai', process.env.OPENAI_MODEL),
       quota: gptStatus.available ? 'ok' : 'unknown',
     },
   });
