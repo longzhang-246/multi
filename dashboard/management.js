@@ -192,7 +192,7 @@
       delete document.body.dataset.management;
       if (['overview', 'devopsWorkspace', 'evidence', 'rulesCenter'].includes(page)) {
         find(`#modeSwitch [data-mode="${page === 'overview' ? 'command' : 'devops'}"]`)?.click();
-        document.getElementById(page)?.scrollIntoView({ block: 'start' });
+        document.getElementById(page === 'devopsWorkspace' ? 'aiWorkspace' : page)?.scrollIntoView({ block: 'start' });
       }
       return;
     }

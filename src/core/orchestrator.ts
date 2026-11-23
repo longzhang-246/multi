@@ -1612,7 +1612,9 @@ export class AutonomousOrchestrator {
         plan = planner.plan(project, goal);
       }
       report.plan = plan;
-      stage('planner', 'completed', plan.summary, { tasks: plan.tasks.length, aiBacked: plan.aiBacked });
+      const plannerAgent = this.createAgent('planner', this.options.aiPlanner?.provider || providerKind, 0);
+      this.store.upsertAgent({ ...plannerAgent, status: 'idle' });
+      stage('planner', 'completed', plan.summary, { tasks: plan.tasks.length, aiBacked: plan.aiBacked, agentId: plannerAgent.id });
       if (this.options.planTransform) {
         plan = this.options.planTransform(plan);
         report.plan = plan;
@@ -1625,8 +1627,6 @@ export class AutonomousOrchestrator {
         ...plan,
         tasks: plan.tasks.filter((task) => task.role !== 'integrator'),
       };
-      const plannerAgent = this.createAgent('planner', providerKind, 0);
-      this.store.upsertAgent({ ...plannerAgent, status: 'idle' });
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
       const tasks = plannerImpl.materialize(workerPlan, this.store);
       if (this.engineeringRules) {

@@ -328,12 +328,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (scriptedOnly && pathname.startsWith('/api/')) {
         const allowedPost = req.method === 'POST' && (
           pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
+          /^\/api\/orchestrator\/runs\/[^/]+\/(pause|resume|cancel)$/.test(pathname) ||
           /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
-          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/events)?)?$/.test(pathname) ||
-          /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/diff)?)?$/.test(pathname)
+          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace))?)?$/.test(pathname) ||
+          /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
+          /^\/api\/workers\/[^/]+\/logs$/.test(pathname)
         );
         if (!allowedPost && !readOnly) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
@@ -538,12 +540,29 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
         const integrationWorkspace = store.state.workspaces.find((workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active' && fs.existsSync(workspace.path));
-        const sourceRoot = integrationWorkspace?.path || project.rootPath;
+        const taskId = url.searchParams.get('taskId');
+        const selectedTask = taskId ? store.getTask(taskId) : undefined;
+        if (taskId && selectedTask?.projectId !== projectId) return writeJson(res, 404, { error: '项目中不存在此任务' });
+        const taskRun = taskId ? store.state.runs.filter((run) => run.taskId === taskId).at(-1) : undefined;
+        const taskWorkspace = selectedTask && (selectedTask.role === 'integrator' ? integrationWorkspace :
+          store.state.workspaces.find((item) => item.projectId === projectId && item.status === 'active' &&
+            (item.taskId === taskId || (taskRun && item.path === taskRun.workspacePath))));
+        if (taskId && (!taskWorkspace || !fs.existsSync(taskWorkspace.path))) return writeJson(res, 404, { error: '任务工作树尚不可用' });
+        const sourceWorkspace = taskId ? taskWorkspace : integrationWorkspace;
+        const sourceRoot = sourceWorkspace?.path || project.rootPath;
         if (projectFilesMatch) return writeJson(res, 200, { projectId, rootPath: sourceRoot, files: listProjectFiles(sourceRoot) });
         if (projectFileMatch) {
           const relativePath = String(url.searchParams.get('path') || '');
-          if (!relativePath || relativePath.includes('\\') || relativePath.split('/').some((part) => part === '..')) return writeJson(res, 400, { error: 'invalid path' });
-          const absolute = projectPath(sourceRoot, relativePath);
+          if (!relativePath || relativePath.includes('\\') || path.isAbsolute(relativePath) || relativePath.split('/').some((part) => part === '..' || PROJECT_EXCLUDED_DIRS.has(part))) return writeJson(res, 400, { error: 'invalid path' });
+          const target = projectPath(sourceRoot, relativePath);
+          if (!fs.existsSync(target)) return writeJson(res, 404, { error: '文件不存在' });
+          const absolute = fs.realpathSync(target);
+          const resolvedRoot = fs.realpathSync(sourceRoot);
+          const relative = path.relative(resolvedRoot, absolute);
+          if (path.isAbsolute(relative) || relative === '..' || relative.startsWith('..' + path.sep) ||
+              relative.split(path.sep).some((part) => PROJECT_EXCLUDED_DIRS.has(part))) {
+            return writeJson(res, 400, { error: '文件位于可预览范围之外' });
+          }
           const stat = fs.statSync(absolute);
           if (!stat.isFile() || stat.size > 1024 * 1024) return writeJson(res, 413, { error: 'file too large or not a file' });
           const extension = path.extname(absolute).toLowerCase();
@@ -553,21 +572,37 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return writeJson(res, 200, { projectId, path: relativePath, content, size: stat.size, modifiedAt: stat.mtime.toISOString(), status: status || 'clean' });
         }
         const requestedPath = String(url.searchParams.get('path') || '');
-        const diffBase = integrationWorkspace?.baseCommit;
-        const changedOutput = diffBase ? gitOutput(sourceRoot, ['diff', '--name-status', diffBase, 'HEAD']) : gitOutput(sourceRoot, ['status', '--short', '--untracked-files=all']);
-        const changed = changedOutput.split(/\r?\n/).filter(Boolean).map((line) => {
-          const parts = line.includes('\t') ? line.split('\t') : [line.slice(0, 2).trim() || '?', line.slice(3).trim()];
-          return { status: parts[0] || '?', path: parts[parts.length - 1] || '' };
-        }).filter((item) => !requestedPath || item.path === requestedPath);
+        const diffBase = sourceWorkspace?.baseCommit || 'HEAD';
+        const log = gitOutput(sourceRoot, ['log', '-12', '--format=%H%x00%aI%x00%s']);
+        const commits = log.trim().split(/\r?\n/).filter(Boolean).map((line) => {
+          const [id, at, title] = line.split('\0');
+          return { id, at, title };
+        });
+        const parts = gitOutput(sourceRoot, ['diff', '--no-ext-diff', '--no-renames', '--name-status', '-z', diffBase]).split('\0');
+        const changeList: Array<{ path: string; status: string }> = [];
+        for (let i = 0; i + 1 < parts.length && parts[i]; i += 2) changeList.push({ status: parts[i], path: parts[i + 1] });
+        for (const file of gitOutput(sourceRoot, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean)) {
+          if (!changeList.some((item) => item.path === file)) changeList.push({ status: 'A', path: file });
+        }
+        const changed = changeList.filter((item) => !requestedPath || item.path === requestedPath);
         const files = changed.slice(0, 100).map((item) => {
-          const diffArgs = diffBase ? ['diff', '--no-ext-diff', '--unified=40', diffBase, 'HEAD', '--', item.path] : ['diff', '--no-ext-diff', '--unified=40', '--', item.path];
+          const diffArgs = ['--literal-pathspecs', 'diff', '--no-ext-diff', '--no-renames', '--unified=3', diffBase, '--', item.path];
           const diff = gitOutput(sourceRoot, diffArgs);
-          if (diff) return { ...item, diff };
+          if (diff || item.status !== 'A') return { ...item, diff };
           let content = '';
-          try { content = fs.readFileSync(projectPath(sourceRoot, item.path), 'utf8'); } catch { /* deleted */ }
+          try {
+            const target = projectPath(sourceRoot, item.path);
+            const stat = fs.lstatSync(target);
+            const relative = path.relative(fs.realpathSync(sourceRoot), fs.realpathSync(target));
+            if (stat.isFile() && stat.size <= 1024 * 1024 && PROJECT_TEXT_EXTENSIONS.has(path.extname(target).toLowerCase()) &&
+                !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep)) {
+              content = fs.readFileSync(target, 'utf8');
+            }
+          } catch { /* missing or inaccessible */ }
           return { ...item, diff: content ? `--- /dev/null\n+++ b/${item.path}\n@@ -0,0 +1,${content.split(/\r?\n/).length} @@\n${content.split(/\r?\n/).map((line) => `+${line}`).join('\n')}` : '' };
         });
-        return writeJson(res, 200, { projectId, branch: gitOutput(sourceRoot, ['branch', '--show-current']).trim(), files });
+        return writeJson(res, 200, { projectId, branch: gitOutput(sourceRoot, ['branch', '--show-current']).trim(), files, commits,
+          total: changed.length, scope: taskId ? 'task' : 'project' });
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
@@ -806,13 +841,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       const orchestratorMatch = pathname.match(
-        /^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|pause|resume|cancel|recovery|recover))?$/,
+        /^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|workspace|pause|resume|cancel|recovery|recover))?$/,
       );
       if (orchestratorMatch) {
         const runId = orchestratorMatch[1] ? decodeURIComponent(orchestratorMatch[1]) : '';
         const action = orchestratorMatch[2] || '';
         if (req.method === 'GET' && !runId) {
-          return writeJson(res, 200, { runs: orchestrationService.list() });
+          const project = url.searchParams.get('projectId');
+          const runs = orchestrationService.list();
+          return writeJson(res, 200, { runs: project ? runs.filter((run) => run.projectId === project).slice(0, 50) : runs });
         }
         if (req.method === 'POST' && !runId) {
           const body = await readBody(req);
@@ -912,6 +949,28 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return writeJson(res, 202, { runId: run.id, run });
         }
         if (!runId) return writeJson(res, 404, { error: '未知的编排操作' });
+        if (req.method === 'GET' && action === 'workspace') {
+          const run = orchestrationService.get(runId);
+          if (!run) return writeJson(res, 404, { error: '运行不存在' });
+          const tasks = store.listTasks(run.projectId).filter((task) => task.orchestrationId === run.id);
+          const taskIds = new Set(tasks.map((task) => task.id));
+          const attempts = store.state.runs.filter((attempt) => taskIds.has(attempt.taskId));
+          const reviews = store.state.reviews.filter((review) => taskIds.has(review.taskId));
+          const agentIds = new Set([...attempts.map((attempt) => attempt.agentId), ...reviews.map((review) => review.reviewerAgentId)]);
+          return writeJson(res, 200, {
+            run, tasks: tasks.map(({ id, title, status, role, parentTaskId, dependsOn, fileClaims, createdAt, updatedAt, lastError, blockedReason }) =>
+              ({ id, title, status, role, parentTaskId, dependsOn, fileClaims, createdAt, updatedAt, lastError, blockedReason })),
+            attempts, reviews,
+            agents: store.state.agents.filter((agent) => agentIds.has(agent.id) || (agent.currentTaskId && taskIds.has(agent.currentTaskId)) ||
+              run.events.some((event) => (event.data as { agentId?: string } | undefined)?.agentId === agent.id)),
+            workers: workers.list().filter((worker) => taskIds.has(worker.taskId)),
+            tests: store.state.testResults.filter((test) => taskIds.has(test.taskId)),
+            approvals: engineeringRules.listApprovals().filter((approval) => taskIds.has(approval.taskId)),
+            usage: store.state.usage.filter((row) => row.orchestrationId === run.id || (row.taskId && taskIds.has(row.taskId))),
+            events: store.readEvents(0, Number.MAX_SAFE_INTEGER).filter((event) =>
+              event.orchestrationId === run.id || (event.taskId && taskIds.has(event.taskId))).slice(-150),
+          });
+        }
         if (req.method === 'GET' && !action) {
           const run = orchestrationService.get(runId);
           if (!run) return writeJson(res, 404, { error: '运行不存在' });

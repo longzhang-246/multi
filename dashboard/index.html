@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/command.css">
   <link rel="stylesheet" href="/management.css">
+  <link rel="stylesheet" href="/ai-workspace.css">
 </head>
 <body>
   <div class="app">
@@ -184,7 +185,45 @@
         </div>
       </section>
 
-      <section class="panel mode-devops devops-workspace" id="devopsWorkspace">
+      <section id="aiWorkspace" class="mode-devops ai-workspace" aria-labelledby="workspaceTitle">
+        <header class="ws-heading">
+          <div><h2 id="workspaceTitle">AI 开发工作区</h2><p>跟踪开发协作，查看测试与交付成果。</p></div>
+          <a class="ws-button" href="#overview">回首页创建任务</a>
+        </header>
+        <div class="ws-filters">
+          <label>项目 <select id="wsProject"><option value="">选择项目</option></select></label>
+          <label>开发记录 <select id="wsRun"><option value="">选择开发记录</option></select></label>
+          <button id="wsRefresh" type="button">刷新</button>
+        </div>
+        <p id="wsMessage" role="status"></p>
+        <section class="ws-canvas" aria-label="AI 协作画布">
+          <header class="ws-section-head"><div><h3>AI 协作画布</h3><p id="wsRunTitle">选择开发记录查看协作过程</p></div><div id="wsRunControl"></div></header>
+          <div id="wsAgents"></div>
+          <div id="wsTransfers"></div>
+        </section>
+        <section class="ws-progress ws-card" aria-label="开发阶段">
+          <div><h3>开发阶段</h3><p id="wsNext">等待选择开发记录</p></div>
+          <ol id="wsStages"></ol>
+        </section>
+        <section class="ws-card" aria-label="文件与交付">
+          <header class="ws-section-head"><div><h3>文件与交付</h3><p id="wsDelivery">选择项目查看文件和改动</p></div>
+            <div class="ws-file-actions"><label>文件范围 <select id="wsFileScope"><option value="">项目当前版本</option></select></label>
+              <button type="button" id="wsFilesRefresh">刷新文件</button></div>
+          </header>
+          <div class="ws-artifacts">
+            <div class="ws-tree"><label for="wsFileSearch">搜索文件</label><input id="wsFileSearch" type="search" placeholder="输入文件名">
+              <div id="wsFiles" aria-label="项目文件树"></div>
+            </div>
+            <div class="ws-preview"><h4 id="wsFileTitle">文件预览</h4><pre id="wsCode" aria-label="文件内容">从文件树选择文件</pre></div>
+          </div>
+          <p id="wsGitSummary"></p>
+          <details id="wsDiffDetails"><summary>展开代码改动</summary><div id="wsDiff"></div></details>
+          <details><summary>提交记录</summary><ol id="wsCommits"></ol></details>
+        </section>
+        <details class="ws-card" id="wsAdvanced"><summary>高级信息 · 测试、日志与执行详情</summary>
+          <div id="wsTechnical"></div>
+          <details id="wsClassic"><summary>打开现有专业工具</summary>
+      <section class="panel devops-workspace" id="devopsWorkspace">
         <div class="panel-head"><div><h2>专业开发工作区</h2><p>项目、文件、Diff、任务与版本状态共用真实 Store/API</p></div><span class="mono" id="devopsProjectState">—</span></div>
         <div class="devops-toolbar">
           <label>项目 <select id="devopsProjectSelect"></select></label>
@@ -222,6 +261,9 @@
         </div>
       </section>
 
+          </details>
+        </details>
+      </section>
       <section class="notice mode-command" id="notice">
         <div class="notice-icon">!</div>
         <div>
@@ -422,6 +464,7 @@
   <script src="/app.js"></script>
   <script src="/command.js"></script>
   <script src="/management.js"></script>
+  <script src="/ai-workspace.js"></script>
   <script src="/rules.js"></script>
 </body>
 </html>

@@ -340,7 +340,11 @@
   if (retry) retry.addEventListener('click', () => refresh());
   window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
   window.addEventListener('online', () => refresh());
-  $$('#modeSwitch button').forEach((b) => b.addEventListener('click', () => { uiMode = b.dataset.mode; applyMode(); }));
+  $$('#modeSwitch button').forEach((b) => b.addEventListener('click', (event) => {
+    uiMode = b.dataset.mode;
+    applyMode();
+    if (event.isTrusted) location.hash = uiMode === 'devops' ? 'devopsWorkspace' : 'overview';
+  }));
   window.addEventListener('mdc:open-project', (event) => {
     openedProject = event.detail;
     const select = $('#devopsProjectSelect');
