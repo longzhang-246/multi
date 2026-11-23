@@ -1,0 +1,90 @@
+{
+  "electron": "33.4.11",
+  "pid": 34332,
+  "requests": [
+    {
+      "path": "/api/manual/plans/plan_1795447593579_ozol0/approve",
+      "status": 200
+    },
+    {
+      "path": "/api/manual/plans/plan_1795447593579_ozol0/tasks/Frontend%20UI/approve",
+      "status": 200
+    },
+    {
+      "path": "/api/manual/plans/plan_1795447593579_ozol0/tasks/Backend%20API/approve",
+      "status": 200
+    },
+    {
+      "path": "/api/manual/plans/plan_1795447593579_ozol0/tasks/Review%20changes/approve",
+      "status": 200
+    },
+    {
+      "path": "/api/manual/plans/plan_1795447593579_ozol0/tasks/Test%20project/approve",
+      "status": 200
+    },
+    {
+      "path": "/api/manual/plans/plan_1795447593579_ozol0/execute",
+      "status": 202
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_d7d0f689b67845a2/pause",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_d7d0f689b67845a2/resume",
+      "status": 200
+    }
+  ],
+  "images": [
+    {
+      "name": "electron-paused",
+      "width": 1280,
+      "height": 800,
+      "scroll": 1280,
+      "theme": "light"
+    },
+    {
+      "name": "electron-light-1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll": 1280,
+      "theme": "light"
+    },
+    {
+      "name": "electron-light-1440x900",
+      "width": 1440,
+      "height": 900,
+      "scroll": 1440,
+      "theme": "light"
+    },
+    {
+      "name": "electron-light-1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "scroll": 1920,
+      "theme": "light"
+    },
+    {
+      "name": "electron-dark-1280x800",
+      "width": 1280,
+      "height": 800,
+      "scroll": 1280,
+      "theme": "dark"
+    },
+    {
+      "name": "electron-dark-1440x900",
+      "width": 1440,
+      "height": 900,
+      "scroll": 1440,
+      "theme": "dark"
+    },
+    {
+      "name": "electron-dark-1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "scroll": 1920,
+      "theme": "dark"
+    }
+  ],
+  "ok": true
+}

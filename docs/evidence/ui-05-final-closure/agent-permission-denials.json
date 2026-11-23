@@ -1,0 +1,14 @@
+{
+  "noPermissions": {
+    "error": "任务 Invalid 的 Agent 缺少权限: file.write, git"
+  },
+  "noTest": {
+    "error": "任务 Invalid 的 Agent 未启用"
+  },
+  "state": {
+    "workers": []
+  },
+  "runs": {
+    "runs": []
+  }
+}

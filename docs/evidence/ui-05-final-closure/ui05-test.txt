@@ -1,0 +1,42 @@
+
+> multi-ai-dev-console@0.1.0 ui05:test
+> npm run build && node scripts/ui-05-settings-check.js docs/evidence/ui-05-final-closure/settings-regression
+
+
+> multi-ai-dev-console@0.1.0 build
+> tsc -p tsconfig.json
+
+
+renderer 2 %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged.
+debug {
+  hasSettings: true,
+  hasOnboarding: true,
+  hidden: false,
+  scripts: [
+    'http://127.0.0.1:58383/app.js',
+    'http://127.0.0.1:58383/command.js',
+    'http://127.0.0.1:58383/management.js',
+    'http://127.0.0.1:58383/ai-workspace.js',
+    'http://127.0.0.1:58383/engineering.js',
+    'http://127.0.0.1:58383/settings.js',
+    'http://127.0.0.1:58383/manual.js',
+    'http://127.0.0.1:58383/rules.js'
+  ],
+  notice: ''
+}
+api {"settings":{"schemaVersion":1,"providers":[{"id":"provider-deepseek","kind":"deepseek","name":"DeepSeek","enabled":true,"models":[{"id":"deepseek-default","name":"deepseek-flash","modelId":"deepseek-flash","roles":["planner","worker","reviewer","fixer","tester","integrator"],"enabled":true,"default
+renderer 2 %cElectron Security Warning (Insecure Content-Security-Policy) font-weight: bold; This renderer process has either no Content Security
+  Policy set or a policy with "unsafe-eval" enabled. This exposes users of
+  this app to unnecessary security risks.
+
+For more information and help, consult
+https://electronjs.org/docs/tutorial/security.
+This warning will not show up
+once the app is packaged.
