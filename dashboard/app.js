@@ -250,7 +250,15 @@ async function runAutonomy() {
     const response = await authFetch('/api/orchestrator/runs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ goal, projectId: project.id }),
+    body: JSON.stringify({
+      goal,
+      projectId: project.id,
+      ...(window.__MDC_UI_TEST_MODE === true ? {
+        testMode: true,
+        plannerMode: 'rules',
+        reviewerMode: 'deterministic',
+      } : {}),
+    }),
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);

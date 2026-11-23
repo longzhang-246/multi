@@ -1,0 +1,34 @@
+{"seq":1,"at":"2026-11-23T09:59:12.997Z","type":"project_created","projectId":"prj_37d487b2fa384a31","data":{"name":"UI-01 Scripted Isolated Project","rootPath":"E:/codex/work/ui01-last-verify-scripted/project"}}
+{"seq":2,"at":"2026-11-23T09:59:27.088Z","type":"recovery_completed","data":{"recoveredAt":"2026-11-23T09:59:27.088Z","crashedRuns":[],"resetTasks":[],"keptReview":[],"paused":true,"notes":["恢复后默认 paused，不自动发起付费 Provider 调用"]}}
+{"seq":3,"at":"2026-11-23T10:01:46.125Z","type":"recovery_completed","data":{"recoveredAt":"2026-11-23T10:01:46.125Z","crashedRuns":[],"resetTasks":[],"keptReview":[],"paused":true,"notes":["恢复后默认 paused，不自动发起付费 Provider 调用"]}}
+{"seq":4,"at":"2026-11-23T10:03:08.212Z","type":"recovery_completed","data":{"recoveredAt":"2026-11-23T10:03:08.212Z","crashedRuns":[],"resetTasks":[],"keptReview":[],"paused":true,"notes":["恢复后默认 paused，不自动发起付费 Provider 调用"]}}
+{"seq":5,"at":"2026-11-23T10:04:28.098Z","type":"orchestration_run_created","projectId":"prj_37d487b2fa384a31","data":{"runId":"orun_6ad0dde3e5e84661","goal":"验证隔离任务创建链路","status":"queued"}}
+{"seq":6,"at":"2026-11-23T10:04:42.466Z","type":"provider_usage","runId":"orch_31defbc13009498c","data":{"provider":"qwen","calls":1,"inputTokens":254,"outputTokens":478}}
+{"seq":7,"at":"2026-11-23T10:04:42.474Z","type":"agent_created","agentId":"ag_0161e748aa60411a","data":{"name":"Planner-0","provider":"scripted"}}
+{"seq":8,"at":"2026-11-23T10:04:42.482Z","type":"task_created","projectId":"prj_37d487b2fa384a31","taskId":"task_1886307ddb6a4f64","data":{"title":"扩展项目介绍部分","status":"Pending","fileClaims":["README.md"]}}
+{"seq":9,"at":"2026-11-23T10:04:42.488Z","type":"task_created","projectId":"prj_37d487b2fa384a31","taskId":"task_ea14024bbddd4bf4","data":{"title":"编写快速开始指南","status":"Pending","fileClaims":["README.md"]}}
+{"seq":10,"at":"2026-11-23T10:04:42.493Z","type":"task_created","projectId":"prj_37d487b2fa384a31","taskId":"task_d3f4108845ad4a88","data":{"title":"增加贡献指南","status":"Pending","fileClaims":["README.md"]}}
+{"seq":11,"at":"2026-11-23T10:04:42.501Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_1886307ddb6a4f64","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":12,"at":"2026-11-23T10:04:42.508Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_ea14024bbddd4bf4","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":13,"at":"2026-11-23T10:04:42.516Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_d3f4108845ad4a88","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":14,"at":"2026-11-23T10:04:42.524Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_1886307ddb6a4f64","data":{"fields":["orchestrationId"]}}
+{"seq":15,"at":"2026-11-23T10:04:42.531Z","type":"agent_created","agentId":"ag_41fcc1eb90f545e5","data":{"name":"Developer-1","provider":"deepseek"}}
+{"seq":16,"at":"2026-11-23T10:04:42.538Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_ea14024bbddd4bf4","data":{"fields":["orchestrationId"]}}
+{"seq":17,"at":"2026-11-23T10:04:42.544Z","type":"agent_created","agentId":"ag_6651d552a7eb4175","data":{"name":"Developer-2","provider":"qwen"}}
+{"seq":18,"at":"2026-11-23T10:04:42.551Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_d3f4108845ad4a88","data":{"fields":["orchestrationId"]}}
+{"seq":19,"at":"2026-11-23T10:04:42.558Z","type":"agent_created","agentId":"ag_c3511cbb4ba144fa","data":{"name":"Developer-3","provider":"openai"}}
+{"seq":20,"at":"2026-11-23T10:04:42.566Z","type":"orchestrator_failed","projectId":"prj_37d487b2fa384a31","orchestrationId":"orun_6ad0dde3e5e84661","runId":"orun_6ad0dde3e5e84661","data":{"error":"任务 task_1886307ddb6a4f64 与 task_ea14024bbddd4bf4 无依赖关系却声明同一文件: README.md"}}
+{"seq":21,"at":"2026-11-23T10:04:42.573Z","type":"orchestrator_finished","projectId":"prj_37d487b2fa384a31","data":{"orchestrationId":"orch_31defbc13009498c","ok":false,"realAi":false,"blockedReason":"任务 task_1886307ddb6a4f64 与 task_ea14024bbddd4bf4 无依赖关系却声明同一文件: README.md"}}
+{"seq":22,"at":"2026-11-23T10:07:56.578Z","type":"orchestration_run_created","projectId":"prj_37d487b2fa384a31","data":{"runId":"orun_9989169506c74b55","goal":"验证隔离任务创建链路成功路径","status":"queued"}}
+{"seq":23,"at":"2026-11-23T10:07:56.677Z","type":"agent_created","agentId":"ag_cc8f0d9ab8e64f50","data":{"name":"Planner-0","provider":"scripted"}}
+{"seq":24,"at":"2026-11-23T10:07:56.683Z","type":"task_created","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"title":"验证隔离任务创建链路成功路径","status":"Pending","fileClaims":["src/planned-1.js"]}}
+{"seq":25,"at":"2026-11-23T10:07:56.691Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":26,"at":"2026-11-23T10:07:56.698Z","type":"task_updated","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"fields":["orchestrationId"]}}
+{"seq":27,"at":"2026-11-23T10:07:56.704Z","type":"agent_created","agentId":"ag_bf46beb747de488b","data":{"name":"Developer-1","provider":"scripted"}}
+{"seq":28,"at":"2026-11-23T10:07:56.710Z","type":"scheduler_started","projectId":"prj_37d487b2fa384a31","data":{"concurrency":2}}
+{"seq":29,"at":"2026-11-23T10:07:56.717Z","type":"task_status_changed","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"from":"Pending","to":"Ready","attempts":0}}
+{"seq":30,"at":"2026-11-23T10:07:56.722Z","type":"task_status_changed","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"from":"Ready","to":"Running","attempts":1}}
+{"seq":31,"at":"2026-11-23T10:07:56.727Z","type":"task_launched","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"attempts":1,"concurrency":1}}
+{"seq":32,"at":"2026-11-23T10:07:56.766Z","type":"task_status_changed","projectId":"prj_37d487b2fa384a31","taskId":"task_0dea465fd0224494","data":{"from":"Running","to":"Blocked","attempts":1,"reason":"创建工作区失败: git rev-parse --show-toplevel 失败: fatal: not a git repository (or any of the parent directories): .git\n"}}
+{"seq":33,"at":"2026-11-23T10:07:56.771Z","type":"scheduler_finished","projectId":"prj_37d487b2fa384a31","data":{"total":1,"completed":0,"failed":0,"blocked":1,"cancelled":0}}
+{"seq":34,"at":"2026-11-23T10:07:56.784Z","type":"orchestrator_finished","projectId":"prj_37d487b2fa384a31","data":{"orchestrationId":"orch_dde37644cd034914","ok":false,"realAi":false,"blockedReason":"初始开发任务未全部完成"}}

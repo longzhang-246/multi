@@ -57,6 +57,7 @@ async function ensureSupervisor() {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1',
     MDC_DASHBOARD_DIR: path.join(root, 'dashboard'),
+    ...(process.env.MDC_DATA_DIR ? { MDC_SUPERVISOR_DATA_DIR: process.env.MDC_DATA_DIR } : {}),
   };
   supervisorChild = spawn(env.MDC_NODE_EXEC_PATH || process.execPath, [script], {
     cwd: root,
@@ -262,7 +263,10 @@ async function createDashboard() {
     },
   });
   windowTokens.set(String(mainWindow.id), dashboardToken);
-  mainWindow.loadURL(`${serverUrl}/`);
+  await mainWindow.loadURL(`${serverUrl}/`);
+  if (process.env.MDC_UI_TEST_MODE === '1') {
+    await mainWindow.webContents.executeJavaScript('window.__MDC_UI_TEST_MODE = true;');
+  }
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.on('closed', () => {
     windowTokens.delete(String(mainWindow.id));
@@ -529,7 +533,7 @@ async function start() {
   const { startServer } = require(path.join(root, 'dist', 'src', 'server.js'));
 
   if (visualTest) {
-    serverHandle = await startServer({ port: 0, baseDir: root });
+    serverHandle = await startServer({ port: 0, baseDir: root, dataDir: process.env.MDC_DATA_DIR || path.join(root, 'data') });
     serverUrl = serverHandle.url;
     visualWindows = createVisualWindowManager(serverHandle);
     await runVisualTest(serverHandle);
