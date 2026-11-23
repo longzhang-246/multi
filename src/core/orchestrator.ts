@@ -641,6 +641,13 @@ export class AutonomousOrchestrator {
       }
       await this.runScheduler(projectId, state, audit);
     }
+    // A 75% hard stop blocks the original worker. Once its continuation has
+    // completed and passed tests, close the logical parent without replaying it.
+    for (const parent of this.ownTasks(projectId).filter((task) => task.role === 'worker' && task.status === 'Blocked' && task.blockedReason?.includes('上下文达到 75%'))) {
+      const child = this.ownTasks(projectId).find((task) => task.parentTaskId === parent.id && task.status === 'Completed');
+      const passed = child && [...this.store.state.testResults].reverse().find((result) => result.taskId === child.id)?.passed === true;
+      if (child && passed) this.store.setTaskStatus(parent.id, 'Completed', { blockedReason: undefined, lastError: undefined });
+    }
     const initialWorkers = this.ownTasks(projectId).filter((task) => task.role === 'worker');
     if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed')) {
       return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
