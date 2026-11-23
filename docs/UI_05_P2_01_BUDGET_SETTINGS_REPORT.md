@@ -3,7 +3,7 @@
 - 基线：`feature/ui-v1.5-agent-permission-closure` @ `253c021`
 - 分支：`feature/ui-v1.5-budget-settings`
 - Worktree：`E:\codex\Multi-AI-Studio-ui05-budget`
-- 最终 HEAD：提交后记录
+- 最终 HEAD：`09e35c2`
 - 工作区：提交后 CLEAN
 - 隔离环境 + Scripted Provider；未调用真实付费模型
 
