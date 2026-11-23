@@ -2,6 +2,7 @@
 
 - 基线：`feature/ui-v1.3-ai-workspace` @ `db5afcf`
 - 开发分支：`feature/ui-v1.4-engineering-center`
+- 最终提交：`7574de0`（报告提交后更新为最终 HEAD）
 - 独立 Worktree：`E:\codex\Multi-AI-Studio-ui04`
 - 工作区：提交后 CLEAN
 - 仅使用 Scripted Provider；未调用真实付费模型
