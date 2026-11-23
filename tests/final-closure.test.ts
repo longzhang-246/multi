@@ -81,8 +81,57 @@ test('WorkerSupervisor 续接：usage 触发续接任务并继承规则/Usage', 
     assert.ok(continuation!.ruleIds && continuation!.ruleIds.length);
     assert.ok(store.state.usage.reduce((n: number, u: any) => n + (u.totalTokens || 0), 0) > 0);
     assert.ok(rules.listReads(300).some((r) => r.taskId === continuation!.id));
+    assert.ok(store.state.usage.some((u: any) => u.taskId === continuation!.id && u.usageStatus === 'actual'));
     assert.equal(report.realAi, false);
   } finally {
     delete process.env.MDC_SCRIPTED_TOKENS;
   }
+});
+
+test('65/70/75 完整 WorkerSupervisor 阈值：65 预警、70 续接、75 硬阻断', async () => {
+  const results: any[] = [];
+  for (const total of [6500, 7000, 7500]) {
+    process.env.MDC_SCRIPTED_TOKENS = String(total);
+    try {
+      const dir = tempDir(); const { store, project } = fixture(dir);
+      const rules = new EngineeringRuleCenter(path.join(dir, 'engineering-rules.json'));
+      const orchestrator = new AutonomousOrchestrator(store, {
+        baseDir: dir, concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
+        requireRealProvider: false, allowScriptedForTests: true, maxRepairCycles: 0, engineeringRules: rules, contextLimitTokens: 10000,
+        payloads: { 'src/add.js': "'use strict';\nmodule.exports = { add: (a,b) => a+b };\n", 'src/multiply.js': "'use strict';\nmodule.exports = { multiply: (a,b) => a*b };\n" },
+      } as any);
+      const report = await orchestrator.run(project.id, '实现 src/add.js 与 src/multiply.js');
+      const continuation = store.state.tasks.find((task: any) => task.parentTaskId && task.status !== 'Cancelled');
+      const handoff = store.state.handoffs[0];
+results.push({ total, ok: report.ok, continuation: Boolean(continuation), threshold: handoff?.contextUsage?.thresholdState, usage: store.state.usage.reduce((n: number, u: any) => n + (u.totalTokens || 0), 0) });
+    } finally { delete process.env.MDC_SCRIPTED_TOKENS; }
+  }
+  assert.equal(results[0].continuation, false);
+  assert.equal(results[0].threshold, 'warning');
+  assert.ok(results[0].usage >= 6500);
+  assert.equal(results[1].continuation, true);
+  assert.equal(results[1].threshold, 'continuation_ready');
+  assert.equal(results[2].continuation, true);
+  assert.equal(results[2].threshold, 'blocked');
+  assert.ok(results[2].usage >= 7500);
+});
+
+test('审批状态重启恢复：pending 持久化后由新 RuleCenter 读取并可裁决', async () => {
+  const dir = tempDir();
+  const file = path.join(dir, 'engineering-rules.json');
+  const c = new EngineeringRuleCenter(file);
+  c.addRule({ name: '重启审批', content: '必须人工批准', appliesTo: ['worker'], requiresApproval: true, enforced: true, level: 'critical', check: { type: 'manual' } }, 'user');
+  const task: any = { id: 'task-restart', projectId: 'p', taskKey: 'k', inputHash: 'h', title: 'x', description: 'x', role: 'worker', status: 'Ready', priority: 1, dependsOn: [], fileClaims: [], acceptance: { file: 'node', args: [], display: 'x' }, provider: 'scripted', attempts: 0, maxAttempts: 1, repairCycles: 0, maxRepairCycles: 0, timeoutMs: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  const pending = c.awaitManualApproval(task, new AbortController().signal, 5000);
+  let approval;
+  for (let i = 0; i < 40; i++) { approval = c.listApprovals().find((a) => a.status === 'pending'); if (approval) break; await new Promise((r) => setTimeout(r, 50)); }
+  assert.ok(approval);
+  const reopened = new EngineeringRuleCenter(file);
+  assert.equal(reopened.listApprovals().find((a) => a.approvalId === approval!.approvalId)?.status, 'pending');
+  reopened.decideApproval(approval!.approvalId, 'approve', 'user', '重启后批准');
+  c.decideApproval(approval!.approvalId, 'approve', 'user', '重启后批准');
+  const result = await pending;
+  assert.equal(result.approved, true);
+  const approvedAfterRestart = await reopened.awaitManualApproval(task, new AbortController().signal, 500);
+  assert.equal(approvedAfterRestart.approved, true);
 });
