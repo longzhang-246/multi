@@ -159,6 +159,17 @@ export class AgentRuntime {
     this.store.upsertAgent({ ...agent, status: 'running', currentTaskId: task.id, currentRunId: runId });
     this.store.updateRun(runId, { status: 'running', heartbeatAt: nowIso() });
     this.appendLog(logPath, { type: 'run.started', runId, taskId: task.id, workspace: workspace.path });
+    if (task.provider !== 'scripted') {
+      try {
+        this.budget.preflight(task.provider, task.id);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'budget', errorMessage: message });
+        this.store.updateTask(task.id, { lastError: message });
+        this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: message, lastError: 'budget' });
+        return { ok: false, summary: message, errorCode: 'budget', retryable: false, blocked: true };
+      }
+    }
 
     const heartbeat = setInterval(() => {
       try {
@@ -610,7 +621,17 @@ export class AgentRuntime {
     });
     this.store.upsertAgent({ ...agent, status: 'running', currentTaskId: task.id, currentRunId: runId });
     this.store.updateRun(runId, { status: 'running', heartbeatAt: nowIso() });
-    this.appendLog(logPath, { type: 'run.started', runId, taskId: task.id, workspace: workspace.path });
+    if (task.provider !== 'scripted') {
+      try {
+        this.budget.preflight(task.provider, task.id);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'budget', errorMessage: message });
+        this.store.updateTask(task.id, { lastError: message });
+        this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: message, lastError: 'budget' });
+        return { ok: false, summary: message, errorCode: 'budget', retryable: false, blocked: true };
+      }
+    }
 
     const heartbeat = setInterval(() => {
       try { this.store.updateRun(runId, { heartbeatAt: nowIso() }); } catch { /* ignore */ }

@@ -59,8 +59,6 @@ export class OrchestrationLease {
   }
 
   private static reclaim(file: string): void {
-    const stat = fs.statSync(file);
-    if (Date.now() - stat.mtimeMs < 10_000) return;
     const info = JSON.parse(fs.readFileSync(file, 'utf8')) as OrchestrationLeaseInfo;
     if (info.ownerPid > 0) {
       try { process.kill(info.ownerPid, 0); return; } catch { /* dead */ }

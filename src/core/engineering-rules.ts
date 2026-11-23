@@ -115,6 +115,8 @@ export interface RuleApproval {
   decidedAt?: string;
   decidedBy?: string;
   note?: string;
+  approvalScope?: string[];
+  continuationTaskIds?: string[];
 }
 
 export type DefectSeverity = 'P0' | 'P1' | 'P2' | 'P3';
@@ -338,8 +340,19 @@ export class EngineeringRuleCenter {
     const own = this.data.approvals.find((a) => a.taskId === task.id && a.ruleIds.slice().sort().join(',') === ids && (a.status === 'approved' || a.status === 'pending'));
     if (own) return own;
     if (!task.parentTaskId) return undefined;
-    const parent = this.data.approvals.find((a) => a.taskId === task.parentTaskId && a.ruleIds.slice().sort().join(',') === ids && a.status === 'approved');
-    return parent;
+    // 父审批必须 scope 完全一致；pending/approved 可继承，denied 不得放行，expired 必须重新申请。
+    const parent = this.data.approvals.find((a) => a.taskId === task.parentTaskId && a.ruleIds.slice().sort().join(',') === ids);
+    if (!parent) return undefined;
+    if (parent.status === 'expired') return undefined;
+    if (parent.status === 'denied') return parent;
+    if (parent.status === 'approved' || parent.status === 'pending') {
+      if (!parent.continuationTaskIds?.includes(task.id)) {
+        parent.continuationTaskIds = [...(parent.continuationTaskIds || []), task.id];
+        this.save();
+      }
+      return parent;
+    }
+    return undefined;
   }
 
   /** 前置人工审批门：未批准/拒绝/超时都阻断；不会默认批准。 */
@@ -348,6 +361,7 @@ export class EngineeringRuleCenter {
     if (!rules.length) return { approved: true };
     let approval = this.approvalFor(task);
     if (approval?.status === 'approved') return { approved: true, approval };
+    if (approval?.status === 'denied') return { approved: false, approval, reason: approval.note || '父任务审批已拒绝' };
     if (approval?.status === 'pending') {
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
@@ -369,7 +383,7 @@ export class EngineeringRuleCenter {
       approvalId: newId('approval'), taskId: task.id, projectId: task.projectId, parentTaskId: task.parentTaskId,
       ruleIds: rules.map((r) => r.ruleId), reason: rules.map((r) => `${r.name}: ${r.content}`).join('\n'),
       risk: rules.some((r) => r.level === 'critical') ? 'critical' : rules.some((r) => r.level === 'high') ? 'high' : 'medium',
-      status: 'pending', requestedAt: nowIso(),
+      status: 'pending', requestedAt: nowIso(), approvalScope: rules.map((r) => r.ruleId),
     };
     this.data.approvals.push(approval); this.save();
     const deadline = Date.now() + timeoutMs;

@@ -45,10 +45,10 @@ export class BudgetManager extends BudgetGuard {
       if (estimated === undefined) throw new BudgetExceededError(`模型 ${input.model} 价格未知，禁止启动付费任务`);
       const maxCost = this.priceResolver(input.provider, input.model, this.config.maxInputTokens || 0, this.config.maxOutputTokens || 0) || 0;
       const daily = this.usageToday(input.provider);
-      if (daily.costUsd + maxCost > this.config.dailyCostUsd) throw new BudgetExceededError(`每日 ${input.provider} 预估费用超过上限`);
+      if (daily.costUsd + maxCost >= this.config.dailyCostUsd) throw new BudgetExceededError(`每日 ${input.provider} 预估费用超过上限`);
       if (input.taskId) {
         const task = this.taskUsage(input.taskId);
-        if (task.costUsd + maxCost > this.config.maxCostPerTask) throw new BudgetExceededError(`任务 ${input.taskId} 预估费用超过上限`);
+        if (task.costUsd + maxCost >= this.config.maxCostPerTask) throw new BudgetExceededError(`任务 ${input.taskId} 预估费用超过上限`);
       }
     }
     if (input.runId) this.preflightRun(input.runId);

@@ -1411,7 +1411,16 @@ export class AutonomousOrchestrator {
     this.assignModelProviders(tasks, state, 'developer');
     for (const task of tasks) {
       if (task.status === 'Running') {
-        this.store.setTaskStatus(task.id, 'Ready', { lastError: 'recovery: 原进程/运行已中断，重新进入 Ready' });
+        this.store.updateTask(task.id, {
+          attempts: task.attempts,
+          maxAttempts: Math.max(task.maxAttempts, task.attempts + 1),
+          lastError: 'recovery: 原进程/运行已中断，重新进入 Ready',
+        });
+        this.store.setTaskStatus(task.id, 'Ready', {
+          lastError: 'recovery: 原进程/运行已中断，重新进入 Ready',
+        });
+      } else if (task.status === 'Ready' && task.attempts >= task.maxAttempts) {
+        this.store.updateTask(task.id, { maxAttempts: task.attempts + 1, lastError: 'recovery: 恢复中断任务，允许一次新尝试' });
       }
       if (!state.agentsByTask.has(task.id)) {
         state.agentsByTask.set(
