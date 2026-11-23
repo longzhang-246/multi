@@ -114,6 +114,8 @@ export interface OrchestratorOptions {
   routingStrategy?: RoutingStrategy;
   finalReview?: boolean;
   budget?: BudgetManager;
+  /** UI-05: pick an enabled, tested Agent profile. Disabled/unready profiles are never returned by the SettingsCenter. */
+  agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; model?: string } | undefined;
 }
 
 export interface OrchestrationReport {
@@ -273,10 +275,10 @@ export class AutonomousOrchestrator {
     this.costPolicy = options.costPolicy || new CostPolicy(loadCostPolicyConfig(options.baseDir));
   }
 
-  private createAgent(role: AgentRole, provider: ProviderKind, index: number): Agent {
+  private createAgent(role: AgentRole, provider: ProviderKind, index: number, name?: string): Agent {
     return this.store.upsertAgent({
       id: newId('ag'),
-      name: agentName(role, index),
+      name: name || agentName(role, index),
       role,
       provider,
       status: 'idle',
@@ -1652,7 +1654,14 @@ export class AutonomousOrchestrator {
       }
       for (const task of tasks) {
         this.store.updateTask(task.id, { orchestrationId: audit.orchestrationId });
-        const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1);
+        const selected = this.options.agentSelector?.('worker', task);
+        if (selected) {
+          task.provider = selected.provider;
+          task.model = selected.model;
+          this.store.updateTask(task.id, { provider: selected.provider, model: selected.model });
+          state.modelRoutes.push({ taskId: task.id, taskKey: task.taskKey, role: task.role, executor: selected.provider, reason: 'agent_selector', alternatives: [], strategy: 'capability' } as any);
+        }
+        const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1, selected?.name);
         state.agentsByTask.set(task.id, agent);
         this.applyPayload(task, state.payloads);
       }

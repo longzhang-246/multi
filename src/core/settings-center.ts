@@ -1,0 +1,366 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { ProviderKind } from './types';
+import { modelFor } from './model-config';
+
+export type AgentLifecycle = 'DRAFT' | 'VALIDATING' | 'READY' | 'ENABLED' | 'DISABLED';
+export type AgentPermission = 'project.read' | 'file.read' | 'file.write' | 'git' | 'terminal' | 'network' | 'task.create' | 'task.integrate';
+
+export interface ModelConfig {
+  id: string;
+  name: string;
+  modelId: string;
+  roles: string[];
+  enabled: boolean;
+  default: boolean;
+  contextLimit: number;
+}
+
+export interface ProviderConfig {
+  id: string;
+  kind: ProviderKind;
+  name: string;
+  baseUrl?: string;
+  enabled: boolean;
+  apiKeyCipher?: string;
+  keyHint?: string;
+  models: ModelConfig[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentTest {
+  passed: boolean;
+  testedAt: string;
+  checks: Array<{ name: string; passed: boolean; detail: string }>;
+  message: string;
+}
+
+export interface AgentProfile {
+  id: string;
+  name: string;
+  role: string;
+  description: string;
+  providerId: string;
+  modelId: string;
+  capabilities: string[];
+  permissions: AgentPermission[];
+  tools: string[];
+  systemPrompt: string;
+  inputFormat: string;
+  outputFormat: string;
+  budgetUsd: number;
+  timeoutMs: number;
+  concurrency: number;
+  autoJoin: boolean;
+  lifecycle: AgentLifecycle;
+  version: number;
+  test?: AgentTest;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OnboardingState {
+  status: 'not_started' | 'in_progress' | 'completed' | 'skipped';
+  step: number;
+  completedSteps: number[];
+  updatedAt?: string;
+}
+
+export interface AppSettings {
+  schemaVersion: number;
+  providers: ProviderConfig[];
+  agents: AgentProfile[];
+  theme: 'system' | 'light' | 'dark';
+  language: 'zh-CN' | 'en';
+  defaultProjectDir: string;
+  defaultMode: 'auto' | 'manual';
+  manualAgentId?: string;
+  launchAtStartup: boolean;
+  logDir: string;
+  onboarding: OnboardingState;
+  updatedAt: string;
+}
+
+const now = () => new Date().toISOString();
+const id = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+const roles = ['planner', 'worker', 'reviewer', 'fixer', 'tester', 'integrator'];
+const permissionSet = new Set<AgentPermission>(['project.read', 'file.read', 'file.write', 'git', 'terminal', 'network', 'task.create', 'task.integrate']);
+
+/** Windows DPAPI-backed secret storage. The plaintext never leaves this process or enters settings.json. */
+function dpapi(script: string, input: string): string {
+  if (process.platform !== 'win32') throw new Error('API Key 安全存储仅支持 Windows DPAPI；未写入明文');
+  return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { input, encoding: 'utf8' }).trim();
+}
+function protectSecret(secret: string): string {
+  const script = "Add-Type -AssemblyName System.Security;$s=[Console]::In.ReadToEnd();$b=[Text.Encoding]::UTF8.GetBytes($s);$p=[Security.Cryptography.ProtectedData]::Protect($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[Convert]::ToBase64String($p)";
+  return dpapi(script, secret);
+}
+function unprotectSecret(cipher: string): string {
+  const script = "Add-Type -AssemblyName System.Security;$s=[Console]::In.ReadToEnd();$p=[Convert]::FromBase64String($s);$b=[Security.Cryptography.ProtectedData]::Unprotect($p,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[Text.Encoding]::UTF8.GetString($b)";
+  return dpapi(script, cipher);
+}
+
+export class SettingsCenter {
+  readonly file: string;
+  private data: AppSettings;
+
+  constructor(private readonly dataDir: string) {
+    this.file = path.join(dataDir, 'settings.json');
+    this.data = this.load();
+  }
+
+  private defaults(): AppSettings {
+    const at = now();
+    const providers: ProviderConfig[] = [
+      { id: 'provider-deepseek', kind: 'deepseek', name: 'DeepSeek', enabled: true, models: [], createdAt: at, updatedAt: at },
+      { id: 'provider-openai', kind: 'openai', name: 'OpenAI / GPT', enabled: true, models: [], createdAt: at, updatedAt: at },
+      { id: 'provider-qwen', kind: 'qwen', name: 'Qwen', enabled: true, models: [], createdAt: at, updatedAt: at },
+      { id: 'provider-codex', kind: 'codex', name: 'Codex CLI', enabled: true, models: [], createdAt: at, updatedAt: at },
+    ];
+    for (const provider of providers) provider.models = this.defaultModels(provider.kind, provider.id, at);
+    return {
+      schemaVersion: 1,
+      providers,
+      agents: this.defaultAgents(at),
+      theme: 'system', language: 'zh-CN', defaultProjectDir: '', defaultMode: 'auto', manualAgentId: '', launchAtStartup: false, logDir: '', onboarding: { status: 'not_started', step: 0, completedSteps: [] }, updatedAt: at,
+    };
+  }
+
+  private defaultModels(kind: ProviderKind, providerId: string, at: string): ModelConfig[] {
+    const idBase = kind === 'openai' ? 'gpt' : kind;
+    return [{ id: `${idBase}-default`, name: modelFor(kind), modelId: modelFor(kind), roles, enabled: true, default: true, contextLimit: kind === 'codex' ? 200_000 : 64_000 }];
+  }
+
+  private defaultAgents(at: string): AgentProfile[] {
+    const common = { capabilities: ['software-development'], permissions: ['project.read', 'file.read', 'file.write', 'git'] as AgentPermission[], tools: ['readFile', 'writeFile'], systemPrompt: '遵守工程规则、预算、ReviewGate 与最小权限。', inputFormat: 'text', outputFormat: 'files+summary', budgetUsd: 2, timeoutMs: 120_000, concurrency: 2, autoJoin: true, version: 1, createdAt: at, updatedAt: at };
+    return [
+      { ...common, id: 'agent-planner', name: '规划智能体', role: 'planner', description: '拆解需求并生成计划', providerId: 'provider-deepseek', modelId: 'deepseek-default', lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置默认 Agent' }], message: '内置 Agent 已通过基线校验' } },
+      { ...common, id: 'agent-developer', name: '开发智能体', role: 'worker', description: '实现代码与测试', providerId: 'provider-deepseek', modelId: 'deepseek-default', lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置默认 Agent' }], message: '内置 Agent 已通过基线校验' } },
+      { ...common, id: 'agent-reviewer', name: '审查智能体', role: 'reviewer', description: '独立审查与拒绝不合格变更', providerId: 'provider-openai', modelId: 'gpt-default', lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置默认 Agent' }], message: '内置 Agent 已通过基线校验' } },
+    ];
+  }
+
+  private load(): AppSettings {
+    try {
+      if (!fs.existsSync(this.file)) return this.defaults();
+      const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<AppSettings>;
+      const base = this.defaults();
+      return {
+        ...base, ...parsed,
+        providers: Array.isArray(parsed.providers) ? parsed.providers : base.providers,
+        agents: Array.isArray(parsed.agents) ? parsed.agents : base.agents,
+        onboarding: { ...base.onboarding, ...(parsed.onboarding || {}) },
+      };
+    } catch { return this.defaults(); }
+  }
+
+  private save(): void {
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    this.data.updatedAt = now();
+    const temp = `${this.file}.${process.pid}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    fs.renameSync(temp, this.file);
+  }
+
+  private sanitize(provider: ProviderConfig) {
+    return { ...provider, apiKeyCipher: undefined, hasKey: Boolean(provider.apiKeyCipher) };
+  }
+
+  listProviders() {
+    return this.data.providers.map((provider) => ({
+      ...provider,
+      apiKeyCipher: undefined,
+      hasKey: Boolean(provider.apiKeyCipher),
+      models: provider.models,
+    }));
+  }
+
+  listModels() {
+    return this.data.providers.flatMap((provider) => provider.models.map((model) => ({
+      ...model, providerId: provider.id, providerKind: provider.kind, providerName: provider.name,
+    })));
+  }
+
+  listAgents() { return this.data.agents; }
+  settings() { return { ...this.data, providers: this.data.providers.map((p) => ({ ...p, apiKeyCipher: undefined, hasKey: Boolean(p.apiKeyCipher) })) }; }
+
+  createProvider(input: Partial<ProviderConfig> & Pick<ProviderConfig, 'kind' | 'name'>, apiKey?: string) {
+    if (!input.name?.trim()) throw new Error('Provider 名称必填');
+    if (!['deepseek', 'openai', 'qwen', 'codex', 'scripted'].includes(input.kind)) throw new Error('不支持的 Provider 类型');
+    if (this.data.providers.some((p) => p.name === input.name.trim())) throw new Error('Provider 名称已存在');
+    const at = now();
+    const provider: ProviderConfig = { id: id('provider'), kind: input.kind, name: input.name.trim(), baseUrl: input.baseUrl, enabled: input.enabled !== false, models: input.models || this.defaultModels(input.kind, id('provider'), at), createdAt: at, updatedAt: at };
+    if (apiKey) { provider.apiKeyCipher = protectSecret(apiKey); provider.keyHint = `••••${apiKey.slice(-4)}`; }
+    this.data.providers.push(provider); this.save(); return this.sanitize(provider);
+  }
+
+  updateProvider(providerId: string, patch: Partial<ProviderConfig>, apiKey?: string) {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    const allowed = ['name', 'baseUrl', 'enabled', 'models'] as const;
+    for (const key of allowed) if (patch[key] !== undefined) (provider as any)[key] = patch[key];
+    if (apiKey) { provider.apiKeyCipher = protectSecret(apiKey); provider.keyHint = `••••${apiKey.slice(-4)}`; }
+    provider.updatedAt = now(); this.save(); return this.sanitize(provider);
+  }
+
+  deleteProvider(providerId: string) {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    if (this.data.agents.some((agent) => agent.providerId === providerId && agent.lifecycle === 'ENABLED')) throw new Error('仍有启用中的 Agent 使用此 Provider');
+    this.data.providers = this.data.providers.filter((p) => p.id !== providerId); this.save();
+  }
+
+  addModel(providerId: string, input: Partial<ModelConfig>) {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    if (!input.modelId?.trim()) throw new Error('Model ID 必填');
+    const model: ModelConfig = { id: id('model'), name: input.name?.trim() || input.modelId, modelId: input.modelId.trim(), roles: input.roles?.length ? input.roles : roles, enabled: input.enabled !== false, default: Boolean(input.default), contextLimit: Number(input.contextLimit || 64000) };
+    if (model.default) provider.models.forEach((item) => { item.default = false; });
+    else if (!provider.models.some((item) => item.default)) model.default = true;
+    provider.models.push(model); provider.updatedAt = now(); this.save(); return model;
+  }
+
+  updateModel(providerId: string, modelId: string, patch: Partial<ModelConfig>) {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    const model = provider?.models.find((m) => m.id === modelId);
+    if (!model) throw new Error('Model 不存在');
+    if (patch.default) provider!.models.forEach((item) => { item.default = false; });
+    Object.assign(model, patch, { default: patch.default ?? model.default }); provider!.updatedAt = now(); this.save(); return model;
+  }
+
+  deleteModel(providerId: string, modelId: string) {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    if (provider.models.length <= 1) throw new Error('每个 Provider 至少保留一个 Model');
+    provider.models = provider.models.filter((m) => m.id !== modelId);
+    if (!provider.models.some((m) => m.default)) provider.models[0].default = true;
+    provider.updatedAt = now(); this.save();
+  }
+
+  testProvider(providerId: string) {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    const configured = provider.models.some((model) => model.enabled);
+    return { providerId, status: configured ? 'Configured' : 'Unconfigured', testedAt: now(), message: configured ? 'Scripted 验证：配置结构有效；未调用真实付费 API' : '没有启用的模型', paidCall: false };
+  }
+
+  createAgent(input: Partial<AgentProfile>) {
+    const agent = this.validateAgentInput(input, true);
+    this.data.agents.push(agent); this.save(); return agent;
+  }
+
+  updateAgent(agentId: string, patch: Partial<AgentProfile>) {
+    const current = this.data.agents.find((agent) => agent.id === agentId);
+    if (!current) throw new Error('Agent 不存在');
+    if (patch.lifecycle && patch.lifecycle !== current.lifecycle) throw new Error('生命周期请使用 test/enable/disable 接口');
+    const merged = this.validateAgentInput({ ...current, ...patch, id: current.id, lifecycle: current.lifecycle, version: current.version + 1 }, false);
+    Object.assign(current, merged, { createdAt: current.createdAt, updatedAt: now() }); this.save(); return current;
+  }
+
+  cloneAgent(agentId: string) {
+    const current = this.data.agents.find((agent) => agent.id === agentId);
+    if (!current) throw new Error('Agent 不存在');
+    const copy: AgentProfile = { ...current, id: id('agent'), name: `${current.name} 副本`, lifecycle: 'DRAFT', test: undefined, version: 1, createdAt: now(), updatedAt: now() };
+    this.data.agents.push(copy); this.save(); return copy;
+  }
+
+  deleteAgent(agentId: string) {
+    const agent = this.data.agents.find((a) => a.id === agentId);
+    if (!agent) throw new Error('Agent 不存在');
+    if (agent.lifecycle === 'ENABLED') throw new Error('请先停用 Agent');
+    this.data.agents = this.data.agents.filter((a) => a.id !== agentId); this.save();
+  }
+
+  testAgent(agentId: string) {
+    const agent = this.data.agents.find((a) => a.id === agentId);
+    if (!agent) throw new Error('Agent 不存在');
+    agent.lifecycle = 'VALIDATING'; agent.updatedAt = now(); this.save();
+    const checks: AgentTest['checks'] = [];
+    const provider = this.data.providers.find((p) => p.id === agent.providerId && p.enabled);
+    checks.push({ name: 'Provider 可用', passed: Boolean(provider), detail: provider ? provider.name : 'Provider 未启用或不存在' });
+    const model = provider?.models.find((m) => m.id === agent.modelId && m.enabled);
+    checks.push({ name: 'Model 配置有效', passed: Boolean(model), detail: model ? `${model.name} (${model.modelId})` : 'Model 未启用' });
+    checks.push({ name: '能力标签有效', passed: agent.capabilities.length > 0 && agent.capabilities.every((c) => typeof c === 'string' && c.length <= 40), detail: agent.capabilities.join(', ') });
+    const permissionSafety = !(agent.permissions.includes('file.write') && !agent.permissions.includes('file.read')) && !(agent.permissions.includes('terminal') && !agent.permissions.includes('file.read')) && !(agent.permissions.includes('network') && !agent.permissions.includes('project.read'));
+    checks.push({ name: '权限符合最小安全规则', passed: permissionSafety, detail: permissionSafety ? '通过' : '写/终端/网络权限缺少前置读取权限' });
+    checks.push({ name: '预算配置有效', passed: Number.isFinite(agent.budgetUsd) && agent.budgetUsd > 0 && agent.budgetUsd <= 100, detail: `$${agent.budgetUsd}` });
+    checks.push({ name: '超时与并发有效', passed: agent.timeoutMs >= 1000 && agent.timeoutMs <= 3_600_000 && agent.concurrency >= 1 && agent.concurrency <= 8, detail: `${agent.timeoutMs}ms / ${agent.concurrency}` });
+    checks.push({ name: 'Scripted 测试任务', passed: Boolean(provider && model), detail: '仅验证配置链路，不调用真实付费 API' });
+    const passed = checks.every((check) => check.passed);
+    agent.test = { passed, testedAt: now(), checks, message: passed ? '全部检查通过，可启用' : '存在未通过检查，禁止启用' };
+    agent.lifecycle = passed ? 'READY' : 'DRAFT'; agent.updatedAt = now(); this.save(); return agent;
+  }
+
+  enableAgent(agentId: string) {
+    const agent = this.data.agents.find((a) => a.id === agentId);
+    if (!agent) throw new Error('Agent 不存在');
+    if (agent.lifecycle !== 'READY' && agent.lifecycle !== 'DISABLED') throw new Error('Agent 必须先通过测试并处于 READY');
+    if (!agent.test?.passed) throw new Error('未通过测试的 Agent 不能启用');
+    const provider = this.data.providers.find((p) => p.id === agent.providerId && p.enabled);
+    const model = provider?.models.find((m) => m.id === agent.modelId && m.enabled);
+    if (!provider || !model) throw new Error('Provider 或 Model 不可用，不能启用');
+    agent.lifecycle = 'ENABLED'; agent.updatedAt = now(); this.save(); return agent;
+  }
+
+  disableAgent(agentId: string) {
+    const agent = this.data.agents.find((a) => a.id === agentId);
+    if (!agent) throw new Error('Agent 不存在');
+    agent.lifecycle = 'DISABLED'; agent.updatedAt = now(); this.save(); return agent;
+  }
+
+  updateSettings(patch: Partial<Pick<AppSettings, 'theme' | 'language' | 'defaultProjectDir' | 'defaultMode' | 'manualAgentId' | 'launchAtStartup' | 'logDir' | 'onboarding'>>) {
+    const allowed = ['theme', 'language', 'defaultProjectDir', 'defaultMode', 'manualAgentId', 'launchAtStartup', 'logDir', 'onboarding'] as const;
+    for (const key of allowed) if (patch[key] !== undefined) (this.data as any)[key] = patch[key];
+    this.save(); return this.settings();
+  }
+
+  eligibleAgents(role?: string) {
+    return this.data.agents.filter((agent) => agent.lifecycle === 'ENABLED' && agent.test?.passed && agent.autoJoin &&
+      (!role || agent.role === role) &&
+      this.data.providers.some((p) => p.id === agent.providerId && p.enabled && p.models.some((m) => m.id === agent.modelId && m.enabled)));
+  }
+
+  selectAgent(role: string) {
+    return this.eligibleAgents(role)[0];
+  }
+
+  selectAgentExecution(role: string, preferredId?: string) {
+    const agent = (preferredId ? this.eligibleAgents().find((item) => item.id === preferredId) : undefined) || this.selectAgent(role);
+    if (!agent) return undefined;
+    const provider = this.data.providers.find((item) => item.id === agent.providerId && item.enabled);
+    const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
+    if (!provider || !model) return undefined;
+    return { name: agent.name, provider: provider.kind, model: model.modelId, agentId: agent.id };
+  }
+
+  private validateAgentInput(input: Partial<AgentProfile>, creating: boolean): AgentProfile {
+    const name = String(input.name || '').trim();
+    if (!name) throw new Error('Agent 名称必填');
+    const role = String(input.role || 'worker');
+    if (!roles.includes(role)) throw new Error('Agent 角色无效');
+    const permissions = (input.permissions || []) as AgentPermission[];
+    if (!permissions.length) throw new Error('至少配置一个权限');
+    if (permissions.some((permission) => !permissionSet.has(permission))) throw new Error('存在未知权限');
+    if (permissions.includes('file.write') && !permissions.includes('file.read')) throw new Error('文件修改权限必须同时具备文件读取权限');
+    if (permissions.includes('terminal') && !permissions.includes('file.read')) throw new Error('终端权限必须同时具备文件读取权限');
+    if (permissions.includes('network') && !permissions.includes('project.read')) throw new Error('外网权限必须同时具备项目读取权限');
+    if (this.data.agents.some((agent) => agent.name === name && agent.id !== input.id)) throw new Error('Agent 名称已存在');
+    const provider = this.data.providers.find((p) => p.id === input.providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    const model = provider.models.find((m) => m.id === input.modelId);
+    if (!model) throw new Error('Model 不存在');
+    const at = now();
+    return {
+      id: creating ? (String(input.id || '').trim() || id('agent')) : String(input.id),
+      name, role, description: String(input.description || ''), providerId: provider.id, modelId: model.id,
+      capabilities: Array.isArray(input.capabilities) ? input.capabilities.map(String) : [],
+      permissions, tools: Array.isArray(input.tools) ? input.tools.map(String) : [],
+      systemPrompt: String(input.systemPrompt || ''), inputFormat: String(input.inputFormat || 'text'), outputFormat: String(input.outputFormat || 'text'),
+      budgetUsd: Number(input.budgetUsd ?? 2), timeoutMs: Number(input.timeoutMs ?? 120_000), concurrency: Number(input.concurrency ?? 1),
+      autoJoin: input.autoJoin !== false, lifecycle: creating ? 'DRAFT' : (input.lifecycle as AgentLifecycle || 'DRAFT'), version: Number(input.version || 1),
+      test: input.test, createdAt: input.createdAt || at, updatedAt: at,
+    };
+  }
+}

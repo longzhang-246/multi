@@ -41,6 +41,7 @@ import { CostPolicy, loadCostPolicyConfig, readPriceHistory, saveCostPolicyConfi
 import { BudgetManager } from './core/budget-manager';
 import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
+import { SettingsCenter } from './core/settings-center';
 
 export interface ServerOptions {
   port?: number;
@@ -197,6 +198,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   }
   const store = new StateStore(dataDir);
   store.load();
+  const settingsCenter = new SettingsCenter(dataDir);
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
   recover(store);
   const approvals = new ApprovalService(store);
@@ -784,6 +786,94 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { models: modelRegistry.list() });
       }
 
+      if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) {
+        try {
+          if (req.method === 'GET' && pathname === '/api/settings') {
+            return writeJson(res, 200, {
+              settings: settingsCenter.settings(), providers: settingsCenter.listProviders(), models: settingsCenter.listModels(),
+              agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
+              budget: { maxCostPerTask: BudgetManager.fromStore(store, baseDir).config.maxCostPerTask, dailyCostUsd: BudgetManager.fromStore(store, baseDir).config.dailyCostUsd },
+              context: { thresholds: CONTEXT_THRESHOLDS, tasks: store.state.tasks.slice(-30).map((task) => ({ id: task.id, title: task.title, tokens: store.state.usage.filter((usage) => usage.taskId === task.id).reduce((sum, usage) => sum + (usage.inputTokens || 0) + (usage.outputTokens || 0), 0) })), checkpoints: store.state.checkpoints.slice(-20) },
+              usage: buildCostReport(store.state.usage, loadBudgetConfig(baseDir)),
+            });
+          }
+          if (req.method === 'GET' && pathname === '/api/settings/update-check') {
+            const currentVersion = '0.1.0';
+            const latestVersion = process.env.MDC_UPDATE_VERSION || currentVersion;
+            return writeJson(res, 200, {
+              currentVersion, latestVersion, channel: process.env.MDC_UPDATE_CHANNEL || 'stable',
+              available: latestVersion !== currentVersion,
+              note: process.env.MDC_UPDATE_VERSION ? '已读取本地更新清单；安装更新尚未实现。' : '未配置本地更新清单；未连接远程更新服务器，不会伪造下载或安装。',
+              installed: false,
+            });
+          }
+          if (req.method === 'PATCH' && pathname === '/api/settings') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { settings: settingsCenter.updateSettings(body as any) });
+          }
+          if (req.method === 'POST' && pathname === '/api/settings/providers') {
+            const body = await readBody(req);
+            return writeJson(res, 201, { provider: settingsCenter.createProvider(body as any, body.apiKey ? String(body.apiKey) : undefined) });
+          }
+          const providerMatch = /^\/api\/settings\/providers\/([^/]+)$/.exec(pathname);
+          if (providerMatch && req.method === 'PATCH') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { provider: settingsCenter.updateProvider(decodeURIComponent(providerMatch[1]), body as any, body.apiKey ? String(body.apiKey) : undefined) });
+          }
+          if (providerMatch && req.method === 'DELETE') {
+            settingsCenter.deleteProvider(decodeURIComponent(providerMatch[1]));
+            return writeJson(res, 200, { ok: true });
+          }
+          const providerTestMatch = /^\/api\/settings\/providers\/([^/]+)\/test$/.exec(pathname);
+          if (providerTestMatch && req.method === 'POST') {
+            return writeJson(res, 200, { result: settingsCenter.testProvider(decodeURIComponent(providerTestMatch[1])) });
+          }
+          const modelsMatch = /^\/api\/settings\/providers\/([^/]+)\/models$/.exec(pathname);
+          if (modelsMatch && req.method === 'POST') {
+            const body = await readBody(req);
+            return writeJson(res, 201, { model: settingsCenter.addModel(decodeURIComponent(modelsMatch[1]), body as any) });
+          }
+          const modelMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)$/.exec(pathname);
+          if (modelMatch && req.method === 'PATCH') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { model: settingsCenter.updateModel(decodeURIComponent(modelMatch[1]), decodeURIComponent(modelMatch[2]), body as any) });
+          }
+          if (modelMatch && req.method === 'DELETE') {
+            settingsCenter.deleteModel(decodeURIComponent(modelMatch[1]), decodeURIComponent(modelMatch[2]));
+            return writeJson(res, 200, { ok: true });
+          }
+          if (req.method === 'GET' && pathname === '/api/settings/agents') {
+            return writeJson(res, 200, { agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents() });
+          }
+          if (req.method === 'POST' && pathname === '/api/settings/agents') {
+            const body = await readBody(req);
+            return writeJson(res, 201, { agent: settingsCenter.createAgent(body as any) });
+          }
+          const agentMatch = /^\/api\/settings\/agents\/([^/]+)$/.exec(pathname);
+          if (agentMatch && req.method === 'PATCH') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { agent: settingsCenter.updateAgent(decodeURIComponent(agentMatch[1]), body as any) });
+          }
+          if (agentMatch && req.method === 'DELETE') {
+            settingsCenter.deleteAgent(decodeURIComponent(agentMatch[1]));
+            return writeJson(res, 200, { ok: true });
+          }
+          const agentAction = /^\/api\/settings\/agents\/([^/]+)\/(clone|test|enable|disable)$/.exec(pathname);
+          if (agentAction && req.method === 'POST') {
+            const agentId = decodeURIComponent(agentAction[1]);
+            const action = agentAction[2];
+            if (action === 'clone') return writeJson(res, 201, { agent: settingsCenter.cloneAgent(agentId) });
+            if (action === 'test') return writeJson(res, 200, { agent: settingsCenter.testAgent(agentId) });
+            if (action === 'enable') return writeJson(res, 200, { agent: settingsCenter.enableAgent(agentId) });
+            return writeJson(res, 200, { agent: settingsCenter.disableAgent(agentId) });
+          }
+          return writeJson(res, 404, { error: '设置接口不存在' });
+        } catch (error) {
+          const message = (error as Error).message;
+          return writeJson(res, /不存在|必填|无效|已存在|至少|必须|不能|不可用/.test(message) ? 400 : 500, { error: message });
+        }
+      }
+
       if (req.method === 'GET' && pathname === '/api/queue') {
         const queueBudget = BudgetManager.fromStore(store, baseDir).canStartNewRun();
         return writeJson(res, 200, {
@@ -1075,6 +1165,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
+          agentSelector: (_role) => {
+            const currentSettings = settingsCenter.settings();
+            return settingsCenter.selectAgentExecution('worker', currentSettings.defaultMode === 'manual' ? currentSettings.manualAgentId : undefined);
+          },
         });
         const report = await orchestrator.run(projectId, goal);
         return writeJson(res, report.ok ? 200 : 409, { report });
