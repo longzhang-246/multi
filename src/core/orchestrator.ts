@@ -387,6 +387,16 @@ export class AutonomousOrchestrator {
     if (context.closeErrors.length) { context.status = 'DEGRADED'; throw new Error(`production audit cleanup failed: ${context.closeErrors.join('; ')}`); }
     context.status = 'FINISHED';
   }
+  private normalizeBudgetBlocked(projectId: string): void {
+    for (const task of this.ownTasks(projectId)) {
+      if (!['Running', 'Ready', 'Retrying'].includes(task.status)) continue;
+      const reason = task.lastError || task.blockedReason || '';
+      if (!/预算|费用.*上限|budget/i.test(reason)) continue;
+      this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: reason, lastError: 'budget' });
+      this.store.appendEvent('task_budget_blocked', { projectId, taskId: task.id, data: { reason } });
+    }
+  }
+
   private enforceEngineeringRules(task: Task, outcome: ExecutionOutcome, stage: string): ExecutionOutcome {
     if (!this.engineeringRules) return outcome;
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
@@ -1441,7 +1451,7 @@ export class AutonomousOrchestrator {
     const orchestrationId = this.options.orchestrationId || id;
     let audit: RunAuditContext;
     try {
-      this.orchestrationLease = OrchestrationLease.acquire(this.runsDir, projectId, orchestrationId, id, true);
+      this.orchestrationLease = OrchestrationLease.acquire(this.runsDir, projectId, orchestrationId, id);
       audit = this.createRunAuditContext(projectId, orchestrationId, id);
     } catch (error) { this.orchestrationLease?.release(); this.activeRun = false; throw error; }
     const startedAt = nowIso();
@@ -1495,7 +1505,16 @@ export class AutonomousOrchestrator {
     this.assignModelProviders(tasks, state, 'developer');
     for (const task of tasks) {
       if (task.status === 'Running') {
-        this.store.setTaskStatus(task.id, 'Ready', { lastError: 'recovery: 原进程/运行已中断，重新进入 Ready' });
+        this.store.updateTask(task.id, {
+          attempts: task.attempts,
+          maxAttempts: Math.max(task.maxAttempts, task.attempts + 1),
+          lastError: 'recovery: 原进程/运行已中断，重新进入 Ready',
+        });
+        this.store.setTaskStatus(task.id, 'Ready', {
+          lastError: 'recovery: 原进程/运行已中断，重新进入 Ready',
+        });
+      } else if (task.status === 'Ready' && task.attempts >= task.maxAttempts) {
+        this.store.updateTask(task.id, { maxAttempts: task.attempts + 1, lastError: 'recovery: 恢复中断任务，允许一次新尝试' });
       }
       if (!state.agentsByTask.has(task.id)) {
         state.agentsByTask.set(
@@ -1508,6 +1527,7 @@ export class AutonomousOrchestrator {
     report.provider = tasks.find((task) => task.provider !== 'scripted')?.provider;
     try {
       await this.runScheduler(projectId, state, audit);
+      this.normalizeBudgetBlocked(projectId);
       const reviewResult = await this.runReviewLoop(projectId, state, plan, audit);
       if (!reviewResult.passed) {
         report.ok = false;
@@ -1748,6 +1768,7 @@ export class AutonomousOrchestrator {
       write({ type: 'tasks.materialized', count: tasks.length, tasks: tasks.map((task) => ({ id: task.id, title: task.title })) });
       stage('develop', 'started', '并行执行开发任务', { tasks: tasks.length });
       await this.runScheduler(projectId, state, audit);
+      this.normalizeBudgetBlocked(projectId);
       stage('develop', 'completed', '开发任务执行结束', { scheduler: state.schedulerSummaries });
       await this.options.control?.waitIfPaused();
       stage('review', 'started', '独立 Review + Fixer 循环');
@@ -1841,6 +1862,7 @@ export class AutonomousOrchestrator {
   private finish(report: OrchestrationReport, logDir: string, audit: RunAuditContext): OrchestrationReport {
     if (this.finishedReportIds.has(report.id)) return report;
     report.finishedAt = report.finishedAt || nowIso();
+    this.normalizeBudgetBlocked(report.projectId);
     try { this.engineeringRules?.recordRunFailure(report); } catch { /* failure recording must not hide primary error */ }
     report.reportPath = path.join(logDir, 'report.json');
     try {

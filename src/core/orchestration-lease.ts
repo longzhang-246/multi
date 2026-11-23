@@ -13,7 +13,7 @@ export interface OrchestrationLeaseInfo {
 
 /**
  * 同一 orchestration 的跨进程执行租约。
- * 文件 O_EXCL 创建；释放校验 token；死进程且超过阈值才可回收。
+ * 文件 O_EXCL 创建；释放校验 token；仅回收确认退出的进程租约。
  */
 export class OrchestrationLease {
   private released = false;
@@ -23,7 +23,7 @@ export class OrchestrationLease {
     readonly info: OrchestrationLeaseInfo,
   ) {}
 
-  static acquire(runsDir: string, projectId: string, orchestrationId: string, runId: string, recoverDeadOwner = false): OrchestrationLease {
+  static acquire(runsDir: string, projectId: string, orchestrationId: string, runId: string): OrchestrationLease {
     const dir = path.join(runsDir, 'orchestration-locks');
     fs.mkdirSync(dir, { recursive: true });
     const safe = `${projectId}_${orchestrationId}`.replace(/[^a-zA-Z0-9_.-]/g, '_');
@@ -42,7 +42,7 @@ export class OrchestrationLease {
         return new OrchestrationLease(file, info);
       } catch (error) {
         if (Date.now() - started > 5000) throw new Error(`orchestration lease busy: ${projectId}/${orchestrationId}`);
-        try { OrchestrationLease.reclaim(file, recoverDeadOwner); } catch { /* conservative */ }
+        try { OrchestrationLease.reclaim(file); } catch { /* conservative */ }
         const until = Date.now() + 10;
         while (Date.now() < until) { /* retry */ }
       }
@@ -58,9 +58,7 @@ export class OrchestrationLease {
     } catch { /* lock already gone or replaced */ }
   }
 
-  private static reclaim(file: string, recoverDeadOwner: boolean): void {
-    const stat = fs.statSync(file);
-    if (!recoverDeadOwner && Date.now() - stat.mtimeMs < 10_000) return;
+  private static reclaim(file: string): void {
     const info = JSON.parse(fs.readFileSync(file, 'utf8')) as OrchestrationLeaseInfo;
     if (!Number.isInteger(info.ownerPid) || info.ownerPid <= 0 || !info.ownerToken) return;
     try {
