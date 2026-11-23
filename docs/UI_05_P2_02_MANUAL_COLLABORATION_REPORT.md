@@ -3,7 +3,7 @@
 - 基线：`feature/ui-v1.5-budget-settings` @ `789bb77`
 - 分支：`feature/ui-v1.5-manual-collaboration`
 - Worktree：`E:\codex\Multi-AI-Studio-ui05-manual`
-- 最终 HEAD：提交后记录
+- 最终 HEAD：`384e831`
 - 工作区：提交后 CLEAN
 - 隔离项目 + Scripted Provider；未调用真实付费模型
 
