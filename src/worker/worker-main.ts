@@ -5,11 +5,12 @@ import { spawnSync } from 'node:child_process';
 import { createProvider } from '../core/providers';
 import { TaskExecutor } from '../core/task-executor';
 import { assertInside } from '../core/security';
+import { AgentOperation, checkAgentPermission, safeWorkspacePath } from '../core/agent-permissions';
 
 type WorkerCommand =
   | { type: 'init'; workerId: string; runId?: string; taskId?: string }
   | { type: 'execute'; id: string; command: 'sleep' | 'echo'; sleepMs?: number; text?: string }
-  | { type: 'executeTask'; id: string; sequence?: number; task: Record<string, unknown>; workspacePath: string; artifactDir: string; provider: 'deepseek' | 'qwen' | 'openai' | 'codex'; prompt?: string }
+  | { type: 'executeTask'; id: string; sequence?: number; task: Record<string, unknown>; workspacePath: string; artifactDir: string; provider: 'deepseek' | 'qwen' | 'openai' | 'codex'; prompt?: string; runId?: string }
   | { type: 'pause'; id?: string }
   | { type: 'resume'; id?: string }
   | { type: 'cancel'; id?: string }
@@ -48,6 +49,17 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
   const artifactDir = command.artifactDir;
   fs.mkdirSync(artifactDir, { recursive: true });
   const resolve = (relativePath: string) => { const target = path.resolve(workspacePath, relativePath); assertInside(workspacePath, target); return target; };
+  const auditFile = path.join(artifactDir, 'permission-audit.jsonl');
+  const permission = (operation: AgentOperation, target: string, commandText?: string) => {
+    const decision = checkAgentPermission({
+      agentId: String(task.agentId || ''), agentProfileId: task.agentProfileId, permissions: task.agentPermissions,
+      lifecycle: task.agentLifecycle, taskId: String(task.id || ''), runId: String(command.runId || ''), projectId: String(task.projectId || ''),
+      operation, target, workspaceRoot: workspacePath, command: commandText,
+    });
+    try { fs.appendFileSync(auditFile, JSON.stringify(decision) + '\n', 'utf8'); } catch { /* audit persistence is best effort; deny remains deny */ }
+    if (!decision.allowed) { const error = new Error(decision.reason); error.name = 'PermissionDeniedError'; throw error; }
+    return decision;
+  };
   const provider = createProvider(command.provider);
   const controller = new AbortController();
   currentAbort = controller;
@@ -61,11 +73,27 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
     task, workspace: { path: workspacePath } as any, runId: task.id, artifactDir,
     prompt: command.prompt || task.title, handoffPrompt: '', provider, signal: controller.signal,
     ports: {
-      preflight: () => {},
+      preflight: () => { permission('project.read', workspacePath); },
       head: () => spawnSync('git', ['-C', workspacePath, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
-      writeFile: async (relativePath, content) => { const target = resolve(relativePath); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, content, 'utf8'); },
-      readFile: async (relativePath) => fs.readFileSync(resolve(relativePath), 'utf8'),
-      listFiles: async (relativeDir = '.') => fs.readdirSync(resolve(relativeDir)).filter((name) => !name.startsWith('.')),
+      writeFile: async (relativePath, content) => { permission('file.write', relativePath); const target = resolve(relativePath); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, content, 'utf8'); },
+      readFile: async (relativePath) => { permission('file.read', relativePath); return fs.readFileSync(resolve(relativePath), 'utf8'); },
+      listFiles: async (relativeDir = '.') => { permission('file.read', relativeDir); return fs.readdirSync(resolve(relativeDir)).filter((name) => !name.startsWith('.')); },
+      deleteFile: async (relativePath) => {
+        permission('file.delete', relativePath);
+        const safety = safeWorkspacePath(workspacePath, relativePath, 'file.delete');
+        if (!safety.ok || !safety.absolute) throw new Error(safety.reason);
+        fs.rmSync(safety.absolute, { force: false });
+      },
+      runCommand: async (executable, args = []) => {
+        const text = [executable, ...args].join(' ');
+        permission('terminal', text, text);
+        return spawnSync(executable, args, { cwd: workspacePath, encoding: 'utf8', timeout: Math.min(Number(task.timeoutMs) || 60000, 60000), shell: false, windowsHide: true }).stdout;
+      },
+      fetchUrl: async (targetUrl) => {
+        permission('network', targetUrl);
+        const response = await fetch(targetUrl, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+        return { status: response.status, body: (await response.text()).slice(0, 100_000) };
+      },
       verifyChangedFiles: () => {
         const changedFiles = (task.fileClaims as string[]).filter((file) => {
           try { return fs.readFileSync(resolve(file), 'utf8') !== before.get(file); } catch { return true; }
@@ -85,6 +113,7 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
         };
       },
       commit: () => {
+        permission('git', `commit ${task.id}`);
         spawnSync('git', ['-C', workspacePath, 'add', '-A'], { encoding: 'utf8' });
         spawnSync('git', ['-C', workspacePath, 'commit', '-m', `worker: ${task.title}`], { encoding: 'utf8' });
         return spawnSync('git', ['-C', workspacePath, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
@@ -97,10 +126,11 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
   });
   const result = await executor.execute();
   currentAbort = null;
+  const audits = fs.existsSync(auditFile) ? fs.readFileSync(auditFile, 'utf8').trim().split('\n').filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return undefined; } }).filter(Boolean) : [];
   send({
     type: result.ok ? 'task.result' : 'task.error', id: command.id, requestId: command.id,
     taskId: task.id, ok: result.ok, summary: result.summary, errorCode: result.errorCode,
-    usage, evidence: result.evidence, pid: process.pid, at: new Date().toISOString(),
+    usage, evidence: result.evidence, pid: process.pid, at: new Date().toISOString(), permissionAudits: audits,
   });
 }
 

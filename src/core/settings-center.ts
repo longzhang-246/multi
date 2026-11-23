@@ -332,7 +332,7 @@ export class SettingsCenter {
     const provider = this.data.providers.find((item) => item.id === agent.providerId && item.enabled);
     const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
     if (!provider || !model) return undefined;
-    return { name: agent.name, provider: provider.kind, model: model.modelId, agentId: agent.id };
+    return { name: agent.name, provider: provider.kind, model: model.modelId, agentId: agent.id, permissions: [...agent.permissions], lifecycle: agent.lifecycle };
   }
 
   private validateAgentInput(input: Partial<AgentProfile>, creating: boolean): AgentProfile {

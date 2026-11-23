@@ -11,6 +11,7 @@ import {
   EventRecord,
   Handoff,
   OrchestrationRun,
+  PermissionAudit,
   Project,
   ProviderUsage,
   Review,
@@ -46,6 +47,7 @@ function emptyState(): StoreData {
     handoffs: [],
     reviews: [],
     orchestratorRuns: [],
+    permissionAudits: [],
     lastEventSeq: 0,
   };
 }
@@ -332,6 +334,18 @@ export class StateStore extends EventEmitter {
       data: { action: approval.action, risk: approval.risk, status: approval.status, reason: approval.reason },
     });
     return approval;
+  }
+
+  addPermissionAudit(audit: PermissionAudit): PermissionAudit {
+    if (!this.data.permissionAudits) this.data.permissionAudits = [];
+    this.data.permissionAudits.push(audit);
+    if (this.data.permissionAudits.length > 2000) this.data.permissionAudits.splice(0, this.data.permissionAudits.length - 2000);
+    this.appendEvent('permission_decision', { taskId: audit.taskId, runId: audit.runId, agentId: audit.agentId, projectId: audit.projectId, data: { operation: audit.operation, target: audit.target, allowed: audit.allowed, rule: audit.rule, reason: audit.reason } });
+    return audit;
+  }
+
+  listPermissionAudits(limit = 100): PermissionAudit[] {
+    return (this.data.permissionAudits || []).slice(-Math.max(1, limit));
   }
 
   addUsage(usage: ProviderUsage): ProviderUsage {

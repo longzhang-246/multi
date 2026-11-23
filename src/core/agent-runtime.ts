@@ -12,6 +12,8 @@ import { TaskExecutor } from './task-executor';
 import { WorkerRegistry } from './worker/worker-registry';
 import { WorkerSupervisor } from './worker/worker-supervisor';
 import { modelFor } from './model-config';
+import { AgentOperation, checkAgentPermission, PermissionDecision, safeWorkspacePath } from './agent-permissions';
+import { execFileSync } from 'node:child_process';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
@@ -24,6 +26,8 @@ export interface AgentRuntimeOptions {
   taskExecutorMode?: 'legacy' | 'extracted';
   workerMode?: boolean;
   ipcEventSink?: (event: Record<string, unknown>) => void;
+  /** Current SettingsCenter lifecycle; a stale ENABLED snapshot must not outlive an Agent disable. */
+  agentLifecycleResolver?: (agentProfileId: string) => string | undefined;
 }
 
 export class AgentRuntime {
@@ -77,6 +81,32 @@ export class AgentRuntime {
       usageStatus: 'actual',
       createdAt: nowIso(),
     });
+  }
+
+  private permission(task: Task, agent: Agent, runId: string, operation: AgentOperation, target: string, workspaceRoot: string, command?: string): PermissionDecision {
+    let lifecycle = task.agentLifecycle;
+    if (task.agentProfileId) {
+      try { lifecycle = this.options.agentLifecycleResolver?.(task.agentProfileId) || 'UNKNOWN'; }
+      catch { lifecycle = 'ERROR'; }
+    }
+    const decision = checkAgentPermission({
+      agentId: agent.id, agentProfileId: task.agentProfileId, permissions: task.agentPermissions,
+      lifecycle, taskId: task.id, runId, projectId: task.projectId,
+      operation, target, workspaceRoot, command,
+    });
+    try {
+      this.store.addPermissionAudit({
+        id: newId('paudit'), agentId: agent.id, agentProfileId: task.agentProfileId || '', taskId: task.id,
+        runId, projectId: task.projectId, operation, target, allowed: decision.allowed,
+        reason: decision.reason, rule: decision.rule, legacy: decision.legacy, at: decision.at,
+      });
+    } catch { /* audit failure must not allow an operation */ }
+    if (!decision.allowed) {
+      const error = new Error(decision.reason);
+      error.name = 'PermissionDeniedError';
+      throw error;
+    }
+    return decision;
   }
 
   private findActiveWorkspace(taskId: string): Workspace | undefined {
@@ -245,10 +275,33 @@ export class AgentRuntime {
         signal,
         tools: {
           writeFile: async (relativePath, content) => {
+            this.permission(task, agent, runId, 'file.write', relativePath, workspace.path);
             this.workspaces.writeClaimedFile(workspace as Workspace, relativePath, content);
           },
-          readFile: async (relativePath) => this.workspaces.readWorkspaceFile(workspace as Workspace, relativePath),
-          listFiles: async (relativeDir) => this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir),
+          readFile: async (relativePath) => {
+            this.permission(task, agent, runId, 'file.read', relativePath, workspace.path);
+            return this.workspaces.readWorkspaceFile(workspace as Workspace, relativePath);
+          },
+          listFiles: async (relativeDir) => {
+            this.permission(task, agent, runId, 'file.read', relativeDir, workspace.path);
+            return this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir);
+          },
+          deleteFile: async (relativePath) => {
+            this.permission(task, agent, runId, 'file.delete', relativePath, workspace.path);
+            const safety = safeWorkspacePath(workspace.path, relativePath, 'file.delete');
+            if (!safety.ok || !safety.absolute) throw new Error(safety.reason);
+            fs.rmSync(safety.absolute, { force: false });
+          },
+          runCommand: async (command, args = []) => {
+            const commandText = [command, ...args].join(' ');
+            this.permission(task, agent, runId, 'terminal', commandText, workspace.path, commandText);
+            return execFileSync(command, args, { cwd: workspace.path, encoding: 'utf8', timeout: Math.min(task.timeoutMs || 60000, 60000), windowsHide: true, maxBuffer: 1024 * 1024 });
+          },
+          fetchUrl: async (url) => {
+            this.permission(task, agent, runId, 'network', url, workspace.path);
+            const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+            return { status: response.status, body: (await response.text()).slice(0, 100_000) };
+          },
         },
         log,
         reportUsage: (usage) => {
@@ -282,7 +335,15 @@ export class AgentRuntime {
         },
       };
 
-      const providerResult = await provider.run(context);
+      let providerResult: import('./types').ProviderResult;
+      try { providerResult = await provider.run(context); }
+      catch (error) {
+        if ((error as Error).name === 'PermissionDeniedError') {
+          this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'permission_denied', errorMessage: (error as Error).message });
+          return { ok: false, summary: (error as Error).message, errorCode: 'permission_denied', retryable: false, blocked: true };
+        }
+        throw error;
+      }
       if (task.provider !== 'scripted' && !usageReported) {
         this.recordUsage({
           provider: task.provider,
@@ -406,6 +467,7 @@ export class AgentRuntime {
         };
       }
 
+      this.permission(task, agent, runId, 'git', `commit ${task.id}`, workspace.path);
       const commit = this.workspaces.commit(workspace, `feat(${task.taskKey}): ${task.title}`);
       this.store.updateRun(runId, {
         status: 'completed',
@@ -469,6 +531,11 @@ export class AgentRuntime {
     logPath: string,
     signal: AbortSignal,
   ): Promise<ExecutionOutcome> {
+    try {
+      this.permission(task, agent, runId, 'project.read', workspace.path, workspace.path);
+    } catch (error) {
+      return { ok: false, summary: (error as Error).message, errorCode: 'permission_denied', retryable: false, blocked: true };
+    }
     const env: Record<string, string> = {
       PATH: process.env.PATH || '', SystemRoot: process.env.SystemRoot || '',
       TEMP: process.env.TEMP || '', TMP: process.env.TMP || '',
@@ -539,8 +606,20 @@ export class AgentRuntime {
     signal.addEventListener('abort', onAbort, { once: true });
     try {
       signal.throwIfAborted();
-      const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai' | 'codex', taskId: task.id });
+      const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai' | 'codex', taskId: task.id, runId });
       await worker.shutdown();
+      const audits = Array.isArray(message.permissionAudits) ? message.permissionAudits : [];
+      for (const audit of audits) {
+        try {
+          const item = audit as Record<string, any>;
+          this.store.addPermissionAudit({
+            id: newId('paudit'), agentId: agent.id, agentProfileId: task.agentProfileId || '', taskId: task.id, runId,
+            projectId: task.projectId, operation: String(item.operation || ''), target: String(item.target || ''),
+            allowed: Boolean(item.allowed), reason: String(item.reason || ''), rule: String(item.rule || ''),
+            legacy: Boolean(item.legacy), at: String(item.at || nowIso()),
+          });
+        } catch { /* audit failure does not change worker result */ }
+      }
       const summary = String(message.summary || (message.ok ? 'worker completed' : 'worker failed'));
       registration.update({ status: message.ok ? 'success' : 'failed', exitCode, error: message.ok ? undefined : summary, result: { ok: Boolean(message.ok), summary } });
       const evidence = message.evidence as ExecutionEvidence | undefined;
@@ -548,9 +627,10 @@ export class AgentRuntime {
         this.store.addTestResult({ ...evidence.testResult, id: newId('tr'), runId, taskId: task.id });
       }
       if (!message.ok) {
+        const permissionDenied = String(message.errorCode || '') === 'permission_denied';
         this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'failed', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, error: String(message.summary || 'worker failed'), endedAt: nowIso() } });
         this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), exitCode: evidence?.testResult?.exitCode, errorCode: String(message.errorCode || 'provider_error'), errorMessage: String(message.summary || 'worker failed') });
-        return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: true, evidence };
+        return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: !permissionDenied, blocked: permissionDenied || undefined, evidence };
       }
       this.store.updateRun(runId, { status: 'completed', endedAt: nowIso(), exitCode: 0, summary: String(message.summary || '') });
       this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'succeeded', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, endedAt: nowIso() } });
@@ -654,21 +734,48 @@ export class AgentRuntime {
         signal,
         ports: {
           preflight: () => {
+            this.permission(task, agent, runId, 'project.read', workspace!.path, workspace!.path);
             if (task.provider === 'scripted') return;
             if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
             this.budget.preflight(task.provider, task.id);
           },
           head: () => this.workspaces.head(workspace!.path),
           writeFile: async (relativePath, content) => {
+            this.permission(task, agent, runId, 'file.write', relativePath, workspace!.path);
             this.workspaces.writeClaimedFile(workspace as Workspace, relativePath, content);
           },
-          readFile: async (relativePath) => this.workspaces.readWorkspaceFile(workspace as Workspace, relativePath),
-          listFiles: async (relativeDir) => this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir || '.'),
+          readFile: async (relativePath) => {
+            this.permission(task, agent, runId, 'file.read', relativePath, workspace!.path);
+            return this.workspaces.readWorkspaceFile(workspace as Workspace, relativePath);
+          },
+          listFiles: async (relativeDir) => {
+            this.permission(task, agent, runId, 'file.read', relativeDir || '.', workspace!.path);
+            return this.workspaces.listWorkspaceFiles(workspace as Workspace, relativeDir || '.');
+          },
+          deleteFile: async (relativePath) => {
+            this.permission(task, agent, runId, 'file.delete', relativePath, workspace!.path);
+            const safety = safeWorkspacePath(workspace!.path, relativePath, 'file.delete');
+            if (!safety.ok || !safety.absolute) throw new Error(safety.reason);
+            fs.rmSync(safety.absolute, { force: false });
+          },
+          runCommand: async (command, args = []) => {
+            const commandText = [command, ...args].join(' ');
+            this.permission(task, agent, runId, 'terminal', commandText, workspace!.path, commandText);
+            return execFileSync(command, args, { cwd: workspace!.path, encoding: 'utf8', timeout: Math.min(task.timeoutMs || 60000, 60000), windowsHide: true, maxBuffer: 1024 * 1024 });
+          },
+          fetchUrl: async (targetUrl) => {
+            this.permission(task, agent, runId, 'network', targetUrl, workspace!.path);
+            const response = await fetch(targetUrl, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+            return { status: response.status, body: (await response.text()).slice(0, 100_000) };
+          },
           verifyChangedFiles: () => verifyChangedFiles(workspace as Workspace, this.workspaces, task.acceptance.allowTestEdits === true),
           runAcceptance: (abortSignal) => runAcceptance(
             task.id, workspace as Workspace, runId, this.store, this.workspaces, artifactDir, abortSignal, task.acceptance,
           ),
-          commit: () => this.workspaces.commit(workspace as Workspace, `feat(${task.taskKey}): ${task.title}`),
+          commit: () => {
+            this.permission(task, agent, runId, 'git', `commit ${task.id}`, workspace!.path);
+            return this.workspaces.commit(workspace as Workspace, `feat(${task.taskKey}): ${task.title}`);
+          },
           log,
           checkpoint: (phase, summary, data) => {
             this.store.addCheckpoint({

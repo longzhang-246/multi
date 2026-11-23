@@ -49,11 +49,13 @@ async function electron() {
       await win.loadURL(cfg.url);
       const value = await win.webContents.executeJavaScript('fetch("/api/settings").then((response) => response.json())');
       assert.ok(value.providers.some((provider) => provider.name === 'UI05 DeepSeek'));
-      assert.ok(value.agents.some((agent) => agent.name === 'PLC 编程智能体'));
+      const persistedAgent = value.agents.find((agent) => agent.name === 'PLC 编程智能体');
+      assert.ok(persistedAgent);
+      assert.ok((persistedAgent.permissions || []).includes('file.read'));
       await win.webContents.executeJavaScript('document.querySelector(".nav a[href=\\"#settingsCenter\\"]").click()');
       await delay(700);
       fs.writeFileSync(path.join(cfg.evidence, 'restart-settings.png'), (await win.webContents.capturePage()).toPNG());
-      fs.writeFileSync(path.join(cfg.evidence, 'restart.json'), JSON.stringify({ ok: true, provider: true, agent: true }, null, 2));
+      fs.writeFileSync(path.join(cfg.evidence, 'restart.json'), JSON.stringify({ ok: true, provider: true, agent: true, permissionConfig: persistedAgent.permissions }, null, 2));
     } finally { win.destroy(); app.exit(0); }
     return;
   }
@@ -135,6 +137,7 @@ async function electron() {
     await wait(() => js('[...document.querySelectorAll("#stAgents .st-agent")].some((item) => item.textContent.includes("PLC 编程智能体") && item.textContent.includes("测试通过"))'), 'agent tested');
     await clickAgent('PLC 编程智能体', 'enable');
     await wait(() => js('[...document.querySelectorAll("#stAgents .st-agent")].some((item) => item.textContent.includes("PLC 编程智能体") && item.textContent.includes("已启用"))'), 'agent enabled');
+    await shot('agents-enabled');
     await clickAgent('PLC 编程智能体', 'disable');
     await wait(() => js('[...document.querySelectorAll("#stAgents .st-agent")].some((item) => item.textContent.includes("PLC 编程智能体") && item.textContent.includes("已停用"))'), 'agent disabled');
     evidence.checks.push('agent create/test/enable/disable');

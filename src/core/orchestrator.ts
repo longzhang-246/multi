@@ -115,7 +115,8 @@ export interface OrchestratorOptions {
   finalReview?: boolean;
   budget?: BudgetManager;
   /** UI-05: pick an enabled, tested Agent profile. Disabled/unready profiles are never returned by the SettingsCenter. */
-  agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; model?: string } | undefined;
+  agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; model?: string; agentId?: string; permissions?: string[]; lifecycle?: string } | undefined;
+  agentLifecycleResolver?: (agentProfileId: string) => string | undefined;
 }
 
 export interface OrchestrationReport {
@@ -418,6 +419,7 @@ export class AutonomousOrchestrator {
       providerFactory: this.options.providerFactory,
       contextManager: this.context,
       workerMode: this.options.workerMode,
+      agentLifecycleResolver: this.options.agentLifecycleResolver,
       ipcEventSink: (event) => {
         audit.projectLog.append({
           eventId: String(event.eventId || `ipc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
@@ -1658,7 +1660,10 @@ export class AutonomousOrchestrator {
         if (selected) {
           task.provider = selected.provider;
           task.model = selected.model;
-          this.store.updateTask(task.id, { provider: selected.provider, model: selected.model });
+          task.agentProfileId = selected.agentId;
+          task.agentPermissions = selected.permissions;
+          task.agentLifecycle = selected.lifecycle;
+          this.store.updateTask(task.id, { provider: selected.provider, model: selected.model, agentProfileId: selected.agentId, agentPermissions: selected.permissions, agentLifecycle: selected.lifecycle });
           state.modelRoutes.push({ taskId: task.id, taskKey: task.taskKey, role: task.role, executor: selected.provider, reason: 'agent_selector', alternatives: [], strategy: 'capability' } as any);
         }
         const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1, selected?.name);

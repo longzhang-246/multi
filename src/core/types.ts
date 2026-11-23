@@ -106,6 +106,10 @@ export interface Task {
   lastError?: string;
   /** Provider 故障接管次数；防止无限换模型。 */
   takeoverCount?: number;
+  /** UI-05 runtime permission snapshot. Absent means a legacy task (backwards compatible). */
+  agentProfileId?: string;
+  agentPermissions?: string[];
+  agentLifecycle?: string;
   createdAt: string;
   updatedAt: string;
   startedAt?: string;
@@ -366,6 +370,22 @@ export interface EventRecord {
   data: unknown;
 }
 
+export interface PermissionAudit {
+  id: string;
+  agentId: string;
+  agentProfileId: string;
+  taskId: string;
+  runId: string;
+  projectId: string;
+  operation: string;
+  target: string;
+  allowed: boolean;
+  reason: string;
+  rule: string;
+  legacy: boolean;
+  at: string;
+}
+
 export interface StoreData {
   version: number;
   projects: Project[];
@@ -381,6 +401,7 @@ export interface StoreData {
   handoffs: Handoff[];
   reviews: Review[];
   orchestratorRuns: OrchestrationRun[];
+  permissionAudits?: PermissionAudit[];
   lastEventSeq: number;
 }
 
@@ -437,6 +458,9 @@ export interface AgentTools {
   writeFile(relativePath: string, content: string): Promise<void>;
   readFile(relativePath: string): Promise<string>;
   listFiles(relativeDir: string): Promise<string[]>;
+  deleteFile?(relativePath: string): Promise<void>;
+  runCommand?(command: string, args?: string[]): Promise<string>;
+  fetchUrl?(url: string): Promise<{ status: number; body: string }>;
 }
 
 export interface ProviderRunContext {
@@ -472,7 +496,7 @@ export interface ExecutionEvidence {
 export interface ExecutionOutcome {
   ok: boolean;
   summary: string;
-  errorCode?: ProviderErrorCode | 'test_failed' | 'file_claim_violation' | 'rule_violation' | 'internal';
+  errorCode?: ProviderErrorCode | 'test_failed' | 'file_claim_violation' | 'rule_violation' | 'permission_denied' | 'internal';
   retryable?: boolean;
   blocked?: boolean;
   evidence?: ExecutionEvidence;

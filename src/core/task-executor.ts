@@ -16,6 +16,9 @@ export interface TaskExecutorPorts {
   writeFile(relativePath: string, content: string): Promise<void>;
   readFile(relativePath: string): Promise<string>;
   listFiles(relativeDir?: string): Promise<string[]>;
+  deleteFile?(relativePath: string): Promise<void>;
+  runCommand?(command: string, args?: string[]): Promise<string>;
+  fetchUrl?(url: string): Promise<{ status: number; body: string }>;
   verifyChangedFiles(): { changedFiles: string[]; violation?: string };
   runAcceptance(signal: AbortSignal): Promise<{
     result: TestResult;
@@ -124,6 +127,9 @@ export class TaskExecutor {
           writeFile: async (relativePath, content) => ports.writeFile(relativePath, content),
           readFile: async (relativePath) => ports.readFile(relativePath),
           listFiles: async (relativeDir) => ports.listFiles(relativeDir),
+          deleteFile: ports.deleteFile ? async (relativePath) => ports.deleteFile!(relativePath) : undefined,
+          runCommand: ports.runCommand ? async (command, args) => ports.runCommand!(command, args) : undefined,
+          fetchUrl: ports.fetchUrl ? async (url) => ports.fetchUrl!(url) : undefined,
         },
         log: (event) => ports.log(event),
         reportUsage: (usage) => {
@@ -215,12 +221,13 @@ export class TaskExecutor {
     } catch (error) {
       const message = (error as Error).message || String(error);
       const budgetError = (error as Error).name === 'BudgetExceededError';
+      const permissionError = (error as Error).name === 'PermissionDeniedError';
       return {
         ok: false,
         summary: message,
-        errorCode: budgetError ? 'budget' : this.canceled || this.controller.signal.aborted ? 'timeout' : 'internal',
-        retryable: !budgetError,
-        blocked: budgetError || undefined,
+        errorCode: budgetError ? 'budget' : permissionError ? 'permission_denied' : this.canceled || this.controller.signal.aborted ? 'timeout' : 'internal',
+        retryable: !budgetError && !permissionError,
+        blocked: budgetError || permissionError || undefined,
       };
     }
   }

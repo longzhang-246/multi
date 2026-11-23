@@ -792,6 +792,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             return writeJson(res, 200, {
               settings: settingsCenter.settings(), providers: settingsCenter.listProviders(), models: settingsCenter.listModels(),
               agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
+              permissionAudits: store.listPermissionAudits(50),
               budget: { maxCostPerTask: BudgetManager.fromStore(store, baseDir).config.maxCostPerTask, dailyCostUsd: BudgetManager.fromStore(store, baseDir).config.dailyCostUsd },
               context: { thresholds: CONTEXT_THRESHOLDS, tasks: store.state.tasks.slice(-30).map((task) => ({ id: task.id, title: task.title, tokens: store.state.usage.filter((usage) => usage.taskId === task.id).reduce((sum, usage) => sum + (usage.inputTokens || 0) + (usage.outputTokens || 0), 0) })), checkpoints: store.state.checkpoints.slice(-20) },
               usage: buildCostReport(store.state.usage, loadBudgetConfig(baseDir)),
@@ -1169,6 +1170,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const currentSettings = settingsCenter.settings();
             return settingsCenter.selectAgentExecution('worker', currentSettings.defaultMode === 'manual' ? currentSettings.manualAgentId : undefined);
           },
+          agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         });
         const report = await orchestrator.run(projectId, goal);
         return writeJson(res, report.ok ? 200 : 409, { report });

@@ -124,6 +124,7 @@ export class WorkerSupervisor extends EventEmitter {
     artifactDir: string;
     provider: 'deepseek' | 'qwen' | 'openai' | 'codex';
     taskId: string;
+    runId?: string;
   }): Promise<WorkerMessage> {
     if (this.status !== 'ready' && this.status !== 'running' && this.status !== 'paused') {
       throw new Error(`Worker 不可执行: ${this.status}`);

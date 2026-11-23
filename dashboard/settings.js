@@ -67,10 +67,13 @@
         <p class="st-agent-desc">${esc(agent.description || '未填写职责')}</p>
         <div class="st-agent-meta">${badge(provider?.name || 'Provider 缺失')}${badge(model?.name || agent.modelId)}${(agent.capabilities || []).slice(0, 3).map((cap) => badge(cap)).join('')}${badge(`$${agent.budgetUsd}`)}</div>
         <div class="st-agent-actions"><button data-st-agent-edit="${esc(agent.id)}">编辑</button><button data-st-agent-clone="${esc(agent.id)}">复制</button><button data-st-agent-test="${esc(agent.id)}">测试</button>${agent.lifecycle === 'ENABLED' ? `<button data-st-agent-disable="${esc(agent.id)}">停用</button>` : `<button data-st-agent-enable="${esc(agent.id)}">启用</button>`}<button data-st-agent-delete="${esc(agent.id)}">删除</button></div>
+        ${agent.lifecycle === 'ENABLED' && agent.test?.passed ? `<div class="st-agent-test">运行时权限已强制执行 · ${esc((agent.permissions || []).length)} 项权限</div>` : ''}
         ${agent.test ? `<div class="st-agent-test">${agent.test.passed ? '测试通过' : '测试未通过'} · ${esc(time(agent.test.testedAt))}<br>${agent.test.checks?.map((check) => `${check.passed ? '✓' : '✕'} ${esc(check.name)}`).join(' · ')}</div>` : ''}
       </article>`;
     }).join('') : '<div class="st-empty">还没有 Agent。添加一个专业智能体，系统会在符合条件时自动选择它。</div>';
     populateAgentProviders();
+    const audits = (data.permissionAudits || []).filter((audit) => !audit.allowed).slice(-10).reverse();
+    $('#stPermissionAudits').innerHTML = audits.length ? audits.map((audit) => `<div class="st-model-row"><div><b>${esc(audit.operation)}</b><br><span>${esc(audit.reason)}</span></div><span>${esc(audit.rule)}</span><span>${esc(audit.agentProfileId)}</span><span>${esc(time(audit.at))}</span></div>`).join('') : '<p class="st-hint">暂无权限拒绝记录。</p>';
   }
 
   function renderRuntime() {
@@ -271,6 +274,7 @@
     event.preventDefault();
     try {
       const permissions = $$('#stAgentForm .st-perms input:checked').map((input) => input.value);
+      if (permissions.some((permission) => ['file.write', 'terminal', 'network', 'git'].includes(permission)) && !window.confirm('该 Agent 将获得文件修改/终端/网络/Git 高风险权限，确认继续？')) return;
       const body = { name: $('#stAgentName').value.trim(), role: $('#stAgentRole').value, description: $('#stAgentDesc').value.trim(), providerId: $('#stAgentProvider').value, modelId: $('#stAgentModel').value, capabilities: $('#stAgentCaps').value.split(',').map((value) => value.trim()).filter(Boolean), permissions, systemPrompt: $('#stAgentPrompt').value.trim(), budgetUsd: Number($('#stAgentBudget').value), timeoutMs: Number($('#stAgentTimeout').value), concurrency: Number($('#stAgentConcurrency').value), autoJoin: $('#stAgentAuto').checked };
       if (editingAgent) await request(`/api/settings/agents/${encodeURIComponent(editingAgent.id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       else await request('/api/settings/agents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
