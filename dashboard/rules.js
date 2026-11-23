@@ -1,0 +1,137 @@
+'use strict';
+/* T004 engineering experience & rules center. Read/write real /api/rules APIs. */
+(() => {
+  const root = document.getElementById('rulesCenter');
+  if (!root) return;
+  const $ = (s) => root.querySelector(s);
+  let snapshot = { stats: {}, errors: [], rules: [], pending: [], hits: [], reads: [], conflicts: [] };
+  let search = '';
+
+  async function token() {
+    try { if (window.mdcAuth?.getToken) return (await window.mdcAuth.getToken()) || ''; } catch { /* public */ }
+    if (typeof window.__mdcToken === 'string') return window.__mdcToken;
+    try { if (typeof authToken === 'string') return authToken; } catch { /* not defined */ }
+    return '';
+  }
+  async function request(path, options = {}) {
+    const t = await token();
+    const res = await fetch(path, {
+      ...options,
+      cache: 'no-store',
+      headers: { ...(options.headers || {}), ...(t ? { 'x-mdc-token': t, authorization: `Bearer ${t}` } : {}) },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `${path} ${res.status}`);
+    return body;
+  }
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function notice(text, error = false) {
+    const el = $('#rulesNotice');
+    el.hidden = false;
+    el.textContent = text;
+    el.style.borderColor = error ? 'rgba(248,113,113,.45)' : 'rgba(94,234,212,.28)';
+    el.style.color = error ? '#fca5a5' : '#a7f3d0';
+  }
+  function match(text) {
+    return !search || JSON.stringify(text).toLowerCase().includes(search);
+  }
+
+  function renderStats() {
+    const s = snapshot.stats || {};
+    const cells = [
+      ['错误', s.errors || 0], ['未关闭', s.openErrors || 0], ['重复', s.occurrences || 0],
+      ['ACTIVE', s.active || 0], ['待审核', s.pending || 0], ['命中', s.hits || 0], ['已阻断', s.blocked || 0],
+    ];
+    $('#rulesStats').innerHTML = cells.map(([label, value]) => `<div class="rules-stat"><b>${esc(value)}</b><span>${esc(label)}</span></div>`).join('');
+  }
+
+  function renderErrors() {
+    const rows = snapshot.errors.filter((e) => match(e));
+    $('#rulesErrors').innerHTML = rows.length ? rows.slice(0, 30).map((e) => `
+      <div class="rules-item ${e.severity === 'Critical' ? 'critical' : e.severity === 'High' ? 'warn' : ''}">
+        <b>${esc(e.title)}</b>
+        <span class="rules-pill">${esc(e.severity)}</span><span class="rules-pill">${esc(e.source || 'unknown')}</span>
+        <span class="rules-pill">x${esc(e.occurrences)}</span><span class="rules-pill">${esc(e.status)}</span>
+        <div>${esc(e.description).slice(0, 180)}</div>
+        ${e.ruleId ? `<div>规则：${esc(e.ruleId)}</div>` : ''}
+        ${Array.isArray(e.evidence) && e.evidence.length ? `<div>证据：${esc(e.evidence.map((x) => x.path || x.note || x.log || '').filter(Boolean).join(' · ')).slice(0, 140)}</div>` : ''}
+      </div>`).join('') : '<div class="empty">暂无错误</div>';
+  }
+
+  function renderRules() {
+    const rows = snapshot.rules.filter((r) => match(r));
+    $('#rulesList').innerHTML = rows.length ? rows.slice(0, 40).map((r) => `
+      <div class="rules-item ${r.level === 'critical' ? 'critical' : r.level === 'high' ? 'warn' : ''}">
+        <b>${esc(r.name)}</b>
+        <span class="rules-pill">${esc(r.state)}</span><span class="rules-pill">${esc(r.level)}</span><span class="rules-pill">v${esc(r.version)}</span>
+        <div>${esc(r.content).slice(0, 180)}</div>
+        <div>${esc((r.appliesTo || []).join('/'))} · ${esc(r.check?.type || 'manual')} · ${esc(r.source)}</div>
+        ${r.state !== 'ACTIVE' ? `<button class="btn tiny ghost" data-approve="${esc(r.ruleId)}">用户批准</button>` : ''}
+      </div>`).join('') : '<div class="empty">暂无规则</div>';
+    root.querySelectorAll('[data-approve]').forEach((button) => button.addEventListener('click', async () => {
+      try { await request(`/api/rules/rules/${encodeURIComponent(button.dataset.approve)}/approve`, { method: 'POST' }); await refresh(); notice('规则已批准为 ACTIVE'); }
+      catch (error) { notice(error.message, true); }
+    }));
+  }
+
+  function renderPending() {
+    const rows = snapshot.pending.filter((r) => match(r));
+    $('#rulesPending').innerHTML = rows.length ? rows.map((r) => `
+      <div class="rules-item critical"><b>${esc(r.name)}</b><span class="rules-pill">${esc(r.source)}</span><span class="rules-pill">${esc(r.level)}</span>
+        <div>${esc(r.content).slice(0, 180)}</div>
+        <button class="btn tiny primary" data-approve="${esc(r.ruleId)}">审核通过</button>
+      </div>`).join('') : '<div class="empty">暂无待审核</div>';
+    root.querySelectorAll('#rulesPending [data-approve]').forEach((button) => button.addEventListener('click', async () => {
+      try { await request(`/api/rules/rules/${encodeURIComponent(button.dataset.approve)}/approve`, { method: 'POST' }); await refresh(); notice('规则已审核通过'); }
+      catch (error) { notice(error.message, true); }
+    }));
+  }
+
+  function renderHits() {
+    const rows = snapshot.hits.filter((h) => match(h));
+    $('#rulesHits').innerHTML = rows.length ? rows.slice(0, 30).map((h) => `
+      <div class="rules-item ${h.blocked ? 'critical' : ''}">
+        <b>${h.blocked ? 'BLOCKED' : 'WARN'} · ${esc(h.stage)}</b>
+        <span class="rules-pill">${esc(h.provider || 'unknown')}</span><span class="rules-pill">${esc(String(h.at || '').slice(11, 19))}</span>
+        <div>${esc(h.reason)}</div><div>规则：${esc(h.ruleId)}</div>
+      </div>`).join('') : '<div class="empty">暂无命中</div>';
+  }
+
+  function renderAll() {
+    renderStats(); renderErrors(); renderRules(); renderPending(); renderHits();
+  }
+
+  async function refresh() {
+    try {
+      snapshot = await request('/api/rules');
+      renderAll();
+    } catch (error) { notice(`规则中心加载失败：${error.message}`, true); }
+  }
+
+  $('#rulesSearch').addEventListener('input', (event) => { search = String(event.target.value || '').trim().toLowerCase(); renderAll(); });
+  $('#rulesRefresh').addEventListener('click', refresh);
+  $('#rulesErrorForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await request('/api/rules/errors', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: $('#rulesErrorTitle').value.trim(), description: $('#rulesErrorDesc').value.trim(), source: $('#rulesErrorSource').value, severity: $('#rulesErrorSeverity').value, category: 'manual' }) });
+      event.target.reset(); await refresh(); notice('错误记录已保存');
+    } catch (error) { notice(error.message, true); }
+  });
+  $('#rulesCreateForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await request('/api/rules/rules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#rulesCreateName').value.trim(), content: $('#rulesCreateContent').value.trim(), actor: 'user', source: 'user', level: 'high', enforced: true, action: 'block', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], check: { type: 'manual' } }) });
+      event.target.reset(); await refresh(); notice('用户硬规则已创建为 ACTIVE');
+    } catch (error) { notice(error.message, true); }
+  });
+  $('#rulesImportForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      const parsed = JSON.parse($('#rulesImportText').value);
+      const errors = Array.isArray(parsed) ? parsed : parsed.errors;
+      await request('/api/rules/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ errors, source: 'unknown' }) });
+      event.target.reset(); await refresh(); notice(`已导入 ${errors.length} 条错误记录`);
+    } catch (error) { notice(`导入失败：${error.message}`, true); }
+  });
+  refresh();
+})();

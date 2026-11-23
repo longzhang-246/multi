@@ -23,6 +23,7 @@ import { DynamicPlanner } from './core/planner';
 import { ContextManager } from './core/context-manager';
 import { WorkspaceManager } from './core/workspace';
 import { ReviewGate } from './core/review';
+import { EngineeringRuleCenter } from './core/engineering-rules';
 import { AutonomousOrchestrator } from './core/orchestrator';
 import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
@@ -195,6 +196,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       : undefined,
   });
   const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
+  const engineeringRules = new EngineeringRuleCenter(path.join(dataDir, 'engineering-rules.json'));
   const orchestrationService = new OrchestrationService(store, {
     baseDir,
     runsDir: path.join(baseDir, 'runs'),
@@ -203,6 +205,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     plannerMode: 'ai',
     reviewerMode: 'ai',
     requireRealProvider: true,
+    engineeringRules,
     maxDurationMs: 15 * 60 * 1000,
   });
   orchestrationService.recover();
@@ -322,6 +325,64 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return writeJson(res, 200, { credential });
         }
         return writeJson(res, 200, { credential: auth.issue('dashboard') });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/rules') {
+        return writeJson(res, 200, {
+          stats: engineeringRules.stats(),
+          rules: engineeringRules.listRules(),
+          errors: engineeringRules.listErrors(),
+          pending: engineeringRules.listRules('PENDING_REVIEW'),
+          hits: engineeringRules.listHits(50),
+          reads: engineeringRules.listReads(50),
+          conflicts: engineeringRules.listConflicts(),
+        });
+      }
+      if (req.method === 'GET' && pathname === '/api/rules/errors') {
+        return writeJson(res, 200, { errors: engineeringRules.listErrors(url.searchParams.get('archived') === '1') });
+      }
+      if (req.method === 'POST' && pathname === '/api/rules/errors') {
+        const body = await readBody(req);
+        if (!body.title || !body.description) return writeJson(res, 400, { error: 'title/description required' });
+        const error = engineeringRules.addError(body as any, (body.source || 'unknown') as any);
+        return writeJson(res, 201, { error });
+      }
+      const errorMatch = /^\/api\/rules\/errors\/([^/]+)$/.exec(pathname);
+      if (errorMatch && req.method === 'PATCH') {
+        const body = await readBody(req);
+        const error = engineeringRules.updateError(decodeURIComponent(errorMatch[1]), body as any);
+        return error ? writeJson(res, 200, { error }) : writeJson(res, 404, { error: 'not found' });
+      }
+      if (req.method === 'GET' && pathname === '/api/rules/rules') {
+        return writeJson(res, 200, { rules: engineeringRules.listRules(url.searchParams.get('state') as any || undefined), pending: engineeringRules.listRules('PENDING_REVIEW') });
+      }
+      if (req.method === 'POST' && pathname === '/api/rules/rules') {
+        const body = await readBody(req);
+        if (!body.name || !body.content) return writeJson(res, 400, { error: 'name/content required' });
+        const actor = body.actor === 'user' || body.source === 'user' ? 'user' : (body.source || 'unknown');
+        const result = engineeringRules.addRule({ ...body, source: actor } as any, actor as any);
+        return writeJson(res, 201, result);
+      }
+      const approveMatch = /^\/api\/rules\/rules\/([^/]+)\/(approve|deprecate)$/.exec(pathname);
+      if (approveMatch && req.method === 'POST') {
+        const id = decodeURIComponent(approveMatch[1]);
+        const rule = approveMatch[2] === 'approve'
+          ? engineeringRules.approveRule(id, 'user')
+          : engineeringRules.deprecateRule(id, 'user');
+        return rule ? writeJson(res, 200, { rule }) : writeJson(res, 404, { error: 'rule not found or protected' });
+      }
+      if (req.method === 'POST' && pathname === '/api/rules/import') {
+        const body = await readBody(req);
+        const items = Array.isArray(body.errors) ? body.errors : Array.isArray(body) ? body : [];
+        if (!items.length) return writeJson(res, 400, { error: 'errors[] required' });
+        const errors = engineeringRules.importErrors(items as any, (body.source || 'unknown') as any);
+        return writeJson(res, 201, { imported: errors.length, errors });
+      }
+      if (req.method === 'GET' && pathname === '/api/rules/hits') {
+        return writeJson(res, 200, { hits: engineeringRules.listHits(Number(url.searchParams.get('limit') || 100)), reads: engineeringRules.listReads(100) });
+      }
+      if (req.method === 'GET' && pathname === '/api/rules/stats') {
+        return writeJson(res, 200, engineeringRules.stats());
       }
 
       if (req.method === 'GET' && pathname === '/api/state') {
@@ -789,6 +850,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiPlanner: planner,
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
+          engineeringRules,
         });
         const report = await orchestrator.run(projectId, goal);
         return writeJson(res, report.ok ? 200 : 409, { report });

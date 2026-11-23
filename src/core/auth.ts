@@ -105,6 +105,7 @@ export class AuthService {
       if (pathname === '/api/visual/sessions' && (method === 'GET' || method === 'POST')) return true;
       // dashboard 可以列出会话，但不能直接控制终端；控制必须换取 session token。
       if (/^\/api\/visual\/sessions\/[^/]+$/.test(pathname) && method === 'GET') return true;
+      if (pathname === '/api/rules' || pathname.startsWith('/api/rules/')) return true;
       return false;
     }
     // session token 只能访问绑定的那一个会话，且路径中的 sessionId 必须一致。

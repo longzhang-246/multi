@@ -87,6 +87,9 @@ export interface Task {
   model?: string;
   /** Commander 明确分配后锁定 Provider；ExecutionRouter 不再静默改写。 */
   providerLocked?: boolean;
+  /** 本任务实际加载的 ACTIVE 工程规则；用于 Planner/Worker/Reviewer/Fixer/Integrator 一致读取。 */
+  ruleIds?: string[];
+  ruleContext?: string;
   payload?: TaskPayload;
   attempts: number;
   maxAttempts: number;
@@ -468,7 +471,7 @@ export interface ExecutionEvidence {
 export interface ExecutionOutcome {
   ok: boolean;
   summary: string;
-  errorCode?: ProviderErrorCode | 'test_failed' | 'file_claim_violation' | 'internal';
+  errorCode?: ProviderErrorCode | 'test_failed' | 'file_claim_violation' | 'rule_violation' | 'internal';
   retryable?: boolean;
   blocked?: boolean;
   evidence?: ExecutionEvidence;

@@ -23,6 +23,7 @@
         <a href="#providers"><span>03</span>Provider</a>
         <a href="#evidence"><span>04</span>证据</a>
         <a href="#logs"><span>05</span>日志</a>
+        <a href="#rulesCenter"><span>06</span>工程规则</a>
       </nav>
       <div class="side-note">
         <b>真实状态</b>
@@ -301,6 +302,51 @@
         </section>
       </div>
 
+      <section class="panel mode-devops rules-center" id="rulesCenter">
+        <div class="panel-head">
+          <div><h2>工程经验与规则中心</h2><p>错误 → 规则 → 用户审核 → AI 读取 → 执行拦截 → 证据</p></div>
+          <div class="rules-head-actions"><input id="rulesSearch" class="rules-search" placeholder="搜索错误 / 规则"><button class="btn tiny ghost" id="rulesRefresh">刷新</button></div>
+        </div>
+        <div class="rules-stats" id="rulesStats"></div>
+        <div class="rules-grid">
+          <div class="rules-column">
+            <div class="takeover-head">待审核规则</div>
+            <div id="rulesPending" class="rules-list"><div class="empty">暂无待审核</div></div>
+            <div class="takeover-head">工程规则</div>
+            <div id="rulesList" class="rules-list"><div class="empty">加载中</div></div>
+          </div>
+          <div class="rules-column">
+            <div class="takeover-head">错误记录 / 手动录入</div>
+            <form id="rulesErrorForm" class="rules-form">
+              <input id="rulesErrorTitle" placeholder="错误标题" required>
+              <textarea id="rulesErrorDesc" placeholder="错误描述 / 复现步骤" required></textarea>
+              <div class="rules-form-row">
+                <select id="rulesErrorSource"><option value="unknown">Unknown</option><option value="user">用户</option><option value="chatgpt">ChatGPT</option><option value="codex">Codex</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="qwen">Qwen</option></select>
+                <select id="rulesErrorSeverity"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select>
+                <button class="btn tiny primary" type="submit">记录错误</button>
+              </div>
+            </form>
+            <div id="rulesErrors" class="rules-list"><div class="empty">暂无错误</div></div>
+          </div>
+          <div class="rules-column">
+            <div class="takeover-head">规则命中 / 执行日志</div>
+            <div id="rulesHits" class="rules-list"><div class="empty">暂无命中</div></div>
+            <div class="takeover-head">导入历史报告</div>
+            <form id="rulesImportForm" class="rules-form">
+              <textarea id="rulesImportText" placeholder="粘贴 JSON：[{&quot;title&quot;:&quot;...&quot;,&quot;description&quot;:&quot;...&quot;,&quot;source&quot;:&quot;unknown&quot;}]"></textarea>
+              <button class="btn tiny ghost" type="submit">导入错误记录</button>
+            </form>
+            <div class="takeover-head">新建规则（用户硬规则直接 ACTIVE）</div>
+            <form id="rulesCreateForm" class="rules-form">
+              <input id="rulesCreateName" placeholder="规则名称" required>
+              <textarea id="rulesCreateContent" placeholder="规则内容 / 检查方式" required></textarea>
+              <button class="btn tiny primary" type="submit">创建规则</button>
+            </form>
+          </div>
+        </div>
+        <div id="rulesNotice" class="rules-notice" hidden></div>
+      </section>
+
       <section class="panel logs" id="logs">
         <div class="panel-head">
           <div><h2>实时事件</h2><p>SSE · 来自 data/events.jsonl</p></div>
@@ -324,5 +370,6 @@
   <div class="toast" id="toast" hidden></div>
   <script src="/app.js"></script>
   <script src="/command.js"></script>
+  <script src="/rules.js"></script>
 </body>
 </html>

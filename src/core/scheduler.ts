@@ -311,7 +311,7 @@ export class Scheduler {
     this.progressWaiters.splice(0).forEach((resolve) => resolve());
     const task = this.store.getTask(taskId);
     if (!task) return;
-    if (!outcome.ok && this.options.onFailure?.(task, outcome)) {
+    if (!outcome.ok && !outcome.blocked && this.options.onFailure?.(task, outcome)) {
       this.notify();
       return;
     }

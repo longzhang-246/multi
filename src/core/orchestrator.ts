@@ -18,7 +18,7 @@ import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
 import { runProcess } from './exec';
 import { createProvider } from './providers';
-import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task, ReviewFinding, SeverityConflict } from './types';
+import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task, ReviewFinding, SeverityConflict, ExecutionOutcome } from './types';
 import { loadBudgetConfig, BudgetGuard } from './budget';
 import { BudgetManager } from './budget-manager';
 import { ModelRegistry } from './model-registry';
@@ -105,6 +105,7 @@ export interface OrchestratorOptions {
   takeoverPreference?: ProviderKind[];
   maxTakeovers?: number;
   providerLocked?: boolean;
+  engineeringRules?: import('./engineering-rules').EngineeringRuleCenter;
   /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
   fixerProvider?: ProviderKind;
   /** 专项测试可固定/裁剪 Planner 产物；生产不设置，Qwen 规划不变。 */
@@ -247,6 +248,7 @@ export class AutonomousOrchestrator {
   private readonly registry?: ModelRegistry;
   private readonly router = new ExecutionRouter();
   private readonly costPolicy: CostPolicy;
+  private readonly engineeringRules?: import('./engineering-rules').EngineeringRuleCenter;
 
   constructor(
     private readonly store: StateStore,
@@ -261,6 +263,7 @@ export class AutonomousOrchestrator {
     this.requireRealProvider = options.requireRealProvider !== false;
     this.allowScripted = options.allowScriptedForTests === true;
     this.workspaces = new WorkspaceManager(this.workspacesDir);
+    this.engineeringRules = options.engineeringRules;
     this.context = new ContextManager(store, {
       workspaces: this.workspaces,
       contextLimitTokens: options.contextLimitTokens,
@@ -377,6 +380,29 @@ export class AutonomousOrchestrator {
     if (context.closeErrors.length) { context.status = 'DEGRADED'; throw new Error(`production audit cleanup failed: ${context.closeErrors.join('; ')}`); }
     context.status = 'FINISHED';
   }
+  private enforceEngineeringRules(task: Task, outcome: ExecutionOutcome, stage: string): ExecutionOutcome {
+    if (!this.engineeringRules) return outcome;
+    const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+    const check = this.engineeringRules.check({
+      task,
+      stage,
+      changedFiles: Array.isArray(outcome.evidence?.changedFiles) ? outcome.evidence!.changedFiles as string[] : [],
+      workspacePath: run?.workspacePath,
+      runId: run?.id,
+      evidence: [run?.logPath || '', run?.rawEventPath || ''],
+    });
+    if (!check.blocked) return outcome;
+    const summary = check.violations.map((v) => `${v.rule.name}: ${v.reason}`).join('; ');
+    this.store.updateTask(task.id, { blockedReason: summary, lastError: 'rule_violation' });
+    this.store.appendEvent('rule_blocked', {
+      projectId: task.projectId,
+      taskId: task.id,
+      runId: run?.id,
+      data: { stage, violations: check.violations.map((v) => ({ ruleId: v.rule.ruleId, name: v.rule.name, reason: v.reason, evidence: v.evidence })) },
+    });
+    return { ...outcome, ok: false, blocked: true, retryable: false, errorCode: 'rule_violation', summary: `工程规则阻断: ${summary}` };
+  }
+
   private async runScheduler(projectId: string, state: RunState, audit: RunAuditContext): Promise<SchedulerSummary> {
     const control = this.options.control;
     await control?.waitIfPaused();
@@ -418,7 +444,7 @@ export class AutonomousOrchestrator {
             blocked: true,
           };
         }
-        return runtime.execute(task, agent, signal);
+        return this.enforceEngineeringRules(task, await runtime.execute(task, agent, signal), 'worker');
       },
       {
         concurrency: this.concurrency,
@@ -623,6 +649,7 @@ export class AutonomousOrchestrator {
   }
 
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan, audit: RunAuditContext): Promise<ReviewLoopResult> {
+    this.engineeringRules?.selectRules({ text: `${plan.summary} ${plan.tasks.map((t) => t.title).join(' ')}`, role: 'reviewer', projectId, stage: 'reviewer' });
     const gate = new ReviewGate(this.store, this.workspaces);
     // ContextManager 可能已在 Provider usage 回调中创建续接任务；
     // 必须先调度这些续接 worker，否则会把 Pending 误判为初始开发失败。
@@ -889,6 +916,11 @@ export class AutonomousOrchestrator {
           continue;
         }
         if (result.fixTask) {
+          if (this.engineeringRules) {
+            const parent = this.store.getTask(task.id);
+            if (parent?.ruleIds) this.store.updateTask(result.fixTask.id, { ruleIds: parent.ruleIds, ruleContext: parent.ruleContext });
+            this.engineeringRules.selectRules({ text: `${task.title} ${task.description}`, role: 'fixer', provider: result.fixTask.provider, taskId: result.fixTask.id, projectId, stage: 'fixer' });
+          }
           this.applyPayload(result.fixTask, state.fixPayloads);
           this.assignModelProviders([result.fixTask], state, 'fixer');
           state.agentsByTask.set(
@@ -1146,6 +1178,7 @@ export class AutonomousOrchestrator {
     scopeTaskIds: Set<string> | undefined,
     audit: RunAuditContext,
   ): Promise<OrchestrationReport['integration']> {
+    this.engineeringRules?.selectRules({ text: `${plan.summary} ${plan.tasks.map((t) => t.title).join(' ')}`, role: 'integrator', projectId, stage: 'integrator' });
     const project = this.store.getProject(projectId);
     if (!project) return { attempted: false, passed: false, reason: '项目不存在' };
     const allTasks = this.ownTasks(projectId);
@@ -1508,6 +1541,7 @@ export class AutonomousOrchestrator {
       stage('provider', 'completed', `provider=${providerKind} realAi=${report.realAi}`, { provider: providerKind, realAi: report.realAi });
 
       let plan: DevelopmentPlan;
+      this.engineeringRules?.selectRules({ text: goal, provider: providerKind, role: 'planner', projectId, stage: 'planner' });
       stage('planner', 'started', '生成开发计划');
       if (this.options.plannerMode === 'ai') {
         if (!this.options.aiPlanner) throw new Error('AI Planner 模式需要 aiPlanner；未配置，不能用规则拆分冒充 AI');
@@ -1553,6 +1587,23 @@ export class AutonomousOrchestrator {
       this.store.upsertAgent({ ...plannerAgent, status: 'idle' });
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
       const tasks = plannerImpl.materialize(workerPlan, this.store);
+      if (this.engineeringRules) {
+        for (const task of tasks) {
+          const selected = this.engineeringRules.selectRules({
+            text: `${goal} ${task.title} ${task.description} ${task.fileClaims.join(' ')}`,
+            provider: task.provider,
+            role: task.role,
+            taskId: task.id,
+            projectId,
+            stage: 'worker',
+            limit: 6,
+          });
+          const snapshot = selected.map((rule) => `[${rule.ruleId}] ${rule.name}: ${rule.content}`).join('\n');
+          task.ruleIds = selected.map((rule) => rule.ruleId);
+          task.ruleContext = snapshot;
+          this.store.updateTask(task.id, { ruleIds: task.ruleIds, ruleContext: task.ruleContext });
+        }
+      }
       this.assignModelProviders(tasks, state, 'developer');
       if (this.options.providerLocked) {
         for (const task of tasks) this.store.updateTask(task.id, { provider: providerKind, providerLocked: true, maxAttempts: 1 });

@@ -760,6 +760,9 @@ export class AgentRuntime {
   }
 
   private buildPrompt(task: Task): string {
+    const rules = task.ruleContext
+      ? ['', '必须先遵守以下 ACTIVE 工程规则；违规会被自动阻断：', task.ruleContext]
+      : [];
     const handoff = task.handoffId
       ? this.store.state.handoffs.find((candidate) => candidate.id === task.handoffId)
       : undefined;
@@ -787,6 +790,7 @@ export class AgentRuntime {
       `验收：${task.acceptance.display}`,
       '不要修改验收测试；不要访问工作区之外。',
       context,
+      ...rules,
     ].join('\n');
   }
 }

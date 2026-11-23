@@ -562,6 +562,12 @@ async function start() {
         await mainWindow.webContents.executeJavaScript("document.getElementById('devopsDiff')?.click();");
         await delay(1200);
       }
+      if (process.argv.includes('--rules')) {
+        await mainWindow.webContents.executeJavaScript("localStorage.setItem('mdc.v12.mode','devops'); location.reload();");
+        await delay(2500);
+        await mainWindow.webContents.executeJavaScript("document.getElementById('rulesCenter')?.scrollIntoView({block:'start'});");
+        await delay(1200);
+      }
       const image = await mainWindow.webContents.capturePage();
       fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
       fs.writeFileSync(path.join(root, 'shots', 'dashboard.png'), image.toPNG());
