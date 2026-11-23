@@ -336,6 +336,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           hits: engineeringRules.listHits(50),
           reads: engineeringRules.listReads(50),
           conflicts: engineeringRules.listConflicts(),
+          approvals: engineeringRules.listApprovals(),
         });
       }
       if (req.method === 'GET' && pathname === '/api/rules/errors') {
@@ -370,6 +371,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           ? engineeringRules.approveRule(id, 'user')
           : engineeringRules.deprecateRule(id, 'user');
         return rule ? writeJson(res, 200, { rule }) : writeJson(res, 404, { error: 'rule not found or protected' });
+      }
+      if (req.method === 'GET' && pathname === '/api/rules/approvals') {
+        return writeJson(res, 200, { approvals: engineeringRules.listApprovals() });
+      }
+      const ruleApprovalMatch = /^\/api\/rules\/approvals\/([^/]+)\/(approve|deny)$/.exec(pathname);
+      if (ruleApprovalMatch && req.method === 'POST') {
+        const body = await readBody(req);
+        const approval = engineeringRules.decideApproval(decodeURIComponent(ruleApprovalMatch[1]), ruleApprovalMatch[2] === 'approve' ? 'approve' : 'deny', String(body.actor || 'user'), String(body.note || ''));
+        return approval ? writeJson(res, 200, { approval }) : writeJson(res, 404, { error: 'approval not found or already decided' });
+      }
+      const conflictMatch = /^\/api\/rules\/conflicts\/([^/]+)\/resolve$/.exec(pathname);
+      if (conflictMatch && req.method === 'POST') {
+        const body = await readBody(req);
+        if (!['approve', 'reject'].includes(String(body.decision))) return writeJson(res, 400, { error: 'decision approve|reject required' });
+        const conflict = engineeringRules.resolveConflict(decodeURIComponent(conflictMatch[1]), body.decision === 'approve' ? 'approve' : 'reject', String(body.actor || 'user'), String(body.resolution || ''));
+        return conflict ? writeJson(res, 200, { conflict }) : writeJson(res, 404, { error: 'conflict not found' });
       }
       if (req.method === 'POST' && pathname === '/api/rules/import') {
         const body = await readBody(req);

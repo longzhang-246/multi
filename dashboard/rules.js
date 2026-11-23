@@ -87,6 +87,40 @@
     }));
   }
 
+  function renderApprovals() {
+    const rows = (snapshot.approvals || []).filter((a) => a.status === 'pending' && match(a));
+    $('#rulesApprovals').innerHTML = rows.length ? rows.slice(0, 10).map((a) => `
+      <div class="rules-item critical"><b>人工审批 · ${esc(a.risk)}</b>
+        <span class="rules-pill">${esc(a.taskId)}</span>
+        <div>${esc(a.reason).slice(0, 220)}</div>
+        <button class="btn tiny primary" data-approval="${esc(a.approvalId)}" data-decision="approve">批准继续</button>
+        <button class="btn tiny ghost" data-approval="${esc(a.approvalId)}" data-decision="deny">拒绝阻断</button>
+      </div>`).join('') : '<div class="empty">暂无待审批</div>';
+    root.querySelectorAll('[data-approval]').forEach((button) => button.addEventListener('click', async () => {
+      try {
+        await request(`/api/rules/approvals/${encodeURIComponent(button.dataset.approval)}/${button.dataset.decision}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ actor: 'user', note: button.dataset.decision === 'approve' ? '用户在规则中心批准' : '用户在规则中心拒绝' }) });
+        await refresh(); notice(button.dataset.decision === 'approve' ? '已批准，任务可继续' : '已拒绝，任务将被阻断');
+      } catch (error) { notice(error.message, true); }
+    }));
+  }
+
+  function renderConflicts() {
+    const rows = (snapshot.conflicts || []).filter((c) => c.status === 'pending' && match(c));
+    $('#rulesConflicts').innerHTML = rows.length ? rows.slice(0, 10).map((c) => `
+      <div class="rules-item warn"><b>规则冲突待裁决</b>
+        <div>${esc(c.reason)}</div>
+        <div>现有：${esc(c.existingRuleId || '-')} · 提案：${esc(c.proposedRuleId || '-')}</div>
+        <button class="btn tiny primary" data-conflict="${esc(c.id)}" data-resolution="approve">批准提案</button>
+        <button class="btn tiny ghost" data-conflict="${esc(c.id)}" data-resolution="reject">拒绝提案</button>
+      </div>`).join('') : '<div class="empty">暂无冲突</div>';
+    root.querySelectorAll('[data-conflict]').forEach((button) => button.addEventListener('click', async () => {
+      try {
+        await request(`/api/rules/conflicts/${encodeURIComponent(button.dataset.conflict)}/resolve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: button.dataset.resolution, actor: 'user', resolution: button.dataset.resolution === 'approve' ? '用户批准冲突提案' : '用户拒绝冲突提案' }) });
+        await refresh(); notice(button.dataset.resolution === 'approve' ? '冲突已裁决：批准' : '冲突已裁决：拒绝');
+      } catch (error) { notice(error.message, true); }
+    }));
+  }
+
   function renderHits() {
     const rows = snapshot.hits.filter((h) => match(h));
     $('#rulesHits').innerHTML = rows.length ? rows.slice(0, 30).map((h) => `
@@ -98,7 +132,7 @@
   }
 
   function renderAll() {
-    renderStats(); renderErrors(); renderRules(); renderPending(); renderHits();
+    renderStats(); renderErrors(); renderRules(); renderPending(); renderApprovals(); renderConflicts(); renderHits();
   }
 
   async function refresh() {
@@ -120,7 +154,7 @@
   $('#rulesCreateForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
-      await request('/api/rules/rules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#rulesCreateName').value.trim(), content: $('#rulesCreateContent').value.trim(), actor: 'user', source: 'user', level: 'high', enforced: true, action: 'block', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], check: { type: 'manual' } }) });
+      await request('/api/rules/rules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#rulesCreateName').value.trim(), content: $('#rulesCreateContent').value.trim(), actor: 'user', source: 'user', level: 'high', enforced: true, requiresApproval: $('#rulesCreateApproval').checked, action: 'block', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], check: { type: 'manual' } }) });
       event.target.reset(); await refresh(); notice('用户硬规则已创建为 ACTIVE');
     } catch (error) { notice(error.message, true); }
   });

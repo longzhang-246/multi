@@ -444,6 +444,13 @@ export class AutonomousOrchestrator {
             blocked: true,
           };
         }
+        const gate = await this.engineeringRules?.awaitManualApproval(task, signal);
+        if (gate && !gate.approved) {
+          const summary = `人工审批阻断: ${gate.reason || '未批准'}`;
+          this.store.updateTask(task.id, { blockedReason: summary, lastError: 'manual_approval_required' });
+          this.store.appendEvent('manual_approval_blocked', { projectId: task.projectId, taskId: task.id, data: { approvalId: gate.approval?.approvalId, reason: gate.reason } });
+          return { ok: false, blocked: true, retryable: false, errorCode: 'rule_violation', summary };
+        }
         return this.enforceEngineeringRules(task, await runtime.execute(task, agent, signal), 'worker');
       },
       {
@@ -1711,6 +1718,7 @@ export class AutonomousOrchestrator {
   private finish(report: OrchestrationReport, logDir: string, audit: RunAuditContext): OrchestrationReport {
     if (this.finishedReportIds.has(report.id)) return report;
     report.finishedAt = report.finishedAt || nowIso();
+    try { this.engineeringRules?.recordRunFailure(report); } catch { /* failure recording must not hide primary error */ }
     report.reportPath = path.join(logDir, 'report.json');
     try {
       fs.writeFileSync(report.reportPath, JSON.stringify(report, null, 2), 'utf8');

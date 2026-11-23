@@ -38,6 +38,23 @@ test('工程规则中心 API：18条规则、错误录入、AI DRAFT、用户批
     const after = await (await fetch(`${server.url}/api/rules`)).json() as any;
     assert.equal(after.errors.length, 2);
     assert.equal(after.stats.active, 19);
+
+    const conflictRule = after.rules.find((r: any) => r.key === 'main-protection');
+    const proposal = await (await fetch(`${server.url}/api/rules/rules`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: conflictRule.key, name: conflictRule.name, content: 'AI 试图覆盖强制规则', source: 'deepseek', actor: 'deepseek' }),
+    })).json() as any;
+    assert.equal(proposal.rule.state, 'PENDING_REVIEW');
+    assert.ok(proposal.conflict?.id);
+    const resolved = await (await fetch(`${server.url}/api/rules/conflicts/${proposal.conflict.id}/resolve`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: 'reject', actor: 'user', resolution: '不能覆盖强制规则' }),
+    })).json() as any;
+    assert.equal(resolved.conflict.status, 'rejected');
+    assert.equal(resolved.conflict.resolution, '不能覆盖强制规则');
+    const finalRules = await (await fetch(`${server.url}/api/rules`)).json() as any;
+    assert.equal(finalRules.rules.find((r: any) => r.ruleId === proposal.rule.ruleId)?.state, 'DEPRECATED');
+    assert.ok(Array.isArray(finalRules.approvals));
   } finally {
     await server.close();
   }

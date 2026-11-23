@@ -312,6 +312,10 @@
           <div class="rules-column">
             <div class="takeover-head">待审核规则</div>
             <div id="rulesPending" class="rules-list"><div class="empty">暂无待审核</div></div>
+            <div class="takeover-head">人工审批门</div>
+            <div id="rulesApprovals" class="rules-list"><div class="empty">暂无待审批</div></div>
+            <div class="takeover-head">规则冲突裁决</div>
+            <div id="rulesConflicts" class="rules-list"><div class="empty">暂无冲突</div></div>
             <div class="takeover-head">工程规则</div>
             <div id="rulesList" class="rules-list"><div class="empty">加载中</div></div>
           </div>
@@ -340,6 +344,7 @@
             <form id="rulesCreateForm" class="rules-form">
               <input id="rulesCreateName" placeholder="规则名称" required>
               <textarea id="rulesCreateContent" placeholder="规则内容 / 检查方式" required></textarea>
+              <label class="rules-confirm"><input id="rulesCreateApproval" type="checkbox"> 需要人工审批门</label>
               <button class="btn tiny primary" type="submit">创建规则</button>
             </form>
           </div>

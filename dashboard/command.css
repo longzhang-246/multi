@@ -318,3 +318,4 @@ body[data-ui-mode="command"] .command-health { white-space: nowrap; flex: none; 
 .rules-form-row select { flex:1; }
 .rules-notice { margin-top:8px; padding:8px 10px; border:1px solid rgba(94,234,212,.28); border-radius:7px; background:rgba(94,234,212,.06); color:#a7f3d0; font:10px var(--mono); }
 @media (max-width: 1100px){ .rules-grid { grid-template-columns:1fr; } .rules-stats { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.rules-confirm { display:flex; gap:6px; align-items:center; color:var(--dim); font:10px var(--mono); } .rules-confirm input { width:auto; }

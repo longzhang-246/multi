@@ -4,6 +4,7 @@ import { newId, nowIso } from './store';
 import { ProviderKind, Task } from './types';
 
 export type RuleState = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'DEPRECATED';
+export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'expired';
 export type RuleSource = 'user' | 'system' | 'chatgpt' | 'codex' | 'deepseek' | 'openai' | 'qwen' | 'unknown';
 export type RuleLevel = 'critical' | 'high' | 'medium' | 'low';
 export type ErrorSeverity = 'Critical' | 'High' | 'Medium' | 'Low';
@@ -50,6 +51,7 @@ export interface EngineeringRule {
     pattern?: string;
   };
   action: 'block' | 'warn';
+  requiresApproval?: boolean;
   relatedErrors: string[];
   state: RuleState;
   version: number;
@@ -94,6 +96,22 @@ export interface RuleConflict {
   at: string;
   resolvedAt?: string;
   resolution?: string;
+  decidedBy?: string;
+}
+
+export interface RuleApproval {
+  approvalId: string;
+  taskId: string;
+  projectId?: string;
+  parentTaskId?: string;
+  ruleIds: string[];
+  reason: string;
+  risk: 'critical' | 'high' | 'medium' | 'low';
+  status: ApprovalStatus;
+  requestedAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  note?: string;
 }
 
 interface RuleStore {
@@ -103,6 +121,7 @@ interface RuleStore {
   hits: RuleHit[];
   reads: RuleRead[];
   conflicts: RuleConflict[];
+  approvals: RuleApproval[];
 }
 
 const SEED_RULES: Array<Pick<EngineeringRule, 'key' | 'name' | 'content' | 'appliesTo' | 'level' | 'enforced' | 'action' | 'check'>> = [
@@ -132,7 +151,7 @@ export class EngineeringRuleCenter {
     this.data = this.load();
   }
 
-  private empty(): RuleStore { return { version: 1, rules: [], errors: [], hits: [], reads: [], conflicts: [] }; }
+  private empty(): RuleStore { return { version: 1, rules: [], errors: [], hits: [], reads: [], conflicts: [], approvals: [] }; }
   private load(): RuleStore {
     try {
       const parsed = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as RuleStore;
@@ -160,6 +179,7 @@ export class EngineeringRuleCenter {
       source, providers: input.providers || [],
       level: input.level || 'medium', enforced: input.enforced !== false,
       check: input.check || { type: 'manual' }, action: input.action || 'warn',
+      requiresApproval: input.requiresApproval === true,
       relatedErrors: input.relatedErrors || [], state, version: 1, createdAt: at, updatedAt: at,
     };
   }
@@ -169,6 +189,7 @@ export class EngineeringRuleCenter {
   listHits(limit = 100): RuleHit[] { return this.data.hits.slice(-limit).reverse(); }
   listReads(limit = 100): RuleRead[] { return this.data.reads.slice(-limit).reverse(); }
   listConflicts(): RuleConflict[] { return this.data.conflicts.slice().reverse(); }
+  listApprovals(): RuleApproval[] { return this.data.approvals.slice().reverse(); }
 
   addRule(input: Partial<EngineeringRule> & Pick<EngineeringRule, 'name' | 'content'>, actor: RuleSource = 'unknown'): { rule: EngineeringRule; conflict?: RuleConflict } {
     const ai = !['user', 'system'].includes(actor);
@@ -215,6 +236,120 @@ export class EngineeringRuleCenter {
 
   importErrors(items: Array<Partial<EngineeringError> & Pick<EngineeringError, 'title' | 'description'>>, source: RuleSource = 'unknown'): EngineeringError[] {
     return items.map((item) => this.addError(item, item.source || source));
+  }
+
+  resolveConflict(id: string, decision: 'approve' | 'reject', actor = 'user', resolution = ''): RuleConflict | undefined {
+    const conflict = this.data.conflicts.find((c) => c.id === id);
+    if (!conflict) return undefined;
+    conflict.status = decision === 'approve' ? 'resolved' : 'rejected';
+    conflict.resolvedAt = nowIso();
+    conflict.decidedBy = actor;
+    conflict.resolution = resolution || (decision === 'approve' ? '用户批准 AI 提案' : '用户拒绝 AI 提案');
+    if (conflict.proposedRuleId) {
+      const proposed = this.data.rules.find((r) => r.ruleId === conflict.proposedRuleId);
+      if (proposed) {
+        if (decision === 'approve') {
+          proposed.state = 'ACTIVE'; proposed.version += 1; proposed.updatedAt = nowIso();
+        } else {
+          proposed.state = 'DEPRECATED'; proposed.version += 1; proposed.updatedAt = nowIso();
+        }
+      }
+    }
+    this.save(); return conflict;
+  }
+
+  decideApproval(id: string, decision: 'approve' | 'deny', actor = 'user', note = ''): RuleApproval | undefined {
+    const approval = this.data.approvals.find((a) => a.approvalId === id);
+    if (!approval || approval.status !== 'pending') return undefined;
+    approval.status = decision === 'approve' ? 'approved' : 'denied';
+    approval.decidedAt = nowIso(); approval.decidedBy = actor; approval.note = note;
+    this.save(); return approval;
+  }
+
+  private manualRulesForTask(task: Task): EngineeringRule[] {
+    return this.data.rules.filter((r) => r.state === 'ACTIVE' && r.enforced && r.requiresApproval && (!r.appliesTo.length || r.appliesTo.includes(task.role)));
+  }
+
+  private approvalFor(task: Task): RuleApproval | undefined {
+    const rules = this.manualRulesForTask(task);
+    if (!rules.length) return undefined;
+    const ids = rules.map((r) => r.ruleId).sort().join(',');
+    const own = this.data.approvals.find((a) => a.taskId === task.id && a.ruleIds.slice().sort().join(',') === ids && (a.status === 'approved' || a.status === 'pending'));
+    if (own) return own;
+    if (!task.parentTaskId) return undefined;
+    const parent = this.data.approvals.find((a) => a.taskId === task.parentTaskId && a.ruleIds.slice().sort().join(',') === ids && a.status === 'approved');
+    return parent;
+  }
+
+  /** 前置人工审批门：未批准/拒绝/超时都阻断；不会默认批准。 */
+  async awaitManualApproval(task: Task, signal?: AbortSignal, timeoutMs = 60_000): Promise<{ approved: boolean; approval?: RuleApproval; reason?: string }> {
+    const rules = this.manualRulesForTask(task);
+    if (!rules.length) return { approved: true };
+    let approval = this.approvalFor(task);
+    if (approval?.status === 'approved') return { approved: true, approval };
+    if (approval?.status === 'pending') {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        if (signal?.aborted) return { approved: false, approval, reason: '审批等待被取消' };
+        const current = this.data.approvals.find((a) => a.approvalId === approval!.approvalId);
+        if (current?.status === 'approved') return { approved: true, approval: current };
+        if (current?.status === 'denied') return { approved: false, approval: current, reason: current.note || '用户拒绝人工审批' };
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      approval.status = 'expired'; approval.decidedAt = nowIso(); approval.decidedBy = 'system'; approval.note = '审批超时，未默认批准';
+      this.save();
+      return { approved: false, approval, reason: '人工审批超时，不得默认放行' };
+    }
+    const parentApproved = task.parentTaskId
+      ? this.data.approvals.find((a) => a.taskId === task.parentTaskId && a.status === 'approved' && a.ruleIds.slice().sort().join(',') === rules.map((r) => r.ruleId).sort().join(','))
+      : undefined;
+    if (parentApproved) return { approved: true, approval: parentApproved };
+    approval = {
+      approvalId: newId('approval'), taskId: task.id, projectId: task.projectId, parentTaskId: task.parentTaskId,
+      ruleIds: rules.map((r) => r.ruleId), reason: rules.map((r) => `${r.name}: ${r.content}`).join('\n'),
+      risk: rules.some((r) => r.level === 'critical') ? 'critical' : rules.some((r) => r.level === 'high') ? 'high' : 'medium',
+      status: 'pending', requestedAt: nowIso(),
+    };
+    this.data.approvals.push(approval); this.save();
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (signal?.aborted) return { approved: false, approval, reason: '审批等待被取消' };
+      const current = this.data.approvals.find((a) => a.approvalId === approval!.approvalId);
+      if (current?.status === 'approved') return { approved: true, approval: current };
+      if (current?.status === 'denied') return { approved: false, approval: current, reason: current.note || '用户拒绝人工审批' };
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    approval.status = 'expired'; approval.decidedAt = nowIso(); approval.decidedBy = 'system'; approval.note = '审批超时，未默认批准'; this.save();
+    return { approved: false, approval, reason: '人工审批超时，不得默认放行' };
+  }
+
+  /** 将失败 Run 的关键失败事实自动转为错误草稿；同一事实去重。 */
+  recordRunFailure(report: any): EngineeringError[] {
+    if (!report || report.ok) return [];
+    const recorded: EngineeringError[] = [];
+    const reason = String(report.blockedReason || 'Run failed');
+    const failedTasks = Array.isArray(report.tasks) ? report.tasks.filter((task: any) => ['Failed', 'Blocked'].includes(task.status)) : [];
+    for (const task of failedTasks) {
+      recorded.push(this.addError({
+        title: `任务失败：${task.title || task.id}`,
+        description: String(task.status === 'Blocked' ? report.blockedReason : (task.lastError || reason)),
+        source: (task.provider || 'unknown') as RuleSource,
+        projectId: report.projectId, taskId: task.id, runId: report.id, category: 'worker_failure',
+        severity: task.status === 'Blocked' ? 'High' : 'Medium',
+        rootCause: 'Worker 未能完成任务；请检查执行日志与 Provider 返回',
+        impact: `Task ${task.status}`, solution: '修复代码/配置并重新执行', evidence: [{ log: report.reportPath }, { note: reason }],
+        fingerprint: `run:${report.id}:task:${task.id}:worker_failure`,
+      }, (task.provider || 'unknown') as RuleSource));
+    }
+    if (Array.isArray(report.reviews) && report.reviews.some((r: any) => r.approved === false)) {
+      recorded.push(this.addError({ title: `Reviewer 拒绝：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: 'reviewer_rejection', severity: 'High', rootCause: 'Review 发现未解决问题', impact: '阻止集成', solution: '修复 review findings', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:reviewer_rejection` }, 'unknown'));
+    }
+    if (report.integration?.attempted && !report.integration.passed) {
+      recorded.push(this.addError({ title: `Integrator 失败：${report.goal}`, description: report.integration.reason || reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: 'integrator_failure', severity: 'High', rootCause: '集成/测试未通过', impact: '未合并', solution: '修复集成失败并重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:integrator_failure` }, 'unknown'));
+    }
+    const testFailure = /test|测试|build|构建/i.test(reason);
+    recorded.push(this.addError({ title: `Run 失败：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: testFailure ? 'test_failure' : 'run_failure', severity: 'High', rootCause: testFailure ? '自动测试/构建失败' : '执行链失败', impact: 'Run 未完成', solution: '按日志修复后重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:${testFailure ? 'test_failure' : 'run_failure'}` }, 'unknown'));
+    return recorded;
   }
 
   approveRule(ruleId: string, actor: RuleSource = 'user'): EngineeringRule | undefined {
@@ -292,6 +427,7 @@ export class EngineeringRuleCenter {
       blocked: this.data.hits.filter((h) => h.blocked).length,
       reads: this.data.reads.length,
       conflicts: this.data.conflicts.filter((c) => c.status === 'pending').length,
+      approvals: this.data.approvals.filter((a) => a.status === 'pending').length,
     };
   }
 }
