@@ -3,7 +3,7 @@
 - 基线：`feature/ui-v1.4-engineering-center` @ `11b902a`
 - 开发分支：`feature/ui-v1.5-settings-onboarding`
 - Worktree：`E:\codex\Multi-AI-Studio-ui05`
-- 最终 HEAD：提交后记录
+- 最终 HEAD：`10ea2fa`
 - 工作区：提交后 CLEAN
 - 仅使用 Scripted Provider；未调用真实付费模型
 
