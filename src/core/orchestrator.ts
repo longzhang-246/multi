@@ -18,7 +18,7 @@ import { Scheduler } from './scheduler';
 import { WorkspaceManager } from './workspace';
 import { runProcess } from './exec';
 import { createProvider } from './providers';
-import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task } from './types';
+import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task, ReviewFinding, SeverityConflict } from './types';
 import { loadBudgetConfig, BudgetGuard } from './budget';
 import { BudgetManager } from './budget-manager';
 import { ModelRegistry } from './model-registry';
@@ -45,6 +45,25 @@ export interface OrchestrationControl {
   waitIfPaused(): Promise<void>;
   onStage?: (stage: string, status: 'started' | 'completed' | 'failed' | 'info', message?: string, data?: unknown) => void;
   onScheduler?: (scheduler: Scheduler) => void;
+}
+
+export function reconcileSeverity(reviewerFindings: ReviewFinding[], systemFindings: ReviewFinding[]): SeverityConflict[] {
+  const conflicts: SeverityConflict[] = [];
+  for (const rule of systemFindings) {
+    for (const reviewer of reviewerFindings) {
+      const sameLocation = (!rule.file || !reviewer.file || rule.file === reviewer.file) &&
+        (rule.line === undefined || reviewer.line === undefined || rule.line === reviewer.line);
+      const sameSecurity = reviewer.issueType === 'security' || /eval|secret|password|凭据|密钥|注入/i.test(reviewer.explanation);
+      if (sameLocation && sameSecurity && reviewer.severity !== rule.severity) {
+        conflicts.push({
+          type: 'severity_conflict', ruleId: rule.ruleId, file: rule.file, line: rule.line,
+          reviewerSeverity: reviewer.severity, ruleSeverity: rule.severity,
+          reviewerExplanation: reviewer.explanation, ruleExplanation: rule.explanation,
+        });
+      }
+    }
+  }
+  return conflicts;
 }
 
 export interface OrchestratorOptions {
@@ -825,14 +844,27 @@ export class AutonomousOrchestrator {
             reviewerRunId,
             reviewerWorkerId,
             reviewMode: aiReviewMode,
-            approved: aiReview.approved,
+            approved: aiReview.approved && result.review.approved,
             issues: aiReview.issues,
             findings: aiReview.findings || toReviewFindings(aiReview.issues),
+            reviewerFindings: (aiReview.findings || toReviewFindings(aiReview.issues)).map((finding) => ({ ...finding, source: 'reviewer' as const })),
+            systemFindings: result.review.systemFindings || [],
             rawResponsePath: this.persistReviewRaw(`cross-${newId('rv')}`, aiReview.rawResponse),
             parseError: aiReview.parseError,
             repairAttempts: aiReview.repairAttempts,
             createdAt: nowIso(),
           };
+          const severityConflicts = reconcileSeverity(aiRecord.reviewerFindings, aiRecord.systemFindings);
+          aiRecord.severityConflicts = severityConflicts;
+          if (severityConflicts.length) {
+            aiRecord.approved = false;
+            aiRecord.issues = [...aiRecord.issues, ...severityConflicts.map((conflict) =>
+              `severity_conflict ${conflict.ruleId || 'rule'}: reviewer=${conflict.reviewerSeverity}, rule=${conflict.ruleSeverity}`)];
+            this.store.appendEvent('severity_conflict', {
+              taskId: task.id,
+              data: { conflicts: severityConflicts, reviewerProvider, ruleDecision: 'block' },
+            });
+          }
           this.store.addReview(aiRecord);
           state.reviews.push({ ...aiRecord, reviewLayer: 'ai' });
           if (!aiReview.approved) {

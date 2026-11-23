@@ -1,6 +1,7 @@
 import { StateStore, newId, nowIso } from './store';
 import { WorkspaceManager } from './workspace';
 import { Agent, Review, ReviewFinding, Task } from './types';
+import { evaluateSecurityRules } from './security-rules';
 
 export interface ReviewResult {
   review: Review;
@@ -17,7 +18,7 @@ export function toReviewFindings(issues: string[]): ReviewFinding[] {
     const explanation = match ? match[3] : issue;
     const text = `${file || ''} ${explanation}`;
     const severity: ReviewFinding['severity'] =
-      /eval|password|secret|api[-_ ]?key|注入|凭据|密码|硬编码/i.test(text) ? 'Critical'
+      /password|secret|api[-_ ]?key|注入|凭据|密码|硬编码/i.test(text) || /eval/i.test(text) && /dynamic|动态|injection|注入|code execution|代码执行/i.test(text) ? 'Critical'
         : /测试失败|未声明|scope|功能回归|bug|漏洞/i.test(text) ? 'High'
           : /TODO|命名|注释|格式/i.test(text) ? 'Low'
             : 'Medium';
@@ -75,18 +76,12 @@ export class ReviewGate {
     }
   }
 
-  private securityIssues(task: Task, changedFiles: string[]): string[] {
-    if (!this.workspaces) return [];
+  private securityIssues(task: Task, changedFiles: string[]): { issues: string[]; findings: ReviewFinding[] } {
+    if (!this.workspaces) return { issues: [], findings: [] };
     const workspace = this.store.state.workspaces.find((candidate) => candidate.taskId === task.id && candidate.status === 'active');
-    if (!workspace) return [];
+    if (!workspace) return { issues: [], findings: [] };
     const issues: string[] = [];
-    const patterns: Array<[RegExp, string]> = [
-      [/\beval\s*\(/, '使用 eval，存在代码注入风险'],
-      [/new\s+Function\s*\(/, '使用 new Function，存在代码注入风险'],
-      [/\bpassword\s*=\s*['"][^'"]+/i, '硬编码密码'],
-      [/\b(api[_-]?key|secret)\s*=\s*['"][^'"]+/i, '硬编码密钥'],
-      [/TODO_SECURITY/, '存在 TODO_SECURITY 标记'],
-    ];
+    const findings: ReviewFinding[] = [];
     for (const file of changedFiles) {
       let content = '';
       try {
@@ -94,11 +89,11 @@ export class ReviewGate {
       } catch {
         continue;
       }
-      for (const [pattern, reason] of patterns) {
-        if (pattern.test(content)) issues.push(`${file}: ${reason}`);
-      }
+      const matched = evaluateSecurityRules(file, content);
+      findings.push(...matched);
+      issues.push(...matched.map((finding) => `${file}: ${finding.explanation}`));
     }
-    return issues;
+    return { issues, findings };
   }
 
   ensureReviewer(developerAgentId?: string): Agent {
@@ -161,7 +156,8 @@ export class ReviewGate {
         issues.push(`修改了未声明文件: ${file}`);
       }
     }
-    issues.push(...this.securityIssues(task, changedFiles));
+    const security = this.securityIssues(task, changedFiles);
+    issues.push(...security.issues);
     const approved = testPassed && issues.length === 0;
     const review: Review = {
       id: newId('rv'),
@@ -171,6 +167,7 @@ export class ReviewGate {
       approved,
       issues,
       findings: toReviewFindings(issues),
+      systemFindings: security.findings,
       testPassed,
       changedFiles,
       createdAt: nowIso(),

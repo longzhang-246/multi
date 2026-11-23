@@ -252,6 +252,21 @@ export interface ReviewFinding {
   issueType: string;
   explanation: string;
   suggestedFix?: string;
+  ruleId?: string;
+  ruleName?: string;
+  evidence?: string;
+  source?: 'reviewer' | 'rule' | 'merged';
+}
+
+export interface SeverityConflict {
+  type: 'severity_conflict';
+  ruleId?: string;
+  file?: string;
+  line?: number;
+  reviewerSeverity: ReviewFinding['severity'];
+  ruleSeverity: ReviewFinding['severity'];
+  reviewerExplanation: string;
+  ruleExplanation: string;
 }
 
 export interface Review {
@@ -275,6 +290,9 @@ export interface Review {
   rawResponsePath?: string;
   parseError?: string;
   repairAttempts?: number;
+  reviewerFindings?: ReviewFinding[];
+  systemFindings?: ReviewFinding[];
+  severityConflicts?: SeverityConflict[];
   createdAt: string;
 }
 
