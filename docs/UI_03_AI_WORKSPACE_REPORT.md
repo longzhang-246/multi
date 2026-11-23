@@ -4,7 +4,7 @@
 - 接管分支：`feature/ui-v1.3-ai-workspace`
 - 接管 Worktree：`E:\codex\Multi-AI-Studio-ui03`
 - 基线：`85b9d27`（UI-02 DONE）
-- 最终提交：见 Git 提交；工作区 CLEAN
+- 最终提交：`184de71`；工作区 CLEAN
 - 仅使用 Scripted Provider；真实付费 Provider 被 403 阻断，未调用外部 API
 
 ---
