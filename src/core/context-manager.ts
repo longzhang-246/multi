@@ -200,7 +200,9 @@ export class ContextManager {
         inputHash: `${task.inputHash}:${handoffId}`,
         title: `${task.title}（续接）`,
         status: 'Pending',
-        dependsOn: [task.id],
+        // 75% 硬阻断会把父任务安全暂停/Blocked。续接仍保留 parentTaskId，
+        // 但不能依赖父任务进入 Completed，否则新 Worker 永远无法接力。
+        dependsOn: [],
         attempts: 0,
         repairCycles: 0,
         parentTaskId: task.id,

@@ -104,7 +104,7 @@ export class Scheduler {
       for (let j = i + 1; j < tasks.length; j += 1) {
         const a = tasks[i];
         const b = tasks[j];
-        if (this.isAncestor(a.id, b.id, byId) || this.isAncestor(b.id, a.id, byId)) continue;
+        if (a.parentTaskId === b.id || b.parentTaskId === a.id || this.isAncestor(a.id, b.id, byId) || this.isAncestor(b.id, a.id, byId)) continue;
         const overlap = a.fileClaims
           .map(normalizeClaimPath)
           .filter((claim) => b.fileClaims.map(normalizeClaimPath).includes(claim));
