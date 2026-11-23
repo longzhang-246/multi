@@ -380,6 +380,16 @@ export class AutonomousOrchestrator {
     if (context.closeErrors.length) { context.status = 'DEGRADED'; throw new Error(`production audit cleanup failed: ${context.closeErrors.join('; ')}`); }
     context.status = 'FINISHED';
   }
+  private normalizeBudgetBlocked(projectId: string): void {
+    for (const task of this.store.listTasks(projectId)) {
+      if (!['Running', 'Ready', 'Retrying'].includes(task.status)) continue;
+      const reason = task.lastError || task.blockedReason || '';
+      if (!/预算|费用.*上限|budget/i.test(reason)) continue;
+      this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: reason, lastError: 'budget' });
+      this.store.appendEvent('task_budget_blocked', { projectId, taskId: task.id, data: { reason } });
+    }
+  }
+
   private enforceEngineeringRules(task: Task, outcome: ExecutionOutcome, stage: string): ExecutionOutcome {
     if (!this.engineeringRules) return outcome;
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
@@ -1433,6 +1443,7 @@ export class AutonomousOrchestrator {
     report.provider = tasks.find((task) => task.provider !== 'scripted')?.provider;
     try {
       await this.runScheduler(projectId, state, audit);
+      this.normalizeBudgetBlocked(projectId);
       const reviewResult = await this.runReviewLoop(projectId, state, plan, audit);
       if (!reviewResult.passed) {
         report.ok = false;
@@ -1657,6 +1668,7 @@ export class AutonomousOrchestrator {
       write({ type: 'tasks.materialized', count: tasks.length, tasks: tasks.map((task) => ({ id: task.id, title: task.title })) });
       stage('develop', 'started', '并行执行开发任务', { tasks: tasks.length });
       await this.runScheduler(projectId, state, audit);
+      this.normalizeBudgetBlocked(projectId);
       stage('develop', 'completed', '开发任务执行结束', { scheduler: state.schedulerSummaries });
       await this.options.control?.waitIfPaused();
       stage('review', 'started', '独立 Review + Fixer 循环');
@@ -1750,6 +1762,7 @@ export class AutonomousOrchestrator {
   private finish(report: OrchestrationReport, logDir: string, audit: RunAuditContext): OrchestrationReport {
     if (this.finishedReportIds.has(report.id)) return report;
     report.finishedAt = report.finishedAt || nowIso();
+    this.normalizeBudgetBlocked(report.projectId);
     try { this.engineeringRules?.recordRunFailure(report); } catch { /* failure recording must not hide primary error */ }
     report.reportPath = path.join(logDir, 'report.json');
     try {
