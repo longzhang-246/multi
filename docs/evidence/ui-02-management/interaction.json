@@ -1,0 +1,475 @@
+{
+  "electron": "33.4.11",
+  "checks": [
+    "empty-task-list",
+    "project-created-and-persisted",
+    "project-sort-and-search",
+    "real-task-filters-detail-and-diff",
+    "task-to-project-workspace",
+    "project-list-network-error-and-retry"
+  ],
+  "screenshots": [
+    {
+      "name": "task-detail",
+      "bounds": {
+        "x": 560,
+        "y": 246,
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1424,
+      "height": 861,
+      "scrollWidth": 1416,
+      "mainWidth": 1196,
+      "mainScroll": 1196,
+      "theme": "light"
+    },
+    {
+      "name": "task-advanced",
+      "bounds": {
+        "x": 560,
+        "y": 246,
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1424,
+      "height": 861,
+      "scrollWidth": 1416,
+      "mainWidth": 1196,
+      "mainScroll": 1196,
+      "theme": "light"
+    },
+    {
+      "name": "projects-light-1280x800",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      },
+      "width": 1264,
+      "height": 761,
+      "scrollWidth": 1264,
+      "mainWidth": 1044,
+      "mainScroll": 1044,
+      "theme": "light"
+    },
+    {
+      "name": "tasks-light-1280x800",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      },
+      "width": 1264,
+      "height": 761,
+      "scrollWidth": 1264,
+      "mainWidth": 1044,
+      "mainScroll": 1044,
+      "theme": "light"
+    },
+    {
+      "name": "projects-dark-1280x800",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      },
+      "width": 1264,
+      "height": 761,
+      "scrollWidth": 1264,
+      "mainWidth": 1044,
+      "mainScroll": 1044,
+      "theme": "dark"
+    },
+    {
+      "name": "tasks-dark-1280x800",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      },
+      "width": 1264,
+      "height": 761,
+      "scrollWidth": 1264,
+      "mainWidth": 1044,
+      "mainScroll": 1044,
+      "theme": "dark"
+    },
+    {
+      "name": "projects-light-1440x900",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1424,
+      "height": 861,
+      "scrollWidth": 1424,
+      "mainWidth": 1204,
+      "mainScroll": 1204,
+      "theme": "light"
+    },
+    {
+      "name": "tasks-light-1440x900",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1424,
+      "height": 861,
+      "scrollWidth": 1424,
+      "mainWidth": 1204,
+      "mainScroll": 1204,
+      "theme": "light"
+    },
+    {
+      "name": "projects-dark-1440x900",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1424,
+      "height": 861,
+      "scrollWidth": 1424,
+      "mainWidth": 1204,
+      "mainScroll": 1204,
+      "theme": "dark"
+    },
+    {
+      "name": "tasks-dark-1440x900",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1424,
+      "height": 861,
+      "scrollWidth": 1424,
+      "mainWidth": 1204,
+      "mainScroll": 1204,
+      "theme": "dark"
+    },
+    {
+      "name": "projects-light-1920x1080",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "width": 1904,
+      "height": 1041,
+      "scrollWidth": 1904,
+      "mainWidth": 1684,
+      "mainScroll": 1684,
+      "theme": "light"
+    },
+    {
+      "name": "tasks-light-1920x1080",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "width": 1904,
+      "height": 1041,
+      "scrollWidth": 1904,
+      "mainWidth": 1684,
+      "mainScroll": 1684,
+      "theme": "light"
+    },
+    {
+      "name": "projects-dark-1920x1080",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "width": 1904,
+      "height": 1041,
+      "scrollWidth": 1904,
+      "mainWidth": 1684,
+      "mainScroll": 1684,
+      "theme": "dark"
+    },
+    {
+      "name": "tasks-dark-1920x1080",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "width": 1904,
+      "height": 1041,
+      "scrollWidth": 1904,
+      "mainWidth": 1684,
+      "mainScroll": 1684,
+      "theme": "dark"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/api/projects/prj_7b4c4a7574cb4cfc/files",
+      "query": "",
+      "status": 404
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "",
+      "status": 201
+    },
+    {
+      "path": "/api/projects/prj_73c9b76ee69a46f6",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=name&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=%E4%BA%A7%E5%93%81%E4%BD%93%E9%AA%8C&sort=name&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs",
+      "query": "",
+      "status": 202
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15/events",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/orchestrator/runs/orun_495528df27b54c15",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=prj_3422daa17dc04992&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=prj_3422daa17dc04992&group=failed",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=prj_3422daa17dc04992&group=completed",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks/task_138b4f3a4cc54294",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/projects/prj_3422daa17dc04992/diff",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/projects/prj_3422daa17dc04992",
+      "query": "",
+      "status": 200
+    },
+    {
+      "path": "/api/projects/prj_3422daa17dc04992/files",
+      "query": "",
+      "status": 404
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?size=50&page=1",
+      "status": 200
+    },
+    {
+      "path": "/api/tasks",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    },
+    {
+      "path": "/api/projects",
+      "query": "?q=&sort=&page=1&projectId=&group=",
+      "status": 200
+    }
+  ],
+  "created": {
+    "id": "prj_73c9b76ee69a46f6",
+    "name": "产品体验项目",
+    "description": "用于核对项目创建、搜索和任务关联。",
+    "archived": false,
+    "updatedAt": "2026-11-23T10:58:14.659Z"
+  },
+  "runId": "orun_495528df27b54c15",
+  "taskId": "task_138b4f3a4cc54294",
+  "ok": true
+}

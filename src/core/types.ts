@@ -28,6 +28,7 @@ export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'expired';
 export interface Project {
   id: string;
   name: string;
+  description?: string;
   rootPath: string;
   baseBranch: string;
   createdAt: string;

@@ -18,6 +18,7 @@
   let cursorPhase = 0;
   let workerPulse = 0;
   let pendingPlan = null;
+  let openedProject = null;
   let uiMode = localStorage.getItem(modeKey) || 'command';
   let language = localStorage.getItem(langKey) || 'zh';
   const themeKey = 'mdc.v12.theme';
@@ -145,11 +146,12 @@
   }
 
   function renderDevopsWorkspace(data, workers, system) {
-    const projects = Array.isArray(data.projects) ? data.projects : [];
+    const projects = Array.isArray(data.projects) ? [...data.projects] : [];
+    if (openedProject && !projects.some((project) => project.id === openedProject.id)) projects.push(openedProject);
     const select = $('#devopsProjectSelect');
     if (!select) return;
     const selected = select.value || projects[0]?.id || '';
-    select.innerHTML = projects.map((p) => `<option value="${String(p.id)}">${String(p.name || p.id)}</option>`).join('');
+    select.replaceChildren(...projects.map((p) => new Option(p.name || p.id, p.id)));
     if (projects.some((p) => p.id === selected)) select.value = selected;
     const project = projects.find((p) => p.id === select.value) || projects[0];
     const tasks = (data.tasks || []).filter((task) => !project || task.projectId === project.id);
@@ -160,10 +162,10 @@
       workspaceFetch(`/api/projects/${encodeURIComponent(project.id)}/files`, { cache: 'no-store' }).then((response) => response.json()).then((body) => {
         const files = Array.isArray(body.files) ? body.files : [];
         tree.innerHTML = files.length ? files.map((file) => `<button class="file-node" data-file="${String(file.path)}" title="${String(file.size)} bytes">${String(file.path)} <small>${Math.ceil(Number(file.size || 0) / 1024)} KB</small></button>`).join('') : `<div class="file-node muted">${project.rootPath || '无文件'}</div>`;
-      }).catch((error) => { tree.innerHTML = `<div class="empty">文件树失败: ${error.message}</div>`; });
+      }).catch((error) => { tree.innerHTML = `<div class="empty">文件树失败: ${escapeHtml(error.message)}</div>`; });
     }
     const inspector = $('#devopsInspector');
-    if (inspector) inspector.innerHTML = `<div><span>项目</span><b>${project?.name || '—'}</b></div><div><span>根目录</span><b class="mono">${project?.rootPath || '—'}</b></div><div><span>分支</span><b class="mono">${project?.baseBranch || '—'}</b></div><div><span>任务</span><b>${tasks.length}</b></div><div><span>Worker</span><b>${(workers.workers || []).filter((w) => w.projectId === project?.id).length}</b></div><div><span>CPU / RSS</span><b>${system ? `${system.cpuPercent}% / ${system.rssMb} MB` : '—'}</b></div>`;
+    if (inspector) inspector.innerHTML = `<div><span>项目</span><b>${escapeHtml(project?.name || '—')}</b></div><div><span>根目录</span><b class="mono">${escapeHtml(project?.rootPath || '—')}</b></div><div><span>分支</span><b class="mono">${escapeHtml(project?.baseBranch || '—')}</b></div><div><span>任务</span><b>${tasks.length}</b></div><div><span>Worker</span><b>${(workers.workers || []).filter((w) => w.projectId === project?.id).length}</b></div><div><span>CPU / RSS</span><b>${system ? `${system.cpuPercent}% / ${system.rssMb} MB` : '—'}</b></div>`;
     const stateEl = $('#devopsProjectState'); if (stateEl) stateEl.textContent = project ? `${project.name} · ${tasks.length} tasks` : 'no project';
     if (!$('#devopsEditor').dataset.bound) {
       $('#devopsEditor').dataset.bound = '1';
@@ -339,6 +341,15 @@
   window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
   window.addEventListener('online', () => refresh());
   $$('#modeSwitch button').forEach((b) => b.addEventListener('click', () => { uiMode = b.dataset.mode; applyMode(); }));
+  window.addEventListener('mdc:open-project', (event) => {
+    openedProject = event.detail;
+    const select = $('#devopsProjectSelect');
+    if (![...select.options].some((option) => option.value === openedProject.id)) {
+      select.add(new Option(openedProject.name, openedProject.id));
+    }
+    select.value = openedProject.id;
+    renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem);
+  });
   $('#languageToggle')?.addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; localStorage.setItem(langKey, language); applyLanguage(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
   applyMode();

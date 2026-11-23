@@ -1,4 +1,5 @@
 import { WorkerRegistry } from './core/worker/worker-registry';
+import { projectRows, taskRows, pageRows, createManagedProject } from './management';
 import { WorkerSupervisor } from './core/worker/worker-supervisor';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -314,12 +315,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
     try {
       if (scriptedOnly && pathname.startsWith('/api/')) {
-        const createRun = req.method === 'POST' && pathname === '/api/orchestrator/runs';
+        const allowedPost = req.method === 'POST' && (
+          pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session'
+        );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
-          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/events)?)?$/.test(pathname)
+          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/events)?)?$/.test(pathname) ||
+          /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/diff)?)?$/.test(pathname)
         );
-        if (!createRun && !readOnly) {
+        if (!allowedPost && !readOnly) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
           store.appendEvent('scripted_only_blocked', { data: { pathname } });
           return writeJson(res, 403, { error: '隔离测试仅允许 Scripted Provider' });
@@ -453,6 +457,47 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         });
       }
 
+      if (pathname === '/api/projects' && req.method === 'POST') {
+        const body = await readBody(req);
+        const name = typeof body.name === 'string' ? body.name.trim() : '';
+        const description = typeof body.description === 'string' ? body.description.trim() : '';
+        if (!name || name.length > 80 || description.length > 1000) {
+          return writeJson(res, 400, { error: '请输入 1–80 字的项目名称，描述最多 1000 字。' });
+        }
+        return writeJson(res, 201, { project: createManagedProject(store, dataDir, name, description) });
+      }
+      if (pathname === '/api/projects' && req.method === 'GET') {
+        return writeJson(res, 200, pageRows(projectRows(store, url.searchParams), url.searchParams));
+      }
+      const projectMatch = /^\/api\/projects\/([^/]+)$/.exec(pathname);
+      if (projectMatch && req.method === 'GET') {
+        const id = decodeURIComponent(projectMatch[1]);
+        const original = store.getProject(id);
+        if (!original) return writeJson(res, 404, { error: '项目不存在' });
+        const row = projectRows(store, new URLSearchParams()).find((project) => project.id === id);
+        return writeJson(res, 200, { project: { ...original, ...row } });
+      }
+      if (pathname === '/api/tasks' && req.method === 'GET') {
+        return writeJson(res, 200, pageRows(taskRows(store, url.searchParams), url.searchParams));
+      }
+      const taskMatch = /^\/api\/tasks\/([^/]+)$/.exec(pathname);
+      if (taskMatch && req.method === 'GET') {
+        const task = store.getTask(decodeURIComponent(taskMatch[1]));
+        if (!task) return writeJson(res, 404, { error: '任务不存在' });
+        const runs = store.state.runs.filter((run) => run.taskId === task.id);
+        const runIds = new Set(runs.map((run) => run.id));
+        const orchestration = task.orchestrationId ? orchestrationService.get(task.orchestrationId) : undefined;
+        return writeJson(res, 200, {
+          task, project: store.getProject(task.projectId), runs, orchestration,
+          repairs: store.listTasks(task.projectId).filter((candidate) => candidate.role === 'fixer' && candidate.parentTaskId === task.id)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(({ id, status, updatedAt }) => ({ id, status, updatedAt })),
+          workers: workers.list().filter((worker) => worker.taskId === task.id),
+          approvals: store.state.approvals.filter((approval) => approval.taskId === task.id || (approval.runId && runIds.has(approval.runId))),
+          tests: store.state.testResults.filter((test) => test.taskId === task.id),
+          usage: store.state.usage.filter((entry) => entry.taskId === task.id || (entry.runId && runIds.has(entry.runId))),
+          events: store.readEvents(0, Number.MAX_SAFE_INTEGER).filter((event) => event.taskId === task.id).slice(-100),
+        });
+      }
       const projectFilesMatch = /^\/api\/projects\/([^/]+)\/files$/.exec(pathname);
       const projectFileMatch = /^\/api\/projects\/([^/]+)\/file$/.exec(pathname);
       const projectDiffMatch = /^\/api\/projects\/([^/]+)\/diff$/.exec(pathname);

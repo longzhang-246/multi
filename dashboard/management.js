@@ -1,0 +1,268 @@
+'use strict';
+
+(() => {
+  const find = (selector) => document.querySelector(selector);
+  const panel = find('#management');
+  const controls = find('#managementControls');
+  const results = find('#managementResults');
+  const pagination = find('#managementPagination');
+  const dialog = find('#managementDialog');
+  const form = find('#managementCreate');
+  const labels = { Pending: '等待处理', Ready: '等待开始', Running: '正在开发', Retrying: '正在重试', Review: '等待检查', Blocked: '受阻', Completed: '已完成', Failed: '失败', Cancelled: '已取消' };
+  const groups = { '': '全部任务', active: '正在开发', waiting: '等待处理', completed: '已完成', failed: '失败任务' };
+  const pages = { 'my-projects': '我的项目', 'development-tasks': '开发任务' };
+  const date = (value) => value ? new Date(value).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : '暂无记录';
+  const text = escapeHtml;
+  const pill = (status) => `<span class="management-pill" data-state="${text(status)}">${text(labels[status] || status)}</span>`;
+  const button = (action, title, id = '') => `<button type="button" data-action="${action}" data-id="${text(id)}">${title}</button>`;
+  let view;
+  let epoch = 0;
+  let timer;
+
+  async function request(path, options = {}) {
+    const response = await authFetch('/api/' + path, { signal: AbortSignal.timeout(12000), ...options });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || `请求失败（${response.status}）`);
+    return body;
+  }
+
+  function openingControls() {
+    const search = '<input id="managementSearch" type="search" aria-label="关键词" placeholder="搜索名称或关键词">';
+    if (view.page === 'my-projects') return `<div class="management-toolbar">${search}<select id="managementSort" aria-label="项目排序"><option value="">最近更新</option><option value="name">项目名称</option></select></div>`;
+    return `<div class="management-tabs" aria-label="任务状态">${Object.entries(groups).map(([key, label]) => `<button type="button" data-group="${key}" aria-pressed="${!key}">${label}</button>`).join('')}</div>
+      <div class="management-toolbar">${search}<select id="managementProject" aria-label="按项目筛选"><option value="">全部项目</option></select></div>`;
+  }
+
+  async function loadProjectOptions(current) {
+    const select = find('#managementProject');
+    if (!select) return;
+    const list = [];
+    let page = 1;
+    try {
+      for (;;) {
+        const response = await request(`projects?size=50&page=${page}`);
+        if (view !== current) return;
+        list.push(...response.items);
+        if (page >= response.pages) break;
+        page += 1;
+      }
+      for (const project of list) select.add(new Option(project.name, project.id));
+      select.value = current.projectId || '';
+    } catch {
+      if (view === current) select.options[0].text = '项目列表读取失败';
+    }
+  }
+
+  function renderProjects(items) {
+    return `<div class="management-grid">${items.map((project) => `<article class="management-card">
+      <span class="management-card-mark" aria-hidden="true">${text([...project.name][0])}</span>
+      <div><h3>${text(project.name)}</h3><span class="management-pill">${project.archived ? '已归档' : '正常'}</span></div>
+      <p>${text(project.description || '暂无项目描述')}</p>
+      <span class="management-meta">最近更新 ${date(project.updatedAt)}</span>
+      <div><span class="management-meta">最近开发任务</span><p>${text(project.latestTask?.title || '暂无开发任务')}</p>${project.latestTask ? pill(project.latestTask.status) : ''}</div>
+      <div class="management-actions">${view.id === project.id ? '' : button('project', '项目详情', project.id)}${button('workspace', '打开项目', project.id)}</div>
+    </article>`).join('')}</div>`;
+  }
+
+  function renderTasks(items) {
+    return `<div class="management-table">${items.map((task) => `<article class="management-row">
+      <div><h3>${text(task.title)}</h3><p>${text(task.projectName || '未知项目')}</p></div>
+      <div>${pill(task.status)}</div><div class="management-actions">${button('task', '任务详情', task.id)}</div>
+    </article>`).join('')}</div>`;
+  }
+
+  const phases = [
+    ['需求分析', ['planner']], ['制定开发计划', ['planner']], ['编写程序', ['develop']],
+    ['检查程序', ['review', 'final_review']], ['修复问题', []], ['测试验证', []], ['最终交付', ['integrate']],
+  ];
+  function timeline(detail) {
+    const events = detail.orchestration?.events || [];
+    return phases.map(([name, stages], index) => {
+      const evidence = events.filter((event) => stages.includes(event.stage)).at(-1);
+      if (index === 4) {
+        const fix = detail.task.role === 'fixer' ? detail.task : detail.repairs[0];
+        if (fix) return { name, progress: { Completed: 'completed', Failed: 'failed', Blocked: 'failed', Running: 'started', Retrying: 'started' }[fix.status], at: fix.updatedAt };
+      }
+      if (index === 5 && detail.tests.length) {
+        const test = [...detail.tests].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        return { name, progress: test.passed ? 'completed' : 'failed', at: test.createdAt };
+      }
+      if (index === 0 && evidence) return { name, progress: evidence.status === 'completed' ? 'completed' : 'started', at: evidence.at };
+      return { name, progress: evidence?.status, at: evidence?.at };
+    });
+  }
+
+  function renderTask(detail) {
+    const { task, project, orchestration, runs, usage, workers, approvals } = detail;
+    const steps = timeline(detail);
+    const current = steps.filter((step) => step.progress && step.at).sort((a, b) => b.at.localeCompare(a.at))[0];
+    const needsAction = approvals.some((approval) => approval.status === 'pending');
+    const problem = task.lastError || task.blockedReason || orchestration?.blockedReason || orchestration?.error;
+    const status = labels[task.status] || task.status;
+    const integration = orchestration?.reportSummary?.integration;
+    const delivery = orchestration?.status === 'completed' && integration?.passed
+      ? '编排已完成，集成验收通过' : orchestration?.status === 'completed'
+        ? '编排已完成，暂无集成验收记录' : orchestration ? '交付尚未确认' : '暂无交付记录';
+    const next = needsAction ? '等待用户审批' : ['Failed', 'Cancelled', 'Blocked'].includes(task.status)
+      ? '查看遇到的问题' : ({ Pending: '等待调度', Ready: '等待执行', Review: '等待检查', Completed: orchestration?.status === 'completed' ? '查看交付结果' : '等待交付确认' }[task.status] || '后端尚未记录下一步');
+    const usageRows = usage.map((row) => `${row.provider} / ${row.model || '未知模型'} · Token ${row.totalTokens ?? '未知'} · Cost ${row.costUsd == null ? '未知' : '$' + row.costUsd}`);
+    return `<article class="management-detail">
+      <div class="management-actions">${button('back', '返回任务列表')} ${project ? button('workspace', '打开对应项目', project.id) : ''} ${button('reload', '刷新状态')}</div>
+      <div class="management-task-heading"><h3>${text(task.title)}</h3><p>${text(project?.name || '未知项目')} · ${text(status)}</p></div>
+      <div class="management-task-columns"><section aria-label="任务概况" class="management-task-summary">
+      <h3>任务概况</h3><dl><dt>当前阶段</dt><dd>${text(current?.name || '暂无阶段记录')}</dd><dt>下一步</dt><dd>${text(next)}</dd>
+      <dt>用户处理</dt><dd>${needsAction ? '有待审批事项' : '暂无待审批事项'}</dd>
+      <dt>遇到的问题</dt><dd>${text(problem || '暂无记录')}</dd><dt>交付结果</dt><dd>${delivery}</dd></dl>
+      </section><section aria-label="开发阶段" class="management-task-stages">
+      <h3>开发阶段</h3><p>需求与计划共享分析记录，测试结果来自此任务。</p>
+      <ol class="management-timeline">${steps.map((step) => `<li data-progress="${text(step.progress)}"><b>${step.name}</b><p>${({ completed: '已完成', started: '已开始', failed: '未通过' })[step.progress] || '暂无阶段记录'}${step.at ? ' · ' + date(step.at) : ''}</p></li>`).join('')}</ol>
+      </section></div>
+      <details><summary>高级详情</summary>
+      <dl><dt>RunId</dt><dd>${text([orchestration?.id, ...runs.map((run) => run.id)].filter(Boolean).join(' · ') || '暂无记录')}</dd>
+      <dt>TaskId</dt><dd>${text(task.id)}</dd><dt>WorkerId</dt><dd>${text(workers.map((worker) => worker.workerId).join(' · ') || '暂无记录')}</dd>
+      <dt>Provider</dt><dd>${text(task.provider)} ${text(task.model)}</dd>
+      <dt>Token / Cost</dt><dd>${text(usageRows.join('；') || '未知')}</dd></dl>
+      ${project ? button('diff', '查看项目 Git Diff', project.id) : ''}<pre id="managementDiff" hidden></pre>
+      <h3>技术日志</h3><pre>${text(detail.events.map((event) => `${event.at} ${event.type} ${JSON.stringify(event.data)}`).join('\n') || '暂无任务日志')}</pre>
+      </details></article>`;
+  }
+
+  async function load() {
+    if (!view) return;
+    const current = view;
+    const ticket = ++epoch;
+    results.innerHTML = '<div class="management-empty" role="status">读取数据中…</div>';
+    pagination.replaceChildren();
+    const projects = current.page === 'my-projects';
+    const path = projects ? 'projects' : 'tasks';
+    try {
+      if (current.id) {
+        const detail = await request(`${path}/${encodeURIComponent(current.id)}`);
+        if (ticket !== epoch) return;
+        if (!projects) { results.innerHTML = renderTask(detail); return; }
+        const project = detail.project;
+        results.innerHTML = `<div class="management-actions">${button('back', '返回项目列表')}${button('project-tasks', '查看此项目任务', project.id)}${project.latestTask ? button('latest-task', '查看最近开发任务', project.latestTask.id) : ''}</div>${renderProjects([project])}`;
+        return;
+      }
+      const query = new URLSearchParams({ q: current.q, sort: current.sort, page: current.index, projectId: current.projectId, group: current.group });
+      const data = await request(`${path}?${query}`);
+      if (ticket !== epoch) return;
+      current.index = data.page;
+      results.innerHTML = data.items.length ? (projects ? renderProjects(data.items) : renderTasks(data.items))
+        : `<div class="management-empty"><h3>${current.q || current.group || current.projectId ? '没有匹配的结果' : projects ? '还没有项目' : '还没有开发任务'}</h3><p>${projects ? '新建项目后，可在指挥中心发起开发任务。' : '开发任务创建后会显示在这里。'}</p>${projects ? button('new', '新建项目') : ''}</div>`;
+      if (data.pages > 1) pagination.innerHTML = `<button data-action="prev" ${data.page <= 1 ? 'disabled' : ''}>上一页</button><span>${data.page} / ${data.pages} 页 · 共 ${data.total} 条</span><button data-action="next" ${data.page >= data.pages ? 'disabled' : ''}>下一页</button>`;
+    } catch (error) {
+      if (ticket === epoch) results.innerHTML = `<div class="management-empty"><p role="alert">${text(error.message)}</p>${button('reload', '重试')}</div>`;
+    }
+  }
+
+  function navigate() {
+    const [page, parameter] = location.hash.slice(1).split('?');
+    const params = new URLSearchParams(parameter);
+    epoch += 1;
+    clearTimeout(timer);
+    for (const link of document.querySelectorAll('.nav a')) {
+      const active = link.hash.slice(1) === (page || 'overview');
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    }
+    if (!Object.hasOwn(pages, page)) {
+      view = null;
+      panel.hidden = true;
+      delete document.body.dataset.management;
+      if (['overview', 'devopsWorkspace', 'evidence', 'rulesCenter'].includes(page)) {
+        find(`#modeSwitch [data-mode="${page === 'overview' ? 'command' : 'devops'}"]`)?.click();
+        document.getElementById(page)?.scrollIntoView({ block: 'start' });
+      }
+      return;
+    }
+    view = { page, id: params.get('id'), projectId: params.get('project') || '', q: '', sort: '', group: '', index: 1 };
+    document.body.dataset.management = page;
+    panel.hidden = false;
+    if (find('#managementTitle')) find('#managementTitle').textContent = pages[page];
+    find('#managementSubtitle').textContent = page === 'my-projects' ? '查看项目进展，继续最近的开发工作。' : '查看开发进展、待处理事项和交付结果。';
+    find('#managementNew').hidden = page !== 'my-projects';
+    controls.innerHTML = view.id ? '' : openingControls();
+    if (!view.id) void loadProjectOptions(view);
+    window.scrollTo(0, 0);
+    void load();
+  }
+
+  function openCreate() {
+    form.reset();
+    find('#managementCreateError').textContent = '';
+    dialog.showModal();
+  }
+
+  panel.addEventListener('click', async (event) => {
+    const target = event.target.closest('button');
+    if (!target || !view) return;
+    if (target.matches('[data-group]')) {
+      view.group = target.dataset.group;
+      view.index = 1;
+      controls.querySelectorAll('[data-group]').forEach((item) => item.setAttribute('aria-pressed', String(item === target)));
+      void load();
+      return;
+    }
+    const { action, id } = target.dataset;
+    if (action === 'new') openCreate();
+    if (action === 'reload') void load();
+    if (action === 'prev' || action === 'next') { view.index += action === 'prev' ? -1 : 1; void load(); }
+    if (action === 'back') location.hash = view.page;
+    if (action === 'project' || action === 'task') location.hash = `${view.page}?id=${encodeURIComponent(id)}`;
+    if (action === 'project-tasks') location.hash = `development-tasks?project=${encodeURIComponent(id)}`;
+    if (action === 'latest-task') location.hash = `development-tasks?id=${encodeURIComponent(id)}`;
+    if (action === 'workspace') {
+      const current = view;
+      try {
+        const { project } = await request(`projects/${encodeURIComponent(id)}`);
+        if (view !== current) return;
+        window.dispatchEvent(new CustomEvent('mdc:open-project', { detail: project }));
+        location.hash = 'devopsWorkspace';
+      } catch (error) { toast(error.message, true); }
+    }
+    if (action === 'diff') {
+      const output = find('#managementDiff');
+      output.hidden = false;
+      output.textContent = '读取差异中…';
+      try {
+        const diff = await request(`projects/${encodeURIComponent(id)}/diff`);
+        output.textContent = diff.files.map((file) => `${file.path}\n${file.diff || ''}`).join('\n') || '暂无项目差异';
+      } catch (error) { output.textContent = error.message; }
+    }
+  });
+
+  controls.addEventListener('input', (event) => {
+    if (event.target.id !== 'managementSearch') return;
+    view.q = event.target.value;
+    view.index = 1;
+    clearTimeout(timer);
+    timer = setTimeout(load, 180);
+  });
+  controls.addEventListener('change', (event) => {
+    if (event.target.id === 'managementSort') view.sort = event.target.value;
+    else if (event.target.id === 'managementProject') view.projectId = event.target.value;
+    else return;
+    view.index = 1;
+    void load();
+  });
+  find('#managementNew').addEventListener('click', openCreate);
+  find('#managementCancel').addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector('[type="submit"]');
+    const error = find('#managementCreateError');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    error.textContent = '';
+    try {
+      const { project } = await request('projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      dialog.close();
+      void fetchState();
+      location.hash = `my-projects?id=${encodeURIComponent(project.id)}`;
+    } catch (failure) { error.textContent = failure.message; }
+    finally { submit.disabled = false; }
+  });
+  window.addEventListener('hashchange', navigate);
+  void resolveAuthToken().then(navigate);
+})();

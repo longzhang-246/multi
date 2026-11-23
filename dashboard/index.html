@@ -6,6 +6,7 @@
   <title>Multi-AI Studio</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/command.css">
+  <link rel="stylesheet" href="/management.css">
 </head>
 <body>
   <div class="app">
@@ -19,8 +20,8 @@
       </div>
       <nav class="nav">
         <a href="#overview" class="active"><span>01</span>指挥中心</a>
-        <a href="#tasks"><span>02</span>我的项目</a>
-        <a href="#tasks"><span>03</span>开发任务</a>
+        <a href="#my-projects"><span>02</span>我的项目</a>
+        <a href="#development-tasks"><span>03</span>开发任务</a>
         <a href="#devopsWorkspace"><span>04</span>开发工作区</a>
         <a href="#evidence"><span>05</span>执行记录</a>
         <a href="#rulesCenter"><span>06</span>设置</a>
@@ -54,6 +55,24 @@
         </div>
       </header>
 
+      <section id="management" class="management" aria-labelledby="managementTitle" hidden>
+        <div class="management-heading">
+          <div><h2 id="managementTitle"></h2><p id="managementSubtitle"></p></div>
+          <button id="managementNew" class="management-primary" type="button">＋ 新建项目</button>
+        </div>
+        <div id="managementControls"></div>
+        <div id="managementResults" aria-live="polite"></div>
+        <nav id="managementPagination" aria-label="分页"></nav>
+        <dialog id="managementDialog">
+          <form id="managementCreate">
+            <h3>新建项目</h3>
+            <label>项目名称<input name="name" required maxlength="80" autofocus></label>
+            <label>项目描述 <small>可选</small><textarea name="description" maxlength="1000" rows="3"></textarea></label>
+            <p id="managementCreateError" role="alert"></p>
+            <div class="management-actions"><button id="managementCancel" type="button">取消</button><button class="management-primary" type="submit">创建项目</button></div>
+          </form>
+        </dialog>
+      </section>
       <section class="studio-hero mode-command" aria-label="Multi-AI Studio 首页">
         <div class="hero-copy">
           <span class="hero-kicker">AI AUTONOMOUS DEVELOPMENT STUDIO</span>
@@ -402,6 +421,7 @@
   <div class="toast" id="toast" hidden></div>
   <script src="/app.js"></script>
   <script src="/command.js"></script>
+  <script src="/management.js"></script>
   <script src="/rules.js"></script>
 </body>
 </html>

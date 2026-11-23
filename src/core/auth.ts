@@ -91,6 +91,8 @@ export class AuthService {
       if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/')) return true;
       if (pathname === '/api/planner/preview' || pathname === '/api/planner/apply') return true;
       if (/^\/api\/projects\/[^/]+\/(files|file|diff)$/.test(pathname) && method === 'GET') return true;
+      if (pathname === '/api/projects' && (method === 'GET' || method === 'POST')) return true;
+      if (method === 'GET' && /^\/api\/(projects|tasks)(?:\/[^/]+)?$/.test(pathname)) return true;
       if (pathname === '/api/autonomous/run') return true;
       if (pathname === '/api/gpt/status') return true;
       if (pathname === '/api/qwen/status') return true;
