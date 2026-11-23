@@ -3,7 +3,7 @@
 - 基线：`feature/ui-v1.5-manual-execution` @ `af1a28b`
 - 分支：`feature/ui-v1.5-manual-execution-close`
 - Worktree：`E:\codex\Multi-AI-Studio-ui05-manual-exec-close`
-- 最终 HEAD：提交后记录
+- 最终 HEAD：`94bbe1a`
 - 工作区：提交后 CLEAN
 - 隔离环境 + Scripted Provider；未调用真实付费模型
 
