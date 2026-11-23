@@ -3,7 +3,7 @@
 - 基线：`feature/ui-v1.5-agent-runtime-permissions` @ `7d70804`
 - 分支：`feature/ui-v1.5-agent-permission-closure`
 - Worktree：`E:\codex\Multi-AI-Studio-ui05-perm-close`
-- 最终 HEAD：提交后记录
+- 最终 HEAD：`76fff3e`
 - 工作区：提交后 CLEAN
 - 仅使用 Scripted Provider；未调用真实付费模型
 
