@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Multi-AI Dev Console</title>
+  <title>Multi-AI Studio</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/command.css">
 </head>
@@ -13,17 +13,17 @@
       <div class="brand">
         <div class="brand-mark">M</div>
         <div>
-          <b>MULTI-AI</b>
-          <span>DEV CONSOLE</span>
+            <b>Multi-AI Studio</b>
+            <span>AI AUTONOMOUS DEVELOPMENT STUDIO</span>
         </div>
       </div>
       <nav class="nav">
-        <a href="#overview" class="active"><span>01</span>总览</a>
-        <a href="#tasks"><span>02</span>任务板</a>
-        <a href="#providers"><span>03</span>Provider</a>
-        <a href="#evidence"><span>04</span>证据</a>
-        <a href="#logs"><span>05</span>日志</a>
-        <a href="#rulesCenter"><span>06</span>工程规则</a>
+        <a href="#overview" class="active"><span>01</span>指挥中心</a>
+        <a href="#tasks"><span>02</span>我的项目</a>
+        <a href="#tasks"><span>03</span>开发任务</a>
+        <a href="#devopsWorkspace"><span>04</span>开发工作区</a>
+        <a href="#evidence"><span>05</span>执行记录</a>
+        <a href="#rulesCenter"><span>06</span>设置</a>
       </nav>
       <div class="side-note">
         <b>真实状态</b>
@@ -52,6 +52,20 @@
           <button class="btn primary" id="runDemo">运行 scripted 演示</button>
         </div>
       </header>
+
+      <section class="studio-hero mode-command" aria-label="Multi-AI Studio 首页">
+        <div class="hero-copy">
+          <span class="hero-kicker">AI AUTONOMOUS DEVELOPMENT STUDIO</span>
+          <h2>让想法变成现实。</h2>
+          <p>你的 AI 开发团队已经准备好了。</p>
+          <div class="hero-task-box">
+            <label for="homeGoal">你想让 AI 帮你做什么？</label>
+            <textarea id="homeGoal" rows="3" placeholder="描述一个软件、功能或问题，AI 团队会为你制定计划并开始开发"></textarea>
+            <div class="hero-task-actions"><span>支持自然语言开发目标</span><button class="btn primary hero-start" id="homeStartTask" type="button">开始创建任务 <span>→</span></button></div>
+          </div>
+        </div>
+        <div class="hero-orb" aria-hidden="true"><div class="orb-core"></div><i></i><i></i><i></i><span>AI</span></div>
+      </section>
 
       <section class="command-deck mode-command" id="commandDeck" aria-label="多 AI 动态指挥中心">
         <div class="command-topline">

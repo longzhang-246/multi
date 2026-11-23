@@ -234,7 +234,7 @@ async function connectAutonomyRun(runId) {
 }
 
 async function runAutonomy() {
-  const goal = $('#autonomyGoal').value.trim();
+  const goal = ($('#homeGoal')?.value || $('#autonomyGoal')?.value || '').trim();
   if (!goal) { toast('请先输入开发目标', true); return; }
   const project = state.data?.projects?.[0];
   if (!project) { toast('没有项目，请先运行 demo', true); return; }
@@ -248,6 +248,7 @@ async function runAutonomy() {
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
     autonomyRunId = body.runId;
+    if ($('#homeGoal')) $('#homeGoal').value = '';
     renderAutonomy(body.run);
     connectAutonomyRun(autonomyRunId);
     toast(`后台运行已创建: ${autonomyRunId}`);
@@ -258,6 +259,13 @@ async function runAutonomy() {
   } finally {
     $('#runAutonomy').disabled = false;
   }
+}
+
+function startHomeTask() {
+  const home = $('#homeGoal');
+  const legacy = $('#autonomyGoal');
+  if (home && legacy) legacy.value = home.value;
+  void runAutonomy();
 }
 
 async function controlAutonomy(action) {
@@ -848,6 +856,7 @@ $('#approvalList').addEventListener('click', (event) => {
   if (button) decideApproval(button.dataset.approval, button.dataset.decision === 'approve');
 });
 $('#runAutonomy').addEventListener('click', runAutonomy);
+$('#homeStartTask')?.addEventListener('click', startHomeTask);
 $('#pauseAutonomy').addEventListener('click', () => controlAutonomy('pause'));
 $('#resumeAutonomy').addEventListener('click', () => controlAutonomy('resume'));
 $('#cancelAutonomy').addEventListener('click', () => controlAutonomy('cancel'));
