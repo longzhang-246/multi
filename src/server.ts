@@ -1166,9 +1166,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
-          agentSelector: (_role) => {
+          agentSelector: (role) => {
             const currentSettings = settingsCenter.settings();
-            return settingsCenter.selectAgentExecution('worker', currentSettings.defaultMode === 'manual' ? currentSettings.manualAgentId : undefined);
+            return settingsCenter.selectAgentExecution(role, currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : undefined);
           },
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         });

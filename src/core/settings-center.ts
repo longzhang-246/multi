@@ -139,6 +139,7 @@ export class SettingsCenter {
       { ...common, id: 'agent-planner', name: '规划智能体', role: 'planner', description: '拆解需求并生成计划', providerId: 'provider-deepseek', modelId: 'deepseek-default', lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置默认 Agent' }], message: '内置 Agent 已通过基线校验' } },
       { ...common, id: 'agent-developer', name: '开发智能体', role: 'worker', description: '实现代码与测试', providerId: 'provider-deepseek', modelId: 'deepseek-default', lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置默认 Agent' }], message: '内置 Agent 已通过基线校验' } },
       { ...common, id: 'agent-reviewer', name: '审查智能体', role: 'reviewer', description: '独立审查与拒绝不合格变更', providerId: 'provider-openai', modelId: 'gpt-default', lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置默认 Agent' }], message: '内置 Agent 已通过基线校验' } },
+      { ...common, id: 'agent-integrator', name: '集成智能体', role: 'integrator', description: '独立执行合并、集成测试与交付确认', providerId: 'provider-deepseek', modelId: 'deepseek-default', permissions: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'] as AgentPermission[], lifecycle: 'ENABLED', test: { passed: true, testedAt: at, checks: [{ name: '内置模板', passed: true, detail: '内置集成 Agent' }], message: '内置 Agent 已通过基线校验' } },
     ];
   }
 

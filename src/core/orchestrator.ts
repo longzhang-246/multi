@@ -25,6 +25,7 @@ import { ModelRegistry } from './model-registry';
 import { ExecutionRouter, RoutingStrategy } from './execution-router';
 import { AgentHandoffCoordinator } from './agent-handoff-coordinator';
 import { modelFor } from './model-config';
+import { AgentOperation, checkAgentPermission } from './agent-permissions';
 
 export interface AiReviewer {
   provider?: ProviderKind;
@@ -1283,6 +1284,50 @@ export class AutonomousOrchestrator {
       orchestrationId: audit.orchestrationId,
     };
     this.store.createTask(integrationTask);
+    const integratorSelection = this.options.agentSelector?.('integrator', integrationTask);
+    if (integratorSelection) {
+      integrationTask.agentProfileId = integratorSelection.agentId;
+      integrationTask.agentPermissions = integratorSelection.permissions;
+      integrationTask.agentLifecycle = integratorSelection.lifecycle;
+      this.store.updateTask(integrationTask.id, {
+        agentProfileId: integrationTask.agentProfileId,
+        agentPermissions: integrationTask.agentPermissions,
+        agentLifecycle: integrationTask.agentLifecycle,
+      });
+      let lifecycle = integratorSelection.lifecycle;
+      try { lifecycle = this.options.agentLifecycleResolver?.(integratorSelection.agentId || '') || integratorSelection.lifecycle; }
+      catch { lifecycle = 'ERROR'; }
+      const permissionChecks: Array<{ operation: AgentOperation; target: string; command?: string }> = [
+        { operation: 'task.integrate', target: integrationWorkspace.path },
+        { operation: 'git', target: 'merge integration branches' },
+        { operation: 'file.write', target: 'app.js' },
+        { operation: 'terminal', target: testCommand.display, command: testCommand.display },
+      ];
+      let denied: ReturnType<typeof checkAgentPermission> | undefined;
+      for (const check of permissionChecks) {
+        const decision = checkAgentPermission({
+          agentId: integratorSelection.agentId || '', agentProfileId: integratorSelection.agentId,
+          permissions: integratorSelection.permissions, lifecycle, taskId: integrationTask.id,
+          runId: audit.runId, projectId, operation: check.operation, target: check.target,
+          workspaceRoot: integrationWorkspace.path, command: check.command,
+        });
+        this.store.addPermissionAudit({
+          id: newId('paudit'), agentId: integratorSelection.agentId || '', agentProfileId: integratorSelection.agentId || '',
+          taskId: integrationTask.id, runId: audit.runId, projectId, operation: check.operation, target: check.target,
+          allowed: decision.allowed, reason: decision.reason, rule: decision.rule, legacy: decision.legacy, at: decision.at,
+        });
+        if (!decision.allowed) { denied = decision; break; }
+      }
+      if (denied) {
+        this.store.setTaskStatus(integrationTask.id, 'Blocked', { blockedReason: denied.reason, lastError: 'permission_denied' });
+        this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { operation: denied.operation, target: denied.target, rule: denied.rule, reason: denied.reason } });
+        return { attempted: true, passed: false, taskId: integrationTask.id, reason: `Integrator 权限不足: ${denied.reason}` };
+      }
+    } else if (this.options.agentSelector) {
+      this.store.setTaskStatus(integrationTask.id, 'Blocked', { blockedReason: '没有可用且已启用的 Integrator Agent', lastError: 'permission_denied' });
+      this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { reason: 'no_enabled_integrator', rule: 'agent-unavailable' } });
+      return { attempted: true, passed: false, taskId: integrationTask.id, reason: '没有可用且已启用的 Integrator Agent' };
+    }
     this.store.upsertAgent({
       id: newId('ag'),
       name: 'Integrator-1',
@@ -1665,6 +1710,11 @@ export class AutonomousOrchestrator {
           task.agentLifecycle = selected.lifecycle;
           this.store.updateTask(task.id, { provider: selected.provider, model: selected.model, agentProfileId: selected.agentId, agentPermissions: selected.permissions, agentLifecycle: selected.lifecycle });
           state.modelRoutes.push({ taskId: task.id, taskKey: task.taskKey, role: task.role, executor: selected.provider, reason: 'agent_selector', alternatives: [], strategy: 'capability' } as any);
+        } else if (this.options.agentSelector) {
+          task.agentProfileId = '__no_enabled_agent__';
+          task.agentPermissions = [];
+          task.agentLifecycle = 'DISABLED';
+          this.store.updateTask(task.id, { agentProfileId: task.agentProfileId, agentPermissions: [], agentLifecycle: 'DISABLED' });
         }
         const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1, selected?.name);
         state.agentsByTask.set(task.id, agent);

@@ -12,12 +12,17 @@ const repo = path.resolve(__dirname, '..');
 
 async function driver() {
   const { startServer } = require('../dist/src/server');
+  const { StateStore } = require('../dist/src/core/store');
+  const { checkAgentPermission } = require('../dist/src/core/agent-permissions');
   const evidence = path.resolve(process.argv[2] || 'docs/evidence/ui-05-settings-onboarding');
   fs.mkdirSync(evidence, { recursive: true });
   const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-ui05-'));
   const projectDir = path.join(baseDir, 'project'); fs.mkdirSync(projectDir);
   fs.writeFileSync(path.join(projectDir, 'app.js'), 'module.exports = 1;\n');
   const dataDir = path.join(baseDir, 'data');
+  const seedStore = new StateStore(dataDir); seedStore.load();
+  const seedDecision = checkAgentPermission({ agentId: 'seed-agent', agentProfileId: 'seed-agent', permissions: ['project.read', 'file.read'], lifecycle: 'ENABLED', taskId: 'seed-task', runId: 'seed-run', projectId: 'seed-project', operation: 'file.write', target: 'src/secret.js' });
+  seedStore.addPermissionAudit({ id: 'seed-audit', agentId: 'seed-agent', agentProfileId: 'seed-agent', taskId: 'seed-task', runId: 'seed-run', projectId: 'seed-project', operation: seedDecision.operation, target: seedDecision.target, allowed: seedDecision.allowed, reason: seedDecision.reason, rule: seedDecision.rule, legacy: seedDecision.legacy, at: seedDecision.at });
   const server = await startServer({ port: 0, baseDir, dataDir, dashboardDir: path.join(repo, 'dashboard') });
   try {
     const config = path.join(baseDir, 'electron.json');
@@ -52,6 +57,7 @@ async function electron() {
       const persistedAgent = value.agents.find((agent) => agent.name === 'PLC 编程智能体');
       assert.ok(persistedAgent);
       assert.ok((persistedAgent.permissions || []).includes('file.read'));
+      assert.ok((value.permissionAudits || []).some((audit) => audit.allowed === false));
       await win.webContents.executeJavaScript('document.querySelector(".nav a[href=\\"#settingsCenter\\"]").click()');
       await delay(700);
       fs.writeFileSync(path.join(cfg.evidence, 'restart-settings.png'), (await win.webContents.capturePage()).toPNG());
@@ -142,6 +148,8 @@ async function electron() {
     await wait(() => js('[...document.querySelectorAll("#stAgents .st-agent")].some((item) => item.textContent.includes("PLC 编程智能体") && item.textContent.includes("已停用"))'), 'agent disabled');
     evidence.checks.push('agent create/test/enable/disable');
     await shot('agents');
+    await js('document.querySelector("#stPermissionAudits").scrollIntoView({block:"center"})');
+    await shot('permission-audit');
 
     await click('[data-st-view="runtime"]');
     await wait(() => js('document.querySelectorAll("#stBudget .st-metric").length >= 3'), 'budget');

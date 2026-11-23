@@ -122,7 +122,7 @@ export class WorkerSupervisor extends EventEmitter {
     task: Record<string, unknown>;
     workspacePath: string;
     artifactDir: string;
-    provider: 'deepseek' | 'qwen' | 'openai' | 'codex';
+    provider: 'deepseek' | 'qwen' | 'openai' | 'codex' | 'scripted';
     taskId: string;
     runId?: string;
   }): Promise<WorkerMessage> {
