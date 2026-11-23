@@ -1,12 +1,15 @@
 import { StateStore, newId, nowIso } from './store';
 import { WorkspaceManager } from './workspace';
 import { ContextUsage, Handoff, Task } from './types';
+import { CONTEXT_THRESHOLDS } from './context-config';
 
 export interface ContextManagerOptions {
   workspaces?: WorkspaceManager;
   /** 真实上下文窗口；未配置时 percent 保持 null，不估算。 */
   contextLimitTokens?: number;
   warningThreshold?: number;
+  continuationThreshold?: number;
+  hardStopThreshold?: number;
 }
 
 /**
@@ -24,26 +27,26 @@ export class ContextManager {
   }
 
   private actualUsage(taskId: string): ContextUsage {
-    const usages = this.store.state.usage.filter((usage) => usage.taskId === taskId);
-    let used = 0;
-    let hasTokens = false;
-    for (const usage of usages) {
-      if (typeof usage.inputTokens === 'number' || typeof usage.outputTokens === 'number') {
-        hasTokens = true;
-        used += (usage.inputTokens || 0) + (usage.outputTokens || 0);
-      }
-    }
+    const usage = [...this.store.state.usage].reverse().find((entry) => entry.taskId === taskId && (typeof entry.inputTokens === 'number' || typeof entry.outputTokens === 'number'));
+    const used = usage ? (usage.inputTokens || 0) + (usage.outputTokens || 0) : 0;
     const limit = this.limitTokens();
-    if (!hasTokens || !limit) {
-      return { usedTokens: null, limitTokens: limit, percent: null, status: 'not_tracked' };
+    if (!usage || !limit) {
+      return { usedTokens: usage ? used : null, limitTokens: limit, percent: null, status: 'not_tracked', thresholdState: 'unknown' };
     }
-    return { usedTokens: used, limitTokens: limit, percent: Number(((used / limit) * 100).toFixed(2)), status: 'actual' };
+    const percent = Number(((used / limit) * 100).toFixed(2));
+    return { usedTokens: used, limitTokens: limit, percent, status: 'actual', provider: usage.provider, model: usage.model, runId: usage.runId, workerId: usage.workerId, thresholdState: percent >= this.hardStopThreshold() ? 'blocked' : percent >= this.continuationThreshold() ? 'continuation_ready' : percent >= this.warningThreshold() ? 'warning' : 'normal' };
   }
 
   private limitTokens(): number | null {
     return this.options.contextLimitTokens
       ?? (process.env.MDC_CONTEXT_LIMIT_TOKENS ? Number(process.env.MDC_CONTEXT_LIMIT_TOKENS) : null);
   }
+
+  private warningThreshold(): number { return this.options.warningThreshold ?? CONTEXT_THRESHOLDS.warning; }
+  private continuationThreshold(): number { return this.options.continuationThreshold ?? CONTEXT_THRESHOLDS.continuation; }
+  private hardStopThreshold(): number { return this.options.hardStopThreshold ?? CONTEXT_THRESHOLDS.hardStop; }
+  canContinue(taskId: string): boolean { const usage = this.actualUsage(taskId); return usage.percent === null || usage.percent < this.hardStopThreshold(); }
+  currentUsage(taskId: string): ContextUsage { return this.actualUsage(taskId); }
 
   /** 仅用于预警的启发式估算；绝不写入 usage/费用。 */
   estimateUsage(taskId: string): ContextUsage {
@@ -92,20 +95,19 @@ export class ContextManager {
       agentId: input.agentId,
       data: { ...input.usage, contextUsage: usage },
     });
-    const threshold = this.options.warningThreshold
-      ?? (process.env.MDC_CONTEXT_WARNING_THRESHOLD ? Number(process.env.MDC_CONTEXT_WARNING_THRESHOLD) : 0.8);
+    const threshold = this.warningThreshold();
     if (
       usage.status === 'actual' &&
       usage.percent !== null &&
-      usage.percent >= threshold * 100 &&
-      !this.store.state.handoffs.some((handoff) => handoff.taskId === input.taskId)
+      usage.percent >= threshold
     ) {
       this.store.appendEvent('context_warning', {
         taskId: input.taskId,
         agentId: input.agentId,
-        data: { threshold: threshold * 100, contextUsage: usage },
+        data: { threshold, contextUsage: usage },
       });
-      this.build(input.taskId, { createContinuation: true });
+      if (usage.percent >= this.continuationThreshold() && !this.store.state.handoffs.some((handoff) => handoff.taskId === input.taskId && handoff.continuationTaskId)) this.build(input.taskId, { createContinuation: true });
+      if (usage.percent >= this.hardStopThreshold()) this.store.appendEvent('context_hard_stop', { taskId: input.taskId, data: { threshold: this.hardStopThreshold(), contextUsage: usage } });
     }
     return usage;
   }
@@ -119,16 +121,15 @@ export class ContextManager {
     const checkpoints = this.store.state.checkpoints.filter((checkpoint) => checkpoint.taskId === task.id);
     const usage = this.actualUsage(task.id);
     const contextUsage = usage.status === 'actual' ? usage : this.estimateUsage(task.id);
-    const threshold = this.options.warningThreshold
-      ?? (process.env.MDC_CONTEXT_WARNING_THRESHOLD ? Number(process.env.MDC_CONTEXT_WARNING_THRESHOLD) : 0.8);
+    const threshold = this.warningThreshold();
     if (
       contextUsage.status === 'estimated' &&
       contextUsage.percent !== null &&
-      contextUsage.percent >= threshold * 100
+      contextUsage.percent >= threshold
     ) {
       this.store.appendEvent('context_warning_estimated', {
         taskId: task.id,
-        data: { contextUsage, threshold: threshold * 100, note: 'estimated_only_for_warning' },
+        data: { contextUsage, threshold, note: 'estimated_only_for_warning' },
       });
     }
     const handoffId = newId('ho');
@@ -168,7 +169,18 @@ export class ContextManager {
       phase: 'handoff',
       gitHead: run?.workspacePath ? this.tryHead(run.workspacePath) : undefined,
       summary: `Handoff: ${handoff.goal.slice(0, 120)}`,
-      data: handoff,
+      data: {
+        ...handoff,
+        originalGoal: task.description || task.title,
+        currentStep: task.status,
+        provider: run?.provider,
+        model: run?.model,
+        workerId: run?.agentId,
+        gitHead: run?.workspacePath ? this.tryHead(run.workspacePath) : undefined,
+        diff: this.workspaces && run ? this.workspaces.diffSince(run.workspacePath, undefined) : undefined,
+        nextInstruction: handoff.nextSteps,
+      },
+      version: checkpoints.length + 1,
       createdAt: nowIso(),
     });
     handoff.checkpointId = checkpoint.id;
@@ -177,7 +189,7 @@ export class ContextManager {
       options.createContinuation === true &&
       usage.status === 'actual' &&
       usage.percent !== null &&
-      usage.percent >= threshold * 100 &&
+      usage.percent >= this.continuationThreshold() &&
       // 一条任务最多产生一个上下文续接，防止续接任务再次触发续接形成无限链。
       !task.parentTaskId;
     if (shouldContinue && !this.store.state.tasks.some((candidate) => candidate.parentTaskId === task.id && candidate.handoffId)) {

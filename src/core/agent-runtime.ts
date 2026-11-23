@@ -229,6 +229,11 @@ export class AgentRuntime {
         }
       }
 
+      if (this.options.contextManager && !this.options.contextManager.canContinue(task.id)) {
+        this.store.appendEvent('context_hard_stop', { taskId: task.id, runId, data: { reason: '原上下文达到 75% 硬阻断线，已安全暂停等待续接 Worker' } });
+        return { ok: false, summary: '上下文达到 75% 硬阻断线，已安全暂停等待续接', errorCode: 'context_limit', retryable: false, blocked: true };
+      }
+
       const context: ProviderRunContext = {
         task,
         workspace,

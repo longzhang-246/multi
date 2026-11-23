@@ -143,6 +143,7 @@ export interface Checkpoint {
   gitHead?: string;
   summary: string;
   data: unknown;
+  version?: number;
   createdAt: string;
 }
 
@@ -217,6 +218,12 @@ export interface ContextUsage {
   limitTokens: number | null;
   percent: number | null;
   status: 'actual' | 'estimated' | 'not_tracked';
+  provider?: ProviderKind;
+  model?: string;
+  runId?: string;
+  workerId?: string;
+  nextRequestTokens?: number | null;
+  thresholdState?: 'normal' | 'warning' | 'continuation_ready' | 'blocked' | 'unknown';
 }
 
 export interface Handoff {
@@ -382,7 +389,9 @@ export type ProviderErrorCode =
   | 'file_validation'
   | 'policy'
   | 'config'
-  | 'budget';
+  | 'budget'
+  | 'context_limit';
+  
 
 export interface ProviderHealth {
   id: string;

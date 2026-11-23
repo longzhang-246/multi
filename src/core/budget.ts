@@ -91,10 +91,17 @@ export class BudgetGuard {
   }
 
   taskUsage(taskId: string): { calls: number; costUsd: number } {
+    const taskIds = new Set<string>();
+    let current = this.store.getTask(taskId);
+    while (current) {
+      taskIds.add(current.id);
+      current = current.parentTaskId ? this.store.getTask(current.parentTaskId) : undefined;
+    }
+    if (!taskIds.size) taskIds.add(taskId);
     let calls = 0;
     let costUsd = 0;
     for (const usage of this.store.state.usage) {
-      if (usage.taskId !== taskId) continue;
+      if (!usage.taskId || !taskIds.has(usage.taskId)) continue;
       calls += usage.calls || 1;
       costUsd += usage.costUsd || 0;
     }

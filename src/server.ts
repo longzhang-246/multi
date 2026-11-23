@@ -38,6 +38,7 @@ import { loadBudgetConfig } from './core/budget';
 import { CostPolicy, loadCostPolicyConfig, readPriceHistory, saveCostPolicyConfig } from './core/cost-policy';
 import { BudgetManager } from './core/budget-manager';
 import { execFileSync } from 'node:child_process';
+import { CONTEXT_THRESHOLDS } from './core/context-config';
 
 export interface ServerOptions {
   port?: number;
@@ -115,6 +116,13 @@ function serveStatic(res: http.ServerResponse, dashboardDir: string, pathname: s
 }
 
 function publicState(store: StateStore, providers: Record<string, ProviderHealth>, demoRunning: boolean, baseDir: string): unknown {
+  const context = store.state.tasks.map((task) => {
+    const usage = [...store.state.usage].reverse().find((entry) => entry.taskId === task.id && typeof entry.inputTokens === 'number');
+    const limit = Number(process.env.MDC_CONTEXT_LIMIT_TOKENS || 0) || null;
+    const used = usage ? (usage.inputTokens || 0) + (usage.outputTokens || 0) : null;
+    const percent = used !== null && limit ? Number(((used / limit) * 100).toFixed(2)) : null;
+    return { taskId: task.id, parentTaskId: task.parentTaskId, continuationTaskId: store.state.handoffs.find((handoff) => handoff.taskId === task.id)?.continuationTaskId, provider: usage?.provider || task.provider, model: usage?.model || task.model, usedTokens: used, limitTokens: limit, percent, thresholds: CONTEXT_THRESHOLDS, state: percent === null ? 'UNKNOWN' : percent >= CONTEXT_THRESHOLDS.hardStop ? 'blocked' : percent >= CONTEXT_THRESHOLDS.continuation ? 'continuation_ready' : percent >= CONTEXT_THRESHOLDS.warning ? 'warning' : 'normal' };
+  });
   const state = store.state;
   return {
     at: nowIso(),
@@ -132,6 +140,7 @@ function publicState(store: StateStore, providers: Record<string, ProviderHealth
     demoRunning,
     costReport: buildCostReport(state.usage, loadBudgetConfig(baseDir)),
     costPolicy: new CostPolicy(loadCostPolicyConfig(baseDir)).report(state.usage),
+    context,
   };
 }
 
