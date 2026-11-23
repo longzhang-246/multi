@@ -43,6 +43,7 @@ import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter } from './core/settings-center';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
+import { ManualPlanStore } from './core/manual-plans';
 
 export interface ServerOptions {
   port?: number;
@@ -200,6 +201,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const store = new StateStore(dataDir);
   store.load();
   const settingsCenter = new SettingsCenter(dataDir);
+  const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
   recover(store);
   const approvals = new ApprovalService(store);
@@ -787,6 +789,42 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { models: modelRegistry.list() });
       }
 
+      if (pathname === '/api/manual' || pathname.startsWith('/api/manual/')) {
+        try {
+          if (req.method === 'GET' && pathname === '/api/manual/plans') {
+            return writeJson(res, 200, { plans: manualPlans.list(url.searchParams.get('projectId') || undefined) });
+          }
+          if (req.method === 'POST' && pathname === '/api/manual/plans') {
+            const body = await readBody(req);
+            return writeJson(res, 201, { plan: manualPlans.create({ projectId: String(body.projectId || ''), goal: String(body.goal || ''), plan: body.plan as any, actor: String(body.actor || 'user') }) });
+          }
+          const planMatch = /^\/api\/manual\/plans\/([^/]+)$/.exec(pathname);
+          if (planMatch && req.method === 'GET') {
+            const plan = manualPlans.get(decodeURIComponent(planMatch[1]));
+            return plan ? writeJson(res, 200, { plan }) : writeJson(res, 404, { error: '计划不存在' });
+          }
+          if (planMatch && req.method === 'PATCH') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { plan: manualPlans.update(decodeURIComponent(planMatch[1]), body as any) });
+          }
+          const planAction = /^\/api\/manual\/plans\/([^/]+)\/(approve|reject)$/.exec(pathname);
+          if (planAction && req.method === 'POST') {
+            const body = await readBody(req);
+            const id = decodeURIComponent(planAction[1]);
+            const plan = planAction[2] === 'approve' ? manualPlans.approve(id, String(body.actor || 'user'), String(body.reason || '用户批准计划')) : manualPlans.reject(id, String(body.actor || 'user'), String(body.reason || '用户拒绝计划'));
+            return writeJson(res, 200, { plan });
+          }
+          const taskAction = /^\/api\/manual\/plans\/([^/]+)\/tasks\/([^/]+)\/(approve|reject|cancel)$/.exec(pathname);
+          if (taskAction && req.method === 'POST') {
+            const body = await readBody(req);
+            const decision = taskAction[3] === 'approve' ? 'approved' : taskAction[3] === 'reject' ? 'rejected' : 'cancelled';
+            return writeJson(res, 200, { plan: manualPlans.decideTask(decodeURIComponent(taskAction[1]), decodeURIComponent(taskAction[2]), decision, String(body.actor || 'user'), String(body.reason || '')) });
+          }
+          return writeJson(res, 404, { error: '人工计划接口不存在' });
+        } catch (error) {
+          return writeJson(res, 400, { error: (error as Error).message });
+        }
+      }
       if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) {
         try {
           if (req.method === 'GET' && pathname === '/api/settings') {

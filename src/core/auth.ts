@@ -109,6 +109,7 @@ export class AuthService {
       if (/^\/api\/visual\/sessions\/[^/]+$/.test(pathname) && method === 'GET') return true;
       if (pathname === '/api/rules' || pathname.startsWith('/api/rules/')) return true;
       if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) return true;
+      if (pathname === '/api/manual' || pathname.startsWith('/api/manual/')) return true;
       return false;
     }
     // session token 只能访问绑定的那一个会话，且路径中的 sessionId 必须一致。

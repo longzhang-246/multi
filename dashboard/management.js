@@ -190,7 +190,7 @@
       view = null;
       panel.hidden = true;
       delete document.body.dataset.management;
-      if (['overview', 'devopsWorkspace', 'evidence', 'rulesCenter', 'engineeringCenter', 'settingsCenter'].includes(page)) {
+      if (['overview', 'devopsWorkspace', 'evidence', 'rulesCenter', 'engineeringCenter', 'settingsCenter', 'manualCenter'].includes(page)) {
         find(`#modeSwitch [data-mode="${page === 'overview' ? 'command' : 'devops'}"]`)?.click();
         document.getElementById(page === 'devopsWorkspace' ? 'aiWorkspace' : page)?.scrollIntoView({ block: 'start' });
       }

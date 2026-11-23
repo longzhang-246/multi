@@ -17,6 +17,7 @@ export interface PlannedTask {
   acceptance: AcceptanceSpec;
   payload?: TaskPayload;
   repairOf?: string;
+  priority?: number;
 }
 
 export interface RepoScan {
