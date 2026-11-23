@@ -42,6 +42,7 @@ import { BudgetManager } from './core/budget-manager';
 import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter } from './core/settings-center';
+import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
 
 export interface ServerOptions {
   port?: number;
@@ -789,14 +790,47 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) {
         try {
           if (req.method === 'GET' && pathname === '/api/settings') {
+            const budgetManager = BudgetManager.fromStore(store, baseDir);
+            const budgetConfig = loadBudgetConfig(baseDir);
+            const today = budgetManager.usageToday();
+            const providerCosts: Record<string, number> = {};
+            const agentCosts: Record<string, number> = {};
+            for (const usage of store.state.usage) {
+              providerCosts[usage.provider] = Number(((providerCosts[usage.provider] || 0) + (usage.costUsd || 0)).toFixed(4));
+              if (usage.agentId) agentCosts[usage.agentId] = Number(((agentCosts[usage.agentId] || 0) + (usage.costUsd || 0)).toFixed(4));
+            }
             return writeJson(res, 200, {
               settings: settingsCenter.settings(), providers: settingsCenter.listProviders(), models: settingsCenter.listModels(),
               agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
               permissionAudits: store.listPermissionAudits(50),
-              budget: { maxCostPerTask: BudgetManager.fromStore(store, baseDir).config.maxCostPerTask, dailyCostUsd: BudgetManager.fromStore(store, baseDir).config.dailyCostUsd },
+              budget: {
+                config: budgetConfig,
+                maxCostPerTask: budgetConfig.maxCostPerTask, dailyCostUsd: budgetConfig.dailyCostUsd,
+                maxCallsPerTask: budgetConfig.maxCallsPerTask, dailyCalls: budgetConfig.dailyCalls,
+                spentTodayUsd: Number(today.costUsd.toFixed(4)), callsToday: today.calls,
+                remainingDailyUsd: Number(Math.max(0, budgetConfig.dailyCostUsd - today.costUsd).toFixed(4)),
+                maxCostPerTaskRemaining: Number(Math.max(0, budgetConfig.maxCostPerTask - today.costUsd).toFixed(4)),
+                warnings: budgetManager.warnings(),
+                canStart: budgetManager.canStartNewRun(),
+                providerCosts, agentCosts,
+              },
+              budgetHistory: readBudgetAudit(dataDir),
+              recentUsage: store.state.usage.slice(-50).reverse(),
               context: { thresholds: CONTEXT_THRESHOLDS, tasks: store.state.tasks.slice(-30).map((task) => ({ id: task.id, title: task.title, tokens: store.state.usage.filter((usage) => usage.taskId === task.id).reduce((sum, usage) => sum + (usage.inputTokens || 0) + (usage.outputTokens || 0), 0) })), checkpoints: store.state.checkpoints.slice(-20) },
               usage: buildCostReport(store.state.usage, loadBudgetConfig(baseDir)),
             });
+          }
+          if (req.method === 'PATCH' && pathname === '/api/settings/budget') {
+            const body = await readBody(req);
+            if (!body.reason || !String(body.reason).trim()) return writeJson(res, 400, { error: '预算修改原因不能为空' });
+            const result = updateBudgetConfig(baseDir, dataDir, body as any);
+            return writeJson(res, 200, { config: result.config, audit: result.audit, history: readBudgetAudit(dataDir) });
+          }
+          if (req.method === 'POST' && pathname === '/api/settings/budget/reset') {
+            const body = await readBody(req);
+            if (!body.reason || !String(body.reason).trim()) return writeJson(res, 400, { error: '恢复默认值必须填写原因' });
+            const result = restoreBudgetDefaults(baseDir, dataDir, String(body.actor || 'user'));
+            return writeJson(res, 200, { config: result.config, audit: result.audit, history: readBudgetAudit(dataDir) });
           }
           if (req.method === 'GET' && pathname === '/api/settings/update-check') {
             const currentVersion = '0.1.0';

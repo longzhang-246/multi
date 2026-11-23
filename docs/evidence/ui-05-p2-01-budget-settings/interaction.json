@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "images": [
+    {
+      "name": "budget",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "budget-dialog",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "budget-raised",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "budget-history",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "light-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "theme": "light"
+    },
+    {
+      "name": "dark-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "theme": "dark"
+    },
+    {
+      "name": "light-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "dark-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "dark"
+    },
+    {
+      "name": "light-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "theme": "light"
+    },
+    {
+      "name": "dark-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "theme": "dark"
+    }
+  ],
+  "checks": [
+    "cancel leaves backend unchanged",
+    "confirmed raise persisted",
+    "invalid value rejected",
+    "restore defaults"
+  ]
+}

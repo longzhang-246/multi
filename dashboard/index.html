@@ -535,9 +535,11 @@
             <label class="st-manual">人工协作首选 Agent<select id="stManualAgent"><option value="">使用自动选择</option></select></label>
           </div>
           <div class="st-two-col">
-            <div class="st-card"><div class="st-section-head"><div><h3>预算</h3><p>数据来自后端 cost-policy 与预算账本，不在前端另算。</p></div></div><div id="stBudget" class="st-metrics"></div></div>
+            <div class="st-card"><div class="st-section-head"><div><h3>预算</h3><p>数据来自后端 cost-policy 与预算账本，不在前端另算。</p></div><div class="st-quick"><button type="button" data-st-budget-edit>调整预算</button><button type="button" data-st-budget-reset>恢复默认</button></div></div><div id="stBudget" class="st-metrics"></div><div id="stBudgetAlert" class="st-budget-alert" hidden></div><div class="st-budget-sub"><h4>Provider 消耗</h4><div id="stBudgetProviders" class="st-permissions"></div><h4>Agent 消耗</h4><div id="stBudgetAgents" class="st-permissions"></div></div></div>
             <div class="st-card"><div class="st-section-head"><div><h3>权限原则</h3><p>最小权限；高风险操作继续进入人工审批。</p></div></div><div id="stPermissions" class="st-permissions"></div></div>
           </div>
+          <div class="st-card"><div class="st-section-head"><div><h3>预算变更历史</h3><p>操作人、时间、原值、新值与原因均持久化。</p></div></div><div id="stBudgetHistory"></div></div>
+          <div class="st-card"><div class="st-section-head"><div><h3>最近费用记录</h3><p>来自 Usage/Cost 账本，修改预算不会清零。</p></div></div><div id="stBudgetUsage"></div></div>
           <div class="st-card"><div class="st-section-head"><div><h3>上下文安全线</h3><p>65% 预警、70% 续接、75% 阻断。只读展示，阈值由核心安全规则管理。</p></div></div><div id="stContext" class="st-metrics"></div></div>
         </section>
 
@@ -580,6 +582,13 @@
           <label>能力角色（逗号分隔）<input id="stModelRoles" value="planner,worker,reviewer,fixer,tester,integrator"></label>
           <div class="st-form-row"><label>上下文上限<input id="stModelContext" type="number" value="64000" min="1000"></label><label class="st-check"><input id="stModelDefault" type="checkbox"> 设为默认模型</label></div>
           <button class="st-btn st-btn-primary" type="submit">保存模型</button>
+        </form></dialog>
+        <dialog id="stBudgetDialog" class="st-dialog"><form id="stBudgetForm"><header><h3>调整预算</h3><button type="button" data-st-close="stBudgetDialog">取消</button></header>
+          <div class="st-budget-compare"><div><span>当前单任务</span><b id="stBudgetOldTask">—</b></div><div><span>当前每日</span><b id="stBudgetOldDaily">—</b></div></div>
+          <div class="st-form-row"><label>新单任务预算 USD<input id="stBudgetTask" type="number" min="0.01" max="10000" step="0.01" required></label><label>新每日预算 USD<input id="stBudgetDaily" type="number" min="0.01" max="100000" step="0.01" required></label></div>
+          <label>修改原因（必填）<textarea id="stBudgetReason" rows="2" required placeholder="例如：本阶段需要更多审查调用"></textarea></label>
+          <p class="st-hint">保存后立即写入 config/budget.json，并由 BudgetManager 在下一次调用生效。单任务预算不能高于每日预算。</p>
+          <button class="st-btn st-btn-primary" type="submit">确认修改并生效</button>
         </form></dialog>
         <dialog id="stAgentDialog" class="st-dialog"><form id="stAgentForm"><header><h3 id="stAgentDialogTitle">添加 AI 智能体</h3><button type="button" data-st-close="stAgentDialog">关闭</button></header>
           <div class="st-form-row"><label>名称<input id="stAgentName" required maxlength="60"></label><label>角色<select id="stAgentRole"><option value="worker">开发 Worker</option><option value="reviewer">审查 Reviewer</option><option value="planner">规划 Planner</option><option value="fixer">修复 Fixer</option><option value="tester">测试 Tester</option><option value="integrator">集成 Integrator</option></select></label></div>

@@ -86,8 +86,30 @@
     manualAgent.value = settings.manualAgentId || '';
     const budget = data.budget || {};
     const report = data.usage || {};
-    const usageCost = Number(report.totalCostUsd ?? report.costUsd ?? report.total?.costUsd ?? 0);
-    $('#stBudget').innerHTML = `<div class="st-metric"><b>$${esc(budget.maxCostPerTask ?? '—')}</b><span>单任务预算</span></div><div class="st-metric"><b>$${esc(budget.dailyCostUsd ?? '—')}</b><span>每日预算</span></div><div class="st-metric"><b>$${esc(usageCost.toFixed(2))}</b><span>已记录消耗</span></div>`;
+    const providerCosts = budget.providerCosts || {};
+    const agentCosts = budget.agentCosts || {};
+    let usageCost = Number(report.totalCostUsd ?? report.costUsd ?? report.total?.costUsd ?? 0);
+    if (!usageCost) usageCost = Object.values(providerCosts).reduce((sum, value) => sum + Number(value || 0), 0);
+    const cfg = budget.config || {};
+    const remaining = Number(budget.remainingDailyUsd ?? Math.max(0, Number(cfg.dailyCostUsd || 0) - Number(budget.spentTodayUsd || 0)));
+    $('#stBudget').innerHTML = `<div class="st-metric"><b>$${esc(cfg.maxCostPerTask ?? '—')}</b><span>单任务预算</span></div><div class="st-metric"><b>$${esc(cfg.dailyCostUsd ?? '—')}</b><span>每日预算</span></div><div class="st-metric"><b>$${esc(Number(budget.spentTodayUsd ?? 0).toFixed(2))}</b><span>今日已消耗</span></div><div class="st-metric"><b>$${remaining.toFixed(2)}</b><span>今日剩余</span></div><div class="st-metric"><b>${esc(budget.callsToday ?? 0)}</b><span>今日调用</span></div><div class="st-metric"><b>$${usageCost.toFixed(2)}</b><span>账本总消耗</span></div>`;
+    $('#stBudgetProviders').innerHTML = Object.keys(providerCosts).length ? Object.entries(providerCosts).map(([name, cost]) => badge(`${name} · $${Number(cost).toFixed(2)}`)).join('') : '<div class="st-empty">暂无 Provider 消耗</div>';
+    $('#stBudgetAgents').innerHTML = Object.keys(agentCosts).length ? Object.entries(agentCosts).map(([id, cost]) => {
+      const agent = (data.agents || []).find((item) => item.id === id);
+      return badge(`${agent?.name || id} · $${Number(cost).toFixed(2)}`);
+    }).join('') : '<div class="st-empty">暂无 Agent 消耗</div>';
+    const warning = budget.warnings?.warning === true || budget.canStart?.allowed === false;
+    const alert = $('#stBudgetAlert');
+    alert.hidden = !warning;
+    alert.textContent = warning ? `预算提醒：今日已使用 ${budget.warnings?.percent ?? 0}%${budget.canStart?.reason ? `；${budget.canStart.reason}` : ''}` : '';
+    const history = data.budgetHistory || [];
+    $('#stBudgetHistory').innerHTML = history.length ? history.slice().reverse().map((entry) => `<div class="st-budget-row"><div><b>$${esc(entry.before.maxCostPerTask)} → $${esc(entry.after.maxCostPerTask)}</b><br>${esc(entry.reason)}</div><span>每日 $${esc(entry.before.dailyCostUsd)} → $${esc(entry.after.dailyCostUsd)}</span><span>${esc(entry.actor)}</span><span>${esc(time(entry.at))}</span></div>`).join('') : '<p class="st-hint">暂无预算变更记录。</p>';
+    const recent = data.recentUsage || [];
+    $('#stBudgetUsage').innerHTML = recent.length ? recent.slice(0, 12).map((entry) => `<div class="st-budget-row"><div><b>${esc(entry.provider)} / ${esc(entry.model || '—')}</b><br>${esc(entry.purpose || entry.taskId || '')}</div><span>$${Number(entry.costUsd || 0).toFixed(4)}</span><span>${esc(entry.calls || 1)} calls</span><span>${esc(time(entry.createdAt))}</span></div>`).join('') : '<p class="st-hint">暂无费用记录。</p>';
+    $('#stBudgetTask').value = cfg.maxCostPerTask ?? 2;
+    $('#stBudgetDaily').value = cfg.dailyCostUsd ?? 5;
+    $('#stBudgetOldTask').textContent = `$${cfg.maxCostPerTask ?? '—'}`;
+    $('#stBudgetOldDaily').textContent = `$${cfg.dailyCostUsd ?? '—'}`;
     const permissions = new Set();
     for (const agent of data.agents || []) for (const permission of agent.permissions || []) permissions.add(permission);
     $('#stPermissions').innerHTML = [...permissions].length ? [...permissions].map((permission) => badge(permissionLabels[permission] || permission)).join('') : '<div class="st-empty">暂无权限配置</div>';
@@ -215,6 +237,12 @@
     const target = event.target.closest('button');
     if (!target) return;
     if (target.dataset.stView) { $$('.st-tabs button').forEach((button) => button.classList.toggle('active', button.dataset.stView === target.dataset.stView)); $$('[data-st-panel]').forEach((panel) => { panel.hidden = panel.dataset.stPanel !== target.dataset.stView; }); return; }
+    if (target.hasAttribute('data-st-budget-edit')) { $('#stBudgetDialog').showModal(); return; }
+    if (target.hasAttribute('data-st-budget-reset')) {
+      if (!window.confirm('恢复默认预算？当前自定义值会被覆盖，并写入变更记录。')) return;
+      try { await request('/api/settings/budget/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: '从设置页恢复默认预算', actor: 'user' }) }); await refresh(); notice('预算已恢复默认值'); } catch (error) { notice(error.message, true); }
+      return;
+    }
     if (target.dataset.stAction === 'add-provider') { openProvider(null); return; }
     if (target.dataset.stAction === 'add-agent') { openAgent(null); return; }
     if (target.dataset.stAction === 'replay-onboarding') { await saveSettings({ onboarding: { status: 'in_progress', step: 0, completedSteps: [], updatedAt: new Date().toISOString() } }); openOnboarding(0); return; }
@@ -249,6 +277,15 @@
     if (target.dataset.stClose) { const dialog = document.getElementById(target.dataset.stClose); if (dialog?.open) dialog.close(); }
   });
   $('#stModelProvider').addEventListener('change', renderModels);
+  $('#stBudgetForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      const body = { maxCostPerTask: Number($('#stBudgetTask').value), dailyCostUsd: Number($('#stBudgetDaily').value), reason: $('#stBudgetReason').value.trim(), actor: 'user' };
+      if (!body.reason) throw new Error('请填写预算修改原因');
+      await request('/api/settings/budget', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      $('#stBudgetDialog').close(); event.target.reset(); await refresh(); notice('预算已保存并对后续调用生效');
+    } catch (error) { notice(error.message, true); }
+  });
   $('#stAgentProvider').addEventListener('change', populateAgentModels);
   $('#stManualAgent').addEventListener('change', async () => {
     try { await saveSettings({ manualAgentId: $('#stManualAgent').value }); notice('人工协作首选 Agent 已保存'); } catch (error) { notice(error.message, true); }
