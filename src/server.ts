@@ -430,6 +430,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const defect = engineeringRules.updateDefect(decodeURIComponent(defectMatch[1]), body as any, String(body.actor || 'user'));
         return defect ? writeJson(res, 200, { defect }) : writeJson(res, 404, { error: 'defect not found' });
       }
+      const ruleReviewMatch = /^\/api\/rules\/rules\/([^/]+)\/(approve|review|reject)$/.exec(pathname);
+      if (ruleReviewMatch && req.method === 'POST') {
+        const id = decodeURIComponent(ruleReviewMatch[1]);
+        const rule = ruleReviewMatch[2] === 'approve' ? engineeringRules.approveRule(id, 'user')
+          : ruleReviewMatch[2] === 'review' ? engineeringRules.submitRuleReview(id)
+          : engineeringRules.rejectRule(id, 'user');
+        return rule ? writeJson(res, 200, { rule }) : writeJson(res, 404, { error: 'rule not found or protected' });
+      }
       if (req.method === 'GET' && pathname === '/api/rules/approvals') {
         return writeJson(res, 200, { approvals: engineeringRules.listApprovals() });
       }

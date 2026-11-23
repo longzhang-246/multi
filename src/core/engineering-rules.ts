@@ -236,6 +236,9 @@ export class EngineeringRuleCenter {
   updateDefect(id: string, patch: Partial<EngineeringDefect>, actor = 'user'): EngineeringDefect | undefined {
     const defect = this.data.defects.find((d) => d.defectId === id);
     if (!defect) return undefined;
+    if (patch.status === 'verified' && (defect.severity === 'P0' || defect.severity === 'P1') && !patch.resolution && !defect.resolution) {
+      throw new Error('P0/P1 缺陷验证必须提供修复方案/验证证据');
+    }
     Object.assign(defect, patch, { updatedAt: nowIso() });
     if (patch.status === 'resolved') defect.resolvedAt = nowIso();
     if (patch.status === 'verified') { defect.resolvedAt = defect.resolvedAt || nowIso(); defect.verifiedAt = nowIso(); }
@@ -412,6 +415,19 @@ export class EngineeringRuleCenter {
     const testFailure = /test|测试|build|构建/i.test(reason);
     recorded.push(this.addError({ title: `Run 失败：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: testFailure ? 'test_failure' : 'run_failure', severity: 'High', rootCause: testFailure ? '自动测试/构建失败' : '执行链失败', impact: 'Run 未完成', solution: '按日志修复后重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:${testFailure ? 'test_failure' : 'run_failure'}`, errorCode: testFailure ? 'test_failure' : 'run_failure', stage: 'finish' }, 'unknown'));
     return recorded;
+  }
+
+  submitRuleReview(ruleId: string): EngineeringRule | undefined {
+    const rule = this.data.rules.find((r) => r.ruleId === ruleId);
+    if (!rule || rule.state !== 'DRAFT') return undefined;
+    rule.state = 'PENDING_REVIEW'; rule.updatedAt = nowIso(); this.save(); return rule;
+  }
+
+  rejectRule(ruleId: string, actor: RuleSource = 'user'): EngineeringRule | undefined {
+    const rule = this.data.rules.find((r) => r.ruleId === ruleId);
+    if (!rule) return undefined;
+    if (!['user', 'system'].includes(actor) && (rule.level === 'critical' || rule.level === 'high')) return undefined;
+    rule.state = 'DEPRECATED'; rule.version += 1; rule.updatedAt = nowIso(); this.save(); return rule;
   }
 
   approveRule(ruleId: string, actor: RuleSource = 'user'): EngineeringRule | undefined {

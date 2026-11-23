@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/command.css">
   <link rel="stylesheet" href="/management.css">
   <link rel="stylesheet" href="/ai-workspace.css">
+  <link rel="stylesheet" href="/engineering.css">
 </head>
 <body>
   <div class="app">
@@ -25,7 +26,7 @@
         <a href="#development-tasks"><span>03</span>开发任务</a>
         <a href="#devopsWorkspace"><span>04</span>开发工作区</a>
         <a href="#evidence"><span>05</span>执行记录</a>
-        <a href="#rulesCenter"><span>06</span>设置</a>
+        <a href="#engineeringCenter"><span>06</span>工程经验</a>
       </nav>
       <div class="side-note">
         <b>真实状态</b>
@@ -379,7 +380,128 @@
         </section>
       </div>
 
-      <section class="panel mode-devops rules-center" id="rulesCenter">
+      <section id="engineeringCenter" class="mode-devops ec-page" aria-labelledby="ecTitle">
+        <header class="ec-hero">
+          <div>
+            <p class="ec-eyebrow">ENGINEERING MEMORY · RULES · TRUST</p>
+            <h2 id="ecTitle">工程经验</h2>
+            <p class="ec-sub">让每一次错误，都变成下一次开发的护栏。</p>
+          </div>
+          <div class="ec-hero-actions">
+            <button type="button" class="ec-btn ec-btn-primary" data-ec-action="add-error">记录一条经验</button>
+            <button type="button" class="ec-btn" data-ec-action="add-rule">新建规则</button>
+            <button type="button" class="ec-btn ec-btn-ghost" id="ecRefresh">刷新</button>
+          </div>
+        </header>
+
+        <section id="ecInsight" class="ec-insight" aria-live="polite"></section>
+        <section id="ecStats" class="ec-stats" aria-label="工程经验概览"></section>
+
+        <nav class="ec-tabs" id="ecTabs" aria-label="工程经验分类">
+          <button type="button" data-ec-view="overview" class="active">总览</button>
+          <button type="button" data-ec-view="errors">错误记录</button>
+          <button type="button" data-ec-view="rules">工程规则</button>
+          <button type="button" data-ec-view="approvals">人工审批</button>
+          <button type="button" data-ec-view="defects">工程缺陷</button>
+          <button type="button" data-ec-view="trace">执行追溯</button>
+        </nav>
+
+        <section class="ec-panel" data-ec-panel="overview">
+          <div class="ec-overview">
+            <article class="ec-card ec-recent"><header><h3>最近积累的经验</h3><button type="button" data-ec-view="errors">查看全部</button></header><div id="ecRecent"></div></article>
+            <article class="ec-card ec-priority"><header><h3>需要你关注</h3><button type="button" data-ec-view="approvals">去审批</button></header><div id="ecPriority"></div></article>
+          </div>
+          <div class="ec-card ec-home-rules"><header><h3>正在生效的规则</h3><button type="button" data-ec-view="rules">管理规则</button></header><div id="ecHomeRules"></div></div>
+        </section>
+
+        <section class="ec-panel" data-ec-panel="errors" hidden>
+          <div class="ec-toolbar">
+            <input id="ecErrorSearch" type="search" placeholder="搜索错误标题、原因或解决方案">
+            <select id="ecErrorSeverity"><option value="">全部严重程度</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+            <select id="ecErrorStatus"><option value="">全部处理状态</option><option value="open">待处理</option><option value="reviewing">分析中</option><option value="rule_created">已形成规则</option><option value="resolved">已解决</option><option value="archived">已归档</option></select>
+            <select id="ecErrorSource"><option value="">全部来源</option><option value="deepseek">DeepSeek</option><option value="codex">Codex</option><option value="openai">OpenAI / GPT</option><option value="qwen">Qwen</option><option value="system">系统自身</option><option value="user">用户人工记录</option><option value="unknown">来源不明</option></select>
+            <select id="ecErrorSort"><option value="newest">最新优先</option><option value="severity">严重程度优先</option><option value="occurrences">反复发生优先</option></select>
+            <button type="button" class="ec-btn" data-ec-action="import-errors">导入历史记录</button>
+            <button type="button" class="ec-btn ec-btn-primary" data-ec-action="add-error">新增经验</button>
+          </div>
+          <div id="ecErrors" class="ec-list"></div>
+        </section>
+
+        <section class="ec-panel" data-ec-panel="rules" hidden>
+          <div class="ec-toolbar">
+            <input id="ecRuleSearch" type="search" placeholder="搜索规则名称、内容或来源">
+            <select id="ecRuleState"><option value="">全部状态</option><option>ACTIVE</option><option>DRAFT</option><option>PENDING_REVIEW</option><option>DEPRECATED</option></select>
+            <button type="button" class="ec-btn ec-btn-primary" data-ec-action="add-rule">新建规则</button>
+          </div>
+          <div id="ecRules" class="ec-list"></div>
+          <div id="ecConflicts" class="ec-list"></div>
+        </section>
+
+        <section class="ec-panel" data-ec-panel="approvals" hidden>
+          <div id="ecApprovals" class="ec-list"></div>
+        </section>
+
+        <section class="ec-panel" data-ec-panel="defects" hidden>
+          <div class="ec-toolbar">
+            <select id="ecDefectSeverity"><option value="">全部严重程度</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select>
+            <select id="ecDefectStatus"><option value="">全部处理状态</option><option value="open">待处理</option><option value="in_progress">处理中</option><option value="resolved">已修复</option><option value="verified">已验证</option><option value="deferred">已延期</option></select>
+            <button type="button" class="ec-btn ec-btn-primary" data-ec-action="add-defect">登记缺陷</button>
+          </div>
+          <div id="ecDefectGate" class="ec-gate"></div>
+          <div id="ecDefects" class="ec-list"></div>
+        </section>
+
+        <section class="ec-panel" data-ec-panel="trace" hidden>
+          <div class="ec-trace-summary" id="ecTraceSummary"></div>
+          <div id="ecTrace" class="ec-trace"></div>
+        </section>
+
+        <div id="ecNotice" class="ec-notice" role="status" hidden></div>
+
+        <div class="ec-drawer-backdrop" id="ecDrawerBackdrop" hidden></div>
+        <aside class="ec-drawer" id="ecDrawer" aria-hidden="true" aria-label="详情"></aside>
+
+        <dialog class="ec-dialog" id="ecErrorDialog">
+          <form id="ecErrorForm">
+            <header><h3>记录一条经验</h3><button type="button" data-ec-close="ecErrorDialog">关闭</button></header>
+            <label>标题<input id="ecErrorTitle" required maxlength="120"></label>
+            <label>发生了什么<textarea id="ecErrorDesc" required rows="3"></textarea></label>
+            <div class="ec-form-row"><label>来源<select id="ecErrorSourceInput"><option value="unknown">来源不明</option><option value="user">用户人工记录</option><option value="deepseek">DeepSeek</option><option value="codex">Codex</option><option value="openai">OpenAI / GPT</option><option value="qwen">Qwen</option></select></label><label>严重程度<select id="ecErrorSeverityInput"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></label></div>
+            <label>根本原因<textarea id="ecErrorCause" rows="2"></textarea></label>
+            <label>正确的解决方法<textarea id="ecErrorSolution" rows="2"></textarea></label>
+            <button class="ec-btn ec-btn-primary" type="submit">保存经验</button>
+          </form>
+        </dialog>
+        <dialog class="ec-dialog" id="ecRuleDialog">
+          <form id="ecRuleForm">
+            <header><h3>新建工程规则</h3><button type="button" data-ec-close="ecRuleDialog">关闭</button></header>
+            <label>规则名称<input id="ecRuleName" required maxlength="120"></label>
+            <label>规则内容<textarea id="ecRuleContent" required rows="3"></textarea></label>
+            <div class="ec-form-row"><label>级别<select id="ecRuleLevel"><option>high</option><option>critical</option><option>medium</option><option>low</option></select></label><label><input id="ecRuleApproval" type="checkbox"> 需要人工审批门</label></div>
+            <label><input id="ecRuleAiProposal" type="checkbox"> 作为 AI 提案提交审核</label>
+            <button class="ec-btn ec-btn-primary" type="submit">创建规则</button>
+          </form>
+        </dialog>
+        <dialog class="ec-dialog" id="ecImportDialog">
+          <form id="ecImportForm">
+            <header><h3>导入历史错误</h3><button type="button" data-ec-close="ecImportDialog">关闭</button></header>
+            <p class="ec-hint">支持数组 JSON；不会同步外部聊天记录，只导入你提供的报告。</p>
+            <textarea id="ecImportText" rows="8" placeholder='[{&quot;title&quot;:&quot;...&quot;,&quot;description&quot;:&quot;...&quot;,&quot;source&quot;:&quot;unknown&quot;}]'></textarea>
+            <button class="ec-btn ec-btn-primary" type="submit">导入</button>
+          </form>
+        </dialog>
+        <dialog class="ec-dialog" id="ecDefectDialog">
+          <form id="ecDefectForm">
+            <header><h3>登记工程缺陷</h3><button type="button" data-ec-close="ecDefectDialog">关闭</button></header>
+            <label>缺陷标题<input id="ecDefectTitle" required maxlength="120"></label>
+            <label>影响与复现<textarea id="ecDefectDesc" required rows="3"></textarea></label>
+            <div class="ec-form-row"><label>严重程度<select id="ecDefectSeverityInput"><option>P0</option><option selected>P1</option><option>P2</option><option>P3</option></select></label><label>负责人<input id="ecDefectOwner" value="DeepSeek"></label></div>
+            <button class="ec-btn ec-btn-primary" type="submit">登记缺陷</button>
+          </form>
+        </dialog>
+      </section>
+
+      <section class="panel mode-devops rules-center" id="rulesCenter" hidden>
         <div class="panel-head">
           <div><h2>工程经验与规则中心</h2><p>错误 → 规则 → 用户审核 → AI 读取 → 执行拦截 → 证据</p></div>
           <div class="rules-head-actions"><input id="rulesSearch" class="rules-search" placeholder="搜索错误 / 规则"><button class="btn tiny ghost" id="rulesRefresh">刷新</button></div>
@@ -465,6 +587,7 @@
   <script src="/command.js"></script>
   <script src="/management.js"></script>
   <script src="/ai-workspace.js"></script>
+  <script src="/engineering.js"></script>
   <script src="/rules.js"></script>
 </body>
 </html>

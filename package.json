@@ -19,6 +19,7 @@
     "visual:test": "npm run build && node scripts/run-desktop.js --visual-test",
     "dashboard:test": "npm run build && node scripts/dashboard-e2e.js",
     "ui03:test": "npm run build && node scripts/ui-03-workspace-check.js",
+    "ui04:test": "npm run build && node scripts/ui-04-engineering-check.js",
     "restart:test": "npm run build && node scripts/cross-restart-test.js",
     "autonomous:demo": "npm run build && node scripts/autonomous-demo.js",
     "deepseek:preflight": "node scripts/deepseek-preflight.js",

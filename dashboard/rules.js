@@ -2,7 +2,7 @@
 /* T004 engineering experience & rules center. Read/write real /api/rules APIs. */
 (() => {
   const root = document.getElementById('rulesCenter');
-  if (!root) return;
+  if (!root || root.hidden) return;
   const $ = (s) => root.querySelector(s);
   let snapshot = { stats: {}, errors: [], rules: [], pending: [], hits: [], reads: [], conflicts: [], approvals: [], defects: [] };
   let search = '';
