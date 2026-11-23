@@ -1,0 +1,451 @@
+{
+  "baseDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui01-JvOBxr",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui01-JvOBxr\\electron",
+  "electron": "33.4.11",
+  "requests": [
+    {
+      "requestId": "14664.33",
+      "body": {
+        "goal": "修改 app.js，使其导出数值 2",
+        "projectId": "prj_de6ed7d5a8b7452b"
+      },
+      "status": 202,
+      "response": {
+        "runId": "orun_f20fe4f9f2ab4150",
+        "status": "queued"
+      }
+    },
+    {
+      "requestId": "14664.57",
+      "body": {
+        "goal": "验证创建任务失败提示",
+        "projectId": "prj_de6ed7d5a8b7452b"
+      },
+      "status": 404,
+      "response": {
+        "error": "项目不存在"
+      }
+    }
+  ],
+  "project": {
+    "id": "prj_de6ed7d5a8b7452b",
+    "name": "UI-01 隔离验收项目"
+  },
+  "guards": [
+    {
+      "body": {
+        "provider": "deepseek"
+      },
+      "status": 403,
+      "response": {
+        "error": "隔离测试仅允许 Scripted Provider"
+      }
+    },
+    {
+      "body": {
+        "provider": "openai"
+      },
+      "status": 403,
+      "response": {
+        "error": "隔离测试仅允许 Scripted Provider"
+      }
+    },
+    {
+      "body": {
+        "provider": "qwen"
+      },
+      "status": 403,
+      "response": {
+        "error": "隔离测试仅允许 Scripted Provider"
+      }
+    },
+    {
+      "body": {
+        "provider": "codex"
+      },
+      "status": 403,
+      "response": {
+        "error": "隔离测试仅允许 Scripted Provider"
+      }
+    },
+    {
+      "body": {
+        "plannerMode": "ai"
+      },
+      "status": 403,
+      "response": {
+        "error": "隔离测试仅允许 Scripted Provider"
+      }
+    },
+    {
+      "body": {
+        "fallbackOrder": [
+          "qwen"
+        ]
+      },
+      "status": 403,
+      "response": {
+        "error": "隔离测试仅允许 Scripted Provider"
+      }
+    }
+  ],
+  "providers": {
+    "codex": {
+      "id": "codex",
+      "kind": "codex",
+      "available": false,
+      "authenticated": false,
+      "reason": "scripted-only"
+    },
+    "deepseek": {
+      "id": "deepseek",
+      "kind": "deepseek",
+      "available": false,
+      "authenticated": false,
+      "reason": "scripted-only"
+    },
+    "qwen": {
+      "id": "qwen",
+      "kind": "qwen",
+      "available": false,
+      "authenticated": false,
+      "reason": "scripted-only"
+    },
+    "scripted": {
+      "id": "scripted",
+      "kind": "scripted",
+      "available": true,
+      "authenticated": true,
+      "reason": "scripted provider：不调用 AI，仅用于验证控制平面"
+    },
+    "openai": {
+      "id": "openai",
+      "kind": "openai",
+      "available": false,
+      "authenticated": false,
+      "reason": "scripted-only"
+    }
+  },
+  "window": {
+    "title": "Multi-AI Studio",
+    "visible": true,
+    "bounds": {
+      "x": 560,
+      "y": 246,
+      "width": 1440,
+      "height": 900
+    },
+    "url": "http://127.0.0.1:51858/"
+  },
+  "initialProject": "prj_2dfe72601789462b",
+  "backend": {
+    "run": {
+      "id": "orun_f20fe4f9f2ab4150",
+      "projectId": "prj_de6ed7d5a8b7452b",
+      "goal": "修改 app.js，使其导出数值 2",
+      "status": "completed",
+      "realAi": false,
+      "createdAt": "2026-11-23T10:39:03.229Z",
+      "maxDurationMs": 900000,
+      "plannerMode": "rules",
+      "reviewerMode": "deterministic",
+      "allowScripted": true,
+      "providerOverride": "scripted",
+      "events": [
+        {
+          "at": "2026-11-23T10:39:03.229Z",
+          "stage": "queue",
+          "status": "info",
+          "message": "已创建，等待后台执行"
+        },
+        {
+          "at": "2026-11-23T10:39:03.242Z",
+          "stage": "provider",
+          "status": "started",
+          "message": "检查真实 AI Provider"
+        },
+        {
+          "at": "2026-11-23T10:39:03.325Z",
+          "stage": "provider",
+          "status": "completed",
+          "message": "provider=scripted realAi=false",
+          "data": {
+            "provider": "scripted",
+            "realAi": false
+          }
+        },
+        {
+          "at": "2026-11-23T10:39:03.336Z",
+          "stage": "planner",
+          "status": "started",
+          "message": "生成开发计划"
+        },
+        {
+          "at": "2026-11-23T10:39:03.379Z",
+          "stage": "planner",
+          "status": "completed",
+          "message": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+          "data": {
+            "tasks": 2,
+            "aiBacked": false
+          }
+        },
+        {
+          "at": "2026-11-23T10:39:03.455Z",
+          "stage": "develop",
+          "status": "started",
+          "message": "并行执行开发任务",
+          "data": {
+            "tasks": 1
+          }
+        },
+        {
+          "at": "2026-11-23T10:39:05.448Z",
+          "stage": "develop",
+          "status": "completed",
+          "message": "开发任务执行结束",
+          "data": {
+            "scheduler": [
+              {
+                "total": 1,
+                "completed": 1,
+                "failed": 0,
+                "blocked": 0,
+                "cancelled": 0
+              }
+            ]
+          }
+        },
+        {
+          "at": "2026-11-23T10:39:05.450Z",
+          "stage": "review",
+          "status": "started",
+          "message": "独立 Review + Fixer 循环"
+        },
+        {
+          "at": "2026-11-23T10:39:05.534Z",
+          "stage": "review",
+          "status": "completed",
+          "message": "Review + Test 通过"
+        },
+        {
+          "at": "2026-11-23T10:39:05.535Z",
+          "stage": "final_review",
+          "status": "completed",
+          "message": "独立 Final Review 通过"
+        },
+        {
+          "at": "2026-11-23T10:39:05.537Z",
+          "stage": "context",
+          "status": "started",
+          "message": "检查上下文 Handoff"
+        },
+        {
+          "at": "2026-11-23T10:39:05.642Z",
+          "stage": "context",
+          "status": "completed",
+          "message": "上下文检查结束"
+        },
+        {
+          "at": "2026-11-23T10:39:05.644Z",
+          "stage": "integrate",
+          "status": "started",
+          "message": "Integrator 合并与集成测试"
+        },
+        {
+          "at": "2026-11-23T10:39:06.292Z",
+          "stage": "integrate",
+          "status": "completed",
+          "message": "集成测试通过",
+          "data": {
+            "attempted": true,
+            "passed": true,
+            "taskId": "task_16e64a8e62524fad",
+            "commit": "3fd20223483aafafc3e8fb1dedad3ac3a8bde2df",
+            "test": {
+              "command": "node --test app.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          }
+        },
+        {
+          "at": "2026-11-23T10:39:06.306Z",
+          "stage": "finish",
+          "status": "completed",
+          "message": "completed",
+          "data": {
+            "ok": true,
+            "realAi": false,
+            "provider": "scripted",
+            "tasks": 2,
+            "taskCount": 2,
+            "reviews": 1,
+            "reviewCount": 1,
+            "integration": {
+              "attempted": true,
+              "passed": true,
+              "taskId": "task_16e64a8e62524fad",
+              "commit": "3fd20223483aafafc3e8fb1dedad3ac3a8bde2df",
+              "test": {
+                "command": "node --test app.test.js",
+                "passed": true,
+                "exitCode": 0
+              }
+            },
+            "finalReview": {
+              "attempted": true,
+              "passed": true,
+              "findings": 0,
+              "reason": "Final Review 通过"
+            },
+            "parallel": {
+              "workerRuns": 1,
+              "startDeltaMs": null,
+              "overlapping": false
+            },
+            "modelRoutes": []
+          }
+        }
+      ],
+      "priority": 0,
+      "startedAt": "2026-11-23T10:39:03.233Z",
+      "currentStage": "finish",
+      "provider": "scripted",
+      "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui01-JvOBxr\\runs\\orch_9c798e31a16d4939\\report.json",
+      "reportSummary": {
+        "ok": true,
+        "realAi": false,
+        "provider": "scripted",
+        "tasks": 2,
+        "taskCount": 2,
+        "reviews": 1,
+        "reviewCount": 1,
+        "integration": {
+          "attempted": true,
+          "passed": true,
+          "taskId": "task_16e64a8e62524fad",
+          "commit": "3fd20223483aafafc3e8fb1dedad3ac3a8bde2df",
+          "test": {
+            "command": "node --test app.test.js",
+            "passed": true,
+            "exitCode": 0
+          }
+        },
+        "finalReview": {
+          "attempted": true,
+          "passed": true,
+          "findings": 0,
+          "reason": "Final Review 通过"
+        },
+        "parallel": {
+          "workerRuns": 1,
+          "startDeltaMs": null,
+          "overlapping": false
+        },
+        "modelRoutes": []
+      },
+      "finishedAt": "2026-11-23T10:39:06.306Z"
+    },
+    "tasks": [
+      {
+        "id": "task_16e64a8e62524fad",
+        "projectId": "prj_de6ed7d5a8b7452b",
+        "taskKey": "plan_70fa42e1e4e840b1:integration",
+        "inputHash": "plan_70fa42e1e4e840b1:integration",
+        "title": "集成与验收",
+        "description": "合并所有 Review+Test 通过的任务并运行集成测试",
+        "role": "integrator",
+        "status": "Completed",
+        "priority": 1,
+        "dependsOn": [
+          "task_90ca71881ee24087"
+        ],
+        "fileClaims": [],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "app.test.js"
+          ],
+          "display": "node --test app.test.js",
+          "timeoutMs": 120000
+        },
+        "provider": "scripted",
+        "attempts": 0,
+        "maxAttempts": 1,
+        "repairCycles": 0,
+        "maxRepairCycles": 2,
+        "timeoutMs": 120000,
+        "createdAt": "2026-11-23T10:39:05.809Z",
+        "updatedAt": "2026-11-23T10:39:06.285Z",
+        "orchestrationId": "orun_f20fe4f9f2ab4150",
+        "startedAt": "2026-11-23T10:39:05.961Z",
+        "completedAt": "2026-11-23T10:39:06.285Z"
+      },
+      {
+        "id": "task_90ca71881ee24087",
+        "projectId": "prj_de6ed7d5a8b7452b",
+        "taskKey": "plan_70fa42e1e4e840b1:work-1",
+        "inputHash": "bbcd997c91d1b73248102f9eaf40aa3ef5c820c709a80e3cbe1a463629988903",
+        "title": "修改 app.js，使其导出数值 2",
+        "description": "修改 app.js，使其导出数值 2\n\n验收命令：node --test app.test.js\n修改文件：app.js",
+        "role": "worker",
+        "status": "Completed",
+        "priority": 10,
+        "dependsOn": [],
+        "fileClaims": [
+          "app.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "app.test.js"
+          ],
+          "display": "node --test app.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "app.js"
+          ]
+        },
+        "provider": "scripted",
+        "providerLocked": true,
+        "payload": {
+          "files": [
+            {
+              "path": "app.js",
+              "content": "module.exports = 2;\n"
+            }
+          ]
+        },
+        "attempts": 1,
+        "maxAttempts": 1,
+        "repairCycles": 0,
+        "maxRepairCycles": 3,
+        "timeoutMs": 120000,
+        "createdAt": "2026-11-23T10:39:03.393Z",
+        "updatedAt": "2026-11-23T10:39:05.433Z",
+        "ruleIds": [
+          "rule_2e82c934dd0e4233",
+          "rule_acfcd671fa074fbf",
+          "rule_c0a147413a9e4137",
+          "rule_c338e53db5e44ade",
+          "rule_1f0a95443be24b18",
+          "rule_3b8f817dbf1142a9"
+        ],
+        "ruleContext": "[rule_2e82c934dd0e4233] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_acfcd671fa074fbf] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_c0a147413a9e4137] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_c338e53db5e44ade] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_1f0a95443be24b18] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_3b8f817dbf1142a9] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+        "orchestrationId": "orun_f20fe4f9f2ab4150",
+        "startedAt": "2026-11-23T10:39:03.475Z",
+        "completedAt": "2026-11-23T10:39:05.423Z"
+      }
+    ],
+    "usage": []
+  },
+  "homeStatus": "修改 app.js，使其导出数值 2 · completed · finish",
+  "failureRequestOverride": {
+    "projectId": "missing-ui01-fixture-project"
+  },
+  "errorToast": "创建失败: 项目不存在",
+  "ok": true
+}

@@ -49,6 +49,8 @@ export interface ServerOptions {
   authToken?: string;
   /** Enables local deterministic scripted orchestration for isolated tests only. */
   allowScriptedOrchestrator?: boolean;
+  /** Restricted server for the Electron interaction fixture. */
+  scriptedOnly?: { payloads: Record<string, string> };
   dashboardDir?: string;
 }
 
@@ -180,9 +182,13 @@ function gitOutput(projectRoot: string, args: string[]): string {
 }
 
 export async function startServer(options: ServerOptions = {}): Promise<ConsoleServer> {
+  const scriptedOnly = options.scriptedOnly;
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
+  if (scriptedOnly && (!options.baseDir || fs.existsSync(dataDir))) {
+    throw new Error('Scripted-only server requires a fresh isolated data directory');
+  }
   const store = new StateStore(dataDir);
   store.load();
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
@@ -210,7 +216,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   });
   orchestrationService.recover();
 
-  const [codex, deepseek, qwen, scripted] = await Promise.all([
+  const disabledProvider = (id: 'codex' | 'deepseek' | 'qwen'): ProviderHealth =>
+    ({ id, kind: id, available: false, authenticated: false, reason: 'scripted-only' });
+  const [codex, deepseek, qwen, scripted] = scriptedOnly ? [
+    disabledProvider('codex'), disabledProvider('deepseek'), disabledProvider('qwen'), await new ScriptedProvider().health(),
+  ] : await Promise.all([
     new CodexProvider().health(),
     new DeepSeekProvider().health(),
     new QwenProvider().health(),
@@ -218,7 +228,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   ]);
   const providers: Record<string, ProviderHealth> = { codex, deepseek, qwen, scripted };
   const gptProvider = new OpenAiGptProvider();
-  const gptHealth = await gptProvider.checkConnection();
+  const gptHealth = scriptedOnly
+    ? { available: false, authenticated: false, reason: 'scripted-only' }
+    : await gptProvider.checkConnection();
   providers.openai = {
     id: 'openai',
     kind: 'openai',
@@ -261,7 +273,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       return capacity.allowed;
     },
   });
-  if (process.env.MDC_RUN_QUEUE_CONTINUOUS === '1') {
+  if (!scriptedOnly && process.env.MDC_RUN_QUEUE_CONTINUOUS === '1') {
     runQueue.startContinuous(Number(process.env.MDC_QUEUE_INTERVAL_MS || 5000));
   }
   const healthMonitor = new AgentHealthMonitor(store, {
@@ -301,6 +313,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const pathname = url.pathname;
 
     try {
+      if (scriptedOnly && pathname.startsWith('/api/')) {
+        const createRun = req.method === 'POST' && pathname === '/api/orchestrator/runs';
+        const readOnly = req.method === 'GET' && (
+          /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
+          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/events)?)?$/.test(pathname)
+        );
+        if (!createRun && !readOnly) {
+          if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
+          store.appendEvent('scripted_only_blocked', { data: { pathname } });
+          return writeJson(res, 403, { error: '隔离测试仅允许 Scripted Provider' });
+        }
+      }
       // 健康检查不要求凭据（只用于 Electron/守护进程探活，不含任务/终端数据）。
       if (pathname.startsWith('/api/') && pathname !== '/api/health' && auth.enabled) {
         const principal = auth.verify(extractToken(req.headers));
@@ -717,8 +741,30 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const body = await readBody(req);
           const projectId = String(body.projectId || '');
           const goal = String(body.goal || '').trim();
+          if (scriptedOnly && (
+            (body.provider !== undefined && body.provider !== 'scripted') ||
+            (body.plannerMode !== undefined && body.plannerMode !== 'rules') ||
+            (body.reviewerMode !== undefined && body.reviewerMode !== 'deterministic') ||
+            (Array.isArray(body.fallbackOrder) && body.fallbackOrder.length > 0)
+          )) {
+            store.appendEvent('scripted_only_blocked', { data: { pathname, provider: body.provider } });
+            return writeJson(res, 403, { error: '隔离测试仅允许 Scripted Provider' });
+          }
           if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
           if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+          if (scriptedOnly) {
+            const run = orchestrationService.create({
+              projectId,
+              goal,
+              options: {
+                workerMode: false, plannerMode: 'rules', reviewerMode: 'deterministic',
+                requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted',
+                providerLocked: true, takeoverPreference: [], maxTakeovers: 0, finalReview: false,
+                payloads: scriptedOnly.payloads,
+              },
+            });
+            return writeJson(res, 202, { runId: run.id, run });
+          }
           const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
           const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;
           const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value: unknown): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : (requestedProvider ? [] : undefined);

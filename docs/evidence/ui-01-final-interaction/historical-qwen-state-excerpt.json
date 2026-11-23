@@ -1,0 +1,116 @@
+{
+  "source": "E:/codex/work/ui01-last-verify/data/state.json",
+  "orchestrationRun": {
+    "id": "orun_3577d27c0ee140ba",
+    "projectId": "prj_3e651946befa429a",
+    "goal": "检查 UI-01 隔离任务创建链路",
+    "status": "failed",
+    "realAi": true,
+    "createdAt": "2026-11-23T09:54:41.717Z",
+    "maxDurationMs": 900000,
+    "plannerMode": "ai",
+    "reviewerMode": "ai",
+    "allowScripted": false,
+    "events": [
+      {
+        "at": "2026-11-23T09:54:41.717Z",
+        "stage": "queue",
+        "status": "info",
+        "message": "已创建，等待后台执行"
+      },
+      {
+        "at": "2026-11-23T09:54:41.731Z",
+        "stage": "provider",
+        "status": "started",
+        "message": "检查真实 AI Provider"
+      },
+      {
+        "at": "2026-11-23T09:54:41.791Z",
+        "stage": "provider",
+        "status": "completed",
+        "message": "provider=deepseek realAi=true",
+        "data": {
+          "provider": "deepseek",
+          "realAi": true
+        }
+      },
+      {
+        "at": "2026-11-23T09:54:41.793Z",
+        "stage": "planner",
+        "status": "started",
+        "message": "生成开发计划"
+      },
+      {
+        "at": "2026-11-23T09:54:56.14Z",
+        "stage": "planner",
+        "status": "completed",
+        "message": "检查 UI-01 隔离任务创建链路，确保文档和设计符合要求。根据提供的信息，主要工作将集中在对README.md文件的审查上，以验证是否包含了所有必要的隔离任务创建指南。",
+        "data": {
+          "tasks": 3,
+          "aiBacked": true
+        }
+      },
+      {
+        "at": "2026-11-23T09:54:56.238Z",
+        "stage": "develop",
+        "status": "started",
+        "message": "并行执行开发任务",
+        "data": {
+          "tasks": 3
+        }
+      },
+      {
+        "at": "2026-11-23T09:54:56.263Z",
+        "stage": "finish",
+        "status": "failed",
+        "message": "failed",
+        "data": {
+          "ok": false,
+          "realAi": true,
+          "provider": "deepseek",
+          "blockedReason": "任务 task_8df762f9fda642ac 与 task_b3b3eabdc4e94074 无依赖关系却声明同一文件: [\"README.md\"]",
+          "tasks": 0,
+          "taskCount": 0,
+          "reviews": 0,
+          "reviewCount": 0
+        }
+      }
+    ],
+    "priority": 0,
+    "startedAt": "2026-11-23T09:54:41.719Z",
+    "currentStage": "finish",
+    "provider": "deepseek",
+    "reportPath": "E:\\codex\\Multi-AI-Dev-Console-v1-final-integration\\runs\\orch_74974087c12c437d\\report.json",
+    "reportSummary": {
+      "ok": false,
+      "realAi": true,
+      "provider": "deepseek",
+      "blockedReason": "任务 task_8df762f9fda642ac 与 task_b3b3eabdc4e94074 无依赖关系却声明同一文件: [\"README.md\"]",
+      "tasks": 0,
+      "taskCount": 0,
+      "reviews": 0,
+      "reviewCount": 0
+    },
+    "error": "任务 task_8df762f9fda642ac 与 task_b3b3eabdc4e94074 无依赖关系却声明同一文件: [\"README.md\"]",
+    "finishedAt": "2026-11-23T09:54:56.263Z"
+  },
+  "workerRuns": [],
+  "usage": [
+    {
+      "id": "use_2cffdae81543437a",
+      "provider": "qwen",
+      "model": "qwen-max",
+      "runId": "orch_74974087c12c437d",
+      "orchestrationId": "orch_74974087c12c437d",
+      "purpose": "ai-planner",
+      "inputTokens": 262,
+      "outputTokens": 510,
+      "totalTokens": 772,
+      "requestId": "orch_74974087c12c437d:planner",
+      "attemptId": "orch_74974087c12c437d:planner:1",
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-23T09:54:56.132Z"
+    }
+  ]
+}
