@@ -494,7 +494,10 @@ export class AgentRuntime {
       if (process.env.CODEX_EXE) env.CODEX_EXE = process.env.CODEX_EXE;
       if (process.env.CODEX_MODEL) env.CODEX_MODEL = process.env.CODEX_MODEL;
     }
-    if (task.provider === 'scripted') env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
+    if (task.provider === 'scripted') {
+      env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
+      if (process.env.MDC_SCRIPTED_TOKENS) env.MDC_SCRIPTED_TOKENS = process.env.MDC_SCRIPTED_TOKENS;
+    }
     const workerId = 'worker-' + runId;
     const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };
     const attemptModel = modelFor(task.provider, task.model || (task.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL : task.provider === 'openai' ? process.env.OPENAI_MODEL : task.provider === 'qwen' ? process.env.QWEN_MODEL : undefined));
@@ -524,6 +527,7 @@ export class AgentRuntime {
     const onMessage = (message: Record<string, unknown>) => {
       if (message.type === 'task.usage' && message.usage) {
         this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, orchestrationId: task.orchestrationId, ...usage, workerId, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
+        this.options.contextManager?.observeUsage({ taskId: task.id, agentId: agent.id, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
       }
       if (message.type === 'task.progress' && message.phase) {
         this.store.updateRun(runId, { heartbeatAt: nowIso(), status: message.phase === 'testing' ? 'testing' : 'running' });

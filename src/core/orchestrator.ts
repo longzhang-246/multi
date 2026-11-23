@@ -666,6 +666,21 @@ export class AutonomousOrchestrator {
     );
     if (pendingContinuations.length) {
       for (const continuation of pendingContinuations) {
+        if (this.engineeringRules) {
+          const selected = this.engineeringRules.selectRules({
+            text: `${continuation.title} ${continuation.description} ${continuation.fileClaims.join(' ')}`,
+            provider: continuation.provider,
+            role: continuation.role,
+            taskId: continuation.id,
+            projectId: continuation.projectId,
+            stage: 'continuation',
+          });
+          if (selected.length) {
+            continuation.ruleIds = selected.map((rule) => rule.ruleId);
+            continuation.ruleContext = selected.map((rule) => `[${rule.ruleId}] ${rule.name}: ${rule.content}`).join('\n');
+            this.store.updateTask(continuation.id, { ruleIds: continuation.ruleIds, ruleContext: continuation.ruleContext });
+          }
+        }
         if (!state.agentsByTask.has(continuation.id)) {
           state.agentsByTask.set(
             continuation.id,

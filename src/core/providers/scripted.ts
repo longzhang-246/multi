@@ -60,6 +60,15 @@ export class ScriptedProvider implements Provider {
     await ctx.checkpoint('provider_done', `已写入 ${files.length} 个文件`, {
       files: files.map((file) => file.path),
     });
+    const testTokens = Number(process.env.MDC_SCRIPTED_TOKENS || 0);
+    if (testTokens > 0) {
+      ctx.reportUsage?.({ inputTokens: testTokens, outputTokens: 0, calls: 1 });
+      return {
+        ok: true,
+        summary: `scripted 已写入 ${files.map((file) => file.path).join(', ')}`,
+        usage: { inputTokens: testTokens, outputTokens: 0, calls: 1 },
+      };
+    }
     return {
       ok: true,
       summary: `scripted 已写入 ${files.map((file) => file.path).join(', ')}`,
