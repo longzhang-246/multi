@@ -1,0 +1,57 @@
+{"seq":1,"at":"2026-11-23T11:16:45.027Z","type":"recovery_completed","data":{"recoveredAt":"2026-11-23T11:16:45.026Z","crashedRuns":[],"resetTasks":[],"keptReview":[],"paused":true,"notes":["恢复后默认 paused，不自动发起付费 Provider 调用"]}}
+{"seq":2,"at":"2026-11-23T11:16:45.197Z","type":"project_created","projectId":"prj_5c3b86b1604241be","data":{"name":"批准验收项目","rootPath":"C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-OkdO8n\\project-ikVdml"}}
+{"seq":3,"at":"2026-11-23T11:16:45.384Z","type":"project_created","projectId":"prj_d9008765940f4489","data":{"name":"拒绝验收项目","rootPath":"C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-OkdO8n\\project-kS8SH4"}}
+{"seq":4,"at":"2026-11-23T11:16:45.406Z","type":"scripted_only_blocked","data":{"pathname":"/api/orchestrator/runs","provider":"deepseek"}}
+{"seq":5,"at":"2026-11-23T11:16:45.414Z","type":"scripted_only_blocked","data":{"pathname":"/api/orchestrator/runs","provider":"openai"}}
+{"seq":6,"at":"2026-11-23T11:16:45.417Z","type":"scripted_only_blocked","data":{"pathname":"/api/orchestrator/runs","provider":"qwen"}}
+{"seq":7,"at":"2026-11-23T11:16:45.421Z","type":"scripted_only_blocked","data":{"pathname":"/api/orchestrator/runs","provider":"codex"}}
+{"seq":8,"at":"2026-11-23T11:16:45.884Z","type":"orchestration_run_created","projectId":"prj_5c3b86b1604241be","data":{"runId":"orun_aa87b4c1124e4422","goal":"修改 app.js，验证自动开发流程","status":"queued"}}
+{"seq":9,"at":"2026-11-23T11:16:46.022Z","type":"agent_created","agentId":"ag_3bd2fb40c52a408b","data":{"name":"Planner-0","provider":"scripted"}}
+{"seq":10,"at":"2026-11-23T11:16:46.034Z","type":"task_created","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"title":"修改 app.js，验证自动开发流程","status":"Pending","fileClaims":["app.js"]}}
+{"seq":11,"at":"2026-11-23T11:16:46.045Z","type":"task_updated","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":12,"at":"2026-11-23T11:16:46.056Z","type":"task_updated","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"fields":["provider","providerLocked","maxAttempts"]}}
+{"seq":13,"at":"2026-11-23T11:16:46.065Z","type":"task_updated","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"fields":["orchestrationId"]}}
+{"seq":14,"at":"2026-11-23T11:16:46.075Z","type":"agent_created","agentId":"ag_545f9cf9ab2f4dbd","data":{"name":"Developer-1","provider":"scripted"}}
+{"seq":15,"at":"2026-11-23T11:16:46.084Z","type":"task_updated","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"fields":["payload"]}}
+{"seq":16,"at":"2026-11-23T11:16:46.094Z","type":"scheduler_started","projectId":"prj_5c3b86b1604241be","data":{"concurrency":2}}
+{"seq":17,"at":"2026-11-23T11:16:46.102Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"from":"Pending","to":"Ready","attempts":0}}
+{"seq":18,"at":"2026-11-23T11:16:46.109Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"from":"Ready","to":"Running","attempts":1}}
+{"seq":19,"at":"2026-11-23T11:16:46.117Z","type":"task_launched","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"attempts":1,"concurrency":1}}
+{"seq":20,"at":"2026-11-23T11:16:47.794Z","type":"workspace_created","taskId":"task_7dd9604320134c5b","data":{"path":"C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-OkdO8n\\workspaces\\prj_5c3b86b1604241be\\task_7dd9604320134c5b","branch":"agent/task_7dd9604320134c5b"}}
+{"seq":21,"at":"2026-11-23T11:16:47.835Z","type":"run_created","taskId":"task_7dd9604320134c5b","runId":"run_72793ae61db74668","agentId":"ag_545f9cf9ab2f4dbd","data":{"provider":"scripted","workspacePath":"C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-OkdO8n\\workspaces\\prj_5c3b86b1604241be\\task_7dd9604320134c5b"}}
+{"seq":22,"at":"2026-11-23T11:16:47.848Z","type":"fallback_attempt","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","runId":"run_72793ae61db74668","data":{"phase":"started","provider":"scripted","model":"scripted","workerId":"worker-run_72793ae61db74668","requestId":"run_72793ae61db74668:task_7dd9604320134c5b","attemptId":"run_72793ae61db74668:1","startedAt":"2026-11-23T11:16:47.848Z"}}
+{"seq":23,"at":"2026-11-23T11:16:55.037Z","type":"test_result","taskId":"task_7dd9604320134c5b","runId":"run_72793ae61db74668","data":{"command":"--test app.test.js","exitCode":0,"passed":true,"durationMs":0}}
+{"seq":24,"at":"2026-11-23T11:16:55.047Z","type":"fallback_attempt","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","runId":"run_72793ae61db74668","data":{"phase":"succeeded","provider":"scripted","model":"scripted","workerId":"worker-run_72793ae61db74668","requestId":"run_72793ae61db74668:task_7dd9604320134c5b","attemptId":"run_72793ae61db74668:1","endedAt":"2026-11-23T11:16:55.047Z"}}
+{"seq":25,"at":"2026-11-23T11:16:55.199Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"from":"Running","to":"Review","attempts":1}}
+{"seq":26,"at":"2026-11-23T11:16:55.216Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"from":"Review","to":"Completed","attempts":1}}
+{"seq":27,"at":"2026-11-23T11:16:55.223Z","type":"scheduler_finished","projectId":"prj_5c3b86b1604241be","data":{"total":1,"completed":1,"failed":0,"blocked":0,"cancelled":0}}
+{"seq":28,"at":"2026-11-23T11:16:55.238Z","type":"agent_created","agentId":"ag_b58fc9678e6c46dc","data":{"name":"Reviewer-2","provider":"scripted"}}
+{"seq":29,"at":"2026-11-23T11:16:55.319Z","type":"review_recorded","taskId":"task_7dd9604320134c5b","data":{"reviewId":"rv_80f997d0fa294bfa","approved":true,"reviewer":"ag_b58fc9678e6c46dc","issues":[]}}
+{"seq":30,"at":"2026-11-23T11:16:55.432Z","type":"checkpoint_created","taskId":"task_7dd9604320134c5b","runId":"run_72793ae61db74668","data":{"phase":"handoff","summary":"Handoff: 修改 app.js，验证自动开发流程\n\n验收命令：node --test app.test.js\n修改文件：app.js"}}
+{"seq":31,"at":"2026-11-23T11:16:55.438Z","type":"handoff_created","projectId":"prj_5c3b86b1604241be","taskId":"task_7dd9604320134c5b","data":{"handoffId":"ho_7461d4af2cd64e78","contextUsage":{"usedTokens":22,"limitTokens":null,"percent":null,"status":"estimated"}}}
+{"seq":32,"at":"2026-11-23T11:16:55.603Z","type":"workspace_created","data":{"path":"C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-OkdO8n\\workspaces\\prj_5c3b86b1604241be\\integration","branch":"integration"}}
+{"seq":33,"at":"2026-11-23T11:16:55.614Z","type":"task_created","projectId":"prj_5c3b86b1604241be","taskId":"task_1c0243182a5b43ea","data":{"title":"集成与验收","status":"Pending","fileClaims":[]}}
+{"seq":34,"at":"2026-11-23T11:16:55.627Z","type":"agent_created","agentId":"ag_2745dc8d264040b7","data":{"name":"Integrator-1","provider":"scripted"}}
+{"seq":35,"at":"2026-11-23T11:16:55.761Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_1c0243182a5b43ea","data":{"from":"Pending","to":"Ready","attempts":0}}
+{"seq":36,"at":"2026-11-23T11:16:55.772Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_1c0243182a5b43ea","data":{"from":"Ready","to":"Running","attempts":0}}
+{"seq":37,"at":"2026-11-23T11:16:57.787Z","type":"test_result","taskId":"task_1c0243182a5b43ea","data":{"command":"node --test app.test.js","exitCode":0,"passed":true,"durationMs":2002}}
+{"seq":38,"at":"2026-11-23T11:16:57.961Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_1c0243182a5b43ea","data":{"from":"Running","to":"Review","attempts":0}}
+{"seq":39,"at":"2026-11-23T11:16:57.975Z","type":"task_status_changed","projectId":"prj_5c3b86b1604241be","taskId":"task_1c0243182a5b43ea","data":{"from":"Review","to":"Completed","attempts":0}}
+{"seq":40,"at":"2026-11-23T11:16:57.984Z","type":"orchestrator_finished","projectId":"prj_5c3b86b1604241be","data":{"orchestrationId":"orch_58e3ea0936d24bf7","ok":true,"realAi":false}}
+{"seq":41,"at":"2026-11-23T11:16:58.597Z","type":"orchestration_run_created","projectId":"prj_d9008765940f4489","data":{"runId":"orun_1f526b4795814775","goal":"修改 app.js，验证自动开发流程","status":"queued"}}
+{"seq":42,"at":"2026-11-23T11:16:58.712Z","type":"agent_created","agentId":"ag_f97c293f05954706","data":{"name":"Planner-0","provider":"scripted"}}
+{"seq":43,"at":"2026-11-23T11:16:58.721Z","type":"task_created","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"title":"修改 app.js，验证自动开发流程","status":"Pending","fileClaims":["app.js"]}}
+{"seq":44,"at":"2026-11-23T11:16:58.731Z","type":"task_updated","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":45,"at":"2026-11-23T11:16:58.739Z","type":"task_updated","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"fields":["provider","providerLocked","maxAttempts"]}}
+{"seq":46,"at":"2026-11-23T11:16:58.747Z","type":"task_updated","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"fields":["orchestrationId"]}}
+{"seq":47,"at":"2026-11-23T11:16:58.755Z","type":"agent_created","agentId":"ag_8bcaa3cc0d6e4b88","data":{"name":"Developer-1","provider":"scripted"}}
+{"seq":48,"at":"2026-11-23T11:16:58.764Z","type":"task_updated","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"fields":["payload"]}}
+{"seq":49,"at":"2026-11-23T11:16:58.773Z","type":"scheduler_started","projectId":"prj_d9008765940f4489","data":{"concurrency":2}}
+{"seq":50,"at":"2026-11-23T11:16:58.781Z","type":"task_status_changed","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"from":"Pending","to":"Ready","attempts":0}}
+{"seq":51,"at":"2026-11-23T11:16:58.788Z","type":"task_status_changed","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"from":"Ready","to":"Running","attempts":1}}
+{"seq":52,"at":"2026-11-23T11:16:58.795Z","type":"task_launched","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"attempts":1,"concurrency":1}}
+{"seq":53,"at":"2026-11-23T11:16:59.120Z","type":"task_updated","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"fields":["blockedReason","lastError"]}}
+{"seq":54,"at":"2026-11-23T11:16:59.127Z","type":"manual_approval_blocked","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"approvalId":"approval_e35bab7e6ecd4b77","reason":"用户拒绝本次变更"}}
+{"seq":55,"at":"2026-11-23T11:16:59.140Z","type":"task_status_changed","projectId":"prj_d9008765940f4489","taskId":"task_c3c7dedc515549b8","data":{"from":"Running","to":"Blocked","attempts":1,"reason":"人工审批阻断: 用户拒绝本次变更"}}
+{"seq":56,"at":"2026-11-23T11:16:59.147Z","type":"scheduler_finished","projectId":"prj_d9008765940f4489","data":{"total":1,"completed":0,"failed":0,"blocked":1,"cancelled":0}}
+{"seq":57,"at":"2026-11-23T11:16:59.161Z","type":"orchestrator_finished","projectId":"prj_d9008765940f4489","data":{"orchestrationId":"orch_47506e9b3580496a","ok":false,"realAi":false,"blockedReason":"初始开发任务未全部完成"}}

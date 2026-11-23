@@ -51,7 +51,12 @@ export interface ServerOptions {
   /** Enables local deterministic scripted orchestration for isolated tests only. */
   allowScriptedOrchestrator?: boolean;
   /** Restricted server for the Electron interaction fixture. */
-  scriptedOnly?: { payloads: Record<string, string> };
+  scriptedOnly?: {
+    payloads: Record<string, string>;
+    fixPayloads?: Record<string, string>;
+    manualApproval?: boolean;
+    workerMode?: boolean;
+  };
   dashboardDir?: string;
 }
 
@@ -204,6 +209,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   });
   const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
   const engineeringRules = new EngineeringRuleCenter(path.join(dataDir, 'engineering-rules.json'));
+  if (scriptedOnly?.manualApproval) {
+    engineeringRules.addRule({
+      name: '隔离验收人工审批', content: '修改测试项目文件前，需要确认变更风险。',
+      appliesTo: ['worker'], level: 'high', enforced: true, requiresApproval: true, check: { type: 'manual' },
+    }, 'user');
+  }
   const orchestrationService = new OrchestrationService(store, {
     baseDir,
     runsDir: path.join(baseDir, 'runs'),
@@ -316,7 +327,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     try {
       if (scriptedOnly && pathname.startsWith('/api/')) {
         const allowedPost = req.method === 'POST' && (
-          pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session'
+          pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
+          /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
@@ -478,7 +490,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { project: { ...original, ...row } });
       }
       if (pathname === '/api/tasks' && req.method === 'GET') {
-        return writeJson(res, 200, pageRows(taskRows(store, url.searchParams), url.searchParams));
+        const pending = new Set(engineeringRules.listApprovals().filter((approval) => approval.status === 'pending').map((approval) => approval.taskId));
+        return writeJson(res, 200, pageRows(taskRows(store, url.searchParams, pending), url.searchParams));
       }
       const taskMatch = /^\/api\/tasks\/([^/]+)$/.exec(pathname);
       if (taskMatch && req.method === 'GET') {
@@ -487,13 +500,32 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const runs = store.state.runs.filter((run) => run.taskId === task.id);
         const runIds = new Set(runs.map((run) => run.id));
         const orchestration = task.orchestrationId ? orchestrationService.get(task.orchestrationId) : undefined;
+        const related = [task];
+        const ids = new Set([task.id]);
+        const children = new Map<string, typeof related>();
+        for (const candidate of store.listTasks(task.projectId)) {
+          if (candidate.role !== 'fixer' || !candidate.parentTaskId) continue;
+          const siblings = children.get(candidate.parentTaskId) || [];
+          siblings.push(candidate);
+          children.set(candidate.parentTaskId, siblings);
+        }
+        for (const parent of related) {
+          for (const child of children.get(parent.id) || []) {
+            if (ids.has(child.id)) continue;
+            ids.add(child.id);
+            related.push(child);
+          }
+        }
         return writeJson(res, 200, {
           task, project: store.getProject(task.projectId), runs, orchestration,
-          repairs: store.listTasks(task.projectId).filter((candidate) => candidate.role === 'fixer' && candidate.parentTaskId === task.id)
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(({ id, status, updatedAt }) => ({ id, status, updatedAt })),
+          repairs: related.slice(1).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .map(({ id, status, updatedAt, lastError }) => ({ id, status, updatedAt, lastError })),
           workers: workers.list().filter((worker) => worker.taskId === task.id),
           approvals: store.state.approvals.filter((approval) => approval.taskId === task.id || (approval.runId && runIds.has(approval.runId))),
+          ruleApprovals: engineeringRules.listApprovals().filter((approval) => approval.taskId === task.id),
+          reviews: store.state.reviews.filter((review) => ids.has(review.taskId)),
           tests: store.state.testResults.filter((test) => test.taskId === task.id),
+          repairTests: store.state.testResults.filter((test) => test.taskId !== task.id && ids.has(test.taskId)),
           usage: store.state.usage.filter((entry) => entry.taskId === task.id || (entry.runId && runIds.has(entry.runId))),
           events: store.readEvents(0, Number.MAX_SAFE_INTEGER).filter((event) => event.taskId === task.id).slice(-100),
         });
@@ -802,10 +834,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               projectId,
               goal,
               options: {
-                workerMode: false, plannerMode: 'rules', reviewerMode: 'deterministic',
+                workerMode: scriptedOnly.workerMode === true, plannerMode: 'rules', reviewerMode: 'deterministic',
                 requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted',
                 providerLocked: true, takeoverPreference: [], maxTakeovers: 0, finalReview: false,
                 payloads: scriptedOnly.payloads,
+                fixPayloads: scriptedOnly.fixPayloads,
               },
             });
             return writeJson(res, 202, { runId: run.id, run });

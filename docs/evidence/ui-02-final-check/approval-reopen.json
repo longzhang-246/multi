@@ -1,0 +1,65 @@
+{
+  "electron": "33.4.11",
+  "pid": 39060,
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-OkdO8n\\electron",
+  "guards": [
+    {
+      "provider": "deepseek",
+      "status": 403
+    },
+    {
+      "provider": "openai",
+      "status": 403
+    },
+    {
+      "provider": "qwen",
+      "status": 403
+    },
+    {
+      "provider": "codex",
+      "status": 403
+    }
+  ],
+  "requests": [],
+  "flows": [
+    {
+      "taskId": "task_7dd9604320134c5b",
+      "status": "Completed",
+      "approval": {
+        "approvalId": "approval_bad209e3020846db",
+        "taskId": "task_7dd9604320134c5b",
+        "projectId": "prj_5c3b86b1604241be",
+        "ruleIds": [
+          "rule_ed57fd4a26024a54"
+        ],
+        "reason": "隔离验收人工审批: 修改测试项目文件前，需要确认变更风险。",
+        "risk": "high",
+        "status": "approved",
+        "requestedAt": "2026-11-23T11:16:46.124Z",
+        "decidedAt": "2026-11-23T11:16:47.216Z",
+        "decidedBy": "user",
+        "note": "用户批准继续"
+      }
+    },
+    {
+      "taskId": "task_c3c7dedc515549b8",
+      "status": "Blocked",
+      "approval": {
+        "approvalId": "approval_e35bab7e6ecd4b77",
+        "taskId": "task_c3c7dedc515549b8",
+        "projectId": "prj_d9008765940f4489",
+        "ruleIds": [
+          "rule_ed57fd4a26024a54"
+        ],
+        "reason": "隔离验收人工审批: 修改测试项目文件前，需要确认变更风险。",
+        "risk": "high",
+        "status": "denied",
+        "requestedAt": "2026-11-23T11:16:58.803Z",
+        "decidedAt": "2026-11-23T11:16:59.034Z",
+        "decidedBy": "user",
+        "note": "用户拒绝本次变更"
+      }
+    }
+  ],
+  "ok": true
+}

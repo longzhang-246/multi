@@ -1,0 +1,1617 @@
+{
+  "electron": "33.4.11",
+  "pid": 12008,
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\electron",
+  "guards": [
+    {
+      "provider": "deepseek",
+      "status": 403
+    },
+    {
+      "provider": "openai",
+      "status": 403
+    },
+    {
+      "provider": "qwen",
+      "status": 403
+    },
+    {
+      "provider": "codex",
+      "status": 403
+    }
+  ],
+  "requests": [
+    {
+      "path": "/api/orchestrator/runs",
+      "status": 202
+    }
+  ],
+  "flows": [
+    {
+      "project": "prj_7666aee65fc8492d",
+      "taskId": "task_0c669b6bf1584cfe",
+      "running": {
+        "task": {
+          "id": "task_0c669b6bf1584cfe",
+          "projectId": "prj_7666aee65fc8492d",
+          "taskKey": "plan_7a92a98e022f4c6a:work-1",
+          "inputHash": "fd687c7e5bdf5ef646936735bcde7503ba7e1488d351b46ecc5c9c120e59b860",
+          "title": "修改 app.js，验证自动开发流程",
+          "description": "修改 app.js，验证自动开发流程\n\n验收命令：node --test app.test.js\n修改文件：app.js",
+          "role": "worker",
+          "status": "Failed",
+          "priority": 10,
+          "dependsOn": [],
+          "fileClaims": [
+            "app.js"
+          ],
+          "acceptance": {
+            "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+            "args": [
+              "--test",
+              "app.test.js"
+            ],
+            "display": "node --test app.test.js",
+            "timeoutMs": 120000,
+            "expectedFiles": [
+              "app.js"
+            ]
+          },
+          "provider": "scripted",
+          "providerLocked": true,
+          "payload": {
+            "files": [
+              {
+                "path": "app.js",
+                "content": "module.exports = 0;\n"
+              }
+            ]
+          },
+          "attempts": 1,
+          "maxAttempts": 1,
+          "repairCycles": 0,
+          "maxRepairCycles": 3,
+          "timeoutMs": 120000,
+          "createdAt": "2026-11-23T11:17:11.597Z",
+          "updatedAt": "2026-11-23T11:17:17.439Z",
+          "ruleIds": [
+            "rule_c2ce40a65c784289",
+            "rule_71b3be8296714a7d",
+            "rule_5b5da636e287473f",
+            "rule_8e43b3f8c0f74ba0",
+            "rule_59c0a7e56d2944de",
+            "rule_86700d56d37a4d6c"
+          ],
+          "ruleContext": "[rule_c2ce40a65c784289] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_71b3be8296714a7d] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_5b5da636e287473f] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_8e43b3f8c0f74ba0] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_59c0a7e56d2944de] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_86700d56d37a4d6c] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+          "orchestrationId": "orun_1dfc688f92744515",
+          "startedAt": "2026-11-23T11:17:11.674Z",
+          "completedAt": "2026-11-23T11:17:17.440Z",
+          "lastError": "验收失败 (exit 1)"
+        },
+        "orchestration": {
+          "id": "orun_1dfc688f92744515",
+          "projectId": "prj_7666aee65fc8492d",
+          "goal": "修改 app.js，验证自动开发流程",
+          "status": "running",
+          "realAi": false,
+          "createdAt": "2026-11-23T11:17:11.459Z",
+          "maxDurationMs": 900000,
+          "plannerMode": "rules",
+          "reviewerMode": "deterministic",
+          "allowScripted": true,
+          "providerOverride": "scripted",
+          "events": [
+            {
+              "at": "2026-11-23T11:17:11.459Z",
+              "stage": "queue",
+              "status": "info",
+              "message": "已创建，等待后台执行"
+            },
+            {
+              "at": "2026-11-23T11:17:11.468Z",
+              "stage": "provider",
+              "status": "started",
+              "message": "检查真实 AI Provider"
+            },
+            {
+              "at": "2026-11-23T11:17:11.539Z",
+              "stage": "provider",
+              "status": "completed",
+              "message": "provider=scripted realAi=false",
+              "data": {
+                "provider": "scripted",
+                "realAi": false
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:11.541Z",
+              "stage": "planner",
+              "status": "started",
+              "message": "生成开发计划"
+            },
+            {
+              "at": "2026-11-23T11:17:11.584Z",
+              "stage": "planner",
+              "status": "completed",
+              "message": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+              "data": {
+                "tasks": 2,
+                "aiBacked": false
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:11.657Z",
+              "stage": "develop",
+              "status": "started",
+              "message": "并行执行开发任务",
+              "data": {
+                "tasks": 1
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:17.462Z",
+              "stage": "develop",
+              "status": "completed",
+              "message": "开发任务执行结束",
+              "data": {
+                "scheduler": [
+                  {
+                    "total": 1,
+                    "completed": 0,
+                    "failed": 1,
+                    "blocked": 0,
+                    "cancelled": 0
+                  }
+                ]
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:17.465Z",
+              "stage": "review",
+              "status": "started",
+              "message": "独立 Review + Fixer 循环"
+            }
+          ],
+          "priority": 0,
+          "startedAt": "2026-11-23T11:17:11.461Z",
+          "currentStage": "review"
+        },
+        "approvals": [],
+        "runs": [
+          {
+            "id": "run_afa35f5a10614ea7",
+            "taskId": "task_0c669b6bf1584cfe",
+            "agentId": "ag_0c85e5caea9f4105",
+            "provider": "scripted",
+            "status": "failed",
+            "runToken": "task_0c669b6bf1584cfe:1:scripted:0ce8c126a7919b7684dd421a97a975768821dd5d",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "startedAt": "2026-11-23T11:17:11.920Z",
+            "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_afa35f5a10614ea7\\agent.log",
+            "heartbeatAt": "2026-11-23T11:17:17.163Z",
+            "pid": 6364,
+            "endedAt": "2026-11-23T11:17:17.216Z",
+            "exitCode": 1,
+            "errorCode": "test_failed",
+            "errorMessage": "验收失败 (exit 1)"
+          }
+        ],
+        "repairs": [
+          {
+            "id": "task_4389e82e549a4e9c",
+            "status": "Running",
+            "updatedAt": "2026-11-23T11:17:17.697Z"
+          }
+        ],
+        "reviews": [
+          {
+            "id": "rv_d276a6ab2bc04e00",
+            "taskId": "task_0c669b6bf1584cfe",
+            "reviewerAgentId": "ag_6fb8dec7c1c04edc",
+            "developerAgentId": "ag_0c85e5caea9f4105",
+            "approved": false,
+            "issues": [
+              "测试失败: --test app.test.js (exit 1)"
+            ],
+            "findings": [
+              {
+                "severity": "High",
+                "issueType": "test",
+                "explanation": "测试失败: --test app.test.js (exit 1)",
+                "suggestedFix": "修复问题并补充测试后重新审查"
+              }
+            ],
+            "systemFindings": [],
+            "testPassed": false,
+            "changedFiles": [
+              "app.js"
+            ],
+            "createdAt": "2026-11-23T11:17:17.621Z"
+          }
+        ],
+        "tests": [
+          {
+            "id": "tr_c778868b4b7549ae",
+            "taskId": "task_0c669b6bf1584cfe",
+            "command": "--test app.test.js",
+            "passed": false,
+            "exitCode": 1,
+            "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "durationMs": 0,
+            "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_afa35f5a10614ea7\\test.stdout.log",
+            "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_afa35f5a10614ea7\\test.stderr.log",
+            "startedAt": "2026-11-23T11:17:17.163Z",
+            "endedAt": "2026-11-23T11:17:17.163Z",
+            "createdAt": "2026-11-23T11:17:17.163Z",
+            "runId": "run_afa35f5a10614ea7"
+          }
+        ],
+        "repairTests": [],
+        "events": [
+          {
+            "seq": 9,
+            "at": "2026-11-23T11:17:11.597Z",
+            "type": "task_created",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "title": "修改 app.js，验证自动开发流程",
+              "status": "Pending",
+              "fileClaims": [
+                "app.js"
+              ]
+            }
+          },
+          {
+            "seq": 10,
+            "at": "2026-11-23T11:17:11.608Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "ruleIds",
+                "ruleContext"
+              ]
+            }
+          },
+          {
+            "seq": 11,
+            "at": "2026-11-23T11:17:11.618Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "provider",
+                "providerLocked",
+                "maxAttempts"
+              ]
+            }
+          },
+          {
+            "seq": 12,
+            "at": "2026-11-23T11:17:11.627Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "orchestrationId"
+              ]
+            }
+          },
+          {
+            "seq": 14,
+            "at": "2026-11-23T11:17:11.648Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "payload"
+              ]
+            }
+          },
+          {
+            "seq": 16,
+            "at": "2026-11-23T11:17:11.667Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "from": "Pending",
+              "to": "Ready",
+              "attempts": 0
+            }
+          },
+          {
+            "seq": 17,
+            "at": "2026-11-23T11:17:11.674Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "from": "Ready",
+              "to": "Running",
+              "attempts": 1
+            }
+          },
+          {
+            "seq": 18,
+            "at": "2026-11-23T11:17:11.681Z",
+            "type": "task_launched",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "attempts": 1,
+              "concurrency": 1
+            }
+          },
+          {
+            "seq": 19,
+            "at": "2026-11-23T11:17:11.868Z",
+            "type": "workspace_created",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "path": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+              "branch": "agent/task_0c669b6bf1584cfe"
+            }
+          },
+          {
+            "seq": 20,
+            "at": "2026-11-23T11:17:11.920Z",
+            "type": "run_created",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "agentId": "ag_0c85e5caea9f4105",
+            "data": {
+              "provider": "scripted",
+              "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe"
+            }
+          },
+          {
+            "seq": 21,
+            "at": "2026-11-23T11:17:11.933Z",
+            "type": "fallback_attempt",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "data": {
+              "phase": "started",
+              "provider": "scripted",
+              "model": "scripted",
+              "workerId": "worker-run_afa35f5a10614ea7",
+              "requestId": "run_afa35f5a10614ea7:task_0c669b6bf1584cfe",
+              "attemptId": "run_afa35f5a10614ea7:1",
+              "startedAt": "2026-11-23T11:17:11.933Z"
+            }
+          },
+          {
+            "seq": 22,
+            "at": "2026-11-23T11:17:17.196Z",
+            "type": "test_result",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "data": {
+              "command": "--test app.test.js",
+              "exitCode": 1,
+              "passed": false,
+              "durationMs": 0
+            }
+          },
+          {
+            "seq": 23,
+            "at": "2026-11-23T11:17:17.206Z",
+            "type": "fallback_attempt",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "data": {
+              "phase": "failed",
+              "provider": "scripted",
+              "model": "scripted",
+              "workerId": "worker-run_afa35f5a10614ea7",
+              "requestId": "run_afa35f5a10614ea7:task_0c669b6bf1584cfe",
+              "attemptId": "run_afa35f5a10614ea7:1",
+              "error": "验收失败 (exit 1)",
+              "endedAt": "2026-11-23T11:17:17.206Z"
+            }
+          },
+          {
+            "seq": 24,
+            "at": "2026-11-23T11:17:17.440Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "from": "Running",
+              "to": "Failed",
+              "attempts": 1,
+              "reason": "验收失败 (exit 1)"
+            }
+          },
+          {
+            "seq": 27,
+            "at": "2026-11-23T11:17:17.621Z",
+            "type": "review_recorded",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "reviewId": "rv_d276a6ab2bc04e00",
+              "approved": false,
+              "reviewer": "ag_6fb8dec7c1c04edc",
+              "issues": [
+                "测试失败: --test app.test.js (exit 1)"
+              ]
+            }
+          }
+        ]
+      },
+      "duringTimeline": [
+        {
+          "text": "需求分析\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "制定开发计划\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "编写程序\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "检查程序\n\n未通过 · 2026年11月23日 19:17",
+          "progress": "failed"
+        },
+        {
+          "text": "修复问题\n\n进行中 · 2026年11月23日 19:17",
+          "progress": "started"
+        },
+        {
+          "text": "测试验证\n\n未通过 · 2026年11月23日 19:17",
+          "progress": "failed"
+        },
+        {
+          "text": "最终交付\n\n暂无阶段记录",
+          "progress": ""
+        }
+      ],
+      "fixer": {
+        "task": {
+          "id": "task_4389e82e549a4e9c",
+          "projectId": "prj_7666aee65fc8492d",
+          "taskKey": "plan_7a92a98e022f4c6a:work-1:review-fix:rv_562bb7b602d14a55",
+          "inputHash": "fd687c7e5bdf5ef646936735bcde7503ba7e1488d351b46ecc5c9c120e59b860:review-fix:2026-11-23T11:17:17.632Z",
+          "title": "修复 Review: 修改 app.js，验证自动开发流程",
+          "description": "Review 未通过：测试失败: --test app.test.js (exit 1)\n修复后重新 Review + Test。",
+          "role": "fixer",
+          "status": "Completed",
+          "priority": 10,
+          "dependsOn": [],
+          "fileClaims": [
+            "app.js"
+          ],
+          "acceptance": {
+            "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+            "args": [
+              "--test",
+              "app.test.js"
+            ],
+            "display": "node --test app.test.js",
+            "timeoutMs": 120000,
+            "expectedFiles": [
+              "app.js"
+            ]
+          },
+          "provider": "scripted",
+          "providerLocked": true,
+          "payload": {
+            "files": [
+              {
+                "path": "app.js",
+                "content": "module.exports = 2;\n"
+              }
+            ]
+          },
+          "attempts": 1,
+          "maxAttempts": 1,
+          "repairCycles": 1,
+          "maxRepairCycles": 3,
+          "timeoutMs": 120000,
+          "createdAt": "2026-11-23T11:17:17.632Z",
+          "updatedAt": "2026-11-23T11:17:25.216Z",
+          "ruleIds": [
+            "rule_c2ce40a65c784289",
+            "rule_71b3be8296714a7d",
+            "rule_5b5da636e287473f",
+            "rule_8e43b3f8c0f74ba0",
+            "rule_59c0a7e56d2944de",
+            "rule_86700d56d37a4d6c"
+          ],
+          "ruleContext": "[rule_c2ce40a65c784289] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_71b3be8296714a7d] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_5b5da636e287473f] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_8e43b3f8c0f74ba0] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_59c0a7e56d2944de] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_86700d56d37a4d6c] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+          "orchestrationId": "orun_1dfc688f92744515",
+          "startedAt": "2026-11-23T11:17:11.674Z",
+          "completedAt": "2026-11-23T11:17:25.206Z",
+          "parentTaskId": "task_0c669b6bf1584cfe"
+        },
+        "orchestration": {
+          "id": "orun_1dfc688f92744515",
+          "projectId": "prj_7666aee65fc8492d",
+          "goal": "修改 app.js，验证自动开发流程",
+          "status": "completed",
+          "realAi": false,
+          "createdAt": "2026-11-23T11:17:11.459Z",
+          "maxDurationMs": 900000,
+          "plannerMode": "rules",
+          "reviewerMode": "deterministic",
+          "allowScripted": true,
+          "providerOverride": "scripted",
+          "events": [
+            {
+              "at": "2026-11-23T11:17:11.459Z",
+              "stage": "queue",
+              "status": "info",
+              "message": "已创建，等待后台执行"
+            },
+            {
+              "at": "2026-11-23T11:17:11.468Z",
+              "stage": "provider",
+              "status": "started",
+              "message": "检查真实 AI Provider"
+            },
+            {
+              "at": "2026-11-23T11:17:11.539Z",
+              "stage": "provider",
+              "status": "completed",
+              "message": "provider=scripted realAi=false",
+              "data": {
+                "provider": "scripted",
+                "realAi": false
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:11.541Z",
+              "stage": "planner",
+              "status": "started",
+              "message": "生成开发计划"
+            },
+            {
+              "at": "2026-11-23T11:17:11.584Z",
+              "stage": "planner",
+              "status": "completed",
+              "message": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+              "data": {
+                "tasks": 2,
+                "aiBacked": false
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:11.657Z",
+              "stage": "develop",
+              "status": "started",
+              "message": "并行执行开发任务",
+              "data": {
+                "tasks": 1
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:17.462Z",
+              "stage": "develop",
+              "status": "completed",
+              "message": "开发任务执行结束",
+              "data": {
+                "scheduler": [
+                  {
+                    "total": 1,
+                    "completed": 0,
+                    "failed": 1,
+                    "blocked": 0,
+                    "cancelled": 0
+                  },
+                  {
+                    "total": 2,
+                    "completed": 1,
+                    "failed": 1,
+                    "blocked": 0,
+                    "cancelled": 0
+                  }
+                ]
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:17.465Z",
+              "stage": "review",
+              "status": "started",
+              "message": "独立 Review + Fixer 循环"
+            },
+            {
+              "at": "2026-11-23T11:17:25.346Z",
+              "stage": "review",
+              "status": "completed",
+              "message": "Review + Test 通过"
+            },
+            {
+              "at": "2026-11-23T11:17:25.347Z",
+              "stage": "final_review",
+              "status": "completed",
+              "message": "独立 Final Review 通过"
+            },
+            {
+              "at": "2026-11-23T11:17:25.349Z",
+              "stage": "context",
+              "status": "started",
+              "message": "检查上下文 Handoff"
+            },
+            {
+              "at": "2026-11-23T11:17:25.499Z",
+              "stage": "context",
+              "status": "completed",
+              "message": "上下文检查结束"
+            },
+            {
+              "at": "2026-11-23T11:17:25.501Z",
+              "stage": "integrate",
+              "status": "started",
+              "message": "Integrator 合并与集成测试"
+            },
+            {
+              "at": "2026-11-23T11:17:28.041Z",
+              "stage": "integrate",
+              "status": "completed",
+              "message": "集成测试通过",
+              "data": {
+                "attempted": true,
+                "passed": true,
+                "taskId": "task_7cc69cdea5244f5d",
+                "commit": "47c7669edff995fe873d9310b187337ec154b2c1",
+                "test": {
+                  "command": "node --test app.test.js",
+                  "passed": true,
+                  "exitCode": 0
+                }
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:28.056Z",
+              "stage": "finish",
+              "status": "completed",
+              "message": "completed",
+              "data": {
+                "ok": true,
+                "realAi": false,
+                "provider": "scripted",
+                "tasks": 3,
+                "taskCount": 3,
+                "reviews": 2,
+                "reviewCount": 2,
+                "integration": {
+                  "attempted": true,
+                  "passed": true,
+                  "taskId": "task_7cc69cdea5244f5d",
+                  "commit": "47c7669edff995fe873d9310b187337ec154b2c1",
+                  "test": {
+                    "command": "node --test app.test.js",
+                    "passed": true,
+                    "exitCode": 0
+                  }
+                },
+                "finalReview": {
+                  "attempted": true,
+                  "passed": true,
+                  "findings": 0,
+                  "reason": "Final Review 通过"
+                },
+                "parallel": {
+                  "workerRuns": 1,
+                  "startDeltaMs": null,
+                  "overlapping": false
+                },
+                "modelRoutes": []
+              }
+            }
+          ],
+          "priority": 0,
+          "startedAt": "2026-11-23T11:17:11.461Z",
+          "currentStage": "finish",
+          "provider": "scripted",
+          "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\orch_69951b92d1d94919\\report.json",
+          "reportSummary": {
+            "ok": true,
+            "realAi": false,
+            "provider": "scripted",
+            "tasks": 3,
+            "taskCount": 3,
+            "reviews": 2,
+            "reviewCount": 2,
+            "integration": {
+              "attempted": true,
+              "passed": true,
+              "taskId": "task_7cc69cdea5244f5d",
+              "commit": "47c7669edff995fe873d9310b187337ec154b2c1",
+              "test": {
+                "command": "node --test app.test.js",
+                "passed": true,
+                "exitCode": 0
+              }
+            },
+            "finalReview": {
+              "attempted": true,
+              "passed": true,
+              "findings": 0,
+              "reason": "Final Review 通过"
+            },
+            "parallel": {
+              "workerRuns": 1,
+              "startDeltaMs": null,
+              "overlapping": false
+            },
+            "modelRoutes": []
+          },
+          "finishedAt": "2026-11-23T11:17:28.056Z"
+        },
+        "approvals": [],
+        "runs": [
+          {
+            "id": "run_9d81bed7ee574907",
+            "taskId": "task_4389e82e549a4e9c",
+            "agentId": "ag_bc384e9a874342a6",
+            "provider": "scripted",
+            "status": "completed",
+            "runToken": "task_4389e82e549a4e9c:1:scripted:0ce8c126a7919b7684dd421a97a975768821dd5d",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "startedAt": "2026-11-23T11:17:17.776Z",
+            "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_9d81bed7ee574907\\agent.log",
+            "heartbeatAt": "2026-11-23T11:17:24.976Z",
+            "pid": 39912,
+            "endedAt": "2026-11-23T11:17:25.022Z",
+            "exitCode": 0,
+            "summary": "scripted 已写入 app.js; tests exit 0"
+          }
+        ],
+        "repairs": [],
+        "reviews": [
+          {
+            "id": "rv_419fbf66605a41b1",
+            "taskId": "task_4389e82e549a4e9c",
+            "reviewerAgentId": "ag_a680df8b5ae1449a",
+            "developerAgentId": "ag_bc384e9a874342a6",
+            "approved": true,
+            "issues": [],
+            "findings": [],
+            "systemFindings": [],
+            "testPassed": true,
+            "changedFiles": [
+              "app.js"
+            ],
+            "createdAt": "2026-11-23T11:17:25.336Z"
+          }
+        ],
+        "tests": [
+          {
+            "id": "tr_3708407e1e4345a6",
+            "taskId": "task_4389e82e549a4e9c",
+            "command": "--test app.test.js",
+            "passed": true,
+            "exitCode": 0,
+            "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "durationMs": 0,
+            "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_9d81bed7ee574907\\test.stdout.log",
+            "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_9d81bed7ee574907\\test.stderr.log",
+            "startedAt": "2026-11-23T11:17:24.842Z",
+            "endedAt": "2026-11-23T11:17:24.842Z",
+            "createdAt": "2026-11-23T11:17:24.842Z",
+            "runId": "run_9d81bed7ee574907"
+          }
+        ],
+        "repairTests": [],
+        "events": [
+          {
+            "seq": 28,
+            "at": "2026-11-23T11:17:17.632Z",
+            "type": "task_created",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "title": "修复 Review: 修改 app.js，验证自动开发流程",
+              "status": "Pending",
+              "fileClaims": [
+                "app.js"
+              ]
+            }
+          },
+          {
+            "seq": 29,
+            "at": "2026-11-23T11:17:17.641Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "fields": [
+                "ruleIds",
+                "ruleContext"
+              ]
+            }
+          },
+          {
+            "seq": 30,
+            "at": "2026-11-23T11:17:17.652Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "fields": [
+                "payload"
+              ]
+            }
+          },
+          {
+            "seq": 33,
+            "at": "2026-11-23T11:17:17.687Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "from": "Pending",
+              "to": "Ready",
+              "attempts": 0
+            }
+          },
+          {
+            "seq": 34,
+            "at": "2026-11-23T11:17:17.697Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "from": "Ready",
+              "to": "Running",
+              "attempts": 1
+            }
+          },
+          {
+            "seq": 35,
+            "at": "2026-11-23T11:17:17.707Z",
+            "type": "task_launched",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "attempts": 1,
+              "concurrency": 1
+            }
+          },
+          {
+            "seq": 36,
+            "at": "2026-11-23T11:17:17.776Z",
+            "type": "run_created",
+            "taskId": "task_4389e82e549a4e9c",
+            "runId": "run_9d81bed7ee574907",
+            "agentId": "ag_bc384e9a874342a6",
+            "data": {
+              "provider": "scripted",
+              "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe"
+            }
+          },
+          {
+            "seq": 37,
+            "at": "2026-11-23T11:17:17.790Z",
+            "type": "fallback_attempt",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "runId": "run_9d81bed7ee574907",
+            "data": {
+              "phase": "started",
+              "provider": "scripted",
+              "model": "scripted",
+              "workerId": "worker-run_9d81bed7ee574907",
+              "requestId": "run_9d81bed7ee574907:task_4389e82e549a4e9c",
+              "attemptId": "run_9d81bed7ee574907:1",
+              "startedAt": "2026-11-23T11:17:17.790Z"
+            }
+          },
+          {
+            "seq": 38,
+            "at": "2026-11-23T11:17:25.015Z",
+            "type": "test_result",
+            "taskId": "task_4389e82e549a4e9c",
+            "runId": "run_9d81bed7ee574907",
+            "data": {
+              "command": "--test app.test.js",
+              "exitCode": 0,
+              "passed": true,
+              "durationMs": 0
+            }
+          },
+          {
+            "seq": 39,
+            "at": "2026-11-23T11:17:25.023Z",
+            "type": "fallback_attempt",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "runId": "run_9d81bed7ee574907",
+            "data": {
+              "phase": "succeeded",
+              "provider": "scripted",
+              "model": "scripted",
+              "workerId": "worker-run_9d81bed7ee574907",
+              "requestId": "run_9d81bed7ee574907:task_4389e82e549a4e9c",
+              "attemptId": "run_9d81bed7ee574907:1",
+              "endedAt": "2026-11-23T11:17:25.023Z"
+            }
+          },
+          {
+            "seq": 40,
+            "at": "2026-11-23T11:17:25.198Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "from": "Running",
+              "to": "Review",
+              "attempts": 1
+            }
+          },
+          {
+            "seq": 41,
+            "at": "2026-11-23T11:17:25.216Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "from": "Review",
+              "to": "Completed",
+              "attempts": 1
+            }
+          },
+          {
+            "seq": 44,
+            "at": "2026-11-23T11:17:25.336Z",
+            "type": "review_recorded",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "reviewId": "rv_419fbf66605a41b1",
+              "approved": true,
+              "reviewer": "ag_a680df8b5ae1449a",
+              "issues": []
+            }
+          },
+          {
+            "seq": 45,
+            "at": "2026-11-23T11:17:25.481Z",
+            "type": "checkpoint_created",
+            "taskId": "task_4389e82e549a4e9c",
+            "runId": "run_9d81bed7ee574907",
+            "data": {
+              "phase": "handoff",
+              "summary": "Handoff: Review 未通过：测试失败: --test app.test.js (exit 1)\n修复后重新 Review + Test。"
+            }
+          },
+          {
+            "seq": 46,
+            "at": "2026-11-23T11:17:25.490Z",
+            "type": "handoff_created",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_4389e82e549a4e9c",
+            "data": {
+              "handoffId": "ho_f2d08010f4264cae",
+              "contextUsage": {
+                "usedTokens": 26,
+                "limitTokens": null,
+                "percent": null,
+                "status": "estimated"
+              }
+            }
+          }
+        ]
+      },
+      "fixerFile": "module.exports = 2;\n",
+      "fixerDiff": "diff --git a/app.js b/app.js\nindex bd816ea..4bbffde 100644\n--- a/app.js\n+++ b/app.js\n@@ -1 +1 @@\n-module.exports = 1;\n+module.exports = 2;\n",
+      "finalTimeline": [
+        {
+          "text": "需求分析\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "制定开发计划\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "编写程序\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "检查程序\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "修复问题\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "测试验证\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        },
+        {
+          "text": "最终交付\n\n已完成 · 2026年11月23日 19:17",
+          "progress": "completed"
+        }
+      ],
+      "final": {
+        "task": {
+          "id": "task_0c669b6bf1584cfe",
+          "projectId": "prj_7666aee65fc8492d",
+          "taskKey": "plan_7a92a98e022f4c6a:work-1",
+          "inputHash": "fd687c7e5bdf5ef646936735bcde7503ba7e1488d351b46ecc5c9c120e59b860",
+          "title": "修改 app.js，验证自动开发流程",
+          "description": "修改 app.js，验证自动开发流程\n\n验收命令：node --test app.test.js\n修改文件：app.js",
+          "role": "worker",
+          "status": "Failed",
+          "priority": 10,
+          "dependsOn": [],
+          "fileClaims": [
+            "app.js"
+          ],
+          "acceptance": {
+            "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+            "args": [
+              "--test",
+              "app.test.js"
+            ],
+            "display": "node --test app.test.js",
+            "timeoutMs": 120000,
+            "expectedFiles": [
+              "app.js"
+            ]
+          },
+          "provider": "scripted",
+          "providerLocked": true,
+          "payload": {
+            "files": [
+              {
+                "path": "app.js",
+                "content": "module.exports = 0;\n"
+              }
+            ]
+          },
+          "attempts": 1,
+          "maxAttempts": 1,
+          "repairCycles": 0,
+          "maxRepairCycles": 3,
+          "timeoutMs": 120000,
+          "createdAt": "2026-11-23T11:17:11.597Z",
+          "updatedAt": "2026-11-23T11:17:17.439Z",
+          "ruleIds": [
+            "rule_c2ce40a65c784289",
+            "rule_71b3be8296714a7d",
+            "rule_5b5da636e287473f",
+            "rule_8e43b3f8c0f74ba0",
+            "rule_59c0a7e56d2944de",
+            "rule_86700d56d37a4d6c"
+          ],
+          "ruleContext": "[rule_c2ce40a65c784289] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_71b3be8296714a7d] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_5b5da636e287473f] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_8e43b3f8c0f74ba0] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_59c0a7e56d2944de] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_86700d56d37a4d6c] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+          "orchestrationId": "orun_1dfc688f92744515",
+          "startedAt": "2026-11-23T11:17:11.674Z",
+          "completedAt": "2026-11-23T11:17:17.440Z",
+          "lastError": "验收失败 (exit 1)"
+        },
+        "orchestration": {
+          "id": "orun_1dfc688f92744515",
+          "projectId": "prj_7666aee65fc8492d",
+          "goal": "修改 app.js，验证自动开发流程",
+          "status": "completed",
+          "realAi": false,
+          "createdAt": "2026-11-23T11:17:11.459Z",
+          "maxDurationMs": 900000,
+          "plannerMode": "rules",
+          "reviewerMode": "deterministic",
+          "allowScripted": true,
+          "providerOverride": "scripted",
+          "events": [
+            {
+              "at": "2026-11-23T11:17:11.459Z",
+              "stage": "queue",
+              "status": "info",
+              "message": "已创建，等待后台执行"
+            },
+            {
+              "at": "2026-11-23T11:17:11.468Z",
+              "stage": "provider",
+              "status": "started",
+              "message": "检查真实 AI Provider"
+            },
+            {
+              "at": "2026-11-23T11:17:11.539Z",
+              "stage": "provider",
+              "status": "completed",
+              "message": "provider=scripted realAi=false",
+              "data": {
+                "provider": "scripted",
+                "realAi": false
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:11.541Z",
+              "stage": "planner",
+              "status": "started",
+              "message": "生成开发计划"
+            },
+            {
+              "at": "2026-11-23T11:17:11.584Z",
+              "stage": "planner",
+              "status": "completed",
+              "message": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+              "data": {
+                "tasks": 2,
+                "aiBacked": false
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:11.657Z",
+              "stage": "develop",
+              "status": "started",
+              "message": "并行执行开发任务",
+              "data": {
+                "tasks": 1
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:17.462Z",
+              "stage": "develop",
+              "status": "completed",
+              "message": "开发任务执行结束",
+              "data": {
+                "scheduler": [
+                  {
+                    "total": 1,
+                    "completed": 0,
+                    "failed": 1,
+                    "blocked": 0,
+                    "cancelled": 0
+                  },
+                  {
+                    "total": 2,
+                    "completed": 1,
+                    "failed": 1,
+                    "blocked": 0,
+                    "cancelled": 0
+                  }
+                ]
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:17.465Z",
+              "stage": "review",
+              "status": "started",
+              "message": "独立 Review + Fixer 循环"
+            },
+            {
+              "at": "2026-11-23T11:17:25.346Z",
+              "stage": "review",
+              "status": "completed",
+              "message": "Review + Test 通过"
+            },
+            {
+              "at": "2026-11-23T11:17:25.347Z",
+              "stage": "final_review",
+              "status": "completed",
+              "message": "独立 Final Review 通过"
+            },
+            {
+              "at": "2026-11-23T11:17:25.349Z",
+              "stage": "context",
+              "status": "started",
+              "message": "检查上下文 Handoff"
+            },
+            {
+              "at": "2026-11-23T11:17:25.499Z",
+              "stage": "context",
+              "status": "completed",
+              "message": "上下文检查结束"
+            },
+            {
+              "at": "2026-11-23T11:17:25.501Z",
+              "stage": "integrate",
+              "status": "started",
+              "message": "Integrator 合并与集成测试"
+            },
+            {
+              "at": "2026-11-23T11:17:28.041Z",
+              "stage": "integrate",
+              "status": "completed",
+              "message": "集成测试通过",
+              "data": {
+                "attempted": true,
+                "passed": true,
+                "taskId": "task_7cc69cdea5244f5d",
+                "commit": "47c7669edff995fe873d9310b187337ec154b2c1",
+                "test": {
+                  "command": "node --test app.test.js",
+                  "passed": true,
+                  "exitCode": 0
+                }
+              }
+            },
+            {
+              "at": "2026-11-23T11:17:28.056Z",
+              "stage": "finish",
+              "status": "completed",
+              "message": "completed",
+              "data": {
+                "ok": true,
+                "realAi": false,
+                "provider": "scripted",
+                "tasks": 3,
+                "taskCount": 3,
+                "reviews": 2,
+                "reviewCount": 2,
+                "integration": {
+                  "attempted": true,
+                  "passed": true,
+                  "taskId": "task_7cc69cdea5244f5d",
+                  "commit": "47c7669edff995fe873d9310b187337ec154b2c1",
+                  "test": {
+                    "command": "node --test app.test.js",
+                    "passed": true,
+                    "exitCode": 0
+                  }
+                },
+                "finalReview": {
+                  "attempted": true,
+                  "passed": true,
+                  "findings": 0,
+                  "reason": "Final Review 通过"
+                },
+                "parallel": {
+                  "workerRuns": 1,
+                  "startDeltaMs": null,
+                  "overlapping": false
+                },
+                "modelRoutes": []
+              }
+            }
+          ],
+          "priority": 0,
+          "startedAt": "2026-11-23T11:17:11.461Z",
+          "currentStage": "finish",
+          "provider": "scripted",
+          "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\orch_69951b92d1d94919\\report.json",
+          "reportSummary": {
+            "ok": true,
+            "realAi": false,
+            "provider": "scripted",
+            "tasks": 3,
+            "taskCount": 3,
+            "reviews": 2,
+            "reviewCount": 2,
+            "integration": {
+              "attempted": true,
+              "passed": true,
+              "taskId": "task_7cc69cdea5244f5d",
+              "commit": "47c7669edff995fe873d9310b187337ec154b2c1",
+              "test": {
+                "command": "node --test app.test.js",
+                "passed": true,
+                "exitCode": 0
+              }
+            },
+            "finalReview": {
+              "attempted": true,
+              "passed": true,
+              "findings": 0,
+              "reason": "Final Review 通过"
+            },
+            "parallel": {
+              "workerRuns": 1,
+              "startDeltaMs": null,
+              "overlapping": false
+            },
+            "modelRoutes": []
+          },
+          "finishedAt": "2026-11-23T11:17:28.056Z"
+        },
+        "approvals": [],
+        "runs": [
+          {
+            "id": "run_afa35f5a10614ea7",
+            "taskId": "task_0c669b6bf1584cfe",
+            "agentId": "ag_0c85e5caea9f4105",
+            "provider": "scripted",
+            "status": "failed",
+            "runToken": "task_0c669b6bf1584cfe:1:scripted:0ce8c126a7919b7684dd421a97a975768821dd5d",
+            "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "startedAt": "2026-11-23T11:17:11.920Z",
+            "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_afa35f5a10614ea7\\agent.log",
+            "heartbeatAt": "2026-11-23T11:17:17.163Z",
+            "pid": 6364,
+            "endedAt": "2026-11-23T11:17:17.216Z",
+            "exitCode": 1,
+            "errorCode": "test_failed",
+            "errorMessage": "验收失败 (exit 1)"
+          }
+        ],
+        "repairs": [
+          {
+            "id": "task_4389e82e549a4e9c",
+            "status": "Completed",
+            "updatedAt": "2026-11-23T11:17:25.216Z"
+          }
+        ],
+        "reviews": [
+          {
+            "id": "rv_d276a6ab2bc04e00",
+            "taskId": "task_0c669b6bf1584cfe",
+            "reviewerAgentId": "ag_6fb8dec7c1c04edc",
+            "developerAgentId": "ag_0c85e5caea9f4105",
+            "approved": false,
+            "issues": [
+              "测试失败: --test app.test.js (exit 1)"
+            ],
+            "findings": [
+              {
+                "severity": "High",
+                "issueType": "test",
+                "explanation": "测试失败: --test app.test.js (exit 1)",
+                "suggestedFix": "修复问题并补充测试后重新审查"
+              }
+            ],
+            "systemFindings": [],
+            "testPassed": false,
+            "changedFiles": [
+              "app.js"
+            ],
+            "createdAt": "2026-11-23T11:17:17.621Z"
+          },
+          {
+            "id": "rv_419fbf66605a41b1",
+            "taskId": "task_4389e82e549a4e9c",
+            "reviewerAgentId": "ag_a680df8b5ae1449a",
+            "developerAgentId": "ag_bc384e9a874342a6",
+            "approved": true,
+            "issues": [],
+            "findings": [],
+            "systemFindings": [],
+            "testPassed": true,
+            "changedFiles": [
+              "app.js"
+            ],
+            "createdAt": "2026-11-23T11:17:25.336Z"
+          }
+        ],
+        "tests": [
+          {
+            "id": "tr_c778868b4b7549ae",
+            "taskId": "task_0c669b6bf1584cfe",
+            "command": "--test app.test.js",
+            "passed": false,
+            "exitCode": 1,
+            "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "durationMs": 0,
+            "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_afa35f5a10614ea7\\test.stdout.log",
+            "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_afa35f5a10614ea7\\test.stderr.log",
+            "startedAt": "2026-11-23T11:17:17.163Z",
+            "endedAt": "2026-11-23T11:17:17.163Z",
+            "createdAt": "2026-11-23T11:17:17.163Z",
+            "runId": "run_afa35f5a10614ea7"
+          }
+        ],
+        "repairTests": [
+          {
+            "id": "tr_3708407e1e4345a6",
+            "taskId": "task_4389e82e549a4e9c",
+            "command": "--test app.test.js",
+            "passed": true,
+            "exitCode": 0,
+            "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+            "durationMs": 0,
+            "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_9d81bed7ee574907\\test.stdout.log",
+            "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\runs\\run_9d81bed7ee574907\\test.stderr.log",
+            "startedAt": "2026-11-23T11:17:24.842Z",
+            "endedAt": "2026-11-23T11:17:24.842Z",
+            "createdAt": "2026-11-23T11:17:24.842Z",
+            "runId": "run_9d81bed7ee574907"
+          }
+        ],
+        "events": [
+          {
+            "seq": 9,
+            "at": "2026-11-23T11:17:11.597Z",
+            "type": "task_created",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "title": "修改 app.js，验证自动开发流程",
+              "status": "Pending",
+              "fileClaims": [
+                "app.js"
+              ]
+            }
+          },
+          {
+            "seq": 10,
+            "at": "2026-11-23T11:17:11.608Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "ruleIds",
+                "ruleContext"
+              ]
+            }
+          },
+          {
+            "seq": 11,
+            "at": "2026-11-23T11:17:11.618Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "provider",
+                "providerLocked",
+                "maxAttempts"
+              ]
+            }
+          },
+          {
+            "seq": 12,
+            "at": "2026-11-23T11:17:11.627Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "orchestrationId"
+              ]
+            }
+          },
+          {
+            "seq": 14,
+            "at": "2026-11-23T11:17:11.648Z",
+            "type": "task_updated",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "fields": [
+                "payload"
+              ]
+            }
+          },
+          {
+            "seq": 16,
+            "at": "2026-11-23T11:17:11.667Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "from": "Pending",
+              "to": "Ready",
+              "attempts": 0
+            }
+          },
+          {
+            "seq": 17,
+            "at": "2026-11-23T11:17:11.674Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "from": "Ready",
+              "to": "Running",
+              "attempts": 1
+            }
+          },
+          {
+            "seq": 18,
+            "at": "2026-11-23T11:17:11.681Z",
+            "type": "task_launched",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "attempts": 1,
+              "concurrency": 1
+            }
+          },
+          {
+            "seq": 19,
+            "at": "2026-11-23T11:17:11.868Z",
+            "type": "workspace_created",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "path": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe",
+              "branch": "agent/task_0c669b6bf1584cfe"
+            }
+          },
+          {
+            "seq": 20,
+            "at": "2026-11-23T11:17:11.920Z",
+            "type": "run_created",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "agentId": "ag_0c85e5caea9f4105",
+            "data": {
+              "provider": "scripted",
+              "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui02-final-pwgEFv\\workspaces\\prj_7666aee65fc8492d\\task_0c669b6bf1584cfe"
+            }
+          },
+          {
+            "seq": 21,
+            "at": "2026-11-23T11:17:11.933Z",
+            "type": "fallback_attempt",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "data": {
+              "phase": "started",
+              "provider": "scripted",
+              "model": "scripted",
+              "workerId": "worker-run_afa35f5a10614ea7",
+              "requestId": "run_afa35f5a10614ea7:task_0c669b6bf1584cfe",
+              "attemptId": "run_afa35f5a10614ea7:1",
+              "startedAt": "2026-11-23T11:17:11.933Z"
+            }
+          },
+          {
+            "seq": 22,
+            "at": "2026-11-23T11:17:17.196Z",
+            "type": "test_result",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "data": {
+              "command": "--test app.test.js",
+              "exitCode": 1,
+              "passed": false,
+              "durationMs": 0
+            }
+          },
+          {
+            "seq": 23,
+            "at": "2026-11-23T11:17:17.206Z",
+            "type": "fallback_attempt",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "runId": "run_afa35f5a10614ea7",
+            "data": {
+              "phase": "failed",
+              "provider": "scripted",
+              "model": "scripted",
+              "workerId": "worker-run_afa35f5a10614ea7",
+              "requestId": "run_afa35f5a10614ea7:task_0c669b6bf1584cfe",
+              "attemptId": "run_afa35f5a10614ea7:1",
+              "error": "验收失败 (exit 1)",
+              "endedAt": "2026-11-23T11:17:17.206Z"
+            }
+          },
+          {
+            "seq": 24,
+            "at": "2026-11-23T11:17:17.440Z",
+            "type": "task_status_changed",
+            "projectId": "prj_7666aee65fc8492d",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "from": "Running",
+              "to": "Failed",
+              "attempts": 1,
+              "reason": "验收失败 (exit 1)"
+            }
+          },
+          {
+            "seq": 27,
+            "at": "2026-11-23T11:17:17.621Z",
+            "type": "review_recorded",
+            "taskId": "task_0c669b6bf1584cfe",
+            "data": {
+              "reviewId": "rv_d276a6ab2bc04e00",
+              "approved": false,
+              "reviewer": "ag_6fb8dec7c1c04edc",
+              "issues": [
+                "测试失败: --test app.test.js (exit 1)"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "ok": true
+}

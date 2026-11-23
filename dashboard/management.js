@@ -67,7 +67,7 @@
   function renderTasks(items) {
     return `<div class="management-table">${items.map((task) => `<article class="management-row">
       <div><h3>${text(task.title)}</h3><p>${text(task.projectName || '未知项目')}</p></div>
-      <div>${pill(task.status)}</div><div class="management-actions">${button('task', '任务详情', task.id)}</div>
+      <div>${task.pendingApproval ? '<span class="management-pill">等待审批</span>' : pill(task.status)}</div><div class="management-actions">${button('task', '任务详情', task.id)}</div>
     </article>`).join('')}</div>`;
   }
 
@@ -77,14 +77,18 @@
   ];
   function timeline(detail) {
     const events = detail.orchestration?.events || [];
+    const review = detail.reviews.at(-1);
+    const test = [...detail.tests, ...detail.repairTests].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return phases.map(([name, stages], index) => {
       const evidence = events.filter((event) => stages.includes(event.stage)).at(-1);
+      if (index === 2 && !detail.runs.length) return { name };
+      if (index === 3 && review) return { name, progress: review.approved ? 'completed' : 'failed', at: review.createdAt };
+      if (index === 3 && !review && !detail.runs.length) return { name };
       if (index === 4) {
         const fix = detail.task.role === 'fixer' ? detail.task : detail.repairs[0];
-        if (fix) return { name, progress: { Completed: 'completed', Failed: 'failed', Blocked: 'failed', Running: 'started', Retrying: 'started' }[fix.status], at: fix.updatedAt };
+        if (fix) return { name, progress: { Completed: 'completed', Failed: 'failed', Blocked: 'failed', Cancelled: 'failed', Running: 'started', Retrying: 'started', Pending: 'queued', Ready: 'queued' }[fix.status], at: fix.updatedAt };
       }
-      if (index === 5 && detail.tests.length) {
-        const test = [...detail.tests].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      if (index === 5 && test) {
         return { name, progress: test.passed ? 'completed' : 'failed', at: test.createdAt };
       }
       if (index === 0 && evidence) return { name, progress: evidence.status === 'completed' ? 'completed' : 'started', at: evidence.at };
@@ -92,30 +96,46 @@
     });
   }
 
+  function renderRuleApprovals(approvals) {
+    const states = { pending: '等待审批', approved: '已批准', denied: '已拒绝', expired: '审批已超时' };
+    const risk = { low: '低', medium: '中', high: '高', critical: '严重' };
+    return approvals.map((approval) => `<section class="management-approval" aria-label="人工审批">
+      <h3>人工审批 · ${states[approval.status] || '未知状态'}</h3>
+      <p>风险等级 ${risk[approval.risk] || '未知'}</p><p>${text(approval.reason)}</p>
+      ${approval.note ? `<p>${text(approval.note)}</p>` : ''}
+      ${approval.status === 'pending' ? `<div class="management-actions">${button('approve-rule', '批准继续', approval.approvalId)}${button('deny-rule', '拒绝并阻断', approval.approvalId)}</div><p role="alert"></p>` : ''}
+    </section>`).join('');
+  }
+
   function renderTask(detail) {
-    const { task, project, orchestration, runs, usage, workers, approvals } = detail;
+    const { task, project, orchestration, runs, usage, workers, approvals, ruleApprovals } = detail;
     const steps = timeline(detail);
     const current = steps.filter((step) => step.progress && step.at).sort((a, b) => b.at.localeCompare(a.at))[0];
-    const needsAction = approvals.some((approval) => approval.status === 'pending');
-    const problem = task.lastError || task.blockedReason || orchestration?.blockedReason || orchestration?.error;
-    const status = labels[task.status] || task.status;
+    const pendingRule = ruleApprovals.some((approval) => approval.status === 'pending');
+    const needsAction = pendingRule || approvals.some((approval) => approval.status === 'pending');
+    const latestFix = detail.repairs[0];
+    const fixInProgress = latestFix && ['Pending', 'Ready', 'Running', 'Retrying'].includes(latestFix.status);
+    const fixed = task.status === 'Failed' && latestFix?.status === 'Completed' && orchestration?.status === 'completed';
+    const problem = latestFix?.lastError || task.blockedReason || task.lastError || orchestration?.blockedReason || orchestration?.error;
+    const status = pendingRule ? '等待审批' : fixed ? '修复后已完成' : labels[task.status] || task.status;
     const integration = orchestration?.reportSummary?.integration;
     const delivery = orchestration?.status === 'completed' && integration?.passed
       ? '编排已完成，集成验收通过' : orchestration?.status === 'completed'
-        ? '编排已完成，暂无集成验收记录' : orchestration ? '交付尚未确认' : '暂无交付记录';
-    const next = needsAction ? '等待用户审批' : ['Failed', 'Cancelled', 'Blocked'].includes(task.status)
+        ? '编排已完成，暂无集成验收记录' : orchestration?.status === 'failed' ? '未通过，交付已停止' : orchestration ? '交付尚未确认' : '暂无交付记录';
+    const next = needsAction ? '等待用户审批' : fixInProgress ? '正在处理修复任务' : fixed ? '查看交付结果' : ['Failed', 'Cancelled', 'Blocked'].includes(task.status)
       ? '查看遇到的问题' : ({ Pending: '等待调度', Ready: '等待执行', Review: '等待检查', Completed: orchestration?.status === 'completed' ? '查看交付结果' : '等待交付确认' }[task.status] || '后端尚未记录下一步');
     const usageRows = usage.map((row) => `${row.provider} / ${row.model || '未知模型'} · Token ${row.totalTokens ?? '未知'} · Cost ${row.costUsd == null ? '未知' : '$' + row.costUsd}`);
     return `<article class="management-detail">
       <div class="management-actions">${button('back', '返回任务列表')} ${project ? button('workspace', '打开对应项目', project.id) : ''} ${button('reload', '刷新状态')}</div>
       <div class="management-task-heading"><h3>${text(task.title)}</h3><p>${text(project?.name || '未知项目')} · ${text(status)}</p></div>
       <div class="management-task-columns"><section aria-label="任务概况" class="management-task-summary">
-      <h3>任务概况</h3><dl><dt>当前阶段</dt><dd>${text(current?.name || '暂无阶段记录')}</dd><dt>下一步</dt><dd>${text(next)}</dd>
+      <h3>任务概况</h3><dl><dt>当前阶段</dt><dd>${text(pendingRule ? '等待审批' : fixInProgress ? '修复问题' : current?.name || '暂无阶段记录')}</dd><dt>下一步</dt><dd>${text(next)}</dd>
       <dt>用户处理</dt><dd>${needsAction ? '有待审批事项' : '暂无待审批事项'}</dd>
       <dt>遇到的问题</dt><dd>${text(problem || '暂无记录')}</dd><dt>交付结果</dt><dd>${delivery}</dd></dl>
+      ${renderRuleApprovals(ruleApprovals)}
       </section><section aria-label="开发阶段" class="management-task-stages">
       <h3>开发阶段</h3><p>需求与计划共享分析记录，测试结果来自此任务。</p>
-      <ol class="management-timeline">${steps.map((step) => `<li data-progress="${text(step.progress)}"><b>${step.name}</b><p>${({ completed: '已完成', started: '已开始', failed: '未通过' })[step.progress] || '暂无阶段记录'}${step.at ? ' · ' + date(step.at) : ''}</p></li>`).join('')}</ol>
+      <ol class="management-timeline">${steps.map((step) => `<li data-progress="${text(step.progress)}"><b>${step.name}</b><p>${({ completed: '已完成', started: '进行中', failed: '未通过', queued: '等待执行' })[step.progress] || '暂无阶段记录'}${step.at ? ' · ' + date(step.at) : ''}</p></li>`).join('')}</ol>
       </section></div>
       <details><summary>高级详情</summary>
       <dl><dt>RunId</dt><dd>${text([orchestration?.id, ...runs.map((run) => run.id)].filter(Boolean).join(' · ') || '暂无记录')}</dd>
@@ -212,6 +232,24 @@
     if (action === 'project' || action === 'task') location.hash = `${view.page}?id=${encodeURIComponent(id)}`;
     if (action === 'project-tasks') location.hash = `development-tasks?project=${encodeURIComponent(id)}`;
     if (action === 'latest-task') location.hash = `development-tasks?id=${encodeURIComponent(id)}`;
+    if (action === 'approve-rule' || action === 'deny-rule') {
+      const section = target.closest('.management-approval');
+      const buttons = [...section.querySelectorAll('button')];
+      const notice = section.querySelector('[role="alert"]');
+      const decision = action === 'approve-rule' ? 'approve' : 'deny';
+      if (buttons.some((item) => item.disabled)) return;
+      buttons.forEach((item) => { item.disabled = true; });
+      try {
+        await request(`rules/approvals/${encodeURIComponent(id)}/${decision}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ note: decision === 'approve' ? '用户批准继续' : '用户拒绝本次变更' }),
+        });
+        if (section.isConnected) await load();
+      } catch {
+        notice.textContent = '提交审批失败。请刷新状态，确认该审批是否已处理。';
+        buttons.forEach((item) => { item.disabled = false; });
+      }
+    }
     if (action === 'workspace') {
       const current = view;
       try {

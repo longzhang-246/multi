@@ -698,7 +698,13 @@ export class AutonomousOrchestrator {
       if (child && passed) this.store.setTaskStatus(parent.id, 'Completed', { blockedReason: undefined, lastError: undefined });
     }
     const initialWorkers = this.ownTasks(projectId).filter((task) => task.role === 'worker');
-    if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed')) {
+    const repairable = new Set(initialWorkers.filter((task) => {
+      if (task.status !== 'Failed' || !this.workspaceForTask(task)) return false;
+      const run = this.store.state.runs.filter((item) => item.taskId === task.id).at(-1);
+      return run?.errorCode === 'test_failed' &&
+        this.store.state.testResults.some((test) => test.runId === run.id && !test.passed && typeof test.exitCode === 'number' && test.exitCode !== 0);
+    }).map((task) => task.id));
+    if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed' && !repairable.has(task.id))) {
       return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
     }
     let cycles = 0;
@@ -706,7 +712,7 @@ export class AutonomousOrchestrator {
     let taskBlocked = false;
     while (true) {
       const tasks = this.ownTasks(projectId).filter(
-        (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed',
+        (task) => (['worker', 'fixer'].includes(task.role) && task.status === 'Completed') || repairable.has(task.id),
       );
       let createdFix = false;
       for (const task of tasks) {
@@ -982,6 +988,9 @@ export class AutonomousOrchestrator {
         return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
       }
       await this.runScheduler(projectId, state, audit);
+      if (this.ownTasks(projectId).some((task) => task.role === 'fixer' && task.status !== 'Completed')) {
+        return { passed: false, exhausted: false, reason: '修复任务未通过验收，已停止交付' };
+      }
     }
     return { passed: true, exhausted: false, reason: 'Review + Test 通过' };
   }
@@ -1208,8 +1217,11 @@ export class AutonomousOrchestrator {
       (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed' &&
         (!scopeTaskIds || scopeTaskIds.has(task.id)),
     );
+    const repaired = new Set(allTasks.filter((task) => task.role === 'fixer' && task.status === 'Completed' &&
+      (!scopeTaskIds || scopeTaskIds.has(task.id))).map((task) => task.parentTaskId));
     const invalid = allTasks.filter(
       (task) => ['worker', 'fixer'].includes(task.role) && task.status !== 'Completed' &&
+        !(task.status === 'Failed' && repaired.has(task.id)) &&
         (!scopeTaskIds || scopeTaskIds.has(task.id)),
     );
     if (invalid.length) {

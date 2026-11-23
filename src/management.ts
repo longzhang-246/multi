@@ -23,15 +23,16 @@ export function pageRows<T>(rows: T[], query: URLSearchParams) {
   return { items: rows.slice((page - 1) * size, page * size), total: rows.length, page, pages };
 }
 
-export function taskRows(store: StateStore, query: URLSearchParams) {
+export function taskRows(store: StateStore, query: URLSearchParams, pending = new Set<string>()) {
   const projectId = query.get('projectId') || undefined;
   const group = query.get('group') || '';
   const names = new Map(store.state.projects.map((project) => [project.id, project.name]));
   return store.listTasks(projectId)
-    .filter((task) => (!group || (Object.hasOwn(groups, group) && groups[group].includes(task.status))) &&
+    .filter((task) => (!group || (group === 'waiting' && pending.has(task.id)) ||
+      (Object.hasOwn(groups, group) && groups[group].includes(task.status) && !(group === 'active' && pending.has(task.id)))) &&
       matches(query, task.title, task.description, names.get(task.projectId)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
-    .map(({ id, title, status, updatedAt, projectId }) => ({ id, title, status, updatedAt, projectId, projectName: names.get(projectId) }));
+    .map(({ id, title, status, updatedAt, projectId }) => ({ id, title, status, updatedAt, projectId, projectName: names.get(projectId), pendingApproval: pending.has(id) }));
 }
 
 export function projectRows(store: StateStore, query: URLSearchParams) {

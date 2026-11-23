@@ -58,17 +58,21 @@ export class ReviewGate {
     return [...this.store.state.testResults].reverse().find((result) => result.taskId === taskId);
   }
 
+  private workspaceFor(task: Task) {
+    const run = this.store.state.runs.filter((candidate) => candidate.taskId === task.id).at(-1);
+    return this.store.state.workspaces.find((workspace) => workspace.taskId === task.id && workspace.status === 'active') ||
+      (task.role === 'fixer' && run
+        ? this.store.state.workspaces.find((workspace) => workspace.path === run.workspacePath && workspace.status === 'active')
+        : undefined);
+  }
+
   private changedFiles(task: Task): string[] {
     if (!this.workspaces) return [];
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
     if (!run) return [];
     try {
-      const workspace = this.store.state.workspaces.find(
-        (candidate) => candidate.taskId === task.id && candidate.status === 'active',
-      ) || (task.parentTaskId
-        ? this.store.state.workspaces.find(
-            (candidate) => candidate.taskId === task.parentTaskId && candidate.status === 'active',
-          )
+      const workspace = this.workspaceFor(task) || (task.parentTaskId
+        ? this.store.state.workspaces.find((candidate) => candidate.taskId === task.parentTaskId && candidate.status === 'active')
         : undefined);
       return this.workspaces.changedFilesSince(run.workspacePath, workspace?.baseCommit);
     } catch {
@@ -78,7 +82,7 @@ export class ReviewGate {
 
   private securityIssues(task: Task, changedFiles: string[]): { issues: string[]; findings: ReviewFinding[] } {
     if (!this.workspaces) return { issues: [], findings: [] };
-    const workspace = this.store.state.workspaces.find((candidate) => candidate.taskId === task.id && candidate.status === 'active');
+    const workspace = this.workspaceFor(task);
     if (!workspace) return { issues: [], findings: [] };
     const issues: string[] = [];
     const findings: ReviewFinding[] = [];
@@ -113,6 +117,10 @@ export class ReviewGate {
   createFixTask(task: Task, issues: string[]): Task | undefined {
     const cycles = task.repairCycles || 0;
     if (cycles >= (task.maxRepairCycles || 0)) return undefined;
+    const run = this.store.state.runs.filter((item) => item.taskId === task.id).at(-1);
+    const test = this.latestTest(task.id);
+    const failedTest = task.status === 'Failed' && run?.errorCode === 'test_failed' &&
+      test?.runId === run.id && typeof test.exitCode === 'number' && test.exitCode !== 0;
     const now = nowIso();
     return this.store.createTask({
       ...task,
@@ -123,7 +131,8 @@ export class ReviewGate {
       description: `Review 未通过：${issues.join('；')}\n修复后重新 Review + Test。`,
       role: 'fixer',
       status: 'Pending',
-      dependsOn: [task.id],
+      // A failed test has already ended the parent attempt; a Fixer may reuse its worktree.
+      dependsOn: failedTest ? [] : [task.id],
       attempts: 0,
       repairCycles: cycles + 1,
       parentTaskId: task.id,

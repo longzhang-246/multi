@@ -543,13 +543,15 @@ export class AgentRuntime {
       await worker.shutdown();
       const summary = String(message.summary || (message.ok ? 'worker completed' : 'worker failed'));
       registration.update({ status: message.ok ? 'success' : 'failed', exitCode, error: message.ok ? undefined : summary, result: { ok: Boolean(message.ok), summary } });
+      const evidence = message.evidence as ExecutionEvidence | undefined;
+      if (evidence?.testResult) {
+        this.store.addTestResult({ ...evidence.testResult, id: newId('tr'), runId, taskId: task.id });
+      }
       if (!message.ok) {
         this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'failed', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, error: String(message.summary || 'worker failed'), endedAt: nowIso() } });
-        this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: String(message.errorCode || 'provider_error'), errorMessage: String(message.summary || 'worker failed') });
-        return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: true };
+        this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), exitCode: evidence?.testResult?.exitCode, errorCode: String(message.errorCode || 'provider_error'), errorMessage: String(message.summary || 'worker failed') });
+        return { ok: false, summary: String(message.summary || 'worker failed'), errorCode: (message.errorCode as ExecutionOutcome['errorCode']) || 'provider_error', retryable: true, evidence };
       }
-      const evidence = message.evidence as ExecutionEvidence | undefined;
-      if (evidence?.testResult) this.store.addTestResult(evidence.testResult);
       this.store.updateRun(runId, { status: 'completed', endedAt: nowIso(), exitCode: 0, summary: String(message.summary || '') });
       this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'succeeded', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, endedAt: nowIso() } });
       return { ok: true, summary: String(message.summary || 'worker completed'), evidence };
