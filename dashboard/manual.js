@@ -20,7 +20,9 @@
     const el = $('#mcNotice'); el.hidden = false; el.textContent = text; el.toggleAttribute('data-error', error);
     clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { el.hidden = true; }, 4200);
   };
-  const badge = (s) => `<span class="mc-pill ${s === 'approved' ? 'ok' : s === 'rejected' ? 'bad' : 'warn'}">${esc(s)}</span>`;
+  const approvalLabels = { draft: '草案', pending: '待审批', pending_approval: '待审批', approved: '已批准', rejected: '已拒绝', cancelled: '已取消' };
+  const roleLabels = { worker: '开发', reviewer: '审查', tester: '测试', fixer: '修复', integrator: '集成' };
+  const badge = (s) => `<span class="mc-pill ${s === 'approved' ? 'ok' : s === 'rejected' ? 'bad' : 'warn'}">${esc(approvalLabels[s] || s)}</span>`;
 
   async function loadAll() {
     const [planData, settingData, projectData] = await Promise.all([
@@ -36,7 +38,7 @@
 
   function render() {
     const select = $('#mcPlanSelect');
-    select.innerHTML = plans.length ? plans.map((p) => `<option value="${esc(p.id)}">${esc(p.goal)} · v${p.currentVersion} · ${esc(p.status)}</option>`).join('') : '<option value="">暂无计划</option>';
+    select.innerHTML = plans.length ? plans.map((p) => `<option value="${esc(p.id)}">${esc(p.goal)} · v${p.currentVersion} · ${esc(approvalLabels[p.status] || p.status)}</option>`).join('') : '<option value="">暂无计划</option>';
     if (current) select.value = current.id;
     $('#mcPlanStatus').innerHTML = current ? badge(current.status) : '';
     if (!current) {
@@ -49,25 +51,64 @@
     const rejected = tasks.filter((t) => t.approvalStatus === 'rejected').length;
     const pending = tasks.filter((t) => !['approved', 'rejected', 'cancelled'].includes(t.approvalStatus)).length;
     $('#mcSummary').innerHTML = `<div class="mc-stat"><b>${tasks.length}</b><span>任务</span></div><div class="mc-stat"><b>${approved}</b><span>已批准任务</span></div><div class="mc-stat"><b>${pending}</b><span>待审批任务</span></div><div class="mc-stat"><b>${rejected}</b><span>已拒绝任务</span></div>`;
-    $('#mcTasks').innerHTML = tasks.length ? tasks.map((t) => `<article class="mc-task" data-task-key="${esc(t.key)}"><div class="mc-task-head"><b>${esc(t.title)}</b>${badge(t.approvalStatus || 'pending')}<span class="mc-pill">${esc(t.role)}</span><span class="mc-pill">${esc(t.provider)}</span></div><p>${esc(t.description)}</p><div class="mc-task-meta"><span>${esc(t.key)}</span><span>依赖：${esc((t.dependsOn || []).join(', ') || '无')}</span><span>${esc(t.agentProfileId ? (agents.find((a) => a.id === t.agentProfileId)?.name || t.agentProfileId) : '自动 Agent')}</span></div><div class="mc-task-actions"><button data-mc-task="edit">编辑</button><button data-mc-task="delete">删除</button><button data-mc-task="approve">批准任务</button><button data-mc-task="reject">拒绝任务</button><button data-mc-task="cancel">取消</button></div></article>`).join('') : '<div class="mc-empty">计划中没有任务。</div>';
+    $('#mcTasks').innerHTML = tasks.length ? tasks.map((t) => `<article class="mc-task" data-task-key="${esc(t.key)}"><div class="mc-task-head"><b>${esc(t.title)}</b>${badge(t.approvalStatus || 'pending')}<span class="mc-pill">${esc(roleLabels[t.role] || t.role)}</span></div><p>${esc(t.description)}</p><div class="mc-task-meta"><span>${esc(t.key)}</span><span>依赖：${esc((t.dependsOn || []).join(', ') || '无')}</span><span>${esc(t.agentProfileId ? (agents.find((a) => a.id === t.agentProfileId)?.name || t.agentProfileId) : '自动 Agent')}</span></div><div class="mc-task-actions"><button data-mc-task="edit">编辑</button><button data-mc-task="delete">删除</button><button data-mc-task="approve">批准任务</button><button data-mc-task="reject">拒绝任务</button><button data-mc-task="cancel">取消</button></div></article>`).join('') : '<div class="mc-empty">计划中没有任务。</div>';
     $('#mcApprovalState').innerHTML = `${badge(current.status)} <span class="mc-pill">${approved}/${tasks.length} 任务已批准</span>`;
     $('#mcVersions').innerHTML = current.versions.slice().reverse().map((v) => `<div class="mc-version"><b>v${v.version}</b><span>${esc(v.reason)}</span><span>${esc(v.actor)}</span><span>${esc(now(v.createdAt))}</span></div>`).join('');
-    $('#mcRunState').textContent = current.execution ? `Run ${current.execution.runId}` : '未执行';
+    if (current.execution) $('#mcSummary').after($('#mcRunCard'));
+    else root.insertBefore($('#mcRunCard'), $('#mcGenerateDialog'));
+    $('#mcRunState').textContent = current.execution ? '读取运行状态' : '未执行';
+    $('#mcExecution').classList.toggle('mc-empty', !current.execution);
     $('#mcExecution').innerHTML = current.execution
-      ? `<p class="mc-hint">计划已创建真实 Orchestration Run：<b>${esc(current.execution.runId)}</b></p><div class="mc-actions"><button type="button" class="mc-btn" data-mc-action="refresh-run">刷新运行状态</button><button type="button" class="mc-btn" data-mc-action="pause-run">暂停 Run</button><button type="button" class="mc-btn" data-mc-action="resume-run">恢复 Run</button><button type="button" class="mc-btn" data-mc-action="cancel-run">取消 Run</button></div><div id="mcRunDetail" class="mc-empty">点击刷新读取真实 Run/Task 状态。</div>`
+      ? '<div id="mcRunDetail" aria-live="polite">正在读取执行进度</div>'
       : '<div class="mc-empty">计划尚未执行。先批准计划，再逐任务批准，最后点击“执行已批准计划”。</div>';
   }
 
+  const runStates = { queued: '排队中', running: '运行中', paused: '已暂停', completed: '已完成', failed: '失败', cancelled: '已取消', timed_out: '超时', interrupted: '服务中断' };
+  const taskStates = { Pending: '等待依赖', Ready: '等待调度', Retrying: '等待重试', Running: '正在执行', Review: '审查中', Completed: '已完成', Failed: '失败', Blocked: '已阻断', Cancelled: '已取消' };
+  let refreshing = false;
   async function refreshRun() {
-    const runId = current?.execution?.runId; if (!runId) return;
+    const runId = current?.execution?.runId;
+    if (!runId || refreshing || !$('#mcRunDetail')) return;
+    refreshing = true;
     try {
       const data = await request(`/api/orchestrator/runs/${encodeURIComponent(runId)}/workspace`);
-      const run = data.run || {};
-      const tasks = data.tasks || [];
-      const state = run.status || 'unknown';
-      $('#mcRunState').textContent = `Run ${runId} · ${state}`;
-      $('#mcRunDetail').innerHTML = `<div class="mc-task-meta"><span>${esc(state)}</span><span>${tasks.length} tasks</span><span>${tasks.filter((t) => t.status === 'Completed').length} completed</span></div>` + tasks.map((t) => `<div class="mc-task"><div class="mc-task-head"><b>${esc(t.title)}</b><span class="mc-pill">${esc(t.status)}</span></div></div>`).join('');
+      const detail = $('#mcRunDetail');
+      if (!detail || current?.execution?.runId !== runId) return;
+      const { run, tasks, workers, usage, events, approvals } = data;
+      const finished = tasks.filter((task) => task.status === 'Completed').length;
+      const active = ['running', 'paused'].includes(run.status);
+      const next = tasks.find((task) => !task.manualPaused && ['Ready', 'Pending', 'Retrying'].includes(task.status));
+      const latest = run.events.at(-1);
+      const stages = { plan: '制定计划', develop: '执行开发任务', review: '审查与修复', integrate: '集成验收', recover: '从检查点恢复' };
+      const stage = active ? stages[run.currentStage] || runStates[run.status] : runStates[run.status];
+      $('#mcRunState').textContent = runStates[run.status] || run.status;
+      const content = `<div class="mc-task-meta"><b>${esc(projects.find((project) => project.id === run.projectId)?.name || current.goal)}</b><span>${esc(run.error || stage || latest?.message)}</span></div>
+        <div class="mc-task-meta"><progress aria-label="任务完成进度" max="${Math.max(1, tasks.length)}" value="${finished}"></progress><span>${finished} / ${tasks.length} 已完成</span><span>下一步：${esc(active && next ? next.title : runStates[run.status])}</span></div>
+        <div class="mc-actions">${run.status === 'running' ? '<button class="mc-btn" data-mc-action="pause-run">暂停运行</button>' : ''}${run.status === 'paused' ? '<button class="mc-btn" data-mc-action="resume-run">恢复运行</button>' : ''}${active ? '<button class="mc-btn" data-mc-action="cancel-run">取消运行</button>' : ''}${run.status === 'interrupted' ? '<button class="mc-btn" data-mc-action="recover-run">从检查点恢复</button>' : ''}</div>
+        ${tasks.map((task) => {
+          const worker = workers.find((item) => item.taskId === task.id);
+          const approval = approvals.find((item) => item.taskId === task.id && item.status === 'pending');
+          const taskActive = active && ['Pending', 'Ready', 'Running', 'Retrying'].includes(task.status);
+          return `<div class="mc-task"><div class="mc-task-head"><b>${esc(task.title)}</b><span class="mc-pill">${esc(approval ? '等待人工审批' : task.manualPaused || worker?.status === 'paused' ? '已暂停' : taskStates[task.status] || task.status)}</span><span>${esc(worker?.agentName || task.agentName || '')}</span></div>
+          ${approval ? `<p>${esc(approval.reason)}</p><div class="mc-actions" data-run-approval="${esc(approval.approvalId)}"><button class="mc-btn" data-run-approval-action="approve">批准执行</button><button class="mc-btn" data-run-approval-action="deny">拒绝</button></div>` : ''}
+          ${task.blockedReason || task.lastError ? `<p>${esc(task.blockedReason || task.lastError)}</p>` : ''}
+          ${taskActive ? `<div class="mc-actions" data-run-task="${esc(task.id)}"><button class="mc-btn" data-run-task-action="${task.manualPaused ? 'resume' : 'pause'}">${task.manualPaused ? '恢复' : '暂停'}任务</button><button class="mc-btn" data-run-task-action="cancel">取消任务</button></div>` : ''}</div>`;
+        }).join('')}
+        <details><summary>高级详情</summary><p>RunId ${esc(runId)}</p>${tasks.map((task) => `<p>${esc(task.title)} · TaskId ${esc(task.id)} · <button class="mc-btn" data-run-inspect="diff" data-inspect-id="${esc(task.id)}" data-inspect-project="${esc(run.projectId)}">Git Diff</button></p>`).join('')}
+        ${workers.map((worker) => `<p>WorkerId ${esc(worker.workerId)} · ${esc(worker.provider)} · ${esc(worker.model)} · <button class="mc-btn" data-run-inspect="logs" data-inspect-id="${esc(worker.workerId)}">日志</button></p>`).join('')}
+        <p>Token ${usage.reduce((total, row) => total + (row.inputTokens || 0) + (row.outputTokens || 0), 0)} · Cost $${usage.reduce((total, row) => total + (row.costUsd || 0), 0).toFixed(4)}</p>
+        <ul>${events.slice(-12).map((event) => `<li>${esc(now(event.at))} ${esc(event.type)}</li>`).join('')}</ul>
+        <pre id="mcDiagnostic" hidden></pre></details>`;
+      if (detail.dataset.content !== content) {
+        const open = detail.querySelector('details')?.open;
+        const diagnostic = detail.querySelector('#mcDiagnostic')?.textContent;
+        detail.innerHTML = content;
+        if (diagnostic) { $('#mcDiagnostic').textContent = diagnostic; $('#mcDiagnostic').hidden = false; }
+        detail.dataset.content = content;
+        detail.querySelector('details').open = Boolean(open);
+      }
     } catch (error) { notice(error.message, true); }
+    finally { refreshing = false; }
   }
 
   function openTask(key) {
@@ -86,7 +127,7 @@
     const key = $('#mcTaskKey').value.trim();
     if (!key) return notice('任务 key 不能为空', true);
     let t = tasks.find((x) => x.key === editingKey);
-    if (!t) { t = { key, title: '', description: '', role: 'worker', provider: 'scripted', dependsOn: [], fileClaims: [], acceptance: { file: '', args: [], display: '' }, priority: 0 }; tasks.push(t); }
+    if (!t) { t = { key, title: '', description: '', role: 'worker', provider: 'scripted', dependsOn: [], fileClaims: [], acceptance: tasks.find((task) => task.acceptance?.file)?.acceptance || { file: '', args: [], display: '' }, priority: 0 }; tasks.push(t); }
     t.key = key; t.title = $('#mcTaskTitle').value.trim(); t.description = $('#mcTaskDesc').value.trim(); t.role = $('#mcTaskRole').value;
     t.priority = Number($('#mcTaskPriority').value || 0);
     t.dependsOn = $('#mcTaskDeps').value.split(',').map((v) => v.trim()).filter(Boolean);
@@ -124,10 +165,45 @@
       try { const result = await request(`/api/manual/plans/${encodeURIComponent(current.id)}/execute`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ testMode: location.search.includes('test=1') }) }); current = result.plan || current; await loadAll(); notice(`真实 Run 已创建：${result.runId}`); } catch (error) { notice(error.message, true); }
       return;
     }
-    if (target.dataset.mcAction === 'pause-run' || target.dataset.mcAction === 'resume-run' || target.dataset.mcAction === 'cancel-run') {
+    if (target.dataset.runInspect) {
+      const runId = current?.execution?.runId;
+      const id = encodeURIComponent(target.dataset.inspectId);
+      const show = (value) => {
+        const region = $('#mcDiagnostic');
+        if (!region || current?.execution?.runId !== runId) return;
+        region.textContent = value;
+        region.hidden = false;
+      };
+      try {
+        const diff = target.dataset.runInspect === 'diff';
+        const result = await request(diff
+          ? `/api/projects/${encodeURIComponent(target.dataset.inspectProject)}/diff?taskId=${id}`
+          : `/api/workers/${id}/logs?limit=100`);
+        show(diff ? result.files.map((file) => file.diff).join('\n').slice(0, 20000) || '没有文件差异'
+          : result.lines.join('\n').slice(-20000) || '暂无日志');
+      } catch (error) { show(error.message); }
+      return;
+    }
+    if (target.dataset.runApprovalAction) {
+      const id = target.closest('[data-run-approval]').dataset.runApproval;
+      try {
+        await request(`/api/rules/approvals/${encodeURIComponent(id)}/${target.dataset.runApprovalAction}`, { method: 'POST', body: '{}' });
+        await refreshRun();
+      } catch (error) { notice(error.message, true); }
+      return;
+    }
+    if (target.dataset.runTaskAction) {
+      const taskId = target.closest('[data-run-task]').dataset.runTask;
+      try {
+        await request(`/api/orchestrator/runs/${encodeURIComponent(current.execution.runId)}/tasks/${encodeURIComponent(taskId)}/${target.dataset.runTaskAction}`, { method: 'POST' });
+        await refreshRun();
+      } catch (error) { notice(error.message, true); }
+      return;
+    }
+    if (['pause-run', 'resume-run', 'cancel-run', 'recover-run'].includes(target.dataset.mcAction)) {
       const runId = current?.execution?.runId; if (!runId) return;
       const action = target.dataset.mcAction.replace('-run', '');
-      try { await request(`/api/orchestrator/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: `用户${action}` }) }); await refreshRun(); notice(`Run 已${action === 'pause' ? '暂停' : action === 'resume' ? '恢复' : '取消'}`); } catch (error) { notice(error.message, true); }
+      try { await request(`/api/orchestrator/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: `用户${action}`, confirm: action === 'recover' }) }); await refreshRun(); notice(`Run 已${action === 'pause' ? '暂停' : action === 'resume' ? '恢复' : '取消'}`); } catch (error) { notice(error.message, true); }
       return;
     }
     if (target.dataset.mcClose) { document.getElementById(target.dataset.mcClose)?.close(); return; }
@@ -140,6 +216,7 @@
     }
   });
   $('#mcPlanSelect').addEventListener('change', () => { current = plans.find((p) => p.id === $('#mcPlanSelect').value) || null; render(); });
+  $('#mcTheme').addEventListener('click', () => document.getElementById('themeToggle')?.click());
   $('#mcRefresh').addEventListener('click', () => loadAll().catch((e) => notice(e.message, true)));
   $('#mcGenerateForm').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -148,5 +225,6 @@
   $('#mcEditForm').addEventListener('submit', saveTask);
   const route = () => document.body.toggleAttribute('data-manual-page', location.hash.startsWith('#manualCenter'));
   window.addEventListener('hashchange', route); route();
+  setInterval(() => { if (!document.hidden && location.hash.startsWith('#manualCenter')) void refreshRun(); }, 1000);
   loadAll().catch((e) => notice(e.message, true));
 })();

@@ -4,6 +4,9 @@ import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
 import { AutonomousOrchestrator, OrchestrationControl, OrchestratorOptions } from './orchestrator';
 import { OrchestrationEvent, OrchestrationRun } from './types';
+import { WorkerRegistry } from './worker/worker-registry';
+import { isTerminal } from './state-machine';
+import { WorkspaceManager } from './workspace';
 
 export interface OrchestrationServiceOptions extends Omit<OrchestratorOptions, 'control'> {
   maxDurationMs?: number;
@@ -57,6 +60,8 @@ export class OrchestrationService extends EventEmitter {
     options?: Partial<OrchestrationServiceOptions>;
     defer?: boolean;
     priority?: number;
+    manualPlanId?: string;
+    manualPlanVersion?: number;
   }): OrchestrationRun {
     const effectiveOptions = {
       ...(input.options || {}),
@@ -66,6 +71,8 @@ export class OrchestrationService extends EventEmitter {
       id,
       projectId: input.projectId,
       goal: input.goal,
+      manualPlanId: input.manualPlanId,
+      manualPlanVersion: input.manualPlanVersion,
       status: 'queued',
       realAi: false,
       createdAt: nowIso(),
@@ -105,6 +112,43 @@ export class OrchestrationService extends EventEmitter {
     return this.store.listOrchestrationRuns().slice().reverse();
   }
 
+  private async controlWorkers(runId: string, action: 'pause' | 'resume', taskId?: string): Promise<void> {
+    const workers = new WorkerRegistry(this.options.runsDir || path.join(this.options.baseDir || process.cwd(), 'runs'));
+    const deadline = Date.now() + 16000;
+    for (;;) {
+      const scheduler = this.active.get(runId)?.scheduler;
+      const active = workers.list().filter((worker) => worker.orchestrationId === runId && !scheduler?.isCancelling(worker.taskId) &&
+        (!taskId || worker.taskId === taskId) && (taskId || !this.store.getTask(worker.taskId)?.manualPaused));
+      await Promise.all(active.filter((worker) => worker.status === (action === 'pause' ? 'running' : 'paused'))
+        .map((worker) => workers.control(worker.workerId, action)));
+      if (action === 'resume') return;
+      const awaiting = this.store.state.tasks.some((task) => task.orchestrationId === runId && !scheduler?.isCancelling(task.id) &&
+        (!taskId || task.id === taskId) && (taskId || !task.manualPaused) && task.status === 'Running' &&
+        this.store.state.runs.some((attempt) => attempt.taskId === task.id && ['starting', 'running', 'testing'].includes(attempt.status)) &&
+        !workers.list().some((worker) => worker.taskId === task.id && worker.status === 'paused'));
+      if (!awaiting) return;
+      if (Date.now() >= deadline) throw new Error('等待 Worker 确认暂停超时');
+      await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  async controlTask(runId: string, taskId: string, action: 'pause' | 'resume' | 'cancel'): Promise<OrchestrationRun> {
+    const run = this.get(runId);
+    const entry = this.active.get(runId);
+    const task = this.store.getTask(taskId);
+    if (!run || !task || task.orchestrationId !== runId) throw new Error('运行或任务不存在');
+    if (!entry?.scheduler || !['running', 'paused'].includes(run.status) || isTerminal(task.status)) {
+      throw new Error('任务当前不可执行该操作');
+    }
+    if (action === 'cancel') entry.scheduler.cancel(taskId);
+    else {
+      this.store.updateTask(taskId, { manualPaused: action === 'pause' });
+      if (action === 'pause' || !entry.paused) await this.controlWorkers(runId, action, taskId);
+    }
+    this.store.appendEvent('manual_task_' + action, { taskId, projectId: run.projectId, orchestrationId: runId });
+    return run;
+  }
+
   async pause(runId: string): Promise<OrchestrationRun> {
     const entry = this.active.get(runId);
     const run = this.store.getOrchestrationRun(runId);
@@ -112,6 +156,14 @@ export class OrchestrationService extends EventEmitter {
     if (!entry || run.status !== 'running') return run;
     entry.paused = true;
     entry.scheduler?.pause();
+    if (run.manualPlanId) {
+      try { await this.controlWorkers(runId, 'pause'); }
+      catch (error) {
+        this.pushEvent(run, { at: nowIso(), stage: 'control', status: 'failed', message: `已停止派发，Worker 暂停未全部确认: ${(error as Error).message}` });
+        throw error;
+      }
+    }
+    if (run.status !== 'running') return run;
     run.status = 'paused';
     run.pausedAt = nowIso();
     this.pushEvent(run, { at: nowIso(), stage: 'control', status: 'paused', message: '已暂停' });
@@ -123,6 +175,7 @@ export class OrchestrationService extends EventEmitter {
     const run = this.store.getOrchestrationRun(runId);
     if (!run) throw new Error('运行不存在');
     if (!entry || run.status !== 'paused') return run;
+    if (run.manualPlanId) await this.controlWorkers(runId, 'resume');
     entry.paused = false;
     entry.scheduler?.resume();
     for (const resolve of entry.pauseWaiters.splice(0)) resolve();
@@ -178,12 +231,14 @@ export class OrchestrationService extends EventEmitter {
           continue;
         }
         const latestRun = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
-        if (latestRun?.pid) {
+        if (latestRun?.pid && (!latestRun.endedAt || latestRun.status === 'crashed')) {
           try {
             process.kill(latestRun.pid, 0);
             reasons.push(`任务进程仍存活，拒绝重复启动: ${task.title} pid=${latestRun.pid}`);
-          } catch {
-            /* process is gone */
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+              reasons.push(`无法确认进程已退出: ${task.title} pid=${latestRun.pid}`);
+            }
           }
         }
         const workspace = this.store.state.workspaces.find((candidate) => candidate.taskId === task.id && candidate.status === 'active');
@@ -192,6 +247,18 @@ export class OrchestrationService extends EventEmitter {
             reasons.push(`worktree 不存在或损坏: ${task.title}`);
           }
           const hasCheckpoint = this.store.state.checkpoints.some((checkpoint) => checkpoint.taskId === task.id);
+          if (run.manualPlanId && latestRun.status === 'crashed') {
+            const checkpoint = [...this.store.state.checkpoints].reverse().find((item) => item.runId === latestRun.id && item.phase === 'paused');
+            const workspaces = new WorkspaceManager(path.dirname(workspace.path));
+            try {
+              if (!(checkpoint?.data as { clean?: boolean } | undefined)?.clean ||
+                  checkpoint?.gitHead !== workspaces.head(workspace.path) || workspaces.changedFiles(workspace.path).length) {
+                reasons.push(`任务缺少可恢复的干净工作区检查点: ${task.title}`);
+              }
+            } catch {
+              reasons.push(`无法验证工作区检查点: ${task.title}`);
+            }
+          }
           if (!hasCheckpoint && task.status === 'Running') {
             reasons.push(`Running 任务缺少检查点，不能安全续接: ${task.title}`);
           }
@@ -219,6 +286,7 @@ export class OrchestrationService extends EventEmitter {
     if (this.active.has(runId)) throw new Error('运行仍在活动');
     run.status = 'running';
     run.error = undefined;
+    run.finishedAt = undefined;
     this.pushEvent(run, { at: nowIso(), stage: 'recover', status: 'info', message: '恢复检查通过，续接未完成任务' });
     const merged = {
       ...this.options,
@@ -253,7 +321,7 @@ export class OrchestrationService extends EventEmitter {
     mode: 'run' | 'resume' = 'run',
   ): Promise<void> {
     const run = this.store.getOrchestrationRun(runId);
-    if (!run) return;
+    if (!run || this.active.has(runId)) return;
     if (['cancelled', 'timed_out', 'completed', 'interrupted'].includes(run.status)) return;
     const controller = new AbortController();
     const entry: ActiveRun = {
@@ -288,13 +356,15 @@ export class OrchestrationService extends EventEmitter {
     };
 
     run.status = 'running';
-    run.startedAt = nowIso();
+    run.startedAt ??= nowIso();
     this.store.updateOrchestrationRun(run.id, run);
     const timer = setTimeout(() => {
       entry.timedOut = true;
       this.pushEvent(run, { at: nowIso(), stage: 'timeout', status: 'failed', message: '运行总时限到达' });
       controller.abort();
       entry.scheduler?.cancelAll(run.projectId);
+      entry.paused = false;
+      for (const resolve of entry.pauseWaiters.splice(0)) resolve();
     }, run.maxDurationMs || 10 * 60 * 1000);
     timer.unref();
 

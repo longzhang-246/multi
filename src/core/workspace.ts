@@ -151,21 +151,26 @@ export class WorkspaceManager {
   }
 
   changedFiles(workspacePath: string): string[] {
-    const output = git(workspacePath, ['status', '--porcelain', '-uall']);
-    if (!output) return [];
-    return output
-      .split('\n')
-      // git() 做了 trim，首行可能少一个前导空格；用状态码正则兼容两种形式。
-      .map((line) => line.replace(/^[ MADRCU?!]{1,2}\s+/, '').trim())
-      .map((entry) => entry.replace(/^.* -> /, ''))
-      .filter(Boolean);
+    const output = execFileSync('git', ['status', '--porcelain', '-z', '-uall'], {
+      cwd: workspacePath, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024,
+    });
+    const entries = output.split('\0');
+    const files: string[] = [];
+    for (let index = 0; index < entries.length && entries[index]; index++) {
+      const status = entries[index].slice(0, 2);
+      files.push(entries[index].slice(3));
+      if (/[RC]/.test(status)) {
+        files.push(entries[++index]);
+      }
+    }
+    return files;
   }
 
   /** 已提交的改动（Review 在 AgentRuntime commit 之后运行）。 */
   changedFilesSince(workspacePath: string, baseCommit?: string): string[] {
     if (!baseCommit) return this.changedFiles(workspacePath);
-    const output = git(workspacePath, ['diff', '--name-only', `${baseCommit}..HEAD`]);
-    const committed = output ? output.split('\n').map((line) => line.trim()).filter(Boolean) : [];
+    const output = git(workspacePath, ['diff', '--name-only', '-z', `${baseCommit}..HEAD`]);
+    const committed = output.split('\0').filter(Boolean);
     const uncommitted = this.changedFiles(workspacePath);
     return [...new Set([...committed, ...uncommitted])];
   }

@@ -1,4 +1,5 @@
-/* UI-05 P2-02 manual collaboration */
+/* UI-05 manual collaboration */
+#mcDiagnostic { overflow: auto; max-height: 22rem; padding: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg2); }
 body[data-manual-page] .main { display: none !important; }
 body:not([data-manual-page]) #manualCenter { display: none !important; }
 body[data-manual-page] #manualCenter { display:block !important; flex:1 1 auto; min-width:0; margin:0; padding:24px 30px 44px; min-height:100vh; box-sizing:border-box; color:var(--text); font-family:Inter,"SF Pro Display","Segoe UI",system-ui,sans-serif; }

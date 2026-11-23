@@ -346,10 +346,12 @@ export class EngineeringRuleCenter {
   }
 
   /** 前置人工审批门：未批准/拒绝/超时都阻断；不会默认批准。 */
-  async awaitManualApproval(task: Task, signal?: AbortSignal, timeoutMs = 60_000): Promise<{ approved: boolean; approval?: RuleApproval; reason?: string }> {
+  async awaitManualApproval(task: Task, signal?: AbortSignal, timeoutMs = 60_000, reviewRepair = false): Promise<{ approved: boolean; approval?: RuleApproval; reason?: string }> {
     const rules = this.manualRulesForTask(task);
-    if (!rules.length) return { approved: true };
-    let approval = this.approvalFor(task);
+    if (!rules.length && !reviewRepair) return { approved: true };
+    const ruleIds = [...rules.map((rule) => rule.ruleId), ...(reviewRepair ? ['manual-review-repair'] : [])];
+    let approval = reviewRepair ? this.data.approvals.find((item) => item.taskId === task.id && item.ruleIds.includes('manual-review-repair')) : this.approvalFor(task);
+    if (approval && ['denied', 'expired'].includes(approval.status)) return { approved: false, approval, reason: approval.note || '修复未获审批' };
     if (approval?.status === 'approved') return { approved: true, approval };
     if (approval?.status === 'pending') {
       const deadline = Date.now() + timeoutMs;
@@ -364,13 +366,13 @@ export class EngineeringRuleCenter {
       this.save();
       return { approved: false, approval, reason: '人工审批超时，不得默认放行' };
     }
-    const parentApproved = task.parentTaskId
+    const parentApproved = task.parentTaskId && !reviewRepair
       ? this.data.approvals.find((a) => a.taskId === task.parentTaskId && a.status === 'approved' && a.ruleIds.slice().sort().join(',') === rules.map((r) => r.ruleId).sort().join(','))
       : undefined;
     if (parentApproved) return { approved: true, approval: parentApproved };
     approval = {
       approvalId: newId('approval'), taskId: task.id, projectId: task.projectId, parentTaskId: task.parentTaskId,
-      ruleIds: rules.map((r) => r.ruleId), reason: rules.map((r) => `${r.name}: ${r.content}`).join('\n'),
+      ruleIds, reason: [...rules.map((r) => `${r.name}: ${r.content}`), ...(reviewRepair ? ['Review 拒绝后生成的修复需要单独批准'] : [])].join('\n'),
       risk: rules.some((r) => r.level === 'critical') ? 'critical' : rules.some((r) => r.level === 'high') ? 'high' : 'medium',
       status: 'pending', requestedAt: nowIso(),
     };

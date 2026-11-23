@@ -36,7 +36,10 @@ export class Scheduler {
   ) {
     this.options = { ...defaultOptions(), ...options };
     if (this.options.signal) {
-      this.options.signal.addEventListener('abort', () => this.cancelAll(), { once: true });
+      this.options.signal.addEventListener('abort', () => {
+        if (this.taskScope) for (const id of this.taskScope) this.cancel(id);
+        this.resumeWaiters.splice(0).forEach((resolve) => resolve());
+      }, { once: true });
     }
   }
 
@@ -56,13 +59,24 @@ export class Scheduler {
     this.notify();
   }
 
+  async waitUntilRunnable(taskId: string, signal: AbortSignal): Promise<void> {
+    while (!signal.aborted && (this.paused || this.store.getTask(taskId)?.manualPaused)) {
+      await this.waitForProgress(100);
+    }
+    signal.throwIfAborted();
+  }
+
+  isCancelling(taskId: string): boolean {
+    return this.cancelled.has(taskId);
+  }
+
   cancel(taskId: string): void {
     const task = this.store.getTask(taskId);
     if (!task || isTerminal(task.status)) return;
     this.cancelled.add(taskId);
     const running = this.running.get(taskId);
     if (running) {
-      running.controller.abort();
+      running.controller.abort(new Error('cancelled'));
       this.store.appendEvent('task_cancel_requested', { taskId, projectId: task.projectId });
       return;
     }
@@ -129,7 +143,7 @@ export class Scheduler {
     this.startWatchdog();
 
     while (true) {
-      if (this.paused) {
+      if (this.paused && !this.options.signal?.aborted) {
         await new Promise<void>((resolve) => this.resumeWaiters.push(resolve));
         continue;
       }
@@ -141,7 +155,7 @@ export class Scheduler {
       if (tasks.every((task) => isTerminal(task.status))) break;
 
       if (this.running.size === 0) {
-        if (this.hasRetryDueSoon(projectId)) {
+        if (tasks.some((task) => task.manualPaused && !isTerminal(task.status)) || this.hasRetryDueSoon(projectId)) {
           await this.sleep(100);
           continue;
         }
@@ -222,7 +236,7 @@ export class Scheduler {
   }
 
   private launchReady(projectId: string): void {
-    const tasks = this.tasks(projectId).filter((task) => task.status === 'Ready');
+    const tasks = this.tasks(projectId).filter((task) => task.status === 'Ready' && !task.manualPaused);
     tasks.sort((a, b) => b.priority - a.priority || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     for (const task of tasks) {
       if (this.running.size >= this.options.concurrency) break;
@@ -257,7 +271,16 @@ export class Scheduler {
     const timeoutMs = Math.max(1000, fresh.timeoutMs || 300000);
     let timeoutTimer: NodeJS.Timeout | undefined;
     const timeout = new Promise<ExecutionOutcome>((resolve) => {
-      timeoutTimer = setTimeout(() => {
+      let remaining = timeoutMs;
+      let measuredAt = Date.now();
+      const tick = () => {
+        const now = Date.now();
+        if (!this.paused && !this.store.getTask(task.id)?.manualPaused) remaining -= now - measuredAt;
+        measuredAt = now;
+        if (remaining > 0) {
+          timeoutTimer = setTimeout(tick, Math.min(1000, remaining));
+          return;
+        }
         controller.abort();
         resolve({
           ok: false,
@@ -265,7 +288,8 @@ export class Scheduler {
           errorCode: 'timeout',
           retryable: true,
         });
-      }, timeoutMs);
+      };
+      timeoutTimer = setTimeout(tick, Math.min(1000, remaining));
     });
 
     const execution = Promise.race([
@@ -297,7 +321,7 @@ export class Scheduler {
   }
 
   private finish(taskId: string, outcome: ExecutionOutcome, controller: AbortController): void {
-    if (!this.running.has(taskId)) return;
+    if (this.running.get(taskId)?.controller !== controller) return;
     this.running.delete(taskId);
     if (this.cancelled.has(taskId)) {
       this.cancelled.delete(taskId);

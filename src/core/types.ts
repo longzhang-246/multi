@@ -107,6 +107,7 @@ export interface Task {
   /** Provider 故障接管次数；防止无限换模型。 */
   takeoverCount?: number;
   /** UI-05 runtime permission snapshot. Absent means a legacy task (backwards compatible). */
+  manualPaused?: boolean;
   agentProfileId?: string;
   agentName?: string;
   agentPermissions?: string[];
@@ -331,6 +332,8 @@ export interface OrchestrationEvent {
 }
 
 export interface OrchestrationRun {
+  manualPlanId?: string;
+  manualPlanVersion?: number;
   id: string;
   projectId: string;
   goal: string;

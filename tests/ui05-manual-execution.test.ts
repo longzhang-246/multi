@@ -21,7 +21,7 @@ async function waitFor(fn: () => Promise<boolean>, timeout = 20000) { const end 
 
 test('P2-03B approved manual plan creates real Run, materializes edited Task and completes', async () => {
   const { dir, root, dataDir, project } = setupProject();
-  const server = await startServer({ port: 0, baseDir: dir, dataDir, dashboardDir: path.join(process.cwd(), 'dashboard') });
+  const server = await startServer({ port: 0, allowScriptedOrchestrator: true, baseDir: dir, dataDir, dashboardDir: path.join(process.cwd(), 'dashboard') });
   try {
     const acceptance = { file: process.execPath, args: ['--test', 'tests/smoke.test.js'], display: 'node --test tests/smoke.test.js', timeoutMs: 30000 };
     const plan = { id: 'manual-plan', projectId: project.id, goal: 'manual execution', summary: 'manual', assumptions: [], risks: [], scan: { rootPath: root, branch: 'main', files: [], languages: [], packageScripts: {} }, tasks: [{ key: 'work-1', title: 'manual edited task', description: 'edited by user', role: 'worker', provider: 'scripted', dependsOn: [], fileClaims: ['src/add.js'], acceptance, payload: { files: [{ path: 'src/add.js', content: 'module.exports=1;\n' }] } }], createdAt: new Date().toISOString(), aiBacked: false, maxRepairCycles: 1 };

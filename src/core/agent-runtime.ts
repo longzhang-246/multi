@@ -27,7 +27,7 @@ export interface AgentRuntimeOptions {
   workerMode?: boolean;
   ipcEventSink?: (event: Record<string, unknown>) => void;
   /** Current SettingsCenter lifecycle; a stale ENABLED snapshot must not outlive an Agent disable. */
-  agentLifecycleResolver?: (agentProfileId: string) => string | undefined;
+  agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
 }
 
 export class AgentRuntime {
@@ -86,7 +86,7 @@ export class AgentRuntime {
   private permission(task: Task, agent: Agent, runId: string, operation: AgentOperation, target: string, workspaceRoot: string, command?: string): PermissionDecision {
     let lifecycle = task.agentLifecycle;
     if (task.agentProfileId) {
-      try { lifecycle = this.options.agentLifecycleResolver?.(task.agentProfileId) || 'UNKNOWN'; }
+      try { lifecycle = this.options.agentLifecycleResolver?.(task.agentProfileId, task) || 'UNKNOWN'; }
       catch { lifecycle = 'ERROR'; }
     }
     const decision = checkAgentPermission({
@@ -534,7 +534,17 @@ export class AgentRuntime {
     try {
       this.permission(task, agent, runId, 'project.read', workspace.path, workspace.path);
     } catch (error) {
+      this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'permission_denied', errorMessage: (error as Error).message });
       return { ok: false, summary: (error as Error).message, errorCode: 'permission_denied', retryable: false, blocked: true };
+    }
+    try {
+      if (task.provider !== 'scripted') {
+        if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
+        this.budget.preflight(task.provider, task.id);
+      }
+    } catch (error) {
+      this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'budget', errorMessage: (error as Error).message });
+      return { ok: false, summary: (error as Error).message, errorCode: 'budget', retryable: false, blocked: true };
     }
     const env: Record<string, string> = {
       PATH: process.env.PATH || '', SystemRoot: process.env.SystemRoot || '',
@@ -571,7 +581,9 @@ export class AgentRuntime {
     this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'started', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, startedAt: nowIso() } });
     const registration = new WorkerRegistry(this.options.runsDir).create({
       workerId, runId, taskId: task.id, orchestrationId: task.orchestrationId, projectId: task.projectId,
-      provider: task.provider, model: task.model, workspacePath: workspace.path, artifactDir, usage,
+      provider: task.provider, model: attemptModel, workspacePath: workspace.path, artifactDir, usage,
+      agentId: agent.id, agentProfileId: task.agentProfileId, agentName: agent.name,
+      agentPermissions: task.agentPermissions ? [...task.agentPermissions] : undefined,
     });
     let worker: WorkerSupervisor;
     try {
@@ -596,6 +608,10 @@ export class AgentRuntime {
         this.recordUsage({ provider: task.provider, model: task.model, taskId: task.id, runId, orchestrationId: task.orchestrationId, ...usage, workerId, agentId: agent.id, purpose: task.role, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
         this.options.contextManager?.observeUsage({ taskId: task.id, agentId: agent.id, usage: message.usage as { inputTokens?: number; outputTokens?: number; calls?: number } });
       }
+      if (message.type === 'task.checkpoint') {
+        this.store.addCheckpoint({ id: newId('cp'), taskId: task.id, runId, phase: 'paused',
+          gitHead: String(message.gitHead), summary: 'Worker 已暂停', data: { clean: message.clean === true, workerId }, createdAt: nowIso() });
+      }
       if (message.type === 'task.progress' && message.phase) {
         this.store.updateRun(runId, { heartbeatAt: nowIso(), status: message.phase === 'testing' ? 'testing' : 'running' });
       }
@@ -606,7 +622,7 @@ export class AgentRuntime {
     signal.addEventListener('abort', onAbort, { once: true });
     try {
       signal.throwIfAborted();
-      const message = await worker.executeTask({ task: task as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai' | 'codex', taskId: task.id, runId });
+      const message = await worker.executeTask({ task: { ...task, agentId: agent.id } as unknown as Record<string, unknown>, workspacePath: workspace.path, artifactDir, provider: task.provider as 'deepseek' | 'qwen' | 'openai' | 'codex', taskId: task.id, runId });
       await worker.shutdown();
       const audits = Array.isArray(message.permissionAudits) ? message.permissionAudits : [];
       for (const audit of audits) {
@@ -637,13 +653,15 @@ export class AgentRuntime {
       return { ok: true, summary: String(message.summary || 'worker completed'), evidence };
     } catch (error) {
       registration.update({ status: signal.aborted ? 'cancelled' : exitCode !== undefined ? 'abnormal_exit' : 'failed', exitCode, error: (error as Error).message });
-      this.store.updateRun(runId, { status: signal.aborted ? 'timed_out' : 'crashed', endedAt: nowIso(), errorCode: signal.aborted ? 'timeout' : 'internal', errorMessage: (error as Error).message });
+      const cancelled = signal.aborted && signal.reason instanceof Error && signal.reason.message === 'cancelled';
+      this.store.updateRun(runId, { status: cancelled ? 'cancelled' : signal.aborted ? 'timed_out' : 'crashed', endedAt: nowIso(), errorCode: signal.aborted ? 'timeout' : 'internal', errorMessage: (error as Error).message });
       this.store.appendEvent('fallback_attempt', { projectId: task.projectId, taskId: task.id, runId, data: { phase: 'failed', provider: task.provider, model: attemptModel, workerId, requestId: usage.requestId, attemptId: usage.attemptId, error: (error as Error).message, endedAt: nowIso() } });
       return { ok: false, summary: (error as Error).message, errorCode: signal.aborted ? 'timeout' : 'internal', retryable: true };
     } finally {
       signal.removeEventListener('abort', onAbort);
       worker.removeListener('message', onMessage);
       await worker.terminate().catch(() => undefined);
+      this.store.upsertAgent({ ...agent, status: 'idle', currentTaskId: undefined, currentRunId: undefined });
     }
   }
 

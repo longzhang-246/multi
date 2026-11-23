@@ -4,7 +4,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createProvider } from '../core/providers';
 import { TaskExecutor } from '../core/task-executor';
-import { assertInside } from '../core/security';
+import { assertInside, assertCommandAllowed } from '../core/security';
+import { runProcess } from '../core/exec';
+import { WorkspaceManager } from '../core/workspace';
+import { verifyChangedFiles } from '../core/test-runner';
 import { AgentOperation, checkAgentPermission, safeWorkspacePath } from '../core/agent-permissions';
 
 type WorkerCommand =
@@ -24,6 +27,9 @@ let workerId = process.env.MDC_WORKER_ID || `worker-${process.pid}`;
 let phase = 'Starting';
 let paused = false;
 let currentAbort: AbortController | null = null;
+let currentExecutor: TaskExecutor | null = null;
+let currentCheckpoint: (() => void) | null = null;
+let activeAcceptance: Promise<unknown> | undefined;
 let heartbeatTimer: NodeJS.Timeout | null = null;
 let controlExecutions = 0;
 const controlCache = new Map<string, Record<string, unknown>>();
@@ -63,14 +69,12 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
   const provider = createProvider(command.provider);
   const controller = new AbortController();
   currentAbort = controller;
-  const before = new Map<string, string>();
-  for (const file of task.fileClaims as string[]) {
-    try { before.set(file, fs.readFileSync(resolve(file), 'utf8')); } catch { before.set(file, ''); }
-  }
+  const workspace = { path: workspacePath, fileClaims: task.fileClaims } as import('../core/types').Workspace;
+  const workspaces = new WorkspaceManager(path.dirname(workspacePath));
   const usage: unknown[] = [];
   const log = (event: unknown) => send({ type: 'task.progress', taskId: task.id, phase: 'Running', event, at: new Date().toISOString() });
   const executor = new TaskExecutor({
-    task, workspace: { path: workspacePath } as any, runId: task.id, artifactDir,
+    task, workspace, runId: command.runId || task.id, artifactDir,
     prompt: command.prompt || task.title, handoffPrompt: '', provider, signal: controller.signal,
     ports: {
       preflight: () => { permission('project.read', workspacePath); },
@@ -94,29 +98,31 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
         const response = await fetch(targetUrl, { signal: AbortSignal.timeout(10000), redirect: 'error' });
         return { status: response.status, body: (await response.text()).slice(0, 100_000) };
       },
-      verifyChangedFiles: () => {
-        const changedFiles = (task.fileClaims as string[]).filter((file) => {
-          try { return fs.readFileSync(resolve(file), 'utf8') !== before.get(file); } catch { return true; }
-        });
-        return { changedFiles, violation: undefined };
-      },
-      runAcceptance: async () => {
-        const args = task.acceptance?.args || ['--test'];
-        const test = spawnSync(process.execPath, args, { cwd: workspacePath, encoding: 'utf8', timeout: task.timeoutMs || 120000 });
+      verifyChangedFiles: () => verifyChangedFiles(workspace, workspaces, task.acceptance.allowTestEdits === true),
+      runAcceptance: async (signal) => {
+        const { file, args, display, timeoutMs, expectedFiles } = task.acceptance;
+        assertCommandAllowed({ file, args });
+        const startedAt = new Date().toISOString();
+        const start = Date.now();
+        const acceptance = runProcess({ file, args, display }, { cwd: workspacePath, signal, timeoutMs: timeoutMs ?? 120000 });
+        activeAcceptance = acceptance;
+        const test = await acceptance.finally(() => { activeAcceptance = undefined; });
+        const missing = (expectedFiles || []).filter((name: string) => !fs.existsSync(resolve(name)));
+        const changed = verifyChangedFiles(workspace, workspaces, task.acceptance.allowTestEdits === true);
+        const endedAt = new Date().toISOString();
         const stdoutPath = path.join(artifactDir, 'test.stdout.log');
         const stderrPath = path.join(artifactDir, 'test.stderr.log');
         fs.writeFileSync(stdoutPath, test.stdout || '', 'utf8');
         fs.writeFileSync(stderrPath, test.stderr || '', 'utf8');
         return {
-          result: { id: `test-${task.id}`, taskId: task.id, command: args.join(' '), passed: test.status === 0, exitCode: test.status ?? 1, cwd: workspacePath, durationMs: 0, stdoutPath, stderrPath, startedAt: new Date().toISOString(), endedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
-          changedFiles: task.fileClaims,
+          ...changed,
+          violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : changed.violation,
+          result: { id: `test-${task.id}`, taskId: task.id, command: display, passed: test.exitCode === 0 && !test.timedOut && !missing.length, exitCode: test.exitCode, cwd: workspacePath, durationMs: Date.now() - start, stdoutPath, stderrPath, startedAt, endedAt, createdAt: endedAt },
         };
       },
       commit: () => {
         permission('git', `commit ${task.id}`);
-        spawnSync('git', ['-C', workspacePath, 'add', '-A'], { encoding: 'utf8' });
-        spawnSync('git', ['-C', workspacePath, 'commit', '-m', `worker: ${task.title}`], { encoding: 'utf8' });
-        return spawnSync('git', ['-C', workspacePath, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+        return workspaces.commit(workspace, `worker: ${task.title}`);
       },
       log,
       checkpoint: (phaseName, summary, data) => send({ type: 'task.progress', taskId: task.id, phase: phaseName, summary, data, at: new Date().toISOString() }),
@@ -124,7 +130,12 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
       phase: (phaseName) => send({ type: 'task.progress', taskId: task.id, phase: phaseName, at: new Date().toISOString() }),
     },
   });
+  currentExecutor = executor;
+  currentCheckpoint = () => send({ type: 'task.checkpoint', phase: 'paused', gitHead: workspaces.head(workspacePath), clean: workspaces.changedFiles(workspacePath).length === 0 });
+  if (paused) { executor.pause(); currentCheckpoint(); }
   const result = await executor.execute();
+  currentExecutor = null;
+  currentCheckpoint = null;
   currentAbort = null;
   const audits = fs.existsSync(auditFile) ? fs.readFileSync(auditFile, 'utf8').trim().split('\n').filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return undefined; } }).filter(Boolean) : [];
   send({
@@ -157,8 +168,16 @@ function handle(command: WorkerCommand): void {
   }
   if (command.type === 'execute') { void execute(command); return; }
   if (command.type === 'executeTask') { void executeTask(command).catch((error) => send({ type: 'task.error', id: command.id, requestId: command.id, taskId: (command.task as any).id, ok: false, summary: (error as Error).message, pid: process.pid })); return; }
-  if (command.type === 'pause') { paused = true; phase = 'Paused'; send({ type: 'paused', id: command.id, pid: process.pid }); return; }
-  if (command.type === 'resume') { paused = false; phase = 'Idle'; send({ type: 'resumed', id: command.id, pid: process.pid }); return; }
+  if (command.type === 'pause') {
+    paused = true;
+    phase = 'Paused';
+    currentExecutor?.pause();
+    const acknowledge = () => { currentCheckpoint?.(); send({ type: 'paused', id: command.id, pid: process.pid }); };
+    if (activeAcceptance) void activeAcceptance.then(acknowledge, acknowledge);
+    else acknowledge();
+    return;
+  }
+  if (command.type === 'resume') { paused = false; phase = 'Idle'; currentExecutor?.resume(); send({ type: 'resumed', id: command.id, pid: process.pid }); return; }
   if (command.type === 'cancel') { currentAbort?.abort(); send({ type: 'cancelled', id: command.id, requestId: command.id, pid: process.pid }); return; }
   if (command.type === 'ping') { send({ type: 'pong', pid: process.pid }); return; }
   if (command.type === 'crash') { process.exit(command.exitCode ?? 7); }

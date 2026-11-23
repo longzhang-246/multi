@@ -226,7 +226,7 @@ export class DynamicPlanner {
     };
   }
 
-  materialize(plan: DevelopmentPlan, store: StateStore): Task[] {
+  materialize(plan: DevelopmentPlan, store: StateStore, orchestrationId?: string): Task[] {
     const project = store.getProject(plan.projectId);
     if (!project) throw new Error(`项目不存在: ${plan.projectId}`);
     const ids = new Map<string, string>();
@@ -241,6 +241,7 @@ export class DynamicPlanner {
       const base = {
         id,
         projectId: plan.projectId,
+        orchestrationId,
         taskKey: `${plan.id}:${draft.key}`,
         inputHash: createHash('sha256')
           .update(JSON.stringify({ title: draft.title, claims: draft.fileClaims, acceptance }))

@@ -72,7 +72,7 @@ export class TaskExecutor {
 
   constructor(private readonly input: TaskExecutorInput) {
     if (input.signal.aborted) this.controller.abort();
-    input.signal.addEventListener('abort', () => this.controller.abort(), { once: true });
+    input.signal.addEventListener('abort', () => this.cancel(), { once: true });
   }
 
   pause(): void {
@@ -92,6 +92,11 @@ export class TaskExecutor {
 
   get signal(): AbortSignal {
     return this.controller.signal;
+  }
+
+  private async beforeOperation(): Promise<void> {
+    await this.waitIfPaused();
+    this.controller.signal.throwIfAborted();
   }
 
   async execute(): Promise<TaskExecutionResult> {
@@ -124,12 +129,12 @@ export class TaskExecutor {
         handoffPrompt: this.input.handoffPrompt || '',
         signal: this.controller.signal,
         tools: {
-          writeFile: async (relativePath, content) => ports.writeFile(relativePath, content),
+          writeFile: async (relativePath, content) => { await this.beforeOperation(); return ports.writeFile(relativePath, content); },
           readFile: async (relativePath) => ports.readFile(relativePath),
           listFiles: async (relativeDir) => ports.listFiles(relativeDir),
-          deleteFile: ports.deleteFile ? async (relativePath) => ports.deleteFile!(relativePath) : undefined,
-          runCommand: ports.runCommand ? async (command, args) => ports.runCommand!(command, args) : undefined,
-          fetchUrl: ports.fetchUrl ? async (url) => ports.fetchUrl!(url) : undefined,
+          deleteFile: ports.deleteFile ? async (relativePath) => { await this.beforeOperation(); return ports.deleteFile!(relativePath); } : undefined,
+          runCommand: ports.runCommand ? async (command, args) => { await this.beforeOperation(); return ports.runCommand!(command, args); } : undefined,
+          fetchUrl: ports.fetchUrl ? async (url) => { await this.beforeOperation(); return ports.fetchUrl!(url); } : undefined,
         },
         log: (event) => ports.log(event),
         reportUsage: (usage) => {
@@ -161,6 +166,7 @@ export class TaskExecutor {
         };
       }
 
+      await this.beforeOperation();
       const changed = ports.verifyChangedFiles();
       if (!changed.changedFiles.length) {
         return {
@@ -198,6 +204,7 @@ export class TaskExecutor {
         };
       }
 
+      await this.beforeOperation();
       const commit = ports.commit();
       ports.checkpoint('completed', providerResult.summary, {
         testResultId: acceptance.result.id,

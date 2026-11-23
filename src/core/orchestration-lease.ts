@@ -23,7 +23,7 @@ export class OrchestrationLease {
     readonly info: OrchestrationLeaseInfo,
   ) {}
 
-  static acquire(runsDir: string, projectId: string, orchestrationId: string, runId: string): OrchestrationLease {
+  static acquire(runsDir: string, projectId: string, orchestrationId: string, runId: string, recoverDeadOwner = false): OrchestrationLease {
     const dir = path.join(runsDir, 'orchestration-locks');
     fs.mkdirSync(dir, { recursive: true });
     const safe = `${projectId}_${orchestrationId}`.replace(/[^a-zA-Z0-9_.-]/g, '_');
@@ -42,7 +42,7 @@ export class OrchestrationLease {
         return new OrchestrationLease(file, info);
       } catch (error) {
         if (Date.now() - started > 5000) throw new Error(`orchestration lease busy: ${projectId}/${orchestrationId}`);
-        try { OrchestrationLease.reclaim(file); } catch { /* conservative */ }
+        try { OrchestrationLease.reclaim(file, recoverDeadOwner); } catch { /* conservative */ }
         const until = Date.now() + 10;
         while (Date.now() < until) { /* retry */ }
       }
@@ -58,12 +58,16 @@ export class OrchestrationLease {
     } catch { /* lock already gone or replaced */ }
   }
 
-  private static reclaim(file: string): void {
+  private static reclaim(file: string, recoverDeadOwner: boolean): void {
     const stat = fs.statSync(file);
-    if (Date.now() - stat.mtimeMs < 10_000) return;
+    if (!recoverDeadOwner && Date.now() - stat.mtimeMs < 10_000) return;
     const info = JSON.parse(fs.readFileSync(file, 'utf8')) as OrchestrationLeaseInfo;
-    if (info.ownerPid > 0) {
-      try { process.kill(info.ownerPid, 0); return; } catch { /* dead */ }
+    if (!Number.isInteger(info.ownerPid) || info.ownerPid <= 0 || !info.ownerToken) return;
+    try {
+      process.kill(info.ownerPid, 0);
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return;
     }
     // 只删除读取到的同一 ownerToken 文件。
     const current = JSON.parse(fs.readFileSync(file, 'utf8')) as OrchestrationLeaseInfo;

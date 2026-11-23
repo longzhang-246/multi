@@ -13,6 +13,10 @@ export interface WorkerRecord {
   projectId: string;
   provider: Task['provider'];
   model?: string;
+  agentId?: string;
+  agentProfileId?: string;
+  agentName?: string;
+  agentPermissions?: string[];
   pid?: number;
   jobId?: string;
   hostPid?: number;
@@ -61,11 +65,11 @@ export class WorkerRegistry {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
       throw error;
     }
-    if (record.status === 'running' && record.pid && !alive(record.pid)) {
+    if (['running', 'paused'].includes(record.status) && record.pid && !alive(record.pid)) {
       // A reader can race the owner recording the exit. Leave the owner's record intact.
       return { ...record, status: 'abnormal_exit', error: 'Worker PID no longer exists' };
     }
-    if ((record.status === 'starting' || record.status === 'running') && !activeWorkers.has(path.join(this.directory, id))) {
+    if (['starting', 'running', 'paused'].includes(record.status) && !activeWorkers.has(path.join(this.directory, id))) {
       return { ...record, status: 'abnormal_exit', error: 'Worker is no longer owned by this service' };
     }
     return record;
@@ -93,8 +97,8 @@ export class WorkerRegistry {
     const temporary = key + '.tmp';
     fs.writeFileSync(temporary, JSON.stringify(record), 'utf8');
     fs.renameSync(temporary, key + '.json');
-    if (record.status === 'starting' || record.status === 'running') activeWorkers.add(key);
-    else activeWorkers.delete(key);
+    if (['starting', 'running', 'paused'].includes(record.status)) activeWorkers.add(key);
+    else { activeWorkers.delete(key); activeControls.delete(key); }
   }
 }
 
@@ -104,7 +108,7 @@ const activeControls = new Map<string, (action: 'pause' | 'resume' | 'cancel') =
 export class WorkerRegistration {
   private controls: { pause?: () => Promise<void>; resume?: () => Promise<void>; cancel?: () => Promise<void> } = {};
   constructor(private record: WorkerRecord, private readonly key: string, private readonly write: (record: WorkerRecord) => void) {}
-  bindControls(controls: { pause?: () => Promise<void>; resume?: () => Promise<void>; cancel?: () => Promise<void> }): void { this.controls = controls; activeControls.set(this.key, async (action) => { const fn = controls[action]; if (!fn) throw new Error('control unavailable'); await fn(); this.update({ status: action === 'pause' ? 'paused' : action === 'cancel' ? 'cancelled' : 'running' }); }); }
+  bindControls(controls: { pause?: () => Promise<void>; resume?: () => Promise<void>; cancel?: () => Promise<void> }): void { this.controls = controls; activeControls.set(this.key, async (action) => { const fn = controls[action]; if (!fn) throw new Error('control unavailable'); await fn(); if (activeWorkers.has(this.key)) this.update({ status: action === 'pause' ? 'paused' : action === 'cancel' ? 'cancelled' : 'running' }); }); }
   async control(action: 'pause' | 'resume' | 'cancel'): Promise<void> {
     const fn = this.controls[action];
     if (!fn) throw new Error('Worker control unavailable after service restart');
@@ -115,7 +119,7 @@ export class WorkerRegistration {
     const record = { ...this.record, ...fields };
     if (record.error) record.error = redactSecrets(record.error);
     if (record.result) record.result = { ...record.result, summary: redactSecrets(record.result.summary) };
-    if (record.status !== 'running' && record.status !== 'starting') record.endedAt ??= new Date().toISOString();
+    if (!['running', 'starting', 'paused'].includes(record.status)) record.endedAt ??= new Date().toISOString();
     this.write(record);
     this.record = record;
   }

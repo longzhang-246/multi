@@ -43,7 +43,7 @@ import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter } from './core/settings-center';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
-import { ManualPlanStore } from './core/manual-plans';
+import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
 
 export interface ServerOptions {
   port?: number;
@@ -195,11 +195,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
-  if (scriptedOnly && (!options.baseDir || fs.existsSync(dataDir))) {
+  if (scriptedOnly && (!options.baseDir || (fs.existsSync(dataDir) && !fs.existsSync(path.join(dataDir, '.scripted-only'))))) {
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
   const store = new StateStore(dataDir);
   store.load();
+  if (scriptedOnly) {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(path.join(dataDir, '.scripted-only'), '');
+  }
   const settingsCenter = new SettingsCenter(dataDir);
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
@@ -214,7 +218,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   });
   const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
   const engineeringRules = new EngineeringRuleCenter(path.join(dataDir, 'engineering-rules.json'));
-  if (scriptedOnly?.manualApproval) {
+  if (scriptedOnly?.manualApproval && !fs.existsSync(path.join(dataDir, 'engineering-rules.json'))) {
     engineeringRules.addRule({
       name: '隔离验收人工审批', content: '修改测试项目文件前，需要确认变更风险。',
       appliesTo: ['worker'], level: 'high', enforced: true, requiresApproval: true, check: { type: 'manual' },
@@ -232,6 +236,73 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     maxDurationMs: 15 * 60 * 1000,
   });
   orchestrationService.recover();
+  const runControls = new Set<string>();
+  const manualAgentLifecycle = (id: string, task?: import('./core/types').Task) => {
+    const agent = settingsCenter.listAgents().find((item) => item.id === id && item.test?.passed);
+    const provider = settingsCenter.listProviders().find((item) => item.id === agent?.providerId && item.enabled);
+    const model = provider?.models.find((item) => item.id === agent?.modelId && item.enabled);
+    if (!agent || !model || !provider) return 'DISABLED';
+    if (task && (task.provider !== provider.kind || task.model !== model.modelId ||
+        !task.agentPermissions?.every((permission) => agent.permissions.some((current) => current === permission)))) return 'DISABLED';
+    return agent.lifecycle;
+  };
+
+  function revisionTasks(run: import('./core/types').OrchestrationRun, old: ManualTask[], next: ManualTask[]) {
+    const original = new Map(old.map((task) => [task.key, task]));
+    if (old.length !== next.length || next.some((task) => !original.has(task.key))) {
+      throw new Error('运行期间只能修订已有任务');
+    }
+    const materialized = new Map(store.listTasks(run.projectId).filter((task) => task.orchestrationId === run.id)
+      .map((task) => [task.taskKey, task]));
+    return next.flatMap((draft) => {
+      const previous = original.get(draft.key)!;
+      if (sameManualTask(previous, draft)) return [];
+      const task = materialized.get(run.manualPlanId + ':' + draft.key);
+      if (!task || task.attempts !== 0 || !['Pending', 'Ready'].includes(task.status)) {
+        throw new Error('只能修订尚未启动的任务: ' + draft.title);
+      }
+      if (previous.role !== draft.role || JSON.stringify(previous.dependsOn) !== JSON.stringify(draft.dependsOn) ||
+          JSON.stringify(previous.fileClaims) !== JSON.stringify(draft.fileClaims)) {
+        throw new Error('运行期间不能修改任务角色、依赖或文件范围');
+      }
+      if (previous.agentProfileId && !draft.agentProfileId) throw new Error('运行期间请明确指定替换 Agent');
+      if (run.allowScripted && draft.providerLocked && draft.provider !== 'scripted') {
+        throw new Error('Scripted 验收只允许 Scripted Agent');
+      }
+      return [{ task, draft }];
+    });
+  }
+
+  function applyApprovedRevision(run: import('./core/types').OrchestrationRun, plan: ManualPlan) {
+    const approved = manualPlans.executionTasks(plan.id);
+    if (plan.currentVersion === run.manualPlanVersion) return;
+    const applied = plan.versions.find((version) => version.version === run.manualPlanVersion);
+    if (!applied) throw new Error('未找到已执行的计划版本');
+    const updates = revisionTasks(run, applied.tasks, approved);
+    const saved = updates.map(({ task }) => ({ ...task }));
+    const version = run.manualPlanVersion;
+    try {
+      for (const { task, draft } of updates) {
+        Object.assign(task, {
+          title: draft.title, description: draft.description, priority: draft.priority,
+          acceptance: { ...draft.acceptance, expectedFiles: draft.acceptance.expectedFiles || draft.fileClaims },
+          payload: draft.payload,
+          ...(draft.agentProfileId ? { provider: draft.provider, providerLocked: true, model: draft.model,
+            agentProfileId: draft.agentProfileId, agentName: draft.agentName,
+            agentPermissions: draft.agentPermissions, agentLifecycle: draft.agentLifecycle } : {}),
+          updatedAt: nowIso(),
+        });
+      }
+      run.manualPlanVersion = plan.currentVersion;
+      store.save();
+    } catch (error) {
+      for (const [index, { task }] of updates.entries()) Object.assign(task, saved[index]);
+      run.manualPlanVersion = version;
+      throw error;
+    }
+    store.appendEvent('manual_plan_revision_applied', { projectId: run.projectId, orchestrationId: run.id,
+      data: { planId: plan.id, version: plan.currentVersion, taskIds: updates.map(({ task }) => task.id) } });
+  }
 
   const disabledProvider = (id: 'codex' | 'deepseek' | 'qwen'): ProviderHealth =>
     ({ id, kind: id, available: false, authenticated: false, reason: 'scripted-only' });
@@ -333,16 +404,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (scriptedOnly && pathname.startsWith('/api/')) {
         const allowedPost = req.method === 'POST' && (
           pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
-          /^\/api\/orchestrator\/runs\/[^/]+\/(pause|resume|cancel)$/.test(pathname) ||
+          /^\/api\/orchestrator\/runs\/[^/]+\/(?:tasks\/[^/]+\/)?(pause|resume|cancel|recover)$/.test(pathname) ||
+          /^\/api\/manual\/plans(?:\/[^/]+\/(?:approve|reject|execute|tasks\/[^/]+\/(?:approve|reject|cancel)))?$/.test(pathname) ||
           /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
-          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace))?)?$/.test(pathname) ||
+          /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
-          /^\/api\/workers\/[^/]+\/logs$/.test(pathname)
+          /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
-        if (!allowedPost && !readOnly) {
+        const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname));
+        if (!allowedPost && !readOnly && !isolatedEdit) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
           store.appendEvent('scripted_only_blocked', { data: { pathname } });
           return writeJson(res, 403, { error: '隔离测试仅允许 Scripted Provider' });
@@ -708,6 +781,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (workerMatch && req.method === 'POST') {
         const workerId = workerMatch[1];
         const worker = workers.get(workerId);
+        if (worker?.orchestrationId && orchestrationService.get(worker.orchestrationId)?.manualPlanId) {
+          return writeJson(res, 409, { error: '请通过人工协作的 Run 或任务控制操作 Worker' });
+        }
         if (!worker) return writeJson(res, 404, { error: 'Worker not found' });
         const action = pathname.split('/').pop() as 'pause' | 'resume' | 'cancel';
         if (!['pause', 'resume', 'cancel'].includes(action)) return writeJson(res, 404, { error: 'unknown worker action' });
@@ -805,7 +881,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           if (planMatch && req.method === 'PATCH') {
             const body = await readBody(req);
-            return writeJson(res, 200, { plan: manualPlans.update(decodeURIComponent(planMatch[1]), body as any) });
+            const id = decodeURIComponent(planMatch[1]);
+            const execution = manualPlans.get(id)?.execution;
+            const run = execution && orchestrationService.get(execution.runId);
+            if (execution && (run?.status !== 'paused' || runControls.has(run.id))) {
+              return writeJson(res, 409, { error: '修改计划前请等待运行安全暂停' });
+            }
+            return writeJson(res, 200, { plan: manualPlans.update(id, body as any,
+              run ? (old, next) => { revisionTasks(run, old, next); } : undefined) });
           }
           const planAction = /^\/api\/manual\/plans\/([^/]+)\/(approve|reject|execute)$/.exec(pathname);
           if (planAction && req.method === 'POST') {
@@ -814,9 +897,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             if (planAction[2] === 'execute') {
               const plan = manualPlans.get(id);
               if (!plan) return writeJson(res, 404, { error: '计划不存在' });
-              if (plan.execution?.runId) return writeJson(res, 200, { runId: plan.execution.runId, idempotent: true, plan });
+              const existing = plan.execution?.runId || orchestrationService.list().find((run) => run.manualPlanId === id)?.id;
+              if (existing) {
+                if (!plan.execution) manualPlans.attachRun(id, existing);
+                return writeJson(res, 200, { runId: existing, idempotent: true, plan });
+              }
               if (plan.status !== 'approved') return writeJson(res, 409, { error: '计划尚未批准' });
-              const tasks = manualPlans.executionTasks(id);
+              if (orchestrationService.list().some((run) => run.projectId === plan.projectId &&
+                  ['queued', 'running', 'paused'].includes(run.status))) {
+                return writeJson(res, 409, { error: '当前项目已有运行，请先处理该运行' });
+              }
+              const testMode = scriptedOnly !== undefined ||
+                (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
+              let tasks: ReturnType<ManualPlanStore['executionTasks']>;
+              try { tasks = manualPlans.executionTasks(id, !testMode); }
+              catch (error) { return writeJson(res, 409, { error: (error as Error).message }); }
               const project = store.getProject(plan.projectId);
               if (!project) return writeJson(res, 404, { error: '项目不存在' });
               const scan = new DynamicPlanner().scan(project.rootPath);
@@ -826,11 +921,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 tasks: tasks.map((task) => ({ ...task, approvalStatus: undefined })),
                 createdAt: plan.createdAt, aiBacked: false, maxRepairCycles: 1,
               } as any;
-              const testMode = scriptedOnly !== undefined || body.testMode === true;
+              if (testMode && tasks.some((task) => task.providerLocked && task.provider !== 'scripted')) {
+                return writeJson(res, 409, { error: 'Scripted 验收只允许 Scripted Agent' });
+              }
               const run = orchestrationService.create({
-                projectId: plan.projectId, goal: plan.goal,
+                projectId: plan.projectId, goal: plan.goal, manualPlanId: id, manualPlanVersion: plan.currentVersion,
                 options: {
                   planTransform: () => developmentPlan,
+                  workerMode: true,
+                  maxTakeovers: 0,
+                  manualReviewRepairApproval: true,
+                  manualIntegrator: tasks.find((task) => task.role === 'integrator'),
+                  selectManualIntegrator: testMode ? undefined : () => settingsCenter.selectAgentExecution('integrator'),
+                  fixPayloads: scriptedOnly?.fixPayloads,
+                  agentLifecycleResolver: manualAgentLifecycle,
                   plannerMode: 'rules', reviewerMode: 'deterministic',
                   requireRealProvider: !testMode, allowScriptedForTests: testMode,
                   providerOverride: testMode ? 'scripted' : undefined,
@@ -847,7 +951,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (taskAction && req.method === 'POST') {
             const body = await readBody(req);
             const decision = taskAction[3] === 'approve' ? 'approved' : taskAction[3] === 'reject' ? 'rejected' : 'cancelled';
-            return writeJson(res, 200, { plan: manualPlans.decideTask(decodeURIComponent(taskAction[1]), decodeURIComponent(taskAction[2]), decision, String(body.actor || 'user'), String(body.reason || '')) });
+            const id = decodeURIComponent(taskAction[1]);
+            const plan = manualPlans.get(id);
+            const run = plan?.execution && orchestrationService.get(plan.execution.runId);
+            const revising = Boolean(run?.status === 'paused' && plan?.currentVersion !== run.manualPlanVersion && !runControls.has(run.id));
+            return writeJson(res, 200, { plan: manualPlans.decideTask(id, decodeURIComponent(taskAction[2]), decision,
+              String(body.actor || 'user'), String(body.reason || ''), revising) });
           }
           return writeJson(res, 404, { error: '人工计划接口不存在' });
         } catch (error) {
@@ -1040,6 +1149,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { handoffs: contextManager.list(url.searchParams.get('taskId') || undefined) });
       }
 
+      const taskControl = /^\/api\/orchestrator\/runs\/([^/]+)\/tasks\/([^/]+)\/(pause|resume|cancel)$/.exec(pathname);
+      if (req.method === 'POST' && taskControl) {
+        const runId = taskControl[1];
+        if (runControls.has(runId)) return writeJson(res, 409, { error: '正在处理运行控制请求' });
+        runControls.add(runId);
+        try {
+          const run = orchestrationService.get(taskControl[1]);
+          if (!run?.manualPlanId) return writeJson(res, 404, { error: '人工协作运行不存在' });
+          await orchestrationService.controlTask(taskControl[1], taskControl[2], taskControl[3] as 'pause' | 'resume' | 'cancel');
+          return writeJson(res, 200, { task: store.getTask(taskControl[2]) });
+        } catch (error) {
+          return writeJson(res, 409, { error: (error as Error).message });
+        } finally {
+          runControls.delete(runId);
+        }
+      }
       const orchestratorMatch = pathname.match(
         /^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|workspace|pause|resume|cancel|recovery|recover))?$/,
       );
@@ -1158,14 +1283,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const reviews = store.state.reviews.filter((review) => taskIds.has(review.taskId));
           const agentIds = new Set([...attempts.map((attempt) => attempt.agentId), ...reviews.map((review) => review.reviewerAgentId)]);
           return writeJson(res, 200, {
-            run, tasks: tasks.map(({ id, title, status, role, parentTaskId, dependsOn, fileClaims, createdAt, updatedAt, lastError, blockedReason }) =>
-              ({ id, title, status, role, parentTaskId, dependsOn, fileClaims, createdAt, updatedAt, lastError, blockedReason })),
+            run, tasks: tasks.map(({ id, title, status, role, parentTaskId, dependsOn, fileClaims, createdAt, updatedAt, lastError, blockedReason, agentName, manualPaused }) =>
+              ({ id, title, status, role, parentTaskId, dependsOn, fileClaims, createdAt, updatedAt, lastError, blockedReason, agentName, manualPaused })),
             attempts, reviews,
             agents: store.state.agents.filter((agent) => agentIds.has(agent.id) || (agent.currentTaskId && taskIds.has(agent.currentTaskId)) ||
               run.events.some((event) => (event.data as { agentId?: string } | undefined)?.agentId === agent.id)),
             workers: workers.list().filter((worker) => taskIds.has(worker.taskId)),
             tests: store.state.testResults.filter((test) => taskIds.has(test.taskId)),
             approvals: engineeringRules.listApprovals().filter((approval) => taskIds.has(approval.taskId)),
+            checkpoints: store.state.checkpoints.filter((checkpoint) => taskIds.has(checkpoint.taskId)),
             usage: store.state.usage.filter((row) => row.orchestrationId === run.id || (row.taskId && taskIds.has(row.taskId))),
             events: store.readEvents(0, Number.MAX_SAFE_INTEGER).filter((event) =>
               event.orchestrationId === run.id || (event.taskId && taskIds.has(event.taskId))).slice(-150),
@@ -1187,7 +1313,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const body = await readBody(req);
           try {
             const client = new DeepSeekPlanningClient();
+            const manualRun = orchestrationService.get(runId);
+            const manualPlan = manualRun?.manualPlanId ? manualPlans.get(manualRun.manualPlanId) : undefined;
+            if (manualRun?.manualPlanId && (!manualPlan || manualPlan.status !== 'approved')) {
+              return writeJson(res, 409, { error: '恢复需要原计划版本和有效审批' });
+            }
+            if (manualPlan && manualRun && body.confirm === true) applyApprovedRevision(manualRun, manualPlan);
+            if (scriptedOnly && manualRun?.allowScripted !== true) return writeJson(res, 409, { error: '只能恢复 Scripted 验收运行' });
             const result = await orchestrationService.recoverRun(runId, body.confirm === true, {
+              ...(manualPlan ? { workerMode: true, maxTakeovers: 0, requireRealProvider: !manualRun?.allowScripted, manualReviewRepairApproval: true,
+                manualIntegrator: manualPlan.versions.at(-1)?.tasks.find((task) => task.role === 'integrator'),
+                selectManualIntegrator: manualRun?.allowScripted ? undefined : () => settingsCenter.selectAgentExecution('integrator'),
+                fixPayloads: scriptedOnly?.fixPayloads, agentLifecycleResolver: manualAgentLifecycle } : {}),
               aiPlanner: client.available ? new DeepSeekPlanner(client) : undefined,
               aiReviewer: process.env.MDC_REVIEWER_PROVIDER === 'codex'
                 ? new CodexReviewer()
@@ -1227,7 +1364,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return;
         }
         if (req.method === 'POST' && ['pause', 'resume', 'cancel'].includes(action)) {
+          if (runControls.has(runId)) return writeJson(res, 409, { error: '正在处理运行控制请求' });
+          runControls.add(runId);
           try {
+            const existing = orchestrationService.get(runId);
+            if (!existing) return writeJson(res, 404, { error: '运行不存在' });
+            if (action === 'resume' && existing.status === 'paused' && existing.manualPlanId) {
+              const plan = manualPlans.get(existing.manualPlanId);
+              if (!plan) throw new Error('人工计划不存在');
+              applyApprovedRevision(existing, plan);
+            }
             const run = action === 'pause'
               ? await orchestrationService.pause(runId)
               : action === 'resume'
@@ -1235,7 +1381,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 : await orchestrationService.cancel(runId);
             return writeJson(res, 200, { run });
           } catch (error) {
-            return writeJson(res, 404, { error: (error as Error).message });
+            return writeJson(res, 409, { error: (error as Error).message });
+          } finally {
+            runControls.delete(runId);
           }
         }
         return writeJson(res, 404, { error: '未知的编排操作' });

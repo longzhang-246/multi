@@ -116,8 +116,11 @@ export interface OrchestratorOptions {
   finalReview?: boolean;
   budget?: BudgetManager;
   /** UI-05: pick an enabled, tested Agent profile. Disabled/unready profiles are never returned by the SettingsCenter. */
+  manualReviewRepairApproval?: boolean;
+  manualIntegrator?: DevelopmentPlan['tasks'][number];
+  selectManualIntegrator?: (task: Task) => ReturnType<NonNullable<OrchestratorOptions['agentSelector']>>;
   agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; model?: string; agentId?: string; permissions?: string[]; lifecycle?: string } | undefined;
-  agentLifecycleResolver?: (agentProfileId: string) => string | undefined;
+  agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
 }
 
 export interface OrchestrationReport {
@@ -439,7 +442,11 @@ export class AutonomousOrchestrator {
     const scheduler = new Scheduler(
       this.store,
       async (task, signal) => {
-        const agent = state.agentsByTask.get(task.id);
+        let agent = state.agentsByTask.get(task.id);
+        if (agent && task.agentName && (agent.name !== task.agentName || agent.provider !== task.provider)) {
+          agent = this.createAgent(task.role, task.provider, state.agentsByTask.size + 1, task.agentName);
+          state.agentsByTask.set(task.id, agent);
+        }
         if (!agent) {
           return {
             ok: false,
@@ -449,13 +456,15 @@ export class AutonomousOrchestrator {
             blocked: true,
           };
         }
-        const gate = await this.engineeringRules?.awaitManualApproval(task, signal);
+        const repairApproval = this.options.manualReviewRepairApproval && task.role === 'fixer' && Boolean(task.parentTaskId);
+        const gate = await this.engineeringRules?.awaitManualApproval(task, signal, undefined, repairApproval);
         if (gate && !gate.approved) {
           const summary = `人工审批阻断: ${gate.reason || '未批准'}`;
           this.store.updateTask(task.id, { blockedReason: summary, lastError: 'manual_approval_required' });
           this.store.appendEvent('manual_approval_blocked', { projectId: task.projectId, taskId: task.id, data: { approvalId: gate.approval?.approvalId, reason: gate.reason } });
           return { ok: false, blocked: true, retryable: false, errorCode: 'rule_violation', summary };
         }
+        await scheduler.waitUntilRunnable(task.id, signal);
         return this.enforceEngineeringRules(task, await runtime.execute(task, agent, signal), 'worker');
       },
       {
@@ -717,7 +726,7 @@ export class AutonomousOrchestrator {
     let taskBlocked = false;
     while (true) {
       const tasks = this.ownTasks(projectId).filter(
-        (task) => (['worker', 'fixer'].includes(task.role) && task.status === 'Completed') || repairable.has(task.id),
+        (task) => (['worker', 'fixer', 'reviewer', 'tester'].includes(task.role) && task.status === 'Completed') || repairable.has(task.id),
       );
       let createdFix = false;
       for (const task of tasks) {
@@ -1225,7 +1234,7 @@ export class AutonomousOrchestrator {
     const repaired = new Set(allTasks.filter((task) => task.role === 'fixer' && task.status === 'Completed' &&
       (!scopeTaskIds || scopeTaskIds.has(task.id))).map((task) => task.parentTaskId));
     const invalid = allTasks.filter(
-      (task) => ['worker', 'fixer'].includes(task.role) && task.status !== 'Completed' &&
+      (task) => ['worker', 'fixer', 'reviewer', 'tester'].includes(task.role) && task.status !== 'Completed' &&
         !(task.status === 'Failed' && repaired.has(task.id)) &&
         (!scopeTaskIds || scopeTaskIds.has(task.id)),
     );
@@ -1243,7 +1252,7 @@ export class AutonomousOrchestrator {
         return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
       }
     }
-    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
+    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : this.options.manualIntegrator?.acceptance || plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
@@ -1284,18 +1293,26 @@ export class AutonomousOrchestrator {
       orchestrationId: audit.orchestrationId,
     };
     this.store.createTask(integrationTask);
-    const integratorSelection = this.options.agentSelector?.('integrator', integrationTask);
+    const assigned = this.options.manualIntegrator;
+    const integratorSelection = assigned?.agentProfileId ? {
+      name: assigned.agentName, provider: assigned.provider, model: assigned.model, agentId: assigned.agentProfileId,
+      permissions: assigned.agentPermissions, lifecycle: assigned.agentLifecycle,
+    } : this.options.selectManualIntegrator?.(integrationTask) || this.options.agentSelector?.('integrator', integrationTask);
     if (integratorSelection) {
       integrationTask.agentProfileId = integratorSelection.agentId;
+      integrationTask.agentName = integratorSelection.name;
+      integrationTask.provider = integratorSelection.provider;
+      integrationTask.model = integratorSelection.model;
       integrationTask.agentPermissions = integratorSelection.permissions;
       integrationTask.agentLifecycle = integratorSelection.lifecycle;
       this.store.updateTask(integrationTask.id, {
-        agentProfileId: integrationTask.agentProfileId,
+        agentProfileId: integrationTask.agentProfileId, agentName: integrationTask.agentName,
+        provider: integrationTask.provider, model: integrationTask.model,
         agentPermissions: integrationTask.agentPermissions,
         agentLifecycle: integrationTask.agentLifecycle,
       });
       let lifecycle = integratorSelection.lifecycle;
-      try { lifecycle = this.options.agentLifecycleResolver?.(integratorSelection.agentId || '') || integratorSelection.lifecycle; }
+      try { if (this.options.agentLifecycleResolver) lifecycle = this.options.agentLifecycleResolver(integratorSelection.agentId || '', integrationTask) || 'UNKNOWN'; }
       catch { lifecycle = 'ERROR'; }
       const permissionChecks: Array<{ operation: AgentOperation; target: string; command?: string }> = [
         { operation: 'task.integrate', target: integrationWorkspace.path },
@@ -1323,7 +1340,7 @@ export class AutonomousOrchestrator {
         this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { operation: denied.operation, target: denied.target, rule: denied.rule, reason: denied.reason } });
         return { attempted: true, passed: false, taskId: integrationTask.id, reason: `Integrator 权限不足: ${denied.reason}` };
       }
-    } else if (this.options.agentSelector) {
+    } else if (this.options.agentSelector || this.options.selectManualIntegrator) {
       this.store.setTaskStatus(integrationTask.id, 'Blocked', { blockedReason: '没有可用且已启用的 Integrator Agent', lastError: 'permission_denied' });
       this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { reason: 'no_enabled_integrator', rule: 'agent-unavailable' } });
       return { attempted: true, passed: false, taskId: integrationTask.id, reason: '没有可用且已启用的 Integrator Agent' };
@@ -1347,8 +1364,11 @@ export class AutonomousOrchestrator {
       const result = await runProcess(testCommand, {
         cwd: integrationWorkspace.path,
         timeoutMs: testCommand.timeoutMs || 120000,
-        enforceAllowlist: false,
+        enforceAllowlist: this.options.manualReviewRepairApproval === true,
+        signal: this.options.control?.signal,
       });
+      await this.options.control?.waitIfPaused();
+      this.options.control?.signal.throwIfAborted();
       this.store.addTestResult({
         id: newId('tr'),
         taskId: integrationTask.id,
@@ -1378,7 +1398,7 @@ export class AutonomousOrchestrator {
         audit.consistency?.markIntegrationUnknown(integrationKey, `Git HEAD mismatch: ${head} != ${commit}`);
         return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: "RECONCILIATION_REQUIRED: Git HEAD mismatch" };
       }
-      const changedFiles = execFileSync('git', ['show', '--name-only', '--pretty=format:', commit], { cwd: integrationWorkspace.path, encoding: 'utf8' }).split('\n').map((file) => file.trim()).filter(Boolean);
+      const changedFiles = execFileSync('git', ['show', '--name-only', '-z', '--pretty=format:', commit], { cwd: integrationWorkspace.path, encoding: 'utf8' }).split('\0').filter(Boolean);
       const gitHashes = hashGitFiles(integrationWorkspace.path, commit, changedFiles);
       const workHashes = hashWorkingFiles(integrationWorkspace.path, changedFiles);
       for (const file of changedFiles) {
@@ -1404,6 +1424,9 @@ export class AutonomousOrchestrator {
         test: { command: testCommand.display, passed: true, exitCode: 0 },
       };
     } catch (error) {
+      if (this.options.control?.signal.aborted && this.store.getTask(integrationTask.id)?.status === 'Running') {
+        this.store.setTaskStatus(integrationTask.id, 'Cancelled', { lastError: '集成验收取消' });
+      }
       return { attempted: true, passed: false, taskId: integrationTask.id, reason: (error as Error).message };
     }
   }
@@ -1418,7 +1441,7 @@ export class AutonomousOrchestrator {
     const orchestrationId = this.options.orchestrationId || id;
     let audit: RunAuditContext;
     try {
-      this.orchestrationLease = OrchestrationLease.acquire(this.runsDir, projectId, orchestrationId, id);
+      this.orchestrationLease = OrchestrationLease.acquire(this.runsDir, projectId, orchestrationId, id, true);
       audit = this.createRunAuditContext(projectId, orchestrationId, id);
     } catch (error) { this.orchestrationLease?.release(); this.activeRun = false; throw error; }
     const startedAt = nowIso();
@@ -1477,7 +1500,7 @@ export class AutonomousOrchestrator {
       if (!state.agentsByTask.has(task.id)) {
         state.agentsByTask.set(
           task.id,
-          this.createAgent(task.role === 'fixer' ? 'fixer' : 'worker', task.provider, state.agentsByTask.size + 1),
+          this.createAgent(task.role, task.provider, state.agentsByTask.size + 1, task.agentName),
         );
       }
     }
@@ -1677,7 +1700,7 @@ export class AutonomousOrchestrator {
         tasks: plan.tasks.filter((task) => task.role !== 'integrator'),
       };
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
-      const tasks = plannerImpl.materialize(workerPlan, this.store);
+      const tasks = plannerImpl.materialize(workerPlan, this.store, audit.orchestrationId);
       if (this.engineeringRules) {
         for (const task of tasks) {
           const selected = this.engineeringRules.selectRules({
@@ -1700,7 +1723,6 @@ export class AutonomousOrchestrator {
         for (const task of tasks) this.store.updateTask(task.id, { provider: providerKind, providerLocked: true, maxAttempts: 1 });
       }
       for (const task of tasks) {
-        this.store.updateTask(task.id, { orchestrationId: audit.orchestrationId });
         const selected = task.agentProfileId
           ? { name: task.agentName, provider: task.provider, model: task.model, agentId: task.agentProfileId, permissions: task.agentPermissions, lifecycle: task.agentLifecycle }
           : this.options.agentSelector?.('worker', task);
@@ -1718,7 +1740,7 @@ export class AutonomousOrchestrator {
           task.agentLifecycle = 'DISABLED';
           this.store.updateTask(task.id, { agentProfileId: task.agentProfileId, agentPermissions: [], agentLifecycle: 'DISABLED' });
         }
-        const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1, selected?.name);
+        const agent = this.createAgent(task.role, task.provider, state.agentsByTask.size + 1, selected?.name);
         state.agentsByTask.set(task.id, agent);
         this.applyPayload(task, state.payloads);
       }
