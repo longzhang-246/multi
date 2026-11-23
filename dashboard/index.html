@@ -316,6 +316,8 @@
             <div id="rulesApprovals" class="rules-list"><div class="empty">暂无待审批</div></div>
             <div class="takeover-head">规则冲突裁决</div>
             <div id="rulesConflicts" class="rules-list"><div class="empty">暂无冲突</div></div>
+            <div class="takeover-head">工程缺陷 P0–P3</div>
+            <div id="rulesDefects" class="rules-list"><div class="empty">暂无缺陷</div></div>
             <div class="takeover-head">工程规则</div>
             <div id="rulesList" class="rules-list"><div class="empty">加载中</div></div>
           </div>
@@ -346,6 +348,15 @@
               <textarea id="rulesCreateContent" placeholder="规则内容 / 检查方式" required></textarea>
               <label class="rules-confirm"><input id="rulesCreateApproval" type="checkbox"> 需要人工审批门</label>
               <button class="btn tiny primary" type="submit">创建规则</button>
+            </form>
+            <div class="takeover-head">登记工程缺陷（P0/P1 强制门禁）</div>
+            <form id="rulesDefectForm" class="rules-form">
+              <input id="rulesDefectTitle" placeholder="缺陷标题" required>
+              <textarea id="rulesDefectDesc" placeholder="影响 / 复现 / 根因" required></textarea>
+              <div class="rules-form-row">
+                <select id="rulesDefectSeverity"><option>P0</option><option selected>P1</option><option>P2</option><option>P3</option></select>
+                <button class="btn tiny primary" type="submit">登记缺陷</button>
+              </div>
             </form>
           </div>
         </div>

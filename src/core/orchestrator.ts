@@ -1514,6 +1514,14 @@ export class AutonomousOrchestrator {
     const stage = (name: string, status: 'started' | 'completed' | 'failed' | 'info', message?: string, data?: unknown) => {
       this.options.control?.onStage?.(name, status, message, data);
     };
+    const defectGate = this.engineeringRules?.defectGate(projectId);
+    if (defectGate?.blocked) {
+      report.blockedReason = `${defectGate.reason}；缺陷必须修复并验证后才能启动新 Run`;
+      report.finishedAt = nowIso();
+      this.store.appendEvent('defect_gate_blocked', { projectId, data: { orchestrationId: report.id, defects: defectGate.defects.map((d) => ({ defectId: d.defectId, severity: d.severity, title: d.title, status: d.status })) } });
+      stage('defect_gate', 'failed', report.blockedReason, { defects: defectGate.defects.length });
+      return this.finish(report, logDir, audit);
+    }
     try {
       stage('provider', 'started', '检查真实 AI Provider');
       await this.options.control?.waitIfPaused();

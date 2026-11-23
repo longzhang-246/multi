@@ -31,6 +31,9 @@ export interface EngineeringError {
   status: ErrorStatus;
   occurrences: number;
   fingerprint: string;
+  errorCode?: string;
+  stage?: string;
+  details?: unknown;
   archived: boolean;
   createdAt: string;
   updatedAt: string;
@@ -114,6 +117,29 @@ export interface RuleApproval {
   note?: string;
 }
 
+export type DefectSeverity = 'P0' | 'P1' | 'P2' | 'P3';
+export type DefectStatus = 'open' | 'in_progress' | 'resolved' | 'verified' | 'deferred';
+
+export interface EngineeringDefect {
+  defectId: string;
+  title: string;
+  description: string;
+  severity: DefectSeverity;
+  status: DefectStatus;
+  owner: string;
+  projectId?: string;
+  taskId?: string;
+  runId?: string;
+  ruleId?: string;
+  rootCause: string;
+  evidence: Array<{ path?: string; log?: string; note?: string }>;
+  resolution?: string;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt?: string;
+  verifiedAt?: string;
+}
+
 interface RuleStore {
   version: number;
   rules: EngineeringRule[];
@@ -122,6 +148,7 @@ interface RuleStore {
   reads: RuleRead[];
   conflicts: RuleConflict[];
   approvals: RuleApproval[];
+  defects: EngineeringDefect[];
 }
 
 const SEED_RULES: Array<Pick<EngineeringRule, 'key' | 'name' | 'content' | 'appliesTo' | 'level' | 'enforced' | 'action' | 'check'>> = [
@@ -151,7 +178,7 @@ export class EngineeringRuleCenter {
     this.data = this.load();
   }
 
-  private empty(): RuleStore { return { version: 1, rules: [], errors: [], hits: [], reads: [], conflicts: [], approvals: [] }; }
+  private empty(): RuleStore { return { version: 1, rules: [], errors: [], hits: [], reads: [], conflicts: [], approvals: [], defects: [] }; }
   private load(): RuleStore {
     try {
       const parsed = JSON.parse(fs.readFileSync(this.filePath, 'utf8')) as RuleStore;
@@ -190,6 +217,39 @@ export class EngineeringRuleCenter {
   listReads(limit = 100): RuleRead[] { return this.data.reads.slice(-limit).reverse(); }
   listConflicts(): RuleConflict[] { return this.data.conflicts.slice().reverse(); }
   listApprovals(): RuleApproval[] { return this.data.approvals.slice().reverse(); }
+  listDefects(includeClosed = false): EngineeringDefect[] {
+    return this.data.defects.filter((d) => includeClosed || !['verified'].includes(d.status)).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  addDefect(input: Partial<EngineeringDefect> & Pick<EngineeringDefect, 'title' | 'description' | 'severity'>, owner = 'DeepSeek'): EngineeringDefect {
+    const at = nowIso();
+    const defect: EngineeringDefect = {
+      defectId: input.defectId || newId('defect'), title: input.title, description: input.description,
+      severity: input.severity, status: input.status || 'open', owner: input.owner || owner,
+      projectId: input.projectId, taskId: input.taskId, runId: input.runId, ruleId: input.ruleId,
+      rootCause: input.rootCause || '待分析', evidence: input.evidence || [], resolution: input.resolution,
+      createdAt: at, updatedAt: at,
+    };
+    this.data.defects.push(defect); this.save(); return defect;
+  }
+
+  updateDefect(id: string, patch: Partial<EngineeringDefect>, actor = 'user'): EngineeringDefect | undefined {
+    const defect = this.data.defects.find((d) => d.defectId === id);
+    if (!defect) return undefined;
+    Object.assign(defect, patch, { updatedAt: nowIso() });
+    if (patch.status === 'resolved') defect.resolvedAt = nowIso();
+    if (patch.status === 'verified') { defect.resolvedAt = defect.resolvedAt || nowIso(); defect.verifiedAt = nowIso(); }
+    this.save(); return defect;
+  }
+
+  /** P0/P1 未验证缺陷是强制门禁；不能带病启动新 Run。 */
+  defectGate(projectId?: string): { blocked: boolean; defects: EngineeringDefect[]; reason?: string } {
+    const defects = this.data.defects.filter((d) =>
+      (d.severity === 'P0' || d.severity === 'P1') &&
+      !['verified', 'deferred'].includes(d.status) &&
+      (!projectId || !d.projectId || d.projectId === projectId));
+    return { blocked: defects.length > 0, defects, reason: defects.length ? `存在未关闭 ${defects.map((d) => d.severity).join('/')} 缺陷` : undefined };
+  }
 
   addRule(input: Partial<EngineeringRule> & Pick<EngineeringRule, 'name' | 'content'>, actor: RuleSource = 'unknown'): { rule: EngineeringRule; conflict?: RuleConflict } {
     const ai = !['user', 'system'].includes(actor);
@@ -222,6 +282,7 @@ export class EngineeringRuleCenter {
       category: input.category || 'engineering', severity: input.severity || 'Medium', rootCause: input.rootCause || '待分析',
       impact: input.impact || '待评估', solution: input.solution || '待制定', ruleId: input.ruleId,
       evidence: input.evidence || [], status: input.status || 'open', occurrences: 1, fingerprint, archived: false, createdAt: at, updatedAt: at,
+      errorCode: input.errorCode, stage: input.stage, details: input.details,
     };
     this.data.errors.push(error); this.save(); return error;
   }
@@ -339,16 +400,17 @@ export class EngineeringRuleCenter {
         rootCause: 'Worker 未能完成任务；请检查执行日志与 Provider 返回',
         impact: `Task ${task.status}`, solution: '修复代码/配置并重新执行', evidence: [{ log: report.reportPath }, { note: reason }],
         fingerprint: `run:${report.id}:task:${task.id}:worker_failure`,
+        errorCode: 'worker_failure', stage: 'worker',
       }, (task.provider || 'unknown') as RuleSource));
     }
     if (Array.isArray(report.reviews) && report.reviews.some((r: any) => r.approved === false)) {
-      recorded.push(this.addError({ title: `Reviewer 拒绝：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: 'reviewer_rejection', severity: 'High', rootCause: 'Review 发现未解决问题', impact: '阻止集成', solution: '修复 review findings', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:reviewer_rejection` }, 'unknown'));
+      recorded.push(this.addError({ title: `Reviewer 拒绝：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: 'reviewer_rejection', severity: 'High', rootCause: 'Review 发现未解决问题', impact: '阻止集成', solution: '修复 review findings', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:reviewer_rejection`, errorCode: 'reviewer_rejection', stage: 'reviewer' }, 'unknown'));
     }
     if (report.integration?.attempted && !report.integration.passed) {
-      recorded.push(this.addError({ title: `Integrator 失败：${report.goal}`, description: report.integration.reason || reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: 'integrator_failure', severity: 'High', rootCause: '集成/测试未通过', impact: '未合并', solution: '修复集成失败并重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:integrator_failure` }, 'unknown'));
+      recorded.push(this.addError({ title: `Integrator 失败：${report.goal}`, description: report.integration.reason || reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: 'integrator_failure', severity: 'High', rootCause: '集成/测试未通过', impact: '未合并', solution: '修复集成失败并重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:integrator_failure`, errorCode: 'integrator_failure', stage: 'integrator' }, 'unknown'));
     }
     const testFailure = /test|测试|build|构建/i.test(reason);
-    recorded.push(this.addError({ title: `Run 失败：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: testFailure ? 'test_failure' : 'run_failure', severity: 'High', rootCause: testFailure ? '自动测试/构建失败' : '执行链失败', impact: 'Run 未完成', solution: '按日志修复后重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:${testFailure ? 'test_failure' : 'run_failure'}` }, 'unknown'));
+    recorded.push(this.addError({ title: `Run 失败：${report.goal}`, description: reason, source: 'unknown', projectId: report.projectId, runId: report.id, category: testFailure ? 'test_failure' : 'run_failure', severity: 'High', rootCause: testFailure ? '自动测试/构建失败' : '执行链失败', impact: 'Run 未完成', solution: '按日志修复后重跑', evidence: [{ log: report.reportPath }], fingerprint: `run:${report.id}:${testFailure ? 'test_failure' : 'run_failure'}`, errorCode: testFailure ? 'test_failure' : 'run_failure', stage: 'finish' }, 'unknown'));
     return recorded;
   }
 
@@ -404,7 +466,10 @@ export class EngineeringRuleCenter {
         violations.push({ rule, reason, evidence });
         this.data.hits.push({ id: newId('hit'), ruleId: rule.ruleId, taskId: input.task.id, runId: input.runId, projectId: input.task.projectId, stage: input.stage, provider: input.task.provider, model: input.task.model, reason, blocked: rule.action === 'block', evidence, at: nowIso() });
         if (rule.action === 'block') {
-          this.addError({ title: `规则违规：${rule.name}`, description: reason, source: input.task.provider as RuleSource, projectId: input.task.projectId, taskId: input.task.id, runId: input.runId, category: 'rule_violation', severity: rule.level === 'critical' ? 'Critical' : 'High', rootCause: `执行结果命中 ACTIVE 规则 ${rule.name}`, impact: `${input.stage} 被阻断`, solution: '修复违规后重新执行，并保留证据', ruleId: rule.ruleId, evidence: evidence.map((e) => ({ note: e })) }, input.task.provider as RuleSource);
+          this.addError({ title: `规则违规：${rule.name}`, description: reason, source: input.task.provider as RuleSource, projectId: input.task.projectId, taskId: input.task.id, runId: input.runId, category: 'rule_violation', severity: rule.level === 'critical' ? 'Critical' : 'High', rootCause: `执行结果命中 ACTIVE 规则 ${rule.name}`, impact: `${input.stage} 被阻断`, solution: '修复违规后重新执行，并保留证据', ruleId: rule.ruleId, evidence: evidence.map((e) => ({ note: e })), errorCode: 'rule_violation', stage: input.stage, details: { violation: reason } } as any, input.task.provider as RuleSource);
+          if ((rule.level === 'critical' || rule.level === 'high') && !this.data.defects.some((d) => d.ruleId === rule.ruleId && d.taskId === input.task.id && !['verified', 'deferred'].includes(d.status))) {
+            this.addDefect({ title: `规则违规：${rule.name}`, description: reason, severity: rule.level === 'critical' ? 'P1' : 'P2', projectId: input.task.projectId, taskId: input.task.id, runId: input.runId, ruleId: rule.ruleId, rootCause: `ACTIVE ${rule.level} 规则被违反`, evidence: evidence.map((e) => ({ note: e })) });
+          }
         }
       }
     }
@@ -428,6 +493,9 @@ export class EngineeringRuleCenter {
       reads: this.data.reads.length,
       conflicts: this.data.conflicts.filter((c) => c.status === 'pending').length,
       approvals: this.data.approvals.filter((a) => a.status === 'pending').length,
+      defects: this.data.defects.length,
+      openDefects: this.data.defects.filter((d) => !['verified', 'deferred'].includes(d.status)).length,
+      blockingDefects: this.data.defects.filter((d) => (d.severity === 'P0' || d.severity === 'P1') && !['verified', 'deferred'].includes(d.status)).length,
     };
   }
 }

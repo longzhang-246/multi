@@ -55,6 +55,17 @@ test('工程规则中心 API：18条规则、错误录入、AI DRAFT、用户批
     const finalRules = await (await fetch(`${server.url}/api/rules`)).json() as any;
     assert.equal(finalRules.rules.find((r: any) => r.ruleId === proposal.rule.ruleId)?.state, 'DEPRECATED');
     assert.ok(Array.isArray(finalRules.approvals));
+
+    const defect = await (await fetch(`${server.url}/api/rules/defects`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'P1 缺陷', description: 'API 缺陷门禁', severity: 'P1', owner: 'DeepSeek' }),
+    })).json() as any;
+    assert.equal(defect.defect.severity, 'P1');
+    const gated = await (await fetch(`${server.url}/api/rules/defects`)).json() as any;
+    assert.equal(gated.gate.blocked, true);
+    await fetch(`${server.url}/api/rules/defects/${defect.defect.defectId}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'verified', resolution: 'API 验证' }) });
+    const ungated = await (await fetch(`${server.url}/api/rules/defects`)).json() as any;
+    assert.equal(ungated.gate.blocked, false);
   } finally {
     await server.close();
   }

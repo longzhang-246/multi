@@ -337,6 +337,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           reads: engineeringRules.listReads(50),
           conflicts: engineeringRules.listConflicts(),
           approvals: engineeringRules.listApprovals(),
+          defects: engineeringRules.listDefects(),
         });
       }
       if (req.method === 'GET' && pathname === '/api/rules/errors') {
@@ -371,6 +372,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           ? engineeringRules.approveRule(id, 'user')
           : engineeringRules.deprecateRule(id, 'user');
         return rule ? writeJson(res, 200, { rule }) : writeJson(res, 404, { error: 'rule not found or protected' });
+      }
+      if (req.method === 'GET' && pathname === '/api/rules/defects') {
+        return writeJson(res, 200, { defects: engineeringRules.listDefects(url.searchParams.get('closed') === '1'), gate: engineeringRules.defectGate(url.searchParams.get('projectId') || undefined) });
+      }
+      if (req.method === 'POST' && pathname === '/api/rules/defects') {
+        const body = await readBody(req);
+        if (!body.title || !body.description || !body.severity) return writeJson(res, 400, { error: 'title/description/severity required' });
+        if (!['P0', 'P1', 'P2', 'P3'].includes(String(body.severity))) return writeJson(res, 400, { error: 'severity P0-P3 required' });
+        return writeJson(res, 201, { defect: engineeringRules.addDefect(body as any, String(body.owner || 'DeepSeek')) });
+      }
+      const defectMatch = /^\/api\/rules\/defects\/([^/]+)$/.exec(pathname);
+      if (defectMatch && req.method === 'PATCH') {
+        const body = await readBody(req);
+        const defect = engineeringRules.updateDefect(decodeURIComponent(defectMatch[1]), body as any, String(body.actor || 'user'));
+        return defect ? writeJson(res, 200, { defect }) : writeJson(res, 404, { error: 'defect not found' });
       }
       if (req.method === 'GET' && pathname === '/api/rules/approvals') {
         return writeJson(res, 200, { approvals: engineeringRules.listApprovals() });

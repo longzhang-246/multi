@@ -4,7 +4,7 @@
   const root = document.getElementById('rulesCenter');
   if (!root) return;
   const $ = (s) => root.querySelector(s);
-  let snapshot = { stats: {}, errors: [], rules: [], pending: [], hits: [], reads: [], conflicts: [] };
+  let snapshot = { stats: {}, errors: [], rules: [], pending: [], hits: [], reads: [], conflicts: [], approvals: [], defects: [] };
   let search = '';
 
   async function token() {
@@ -40,7 +40,7 @@
     const s = snapshot.stats || {};
     const cells = [
       ['错误', s.errors || 0], ['未关闭', s.openErrors || 0], ['重复', s.occurrences || 0],
-      ['ACTIVE', s.active || 0], ['待审核', s.pending || 0], ['命中', s.hits || 0], ['已阻断', s.blocked || 0],
+      ['ACTIVE', s.active || 0], ['待审核', s.pending || 0], ['命中', s.hits || 0], ['已阻断', s.blocked || 0], ['缺陷', s.openDefects || 0], ['强制门禁', s.blockingDefects || 0],
     ];
     $('#rulesStats').innerHTML = cells.map(([label, value]) => `<div class="rules-stat"><b>${esc(value)}</b><span>${esc(label)}</span></div>`).join('');
   }
@@ -121,6 +121,23 @@
     }));
   }
 
+  function renderDefects() {
+    const rows = (snapshot.defects || []).filter((d) => match(d));
+    $('#rulesDefects').innerHTML = rows.length ? rows.slice(0, 15).map((d) => `
+      <div class="rules-item ${d.severity === 'P0' || d.severity === 'P1' ? 'critical' : d.severity === 'P2' ? 'warn' : ''}">
+        <b>${esc(d.severity)} · ${esc(d.title)}</b>
+        <span class="rules-pill">${esc(d.status)}</span><span class="rules-pill">${esc(d.owner)}</span>
+        <div>${esc(d.description).slice(0, 180)}</div>
+        ${d.status !== 'verified' ? `<button class="btn tiny ghost" data-defect="${esc(d.defectId)}" data-status="in_progress">处理中</button><button class="btn tiny ghost" data-defect="${esc(d.defectId)}" data-status="resolved">已修复</button><button class="btn tiny primary" data-defect="${esc(d.defectId)}" data-status="verified">验收通过</button>` : '<div>已验证关闭</div>'}
+      </div>`).join('') : '<div class="empty">暂无缺陷</div>';
+    root.querySelectorAll('[data-defect]').forEach((button) => button.addEventListener('click', async () => {
+      try {
+        await request(`/api/rules/defects/${encodeURIComponent(button.dataset.defect)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: button.dataset.status, resolution: button.dataset.status === 'verified' ? '用户验收通过' : undefined }) });
+        await refresh(); notice(`缺陷状态：${button.dataset.status}`);
+      } catch (error) { notice(error.message, true); }
+    }));
+  }
+
   function renderHits() {
     const rows = snapshot.hits.filter((h) => match(h));
     $('#rulesHits').innerHTML = rows.length ? rows.slice(0, 30).map((h) => `
@@ -132,7 +149,7 @@
   }
 
   function renderAll() {
-    renderStats(); renderErrors(); renderRules(); renderPending(); renderApprovals(); renderConflicts(); renderHits();
+    renderStats(); renderErrors(); renderRules(); renderPending(); renderApprovals(); renderConflicts(); renderDefects(); renderHits();
   }
 
   async function refresh() {
@@ -156,6 +173,13 @@
     try {
       await request('/api/rules/rules', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#rulesCreateName').value.trim(), content: $('#rulesCreateContent').value.trim(), actor: 'user', source: 'user', level: 'high', enforced: true, requiresApproval: $('#rulesCreateApproval').checked, action: 'block', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], check: { type: 'manual' } }) });
       event.target.reset(); await refresh(); notice('用户硬规则已创建为 ACTIVE');
+    } catch (error) { notice(error.message, true); }
+  });
+  $('#rulesDefectForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await request('/api/rules/defects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: $('#rulesDefectTitle').value.trim(), description: $('#rulesDefectDesc').value.trim(), severity: $('#rulesDefectSeverity').value, owner: 'DeepSeek' }) });
+      event.target.reset(); await refresh(); notice('工程缺陷已登记；P0/P1 将阻止新 Run');
     } catch (error) { notice(error.message, true); }
   });
   $('#rulesImportForm').addEventListener('submit', async (event) => {
