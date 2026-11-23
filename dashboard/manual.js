@@ -54,7 +54,7 @@
     $('#mcVersions').innerHTML = current.versions.slice().reverse().map((v) => `<div class="mc-version"><b>v${v.version}</b><span>${esc(v.reason)}</span><span>${esc(v.actor)}</span><span>${esc(now(v.createdAt))}</span></div>`).join('');
     $('#mcRunState').textContent = current.execution ? `Run ${current.execution.runId}` : '未执行';
     $('#mcExecution').innerHTML = current.execution
-      ? `<p class="mc-hint">计划已创建真实 Orchestration Run：<b>${esc(current.execution.runId)}</b></p><div class="mc-actions"><button type="button" class="mc-btn" data-mc-action="refresh-run">刷新运行状态</button></div><div id="mcRunDetail" class="mc-empty">点击刷新读取真实 Run/Task 状态。</div>`
+      ? `<p class="mc-hint">计划已创建真实 Orchestration Run：<b>${esc(current.execution.runId)}</b></p><div class="mc-actions"><button type="button" class="mc-btn" data-mc-action="refresh-run">刷新运行状态</button><button type="button" class="mc-btn" data-mc-action="pause-run">暂停 Run</button><button type="button" class="mc-btn" data-mc-action="resume-run">恢复 Run</button><button type="button" class="mc-btn" data-mc-action="cancel-run">取消 Run</button></div><div id="mcRunDetail" class="mc-empty">点击刷新读取真实 Run/Task 状态。</div>`
       : '<div class="mc-empty">计划尚未执行。先批准计划，再逐任务批准，最后点击“执行已批准计划”。</div>';
   }
 
@@ -124,7 +124,12 @@
       try { const result = await request(`/api/manual/plans/${encodeURIComponent(current.id)}/execute`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ testMode: location.search.includes('test=1') }) }); current = result.plan || current; await loadAll(); notice(`真实 Run 已创建：${result.runId}`); } catch (error) { notice(error.message, true); }
       return;
     }
-    if (target.dataset.mcAction === 'refresh-run') { await refreshRun(); return; }
+    if (target.dataset.mcAction === 'pause-run' || target.dataset.mcAction === 'resume-run' || target.dataset.mcAction === 'cancel-run') {
+      const runId = current?.execution?.runId; if (!runId) return;
+      const action = target.dataset.mcAction.replace('-run', '');
+      try { await request(`/api/orchestrator/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: `用户${action}` }) }); await refreshRun(); notice(`Run 已${action === 'pause' ? '暂停' : action === 'resume' ? '恢复' : '取消'}`); } catch (error) { notice(error.message, true); }
+      return;
+    }
     if (target.dataset.mcClose) { document.getElementById(target.dataset.mcClose)?.close(); return; }
     const row = target.closest('[data-task-key]');
     if (row && target.dataset.mcTask) {
