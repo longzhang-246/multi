@@ -807,10 +807,39 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const body = await readBody(req);
             return writeJson(res, 200, { plan: manualPlans.update(decodeURIComponent(planMatch[1]), body as any) });
           }
-          const planAction = /^\/api\/manual\/plans\/([^/]+)\/(approve|reject)$/.exec(pathname);
+          const planAction = /^\/api\/manual\/plans\/([^/]+)\/(approve|reject|execute)$/.exec(pathname);
           if (planAction && req.method === 'POST') {
             const body = await readBody(req);
             const id = decodeURIComponent(planAction[1]);
+            if (planAction[2] === 'execute') {
+              const plan = manualPlans.get(id);
+              if (!plan) return writeJson(res, 404, { error: '计划不存在' });
+              if (plan.execution?.runId) return writeJson(res, 200, { runId: plan.execution.runId, idempotent: true, plan });
+              if (plan.status !== 'approved') return writeJson(res, 409, { error: '计划尚未批准' });
+              const tasks = manualPlans.executionTasks(id);
+              const project = store.getProject(plan.projectId);
+              if (!project) return writeJson(res, 404, { error: '项目不存在' });
+              const scan = new DynamicPlanner().scan(project.rootPath);
+              const developmentPlan = {
+                id: plan.id, projectId: plan.projectId, goal: plan.goal, summary: plan.summary,
+                assumptions: [], risks: [], scan,
+                tasks: tasks.map((task) => ({ ...task, approvalStatus: undefined })),
+                createdAt: plan.createdAt, aiBacked: false, maxRepairCycles: 1,
+              } as any;
+              const testMode = scriptedOnly !== undefined || body.testMode === true;
+              const run = orchestrationService.create({
+                projectId: plan.projectId, goal: plan.goal,
+                options: {
+                  planTransform: () => developmentPlan,
+                  plannerMode: 'rules', reviewerMode: 'deterministic',
+                  requireRealProvider: !testMode, allowScriptedForTests: testMode,
+                  providerOverride: testMode ? 'scripted' : undefined,
+                  maxRepairCycles: 1,
+                } as any,
+              });
+              manualPlans.attachRun(id, run.id);
+              return writeJson(res, 202, { runId: run.id, status: run.status, idempotent: false, plan: manualPlans.get(id) });
+            }
             const plan = planAction[2] === 'approve' ? manualPlans.approve(id, String(body.actor || 'user'), String(body.reason || '用户批准计划')) : manualPlans.reject(id, String(body.actor || 'user'), String(body.reason || '用户拒绝计划'));
             return writeJson(res, 200, { plan });
           }

@@ -18,6 +18,12 @@ export interface PlannedTask {
   payload?: TaskPayload;
   repairOf?: string;
   priority?: number;
+  model?: string;
+  agentProfileId?: string;
+  agentName?: string;
+  agentPermissions?: string[];
+  agentLifecycle?: string;
+  manualApproval?: string;
 }
 
 export interface RepoScan {
@@ -243,13 +249,18 @@ export class DynamicPlanner {
         description: draft.description,
         role: draft.role,
         status: 'Pending' as const,
-        priority: draft.role === 'integrator' ? 1 : 10,
         dependsOn: draft.dependsOn.map((key) => ids.get(key)).filter((value): value is string => Boolean(value)),
         fileClaims: draft.fileClaims,
         acceptance,
         provider: draft.provider,
-        providerLocked: draft.providerLocked,
+        providerLocked: draft.providerLocked || Boolean(draft.agentProfileId),
+        model: draft.model,
+        agentProfileId: draft.agentProfileId,
+        agentName: draft.agentName,
+        agentPermissions: draft.agentPermissions,
+        agentLifecycle: draft.agentLifecycle,
         payload: draft.payload,
+        priority: draft.priority ?? (draft.role === 'integrator' ? 1 : 10),
         attempts: 0,
         maxAttempts: 2,
         repairCycles: 0,

@@ -108,6 +108,7 @@ export interface Task {
   takeoverCount?: number;
   /** UI-05 runtime permission snapshot. Absent means a legacy task (backwards compatible). */
   agentProfileId?: string;
+  agentName?: string;
   agentPermissions?: string[];
   agentLifecycle?: string;
   createdAt: string;

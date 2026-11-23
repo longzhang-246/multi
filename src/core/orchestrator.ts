@@ -1701,7 +1701,9 @@ export class AutonomousOrchestrator {
       }
       for (const task of tasks) {
         this.store.updateTask(task.id, { orchestrationId: audit.orchestrationId });
-        const selected = this.options.agentSelector?.('worker', task);
+        const selected = task.agentProfileId
+          ? { name: task.agentName, provider: task.provider, model: task.model, agentId: task.agentProfileId, permissions: task.agentPermissions, lifecycle: task.agentLifecycle }
+          : this.options.agentSelector?.('worker', task);
         if (selected) {
           task.provider = selected.provider;
           task.model = selected.model;

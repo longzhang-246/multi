@@ -52,6 +52,22 @@
     $('#mcTasks').innerHTML = tasks.length ? tasks.map((t) => `<article class="mc-task" data-task-key="${esc(t.key)}"><div class="mc-task-head"><b>${esc(t.title)}</b>${badge(t.approvalStatus || 'pending')}<span class="mc-pill">${esc(t.role)}</span><span class="mc-pill">${esc(t.provider)}</span></div><p>${esc(t.description)}</p><div class="mc-task-meta"><span>${esc(t.key)}</span><span>依赖：${esc((t.dependsOn || []).join(', ') || '无')}</span><span>${esc(t.agentProfileId ? (agents.find((a) => a.id === t.agentProfileId)?.name || t.agentProfileId) : '自动 Agent')}</span></div><div class="mc-task-actions"><button data-mc-task="edit">编辑</button><button data-mc-task="delete">删除</button><button data-mc-task="approve">批准任务</button><button data-mc-task="reject">拒绝任务</button><button data-mc-task="cancel">取消</button></div></article>`).join('') : '<div class="mc-empty">计划中没有任务。</div>';
     $('#mcApprovalState').innerHTML = `${badge(current.status)} <span class="mc-pill">${approved}/${tasks.length} 任务已批准</span>`;
     $('#mcVersions').innerHTML = current.versions.slice().reverse().map((v) => `<div class="mc-version"><b>v${v.version}</b><span>${esc(v.reason)}</span><span>${esc(v.actor)}</span><span>${esc(now(v.createdAt))}</span></div>`).join('');
+    $('#mcRunState').textContent = current.execution ? `Run ${current.execution.runId}` : '未执行';
+    $('#mcExecution').innerHTML = current.execution
+      ? `<p class="mc-hint">计划已创建真实 Orchestration Run：<b>${esc(current.execution.runId)}</b></p><div class="mc-actions"><button type="button" class="mc-btn" data-mc-action="refresh-run">刷新运行状态</button></div><div id="mcRunDetail" class="mc-empty">点击刷新读取真实 Run/Task 状态。</div>`
+      : '<div class="mc-empty">计划尚未执行。先批准计划，再逐任务批准，最后点击“执行已批准计划”。</div>';
+  }
+
+  async function refreshRun() {
+    const runId = current?.execution?.runId; if (!runId) return;
+    try {
+      const data = await request(`/api/orchestrator/runs/${encodeURIComponent(runId)}/workspace`);
+      const run = data.run || {};
+      const tasks = data.tasks || [];
+      const state = run.status || 'unknown';
+      $('#mcRunState').textContent = `Run ${runId} · ${state}`;
+      $('#mcRunDetail').innerHTML = `<div class="mc-task-meta"><span>${esc(state)}</span><span>${tasks.length} tasks</span><span>${tasks.filter((t) => t.status === 'Completed').length} completed</span></div>` + tasks.map((t) => `<div class="mc-task"><div class="mc-task-head"><b>${esc(t.title)}</b><span class="mc-pill">${esc(t.status)}</span></div></div>`).join('');
+    } catch (error) { notice(error.message, true); }
   }
 
   function openTask(key) {
@@ -103,6 +119,12 @@
     if (target.dataset.mcAction === 'save') { await saveVersion(); return; }
     if (target.dataset.mcAction === 'approve') { await planAction('approve'); return; }
     if (target.dataset.mcAction === 'reject') { await planAction('reject'); return; }
+    if (target.dataset.mcAction === 'execute') {
+      if (!current) return;
+      try { const result = await request(`/api/manual/plans/${encodeURIComponent(current.id)}/execute`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ testMode: location.search.includes('test=1') }) }); current = result.plan || current; await loadAll(); notice(`真实 Run 已创建：${result.runId}`); } catch (error) { notice(error.message, true); }
+      return;
+    }
+    if (target.dataset.mcAction === 'refresh-run') { await refreshRun(); return; }
     if (target.dataset.mcClose) { document.getElementById(target.dataset.mcClose)?.close(); return; }
     const row = target.closest('[data-task-key]');
     if (row && target.dataset.mcTask) {

@@ -8,6 +8,7 @@ export type ManualTaskStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
 
 export interface ManualTask extends PlannedTask {
   agentProfileId?: string;
+  agentName?: string;
   agentPermissions?: string[];
   agentLifecycle?: string;
   priority?: number;
@@ -34,6 +35,7 @@ export interface ManualPlan {
   currentVersion: number;
   status: ManualPlanStatus;
   approvals: Array<{ actor: string; decision: 'approved' | 'rejected'; reason: string; at: string }>;
+  execution?: { runId: string; createdAt: string };
   createdAt: string;
   updatedAt: string;
 }
@@ -99,9 +101,19 @@ export class ManualPlanStore {
       if (!agent) throw new Error(`任务 ${task.key} 指定的 Agent 不存在`);
       if (agent.lifecycle !== 'ENABLED') throw new Error(`任务 ${task.key} 的 Agent 未启用`);
       if (!agent.test?.passed) throw new Error(`任务 ${task.key} 的 Agent 未通过测试`);
+      if (agent.role !== task.role) throw new Error(`任务 ${task.key} 的 Agent 角色不匹配: ${agent.role} != ${task.role}`);
+      const provider = this.settings.listProviders().find((item) => item.id === agent.providerId);
+      const model = provider?.models.find((item) => item.id === agent.modelId);
+      if (!provider || !model) throw new Error(`任务 ${task.key} 的 Agent Provider/Model 不可用`);
       const required = task.role === 'integrator' ? ['project.read', 'file.read', 'git', 'task.integrate'] : ['project.read', 'file.read', 'file.write'];
       const missing = required.filter((permission) => !agent.permissions.includes(permission as any));
       if (missing.length) throw new Error(`任务 ${task.key} 的 Agent 缺少权限: ${missing.join(', ')}`);
+      task.provider = provider.kind;
+      task.model = model.modelId;
+      task.providerLocked = true;
+      task.agentName = agent.name;
+      task.agentPermissions = [...agent.permissions];
+      task.agentLifecycle = agent.lifecycle;
     }
   }
 
@@ -148,9 +160,28 @@ export class ManualPlanStore {
   }
   decideTask(id: string, taskKey: string, decision: 'approved' | 'rejected' | 'cancelled', actor = 'user', reason = ''): ManualPlan {
     const plan = this.get(id); if (!plan) throw new Error('计划不存在');
+    if (plan.execution?.runId) throw new Error('计划已创建 Run，不能在编辑器中修改任务审批');
     const version = plan.versions.at(-1)!; const task = version.tasks.find((item) => item.key === taskKey);
     if (!task) throw new Error('任务不存在');
     task.approvalStatus = decision; task.approvalAt = now(); task.approvalBy = actor;
     plan.updatedAt = now(); this.save(); return plan;
+  }
+
+  executionTasks(id: string): ManualTask[] {
+    const plan = this.get(id); if (!plan) throw new Error('计划不存在');
+    if (plan.status !== 'approved') throw new Error('计划尚未批准');
+    const tasks = plan.versions.at(-1)?.tasks || [];
+    if (!tasks.length) throw new Error('计划没有任务');
+    const blocked = tasks.filter((task) => task.approvalStatus !== 'approved');
+    if (blocked.length) throw new Error(`仍有未批准的任务: ${blocked.map((task) => task.key).join(', ')}`);
+    validateDag(tasks);
+    this.validateAgents(tasks);
+    return tasks.map((task) => ({ ...task, approvalStatus: 'approved' }));
+  }
+
+  attachRun(id: string, runId: string): ManualPlan {
+    const plan = this.get(id); if (!plan) throw new Error('计划不存在');
+    if (plan.execution?.runId && plan.execution.runId !== runId) throw new Error('计划已经创建过 Run');
+    plan.execution = { runId, createdAt: now() }; plan.updatedAt = now(); this.save(); return plan;
   }
 }
