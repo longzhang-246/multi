@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ProviderKind } from './types';
+import { ProviderKind, Team, TeamMember } from './types';
 import { modelFor } from './model-config';
 
 export type AgentLifecycle = 'DRAFT' | 'VALIDATING' | 'READY' | 'ENABLED' | 'DISABLED';
@@ -87,6 +87,8 @@ export interface AppSettings {
   schemaVersion: number;
   providers: ProviderConfig[];
   agents: AgentProfile[];
+  teams: Team[];
+  defaultTeamId: string;
   theme: 'system' | 'light' | 'dark';
   language: 'zh-CN' | 'en';
   defaultProjectDir: string;
@@ -142,11 +144,30 @@ export class SettingsCenter {
       { id: 'provider-codex', kind: 'codex', name: 'Codex CLI', enabled: true, models: [], createdAt: at, updatedAt: at },
     ];
     for (const provider of providers) provider.models = this.defaultModels(provider.kind, provider.id, at);
+    const agents = this.defaultAgents(at);
+    const defaultTeam = this.defaultTeamFor(agents, at);
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       providers,
-      agents: this.defaultAgents(at),
+      agents,
+      teams: [defaultTeam],
+      defaultTeamId: defaultTeam.id,
       theme: 'system', language: 'zh-CN', defaultProjectDir: '', defaultMode: 'auto', manualAgentId: '', launchAtStartup: false, logDir: '', onboarding: { status: 'not_started', step: 0, completedSteps: [] }, updatedAt: at,
+    };
+  }
+
+  private defaultTeamFor(agents: AgentProfile[], at: string): Team {
+    const members: TeamMember[] = agents.map((agent, index) => ({
+      agentId: agent.id,
+      projectRole: agent.role,
+      isLead: agent.role === 'planner' || index === 0,
+      enabled: true,
+      priority: Math.max(1, 100 - index),
+    }));
+    if (!members.some((member) => member.isLead) && members.length) members[0].isLead = true;
+    return {
+      id: 'team-default', name: '默认团队', description: '新项目预填的默认 AI 团队',
+      members, createdAt: at, updatedAt: at,
     };
   }
 
@@ -170,10 +191,18 @@ export class SettingsCenter {
       if (!fs.existsSync(this.file)) return this.defaults();
       const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<AppSettings>;
       const base = this.defaults();
+      const agents = Array.isArray(parsed.agents) ? parsed.agents : base.agents;
+      const teams = Array.isArray(parsed.teams) && parsed.teams.length
+        ? parsed.teams
+        : [this.defaultTeamFor(agents, now())];
+      const defaultTeamId = parsed.defaultTeamId || teams[0].id;
       return {
         ...base, ...parsed,
+        schemaVersion: 2,
         providers: Array.isArray(parsed.providers) ? parsed.providers : base.providers,
-        agents: Array.isArray(parsed.agents) ? parsed.agents : base.agents,
+        agents,
+        teams,
+        defaultTeamId,
         onboarding: { ...base.onboarding, ...(parsed.onboarding || {}) },
       };
     } catch { return this.defaults(); }
@@ -208,6 +237,75 @@ export class SettingsCenter {
 
   listAgents() { return this.data.agents; }
   settings() { return { ...this.data, providers: this.data.providers.map((p) => ({ ...p, apiKeyCipher: undefined, hasKey: Boolean(p.apiKeyCipher) })) }; }
+
+  listTeams(): Team[] { return this.data.teams.map((team) => ({ ...team, members: team.members.map((member) => ({ ...member })) })); }
+
+  getTeam(teamId: string): Team | undefined {
+    return this.data.teams.find((team) => team.id === teamId);
+  }
+
+  getDefaultTeam(): Team {
+    return this.getTeam(this.data.defaultTeamId) || this.data.teams[0];
+  }
+
+  createTeam(input: { name?: string; description?: string; members?: TeamMember[]; defaultTeamId?: string }): Team {
+    const name = String(input.name || '').trim();
+    if (!name) throw new Error('团队名称必填');
+    if (name.length > 80) throw new Error('团队名称最多 80 字');
+    if (this.data.teams.some((team) => team.name === name)) throw new Error('团队名称已存在');
+    const at = now();
+    const members = this.normalizeTeamMembers(input.members || []);
+    const team: Team = { id: id('team'), name, description: String(input.description || '').trim().slice(0, 500), members, createdAt: at, updatedAt: at };
+    this.data.teams.push(team);
+    if (!this.data.defaultTeamId) this.data.defaultTeamId = team.id;
+    this.save();
+    return team;
+  }
+
+  updateTeam(teamId: string, patch: { name?: string; description?: string; members?: TeamMember[]; makeDefault?: boolean }): Team {
+    const team = this.data.teams.find((item) => item.id === teamId);
+    if (!team) throw new Error('团队不存在');
+    if (patch.name !== undefined) {
+      const name = String(patch.name).trim();
+      if (!name || name.length > 80) throw new Error('团队名称必填且最多 80 字');
+      if (this.data.teams.some((item) => item.id !== teamId && item.name === name)) throw new Error('团队名称已存在');
+      team.name = name;
+    }
+    if (patch.description !== undefined) team.description = String(patch.description).trim().slice(0, 500);
+    if (patch.members !== undefined) team.members = this.normalizeTeamMembers(patch.members);
+    if (patch.makeDefault) this.data.defaultTeamId = team.id;
+    team.updatedAt = now(); this.save();
+    return team;
+  }
+
+  deleteTeam(teamId: string): void {
+    if (teamId === this.data.defaultTeamId) throw new Error('默认团队不能删除');
+    if (this.data.teams.length <= 1) throw new Error('至少保留一个团队');
+    this.data.teams = this.data.teams.filter((team) => team.id !== teamId);
+    this.save();
+  }
+
+  private normalizeTeamMembers(members: TeamMember[]): TeamMember[] {
+    const seen = new Set<string>();
+    const normalized: TeamMember[] = [];
+    for (const input of members) {
+      const agentId = String(input?.agentId || '').trim();
+      if (!agentId || seen.has(agentId)) continue;
+      const agent = this.data.agents.find((item) => item.id === agentId);
+      if (!agent) throw new Error(`团队包含不存在的 Agent: ${agentId}`);
+      seen.add(agentId);
+      normalized.push({
+        agentId,
+        projectRole: String(input.projectRole || agent.role || 'worker'),
+        isLead: Boolean(input.isLead),
+        enabled: input.enabled !== false,
+        priority: Number.isFinite(input.priority) ? Number(input.priority) : 50,
+      });
+    }
+    if (!normalized.length) throw new Error('团队至少需要一个 Agent');
+    if (!normalized.some((member) => member.isLead)) normalized[0].isLead = true;
+    return normalized;
+  }
 
   createProvider(input: Partial<ProviderConfig> & Pick<ProviderConfig, 'kind' | 'name'>, apiKey?: string) {
     if (!input.name?.trim()) throw new Error('Provider 名称必填');

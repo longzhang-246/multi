@@ -46,13 +46,72 @@ export function projectRows(store: StateStore, query: URLSearchParams) {
     .map((project) => {
       const task = latest.get(project.id);
       const { id, name, description, archived } = project;
-      return { id, name, description, archived, updatedAt: [project.updatedAt, activity.get(id) || ''].sort()[1],
+      return { id, name, description, archived, projectType: project.projectType, teamId: project.teamId,
+        leadAgentId: project.leadAgentId, budgetUsd: project.budgetUsd,
+        updatedAt: [project.updatedAt, activity.get(id) || ''].sort()[1],
         latestTask: task && { id: task.id, title: task.title, status: task.status } };
     })
     .sort((a, b) => (query.get('sort') === 'name' ? a.name.localeCompare(b.name, 'zh-CN') : b.updatedAt.localeCompare(a.updatedAt)) || a.id.localeCompare(b.id));
 }
 
-export function createManagedProject(store: StateStore, dataDir: string, name: string, description: string) {
+export interface ManagedProjectInput {
+  name: string;
+  description?: string;
+  projectType?: string;
+  rootPath?: string;
+  baseBranch?: string;
+  teamId?: string;
+  leadAgentId?: string;
+  budgetUsd?: number;
+}
+
+function assertExistingGitRepo(rootPath: string): { root: string; branch: string } {
+  try {
+    const root = execFileSync('git', ['-C', rootPath, 'rev-parse', '--show-toplevel'], {
+      encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000,
+    }).trim();
+    const branch = execFileSync('git', ['-C', root, 'symbolic-ref', '--short', 'HEAD'], {
+      encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000,
+    }).trim();
+    return { root, branch };
+  } catch {
+    throw new Error('项目源码目录不是 Git 仓库；请先初始化或选择已有的 Git 项目，软件不会擅自初始化');
+  }
+}
+
+/** Create a project without ever overwriting an existing source directory. */
+export function createProjectFromInput(store: StateStore, dataDir: string, input: ManagedProjectInput) {
+  const name = input.name.trim();
+  if (input.rootPath) {
+    const requestedRoot = path.resolve(input.rootPath);
+    if (!fs.existsSync(requestedRoot) || !fs.statSync(requestedRoot).isDirectory()) {
+      throw new Error('项目源码目录不存在或不是目录');
+    }
+    const repo = assertExistingGitRepo(requestedRoot);
+    const baseBranch = input.baseBranch?.trim() || repo.branch || 'main';
+    try {
+      execFileSync('git', ['-C', repo.root, 'rev-parse', '--verify', baseBranch], {
+        encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000,
+      });
+    } catch {
+      throw new Error(`项目基础分支不存在: ${baseBranch}`);
+    }
+    return store.createProject({
+      name, description: input.description || '', projectType: input.projectType,
+      rootPath: repo.root, baseBranch, teamId: input.teamId, leadAgentId: input.leadAgentId,
+      budgetUsd: input.budgetUsd,
+    });
+  }
+  return createManagedProject(store, dataDir, name, input.description || '', input);
+}
+
+export function createManagedProject(
+  store: StateStore,
+  dataDir: string,
+  name: string,
+  description: string,
+  options: Partial<ManagedProjectInput> = {},
+) {
   const managed = path.join(dataDir, 'managed-projects');
   fs.mkdirSync(managed, { recursive: true });
   const rootPath = fs.mkdtempSync(path.join(managed, 'project-'));
@@ -66,5 +125,8 @@ export function createManagedProject(store: StateStore, dataDir: string, name: s
   } catch {
     throw new Error('无法初始化项目目录，请检查 Git 是否可用。');
   }
-  return store.createProject({ name, description, rootPath, baseBranch });
+  return store.createProject({
+    name, description, projectType: options.projectType, rootPath, baseBranch,
+    teamId: options.teamId, leadAgentId: options.leadAgentId, budgetUsd: options.budgetUsd,
+  });
 }

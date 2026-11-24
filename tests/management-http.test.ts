@@ -28,7 +28,7 @@ test('Management API persists projects and paginates tasks beyond dashboard snap
     assert.deepEqual((await get('/api/projects')).items, []);
     const create = (body: unknown) => fetch(server.url + '/api/projects', { method: 'POST', headers, body: JSON.stringify(body) });
     assert.equal((await create({ name: ' ' })).status, 400);
-    const created = await create({ name: 'Zeta', description: 'Management fixture', rootPath: dir });
+    const created = await create({ name: 'Zeta', description: 'Management fixture' });
     assert.equal(created.status, 201);
     const { project } = await created.json() as any;
     assert.equal(project.description, 'Management fixture');

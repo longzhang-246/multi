@@ -1,5 +1,5 @@
 import { WorkerRegistry } from './core/worker/worker-registry';
-import { projectRows, taskRows, pageRows, createManagedProject } from './management';
+import { projectRows, taskRows, pageRows, createProjectFromInput } from './management';
 import { WorkerSupervisor } from './core/worker/worker-supervisor';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -433,16 +433,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/orchestrator\/runs\/[^/]+\/(?:tasks\/[^/]+\/)?(pause|resume|cancel|recover)$/.test(pathname) ||
           /^\/api\/manual\/plans(?:\/[^/]+\/(?:approve|reject|execute|tasks\/[^/]+\/(?:approve|reject|cancel)))?$/.test(pathname) ||
           /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname) ||
-          /^\/api\/settings\/providers(?:\/[^/]+\/test)?$/.test(pathname)
+          /^\/api\/settings\/(?:providers(?:\/[^/]+\/test)?|teams)$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
-          /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
+          /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname) || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
         const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
-          || /^\/api\/settings\/providers\/[^/]+$/.test(pathname));
+          || /^\/api\/settings\/providers\/[^/]+$/.test(pathname) || /^\/api\/settings\/teams\/[^/]+$/.test(pathname));
         if (!allowedPost && !readOnly && !isolatedEdit) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
           store.appendEvent('scripted_only_blocked', { data: { pathname } });
@@ -592,7 +592,35 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!name || name.length > 80 || description.length > 1000) {
           return writeJson(res, 400, { error: '请输入 1–80 字的项目名称，描述最多 1000 字。' });
         }
-        return writeJson(res, 201, { project: createManagedProject(store, dataDir, name, description) });
+        const teamId = typeof body.teamId === 'string' && body.teamId.trim()
+          ? body.teamId.trim()
+          : settingsCenter.getDefaultTeam().id;
+        const team = settingsCenter.getTeam(teamId);
+        if (!team) return writeJson(res, 400, { error: '项目团队不存在' });
+        const enabledMembers = team.members.filter((member) => member.enabled);
+        if (!enabledMembers.length) return writeJson(res, 400, { error: '项目团队没有启用的 Agent' });
+        const requestedLead = typeof body.leadAgentId === 'string' && body.leadAgentId.trim()
+          ? body.leadAgentId.trim()
+          : enabledMembers.find((member) => member.isLead)?.agentId;
+        if (!requestedLead || !enabledMembers.some((member) => member.agentId === requestedLead)) {
+          return writeJson(res, 400, { error: '项目负责人必须是该项目团队中已启用的 Agent' });
+        }
+        let project;
+        try {
+          project = createProjectFromInput(store, dataDir, {
+            name,
+            description,
+            projectType: typeof body.projectType === 'string' ? body.projectType.trim().slice(0, 80) : undefined,
+            rootPath: typeof body.rootPath === 'string' ? body.rootPath.trim() : undefined,
+            baseBranch: typeof body.baseBranch === 'string' ? body.baseBranch.trim() : undefined,
+            teamId,
+            leadAgentId: requestedLead,
+            budgetUsd: body.budgetUsd === undefined ? undefined : Number(body.budgetUsd),
+          });
+        } catch (error) {
+          return writeJson(res, 400, { error: (error as Error).message });
+        }
+        return writeJson(res, 201, { project });
       }
       if (pathname === '/api/projects' && req.method === 'GET') {
         return writeJson(res, 200, pageRows(projectRows(store, url.searchParams), url.searchParams));
@@ -603,7 +631,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const original = store.getProject(id);
         if (!original) return writeJson(res, 404, { error: '项目不存在' });
         const row = projectRows(store, new URLSearchParams()).find((project) => project.id === id);
-        return writeJson(res, 200, { project: { ...original, ...row } });
+        const team = settingsCenter.getTeam(original.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        return writeJson(res, 200, { project: { ...original, ...row, team } });
       }
       if (pathname === '/api/tasks' && req.method === 'GET') {
         const pending = new Set(engineeringRules.listApprovals().filter((approval) => approval.status === 'pending').map((approval) => approval.taskId));
@@ -1054,6 +1083,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (req.method === 'PATCH' && pathname === '/api/settings') {
             const body = await readBody(req);
             return writeJson(res, 200, { settings: settingsCenter.updateSettings(body as any) });
+          }
+          if (req.method === 'GET' && pathname === '/api/settings/teams') {
+            return writeJson(res, 200, { teams: settingsCenter.listTeams(), defaultTeamId: settingsCenter.getDefaultTeam().id });
+          }
+          if (req.method === 'POST' && pathname === '/api/settings/teams') {
+            const body = await readBody(req);
+            return writeJson(res, 201, { team: settingsCenter.createTeam(body as any) });
+          }
+          const teamMatch = /^\/api\/settings\/teams\/([^/]+)$/.exec(pathname);
+          if (teamMatch && req.method === 'PATCH') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { team: settingsCenter.updateTeam(decodeURIComponent(teamMatch[1]), body as any) });
+          }
+          if (teamMatch && req.method === 'DELETE') {
+            settingsCenter.deleteTeam(decodeURIComponent(teamMatch[1]));
+            return writeJson(res, 200, { ok: true });
           }
           if (req.method === 'POST' && pathname === '/api/settings/providers') {
             const body = await readBody(req);

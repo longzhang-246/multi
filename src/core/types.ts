@@ -29,11 +29,34 @@ export interface Project {
   id: string;
   name: string;
   description?: string;
+  projectType?: string;
   rootPath: string;
   baseBranch: string;
+  /** Project-level team binding. Missing for legacy projects; the default team is used. */
+  teamId?: string;
+  leadAgentId?: string;
+  /** Explicit project budget; enforcement is added in the budget phase. */
+  budgetUsd?: number;
   createdAt: string;
   updatedAt: string;
   archived: boolean;
+}
+
+export interface TeamMember {
+  agentId: string;
+  projectRole: string;
+  isLead: boolean;
+  enabled: boolean;
+  priority: number;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  description: string;
+  members: TeamMember[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Agent {

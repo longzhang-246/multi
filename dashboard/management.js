@@ -212,10 +212,35 @@
     void load();
   }
 
-  function openCreate() {
+  async function fillProjectTeams() {
+    const [teamData, agentData] = await Promise.all([request('settings/teams'), request('settings/agents')]);
+    const teamSelect = find('#managementTeam');
+    const leadSelect = find('#managementLead');
+    const agents = new Map((agentData.agents || []).map((agent) => [agent.id, agent]));
+    teamSelect.innerHTML = (teamData.teams || []).map((team) => `<option value="${escapeHtml(team.id)}">${escapeHtml(team.name)}</option>`).join('');
+    teamSelect.value = teamData.defaultTeamId || teamData.teams?.[0]?.id || '';
+    const fillLeads = () => {
+      const team = (teamData.teams || []).find((item) => item.id === teamSelect.value);
+      const members = (team?.members || []).filter((member) => member.enabled);
+      leadSelect.innerHTML = members.map((member) => {
+        const agent = agents.get(member.agentId);
+        return `<option value="${escapeHtml(member.agentId)}" ${member.isLead ? 'selected' : ''}>${escapeHtml(agent?.name || member.agentId)} · ${escapeHtml(member.projectRole)}</option>`;
+      }).join('');
+    };
+    teamSelect.onchange = fillLeads;
+    fillLeads();
+  }
+
+  async function openCreate() {
     form.reset();
     find('#managementCreateError').textContent = '';
-    dialog.showModal();
+    try {
+      await fillProjectTeams();
+      dialog.showModal();
+    } catch (failure) {
+      find('#managementCreateError').textContent = failure.message;
+      dialog.showModal();
+    }
   }
 
   panel.addEventListener('click', async (event) => {
@@ -229,7 +254,7 @@
       return;
     }
     const { action, id } = target.dataset;
-    if (action === 'new') openCreate();
+    if (action === 'new') void openCreate();
     if (action === 'reload') void load();
     if (action === 'prev' || action === 'next') { view.index += action === 'prev' ? -1 : 1; void load(); }
     if (action === 'back') location.hash = view.page;
@@ -298,7 +323,11 @@
     submit.disabled = true;
     error.textContent = '';
     try {
-      const { project } = await request('projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      const payload = Object.fromEntries(new FormData(form));
+      for (const key of ['rootPath', 'projectType', 'budgetUsd']) {
+        if (payload[key] === '' || payload[key] === undefined) delete payload[key];
+      }
+      const { project } = await request('projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
       dialog.close();
       void fetchState();
       location.hash = `my-projects?id=${encodeURIComponent(project.id)}`;

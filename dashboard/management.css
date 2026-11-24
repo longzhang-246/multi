@@ -98,3 +98,9 @@ body[data-management][data-theme="dark"] .nav a.active { color: var(--management
 .management [role="alert"] { color: var(--error); }
 @media (max-width: 720px) { .management-row { grid-template-columns: minmax(0, 1fr) auto; } .management-row .management-meta { grid-column: 1 / -1; } }
 @media (max-width: 1000px) { .management-task-columns { grid-template-columns: 1fr; } }
+
+.management-form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.management-dialog label { display:flex; flex-direction:column; gap:5px; margin:8px 0; color:var(--muted); font-size:12px; }
+.management-dialog input, .management-dialog select, .management-dialog textarea { padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--text); font:inherit; }
+.management-hint { color:var(--muted); font-size:11px; line-height:1.6; }
+
