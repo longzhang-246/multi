@@ -78,6 +78,50 @@ export class BudgetGuard {
     private readonly providerBudgets: Partial<Record<ProviderKind, { calls?: number; costUsd?: number }>> = {},
   ) {}
 
+  private readonly reservations = new Map<string, {
+    id: string; provider: ProviderKind; taskId?: string; projectId?: string; agentId?: string;
+    calls: number; costUsd: number; createdAt: number;
+  }>();
+
+  reserve(input: { provider: ProviderKind; taskId?: string; projectId?: string; agentId?: string; calls?: number; costUsd?: number }): string {
+    const id = `res_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    this.reservations.set(id, {
+      id, provider: input.provider, taskId: input.taskId, projectId: input.projectId, agentId: input.agentId,
+      calls: Math.max(0, input.calls ?? 1), costUsd: Math.max(0, input.costUsd ?? 0), createdAt: Date.now(),
+    });
+    return id;
+  }
+
+  release(id: string): void { this.reservations.delete(id); }
+
+  reserveAttempt(input: { provider: ProviderKind; taskId?: string; projectId?: string; agentId?: string; costUsd?: number }): string | undefined {
+    if (!this.config.enabled) return undefined;
+    return this.reserve({ ...input, calls: 1, costUsd: Math.max(0, input.costUsd ?? 0) });
+  }
+
+  reservedFor(provider: ProviderKind, filter: { taskId?: string; projectId?: string; agentId?: string } = {}): { calls: number; costUsd: number } {
+    let calls = 0;
+    let costUsd = 0;
+    for (const item of this.reservations.values()) {
+      if (item.provider !== provider) continue;
+      if (filter.taskId && item.taskId !== filter.taskId) continue;
+      if (filter.projectId && item.projectId !== filter.projectId) continue;
+      if (filter.agentId && item.agentId !== filter.agentId) continue;
+      calls += item.calls;
+      costUsd += item.costUsd;
+    }
+    return { calls, costUsd };
+  }
+
+  /** Estimate a conservative per-attempt reservation; 0 when the price is unknown (preflight blocks separately). */
+  private estimateReservation(provider: ProviderKind, taskId?: string, projectId?: string, agentId?: string): string | undefined {
+    if (!this.config.enabled) return undefined;
+    return this.reserve({
+      provider, taskId, projectId, agentId, calls: 1,
+      costUsd: this.config.maxCostPerTask > 0 ? Math.min(this.config.maxCostPerTask, this.config.dailyCostUsd) : 0,
+    });
+  }
+
   usageToday(provider?: ProviderKind): { calls: number; costUsd: number } {
     const day = todayKey(this.clock);
     let calls = 0;
@@ -140,8 +184,10 @@ export class BudgetGuard {
   preflightAgent(agentId: string, limitUsd?: number): void {
     if (!this.config.enabled || !limitUsd || limitUsd <= 0) return;
     const usage = this.agentUsage(agentId);
-    if (usage.costUsd >= limitUsd) {
-      throw new BudgetExceededError(`Agent ${agentId} 费用已达上限 $${limitUsd}`);
+    let reservedCost = 0;
+    for (const item of this.reservations.values()) if (item.agentId === agentId) reservedCost += item.costUsd;
+    if (usage.costUsd + reservedCost >= limitUsd) {
+      throw new BudgetExceededError(`Agent ${agentId} 费用加预留额度已达上限 $${limitUsd}`);
     }
     if (usage.unknownCalls > 0) {
       throw new BudgetExceededError(`Agent ${agentId} 存在未知成本调用，已阻断后续付费调用`);
@@ -151,8 +197,10 @@ export class BudgetGuard {
   preflightProject(projectId: string, limitUsd?: number): void {
     if (!this.config.enabled || !limitUsd || limitUsd <= 0) return;
     const usage = this.projectUsage(projectId);
-    if (usage.costUsd >= limitUsd) {
-      throw new BudgetExceededError(`项目 ${projectId} 费用已达上限 $${limitUsd}`);
+    let reservedCost = 0;
+    for (const item of this.reservations.values()) if (item.projectId === projectId) reservedCost += item.costUsd;
+    if (usage.costUsd + reservedCost >= limitUsd) {
+      throw new BudgetExceededError(`项目 ${projectId} 费用加预留额度已达上限 $${limitUsd}`);
     }
     if (usage.unknownCalls > 0) {
       throw new BudgetExceededError(`项目 ${projectId} 存在未知成本调用，已阻断后续付费调用`);
@@ -172,19 +220,21 @@ export class BudgetGuard {
   preflight(provider: ProviderKind, taskId: string): void {
     if (!this.config.enabled) return;
     const daily = this.usageToday(provider);
-    this.checkProviderBudget(provider, daily);
+    const reservedAll = this.reservedFor(provider);
+    const reservedTask = this.reservedFor(provider, { taskId });
+    this.checkProviderBudget(provider, { calls: daily.calls + reservedAll.calls, costUsd: daily.costUsd + reservedAll.costUsd });
     const task = this.taskUsage(taskId);
-    if (daily.calls >= this.config.dailyCalls) {
-      throw new BudgetExceededError(`每日 ${provider} 调用已达上限 ${this.config.dailyCalls}`);
+    if (daily.calls + reservedAll.calls >= this.config.dailyCalls) {
+      throw new BudgetExceededError(`每日 ${provider} 调用加预留额度已达上限 ${this.config.dailyCalls}`);
     }
-    if (daily.costUsd >= this.config.dailyCostUsd) {
-      throw new BudgetExceededError(`每日 ${provider} 费用已达上限 $${this.config.dailyCostUsd}`);
+    if (daily.costUsd + reservedAll.costUsd >= this.config.dailyCostUsd) {
+      throw new BudgetExceededError(`每日 ${provider} 费用加预留额度已达上限 $${this.config.dailyCostUsd}`);
     }
-    if (task.calls >= this.config.maxCallsPerTask) {
-      throw new BudgetExceededError(`任务 ${taskId} 调用已达上限 ${this.config.maxCallsPerTask}`);
+    if (task.calls + reservedTask.calls >= this.config.maxCallsPerTask) {
+      throw new BudgetExceededError(`任务 ${taskId} 调用加预留额度已达上限 ${this.config.maxCallsPerTask}`);
     }
-    if (task.costUsd >= this.config.maxCostPerTask) {
-      throw new BudgetExceededError(`任务 ${taskId} 费用已达上限 $${this.config.maxCostPerTask}`);
+    if (task.costUsd + reservedTask.costUsd >= this.config.maxCostPerTask) {
+      throw new BudgetExceededError(`任务 ${taskId} 费用加预留额度已达上限 $${this.config.maxCostPerTask}`);
     }
   }
 }

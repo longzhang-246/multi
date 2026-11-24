@@ -46,6 +46,11 @@ export class BudgetManager extends BudgetGuard {
       policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens, baseUrl), snapshot, policy.config.providers);
   }
 
+  estimateMaxCost(provider: ProviderKind, model?: string): number | undefined {
+    if (!model) return undefined;
+    return this.priceResolver(provider, model, this.config.maxInputTokens || 0, this.config.maxOutputTokens || 0);
+  }
+
   preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model' | 'projectId'>, probe?: { inputTokens: number; outputTokens: number }): void {
     if (probe && (probe.inputTokens > (this.config.maxInputTokens ?? Infinity) ||
       probe.outputTokens > (this.config.maxOutputTokens ?? Infinity))) {

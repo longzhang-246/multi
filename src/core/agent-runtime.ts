@@ -145,10 +145,20 @@ export class AgentRuntime {
   }
 
   async execute(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
-    if (this.taskExecutorMode === 'extracted') {
-      return this.executeExtracted(task, agent, signal);
+    const budget = this.options.budget;
+    const canReserve = budget && typeof (budget as any).reserveAttempt === 'function';
+    const reservation = canReserve ? budget!.reserveAttempt({
+      provider: task.provider, taskId: task.id, projectId: task.projectId, agentId: agent.id,
+      costUsd: budget instanceof BudgetManager ? (budget.estimateMaxCost(task.provider, task.model) || 0) : 0,
+    }) : undefined;
+    try {
+      if (this.taskExecutorMode === 'extracted') {
+        return await this.executeExtracted(task, agent, signal);
+      }
+      return await this.executeLegacy(task, agent, signal);
+    } finally {
+      if (budget && reservation && typeof (budget as any).release === 'function') budget.release(reservation);
     }
-    return this.executeLegacy(task, agent, signal);
   }
 
   /** 保留原始 InProcess 执行路径，作为默认和回滚路径。 */
