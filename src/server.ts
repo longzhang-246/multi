@@ -13,6 +13,7 @@ import { CodexProvider } from './core/providers/codex';
 import { providerConnection } from './core/provider-connection-status';
 import { DeepSeekProvider } from './core/providers/deepseek';
 import { QwenProvider } from './core/providers/qwen-provider';
+import { OpenAiProvider } from './core/providers/openai';
 import { ScriptedProvider } from './core/providers/scripted';
 import { ProviderHealth, ProviderKind } from './core/types';
 import { modelFor } from './core/model-config';
@@ -212,6 +213,34 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const settingsCenter = new SettingsCenter(dataDir);
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   const collaboration = new CollaborationStore(baseDir);
+
+  /**
+   * Resolve execution adapters from saved Provider settings first; fall back to
+   * environment variables only when no saved credential is available. This keeps
+   * legacy environment deployments working while making saved Keys real.
+   */
+  const executionProvider = (kind: ProviderKind, model?: string) => {
+    if (kind === 'scripted') return new ScriptedProvider();
+    if (kind === 'codex') return new CodexProvider();
+    const candidates = settingsCenter.listProviders().filter((provider) => provider.kind === kind && provider.enabled);
+    const provider = candidates.find((item) => model && item.models.some((entry) => entry.modelId === model && entry.enabled)) || candidates[0];
+    let apiKey: string | undefined;
+    if (provider) {
+      try {
+        const resolved = settingsCenter.providerSecret(provider.id);
+        if (resolved.storage === 'readable') apiKey = resolved.apiKey;
+      } catch {
+        apiKey = undefined;
+      }
+    }
+    const selectedModel = model
+      || provider?.models.find((entry) => entry.enabled && entry.default)?.modelId
+      || provider?.models.find((entry) => entry.enabled)?.modelId;
+    if (kind === 'deepseek') return new DeepSeekProvider({ apiKey, baseUrl: provider?.baseUrl, model: selectedModel });
+    if (kind === 'qwen') return new QwenProvider({ apiKey, baseUrl: provider?.baseUrl, model: selectedModel });
+    return new OpenAiProvider({ apiKey, baseUrl: provider?.baseUrl, model: selectedModel });
+  };
+
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
   recover(store);
   const approvals = new ApprovalService(store);
@@ -238,6 +267,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     plannerMode: 'ai',
     reviewerMode: 'ai',
     requireRealProvider: true,
+    providerFactory: executionProvider,
     engineeringRules,
     maxDurationMs: 15 * 60 * 1000,
   });
@@ -1654,6 +1684,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
+          providerFactory: executionProvider,
           agentSelector: (role, task) => selectProjectAgent(task.projectId, role),
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         });

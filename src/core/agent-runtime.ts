@@ -20,7 +20,7 @@ export interface AgentRuntimeOptions {
   workspacesDir: string;
   budget?: BudgetGuard | BudgetManager;
   /** 测试/扩展可注入 Provider；生产默认 createProvider。 */
-  providerFactory?: (kind: Task['provider']) => Provider;
+  providerFactory?: (kind: Task['provider'], model?: string) => Provider;
   contextManager?: import('./context-manager').ContextManager;
   /** 默认 legacy，显式 extracted 才使用新 TaskExecutor；便于随时回滚。 */
   taskExecutorMode?: 'legacy' | 'extracted';
@@ -219,7 +219,7 @@ export class AgentRuntime {
     }
 
     const provider = this.options.providerFactory
-      ? this.options.providerFactory(task.provider)
+      ? this.options.providerFactory(task.provider, task.model)
       : createProvider(task.provider);
     let usageReported = false;
     const log = (event: ProviderEvent) => {
@@ -747,7 +747,7 @@ export class AgentRuntime {
     }
 
     const provider = this.options.providerFactory
-      ? this.options.providerFactory(task.provider)
+      ? this.options.providerFactory(task.provider, task.model)
       : createProvider(task.provider);
     const log = (event: import('./types').ProviderEvent) => {
       this.appendLog(logPath, event);

@@ -34,3 +34,6 @@
 - 当前检查点：b0035ae；此前完整回归 300/300（fe88b22），预览变更后专项 3/3。
 - 重要边界：动态 Provider 身份、角色主备/全不可用暂停、五层预算、语义化任务分支、AI 聊天回复仍未完成，不能宣称 2.0 完成。
 
+
+- 执行路径：AgentRuntime 通过 server providerFactory 优先使用设置中保存的 Provider API Key/Base URL/Model；环境变量仅在无保存凭据时兼容。完整回归 300/300。
+
