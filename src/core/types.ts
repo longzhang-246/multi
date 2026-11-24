@@ -165,6 +165,8 @@ export interface Task {
   lastError?: string;
   /** Provider 故障接管次数；防止无限换模型。 */
   takeoverCount?: number;
+  primaryRecoveredAt?: string;
+  primaryRecoveryAction?: 'stay_fallback' | 'switch_back';
   /** UI-05 runtime permission snapshot. Absent means a legacy task (backwards compatible). */
   manualPaused?: boolean;
   agentProfileId?: string;
@@ -314,6 +316,7 @@ export interface Handoff {
   /** context=正常上下文续接；failure=Provider 故障接管。 */
   kind?: 'context' | 'failure';
   failedProvider?: ProviderKind;
+  failedModel?: string;
   failureType?: string;
   errorMessage?: string;
   gitHead?: string;

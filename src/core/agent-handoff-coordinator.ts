@@ -178,6 +178,7 @@ export class AgentHandoffCoordinator {
       checkpointId: checkpoint.id,
       kind: 'failure',
       failedProvider: task.provider,
+      failedModel: task.model,
       failureType: classification.type,
       errorMessage: outcome.summary,
       gitHead,

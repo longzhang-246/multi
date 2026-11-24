@@ -88,3 +88,6 @@
 
 - 实时预览节点：进度模型携带 agentProfileId/agentName，节点显示该 Agent 自己的当前任务阶段；完整回归基线 308/308，改动后 build/专项通过。
 
+
+- 主 Agent 恢复：新增 primary-recovery API/记录，活动 Run 时拒绝切回；完整回归 308/308（改动前），专项通过。
+

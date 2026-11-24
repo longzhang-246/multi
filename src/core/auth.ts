@@ -104,6 +104,7 @@ export class AuthService {
       if (pathname === '/api/agents/health') return true;
       if (pathname === '/api/orchestrator/runs' || pathname.startsWith('/api/orchestrator/runs/')) return true;
       if (pathname === '/api/handoffs' || /^\/api\/tasks\/[^/]+\/handoff$/.test(pathname)) return true;
+      if (/^\/api\/tasks\/[^/]+\/primary-recovery$/.test(pathname)) return true;
       if (/^\/api\/tasks\/[^/]+\/(review|merge-gate)$/.test(pathname)) return true;
       if (pathname === '/api/demo' && method === 'POST') return true;
       if (pathname === '/api/visual/sessions' && (method === 'GET' || method === 'POST')) return true;

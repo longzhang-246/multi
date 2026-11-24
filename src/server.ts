@@ -47,6 +47,7 @@ import { SettingsCenter, ProviderVerification } from './core/settings-center';
 import { CollaborationStore } from './core/collaboration';
 import { chatWithProvider } from './core/provider-probe';
 import { projectProgress } from './core/task-progress';
+import { recordPrimaryRecovery } from './core/primary-recovery';
 import { probeProviderModel } from './core/provider-probe';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
 import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
@@ -1766,6 +1767,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, report.ok ? 200 : 409, { report });
       }
 
+      const recoveryMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/primary-recovery$/);
+      if (recoveryMatch && req.method === 'POST') {
+        const body = await readBody(req);
+        const action = body.action === 'switch_back' ? 'switch_back' : 'stay_fallback';
+        try {
+          const result = recordPrimaryRecovery(store, decodeURIComponent(recoveryMatch[1]), action, (kind) =>
+            settingsCenter.listProviders().find((provider) => provider.kind === kind && provider.enabled)?.id);
+          return writeJson(res, 200, { result });
+        } catch (error) {
+          return writeJson(res, 400, { error: (error as Error).message });
+        }
+      }
       const handoffMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/handoff$/);
       if (req.method === 'POST' && handoffMatch) {
         const body = await readBody(req);
