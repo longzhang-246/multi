@@ -447,7 +447,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         );
         const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
           || /^\/api\/settings\/providers\/[^/]+$/.test(pathname));
-        if (!allowedPost && !readOnly && !isolatedEdit) {
+        const isolatedPricing = req.method === 'PUT' && /^\/api\/settings\/providers\/[^/]+\/models\/[^/]+\/price$/.test(pathname);
+        if (!allowedPost && !readOnly && !isolatedEdit && !isolatedPricing) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
           store.appendEvent('scripted_only_blocked', { data: { pathname } });
           return writeJson(res, 403, { error: '隔离测试仅允许 Scripted Provider' });
