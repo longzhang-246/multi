@@ -643,23 +643,28 @@
       await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'DELETE' });
       document.querySelector('#infoDialog').close();
       await loadAll();
-      B.toast('群聊已归档，历史保留');
+      B.toast('已归档；可在“归档箱”恢复，源码和历史都保留');
     } catch (error) { B.toast('归档失败：' + error.message); }
   }
   async function purgeRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);
     if (!group?.projectId) return;
-    const first = window.confirm(`彻底删除“${group.name}”？\n\n将删除应用内项目、任务、Run、检查点、交接、聊天和 workspace 记录。\n源码目录不会被删除。此操作不可恢复。`);
+    const source = group.rootPath || '（未记录源码目录）';
+    const first = window.confirm(`彻底删除“${group.name}”？\n\n将删除应用内项目、任务、Run、检查点、交接、聊天和 workspace 记录，并删除源码目录：\n${source}\n\n此操作不可恢复。`);
     if (!first) return;
-    const typed = window.prompt(`请输入群名“${group.name}”确认彻底删除：`);
-    if (typed !== group.name) { B.toast('群名不匹配，已取消'); return; }
+    const second = window.confirm(`最后确认：同时删除源码目录？\n\n${source}\n\n源码和历史都会消失。\n如果只是项目做完、以后可能继续改，请取消并改用“归档群聊”。`);
+    if (!second) return;
+    B.toast('正在删除项目记录和源码…');
     try {
-      await api(`/api/projects/${encodeURIComponent(group.projectId)}?purge=1`, { method: 'DELETE' });
+      await api(`/api/projects/${encodeURIComponent(group.projectId)}?purge=1&deleteSource=1`, { method: 'DELETE' });
       document.querySelector('#infoDialog').close();
       await loadAll();
-      B.toast('群聊已彻底删除；源码目录保留');
-    } catch (error) { B.toast('彻底删除失败：' + error.message); }
+      B.toast('项目记录和源码目录已彻底删除');
+    } catch (error) {
+      window.alert('彻底删除失败：' + error.message);
+      B.toast('彻底删除失败：' + error.message);
+    }
   }
   const ROLE_DEFAULTS = {
     plan: ['project.read', 'file.read', 'task.create'],
@@ -830,13 +835,43 @@
       }, true);
     } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>规则经验读取失败：${esc(error.message)}</div></div>`; }
   }
+  async function openArchiveBin(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    let dialog = document.querySelector('#archiveDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'archiveDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(600px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>归档箱</h2><p>归档只会隐藏群聊；源码、任务和历史都保留，可以恢复继续做。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="archiveBody"></div><div class="dialog-actions"><button class="btn primary" id="archiveClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#archiveClose').addEventListener('click', () => dialog.close());
+    }
+    if (!dialog.open) dialog.showModal();
+    const body = dialog.querySelector('#archiveBody');
+    body.innerHTML = '<div class="empty" style="padding:16px">正在读取归档…</div>';
+    try {
+      const result = await api('/api/projects?size=100&includeArchived=1');
+      const archived = (result.items || []).filter((project) => project.archived);
+      body.innerHTML = archived.length ? archived.map((project) => `<div class="test" style="align-items:center"><span class="mark" style="color:#8da091">▣</span><span class="name"><b>${esc(project.name)}</b><small style="display:block;color:#91a397;font-size:8px">${esc(project.rootPath || '源码目录未记录')}</small></span><button class="btn" data-restore="${esc(project.id)}" type="button" style="font-size:9px;padding:4px 7px">恢复</button></div>`).join('') : '<div class="empty" style="padding:10px">归档箱是空的。</div>';
+      body.querySelectorAll('[data-restore]').forEach((button) => button.addEventListener('click', async (click) => {
+        click.preventDefault(); click.stopImmediatePropagation();
+        try {
+          await api(`/api/projects/${encodeURIComponent(button.dataset.restore)}/restore`, { method: 'POST', body: '{}' });
+          dialog.close();
+          await loadAll();
+          B.toast('项目已恢复，可以继续做');
+        } catch (error) { B.toast('恢复失败：' + error.message); }
+      }, true));
+    } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>归档读取失败：${esc(error.message)}</div></div>`; }
+  }
   function hardenUi() {
     const infoButton = document.querySelector('#infoBtn');
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
     if (apiEntry && !document.querySelector('#rulesEntry')) {
-      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button>');
+      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
       document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
+      document.querySelector('#archiveEntry')?.addEventListener('click', openArchiveBin, true);
     }
     document.querySelectorAll('#apiOn,#apiOff').forEach((node) => { node.style.display = 'none'; });
     const note = document.querySelector('#apiDialog .note'); if (note) note.textContent = '';

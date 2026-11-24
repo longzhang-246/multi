@@ -190,6 +190,16 @@ export class StateStore extends EventEmitter {
     return project;
   }
 
+  restoreProject(id: string): Project {
+    const project = this.data.projects.find((item) => item.id === id);
+    if (!project) throw new Error('项目不存在');
+    project.archived = false;
+    project.updatedAt = nowIso();
+    this.save();
+    this.appendEvent('project_restored', { projectId: id, data: { name: project.name } });
+    return project;
+  }
+
   /** Permanently remove application records for a project. Source directories are never deleted. */
   purgeProject(id: string): { project: Project; removedTasks: number; removedRuns: number; removedWorkspaces: number } {
     const project = this.data.projects.find((item) => item.id === id);

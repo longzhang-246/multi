@@ -903,6 +903,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
         return writeJson(res, 200, projectProgress(store, projectId));
       }
+      const projectRestoreMatch = /^\/api\/projects\/([^/]+)\/restore$/.exec(pathname);
+      if (projectRestoreMatch && req.method === 'POST') {
+        const project = store.restoreProject(decodeURIComponent(projectRestoreMatch[1]));
+        return writeJson(res, 200, { ok: true, restored: true, project });
+      }
       const projectMatch = /^\/api\/projects\/([^/]+)$/.exec(pathname);
 
       if (projectMatch && req.method === 'GET') {
@@ -925,16 +930,29 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (projectMatch && req.method === 'DELETE') {
         const id = decodeURIComponent(projectMatch[1]);
         if (url.searchParams.get('purge') === '1' || url.searchParams.get('purge') === 'true') {
+          const project = store.getProject(id);
+          if (!project) return writeJson(res, 404, { error: '项目不存在' });
+          const deleteSource = url.searchParams.get('deleteSource') === '1' || url.searchParams.get('deleteSource') === 'true';
+          let sourceDeleted = false;
+          if (deleteSource) {
+            const source = path.resolve(project.rootPath || '');
+            const root = path.parse(source).root;
+            if (!project.rootPath || source === root || source === path.resolve(baseDir)) {
+              return writeJson(res, 400, { error: '源码目录不安全，拒绝删除；请先检查项目根目录' });
+            }
+            fs.rmSync(source, { recursive: true, force: true, maxRetries: 2 });
+            sourceDeleted = true;
+          }
           const result = store.purgeProject(id);
           collaboration.deleteProject(id);
           return writeJson(res, 200, {
-            ok: true, purged: true, projectId: id,
+            ok: true, purged: true, projectId: id, sourceDeleted,
             removed: { tasks: result.removedTasks, runs: result.removedRuns, workspaces: result.removedWorkspaces },
-            note: '应用内项目记录、任务、Run、检查点、交接、聊天和 workspace 记录已删除；源码目录保留。',
+            note: sourceDeleted ? '项目记录和源码目录已删除。' : '项目记录已删除；源码目录保留。',
           });
         }
         const project = store.archiveProject(id);
-        return writeJson(res, 200, { ok: true, archived: true, projectId: project.id, note: '项目已归档；源码、任务和历史保留' });
+        return writeJson(res, 200, { ok: true, archived: true, projectId: project.id, note: '项目已归档；源码、任务和历史都保留，可恢复' });
       }
       if (pathname === '/api/tasks' && req.method === 'GET') {
         const pending = new Set(engineeringRules.listApprovals().filter((approval) => approval.status === 'pending').map((approval) => approval.taskId));
