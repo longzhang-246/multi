@@ -353,14 +353,15 @@
     if (providers) providers.innerHTML = rows || '<div class="empty" style="padding:8px">尚未配置 Provider。</div>';
     const demo = document.querySelector('.demo-control'); if (demo) demo.style.display = 'none';
     const title = document.querySelector('#apiTitle'); if (title) title.textContent = B.apiConnected ? 'API 已连接' : 'API 未连接';
-    const summary = document.querySelector('#apiSummary'); if (summary) summary.textContent = B.apiConnected ? 'Provider 状态来自本机 Supervisor；密钥只保存在后端。' : '发送任务前会拦截；请先在经典控制台配置 Provider。';
+    const summary = document.querySelector('#apiSummary'); if (summary) summary.textContent = B.apiConnected ? 'Provider 状态来自本机 Supervisor；密钥只保存在后端。' : '发送任务前会拦截；请先在 API 连接中配置 Provider。';
     const state = document.querySelector('#apiState'); if (state) { state.textContent = B.apiConnected ? '已连通' : '未连通'; state.className = 'state ' + (B.apiConnected ? '' : 'off'); }
-    const note = document.querySelector('#apiDialog .note'); if (note) note.innerHTML = '密钥只交给后端，页面不保存、不回显。保存后可用受预算保护的小额度真实调用验证。<a href="/" style="color:#27745b;margin-left:8px;font-weight:700">打开经典控制台</a>';
+    const note = document.querySelector('#apiDialog .note'); if (note) note.innerHTML = '密钥只交给后端，页面不保存、不回显。保存后可用受预算保护的小额度真实调用验证。';
     if (!document.querySelector('#apiConfig')) {
       const actions = document.querySelector('#apiDialog .dialog-actions');
       actions?.insertAdjacentHTML('beforebegin', `<div id="apiConfig" style="border-top:1px solid #e7efe9;margin-top:12px;padding-top:10px"><div style="font-size:11px;font-weight:750;color:#3f604e;margin-bottom:6px">添加或更新 Provider</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><select id="apiProvider" class="field" style="margin:0"></select><input id="apiBaseUrl" class="field" style="margin:0" placeholder="Base URL（留空使用默认）"><input id="apiKey" class="field" type="password" autocomplete="new-password" placeholder="API Key（留空保持现有密钥）" style="grid-column:1 / -1"><div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px"><button class="btn primary" id="apiSave" type="button" style="font-size:10px">保存并验证</button><span id="apiSaveStatus" style="font-size:9px;color:#82998a"></span></div></div></div>`);
       document.querySelector('#apiSave')?.addEventListener('click', saveProvider, true);
     }
+    ensureAdminUi();
     const select = document.querySelector('#apiProvider');
     if (select) {
       const activeId = select.value;
@@ -371,6 +372,94 @@
       if (url) url.value = current?.baseUrl || '';
     }
     if (dialog && !dialog.open) dialog.showModal();
+  }
+  function ensureAdminUi() {
+    if (document.querySelector('#apiAdmin')) return;
+    const actions = document.querySelector('#apiDialog .dialog-actions');
+    actions?.insertAdjacentHTML('beforebegin', `<div id="apiAdmin" style="border-top:1px solid #e7efe9;margin-top:10px;padding-top:9px"><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn" id="addProviderBtn" type="button" style="font-size:9px">+ 新增服务商</button><button class="btn" id="addModelBtn" type="button" style="font-size:9px">+ 新增模型</button><button class="btn" id="setPriceBtn" type="button" style="font-size:9px">设置价格</button></div><div id="adminForm" style="margin-top:7px"></div></div>`);
+    document.querySelector('#addProviderBtn')?.addEventListener('click', () => showProviderForm(), true);
+    document.querySelector('#addModelBtn')?.addEventListener('click', () => showModelForm(), true);
+    document.querySelector('#setPriceBtn')?.addEventListener('click', () => showPriceForm(), true);
+  }
+  function providerOptions(selected) {
+    return (settings?.providers || []).map((provider) => `<option value="${esc(provider.id)}" ${provider.id === selected ? 'selected' : ''}>${esc(provider.name || provider.kind)}</option>`).join('');
+  }
+  function showProviderForm() {
+    const panel = document.querySelector('#adminForm');
+    if (!panel) return;
+    panel.innerHTML = `<div style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:8px"><div style="font-size:10px;font-weight:750;color:#42634f;margin-bottom:5px">新增服务商</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><select id="adminKind" class="field" style="margin:0;font-size:9px"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="qwen">Qwen</option><option value="claude">Anthropic / Claude</option><option value="doubao">豆包</option><option value="custom">OpenAI 兼容 / 自定义</option></select><input id="adminName" class="field" style="margin:0" placeholder="显示名称"><input id="adminBase" class="field" style="margin:0;grid-column:1 / -1" placeholder="Base URL（可选）"><input id="adminApiKey" class="field" type="password" style="margin:0;grid-column:1 / -1" placeholder="API Key（只交给后端）"><div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px"><button class="btn primary" id="adminSaveProvider" type="button" style="font-size:9px">创建服务商</button><span id="adminStatus" style="font-size:9px;color:#82998a"></span></div></div></div>`;
+    document.querySelector('#adminSaveProvider')?.addEventListener('click', async (event) => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const name = document.querySelector('#adminName').value.trim();
+      const kind = document.querySelector('#adminKind').value;
+      const baseUrl = document.querySelector('#adminBase').value.trim();
+      const apiKey = document.querySelector('#adminApiKey').value;
+      const status = document.querySelector('#adminStatus');
+      if (!name) { if (status) status.textContent = '请填写显示名称'; return; }
+      try {
+        await api('/api/settings/providers', { method: 'POST', body: JSON.stringify({ name, kind, baseUrl: baseUrl || undefined, apiKey: apiKey || undefined }) });
+        settings = await api('/api/settings');
+        setApiLive();
+        B.toast('服务商已新增；请继续新增模型并设置价格');
+        openRealApi();
+        showModelForm();
+      } catch (error) { if (status) status.textContent = '失败：' + error.message; }
+    }, true);
+  }
+  function showModelForm() {
+    const panel = document.querySelector('#adminForm');
+    if (!panel) return;
+    const first = (settings?.providers || [])[0]?.id || '';
+    panel.innerHTML = `<div style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:8px"><div style="font-size:10px;font-weight:750;color:#42634f;margin-bottom:5px">新增模型</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><select id="adminModelProvider" class="field" style="margin:0;font-size:9px">${providerOptions(first)}</select><input id="adminModelId" class="field" style="margin:0" placeholder="模型 ID，例如 deepseek-chat"><input id="adminModelName" class="field" style="margin:0" placeholder="显示名称（可选）"><input id="adminContext" class="field" style="margin:0" placeholder="上下文长度（可选）"><div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px"><button class="btn primary" id="adminSaveModel" type="button" style="font-size:9px">添加模型</button><span id="adminStatus" style="font-size:9px;color:#82998a"></span></div></div></div>`;
+    document.querySelector('#adminSaveModel')?.addEventListener('click', async (event) => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const providerId = document.querySelector('#adminModelProvider').value;
+      const modelId = document.querySelector('#adminModelId').value.trim();
+      const name = document.querySelector('#adminModelName').value.trim();
+      const contextLimit = Number(document.querySelector('#adminContext').value || 0) || undefined;
+      const status = document.querySelector('#adminStatus');
+      if (!modelId) { if (status) status.textContent = '模型 ID 必填'; return; }
+      try {
+        await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, { method: 'POST', body: JSON.stringify({ modelId, name: name || modelId, contextLimit }) });
+        settings = await api('/api/settings');
+        setApiLive();
+        B.toast('模型已添加；现在可以设置价格');
+        openRealApi();
+        showPriceForm();
+      } catch (error) { if (status) status.textContent = '失败：' + error.message; }
+    }, true);
+  }
+  function showPriceForm() {
+    const panel = document.querySelector('#adminForm');
+    if (!panel) return;
+    const providers = settings?.providers || [];
+    const first = providers[0];
+    const modelOptions = (providerId) => ((providers.find((provider) => provider.id === providerId)?.models) || []).map((model) => `<option value="${esc(model.id)}">${esc(model.modelId)}</option>`).join('');
+    panel.innerHTML = `<div style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:8px"><div style="font-size:10px;font-weight:750;color:#42634f;margin-bottom:5px">设置模型价格（USD / 百万 tokens）</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><select id="adminPriceProvider" class="field" style="margin:0;font-size:9px">${providerOptions(first?.id)}</select><select id="adminPriceModel" class="field" style="margin:0;font-size:9px">${modelOptions(first?.id)}</select><input id="adminInputPrice" class="field" style="margin:0" type="number" step="0.000001" placeholder="输入单价 USD / 1M"><input id="adminOutputPrice" class="field" style="margin:0" type="number" step="0.000001" placeholder="输出单价 USD / 1M"><input id="adminCachedPrice" class="field" style="margin:0" type="number" step="0.000001" placeholder="缓存输入单价（可选）"><select id="adminCurrency" class="field" style="margin:0;font-size:9px"><option value="USD">USD</option><option value="CNY">CNY</option></select><input id="adminFx" class="field" style="margin:0" type="number" step="0.000001" placeholder="非 USD 时的 USD 换算率"><input id="adminPriceSource" class="field" style="margin:0" placeholder="官方价格来源 https://..."><input id="adminEffective" class="field" style="margin:0" type="date"><div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px"><button class="btn primary" id="adminSavePrice" type="button" style="font-size:9px">保存价格</button><span id="adminStatus" style="font-size:9px;color:#82998a"></span></div></div></div>`;
+    const providerSelect = document.querySelector('#adminPriceProvider');
+    const modelSelect = document.querySelector('#adminPriceModel');
+    providerSelect?.addEventListener('change', () => { if (modelSelect) modelSelect.innerHTML = modelOptions(providerSelect.value); });
+    const date = document.querySelector('#adminEffective'); if (date) date.value = new Date().toISOString().slice(0, 10);
+    document.querySelector('#adminSavePrice')?.addEventListener('click', async (event) => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const providerId = providerSelect?.value;
+      const modelId = modelSelect?.value;
+      const status = document.querySelector('#adminStatus');
+      const body = {
+        inputPerMillion: Number(document.querySelector('#adminInputPrice').value),
+        outputPerMillion: Number(document.querySelector('#adminOutputPrice').value),
+        cachedInputPerMillion: Number(document.querySelector('#adminCachedPrice').value) || undefined,
+        currency: document.querySelector('#adminCurrency').value,
+        usdPerCurrencyUnit: Number(document.querySelector('#adminFx').value) || undefined,
+        source: document.querySelector('#adminPriceSource').value.trim(),
+        effectiveAt: new Date(document.querySelector('#adminEffective').value || Date.now()).toISOString(),
+      };
+      try {
+        await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}/price`, { method: 'PUT', body: JSON.stringify(body) });
+        B.toast('价格已保存');
+        openRealApi();
+      } catch (error) { if (status) status.textContent = '失败：' + error.message; }
+    }, true);
   }
   async function saveProvider(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -693,9 +782,46 @@
       if (button) { button.disabled = false; button.textContent = '创建群聊'; }
     }
   }
+  async function openRules(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    let dialog = document.querySelector('#rulesDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'rulesDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(640px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>规则经验</h2><p>工程规则、踩坑经验与命中记录；由本机 Supervisor 提供。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="rulesBody"></div><div class="dialog-actions"><button class="btn" id="rulesClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#rulesClose').addEventListener('click', () => dialog.close());
+    }
+    if (!dialog.open) dialog.showModal();
+    const body = dialog.querySelector('#rulesBody');
+    body.innerHTML = '<div class="empty" style="padding:16px">正在读取规则经验…</div>';
+    try {
+      const data = await api('/api/rules');
+      const rules = (data.rules || []).slice(0, 12);
+      const errors = (data.errors || []).slice(0, 8);
+      body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">${[['规则', (data.rules || []).length], ['经验/错误', (data.errors || []).length], ['命中', (data.hits || []).length]].map(([label, value]) => `<div style="background:#f5faf6;border:1px solid #e1ece5;border-radius:8px;padding:8px"><small style="display:block;color:#8a9f90;font-size:9px">${label}</small><b style="font-size:16px;color:#2d5743">${value}</b></div>`).join('')}</div><div class="note">规则</div><div style="display:grid;gap:4px;margin-top:4px">${rules.length ? rules.map((rule) => `<div class="test"><span class="mark">✓</span><span class="name">${esc(rule.title || rule.name || rule.id)}</span><span class="dur">${esc(rule.status || 'ACTIVE')}</span></div>`).join('') : '<div class="empty" style="padding:5px">暂无规则</div>'}</div><div class="note" style="margin-top:10px">经验 / 错误</div><div style="display:grid;gap:4px;margin-top:4px">${errors.length ? errors.map((error) => `<div class="test"><span class="mark fail">!</span><span class="name">${esc(error.title)} — ${esc(error.description || '')}</span><span class="dur">${esc(error.status || '')}</span></div>`).join('') : '<div class="empty" style="padding:5px">暂无经验记录</div>'}</div><div class="note" style="margin-top:10px">记录一条经验</div><div style="display:grid;gap:5px;margin-top:4px"><input id="ruleTitle" class="field" style="margin:0" placeholder="标题"><textarea id="ruleDescription" class="field" style="margin:0;min-height:52px" placeholder="踩坑 / 经验描述"></textarea><div><button class="btn primary" id="ruleSave" type="button" style="font-size:9px">保存经验</button> <span id="ruleStatus" style="font-size:9px;color:#82998a"></span></div></div>`;
+      document.querySelector('#ruleSave')?.addEventListener('click', async (click) => {
+        click.preventDefault(); click.stopImmediatePropagation();
+        const title = document.querySelector('#ruleTitle').value.trim();
+        const description = document.querySelector('#ruleDescription').value.trim();
+        if (!title || !description) return;
+        try {
+          await api('/api/rules/errors', { method: 'POST', body: JSON.stringify({ title, description, source: 'user' }) });
+          B.toast('经验已记录');
+          await openRules();
+        } catch (error) { const status = document.querySelector('#ruleStatus'); if (status) status.textContent = '失败：' + error.message; }
+      }, true);
+    } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>规则经验读取失败：${esc(error.message)}</div></div>`; }
+  }
   function hardenUi() {
     const infoButton = document.querySelector('#infoBtn');
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
+    const apiEntry = document.querySelector('#apiEntry');
+    if (apiEntry && !document.querySelector('#rulesEntry')) {
+      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button>');
+      document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
+    }
     document.querySelectorAll('#apiOn,#apiOff').forEach((node) => { node.style.display = 'none'; });
     const note = document.querySelector('#apiDialog .note'); if (note) note.textContent = '';
     document.querySelector('#apiDialog h2').textContent = 'API 连接';
