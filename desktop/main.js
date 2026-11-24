@@ -6,6 +6,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+if (app.isPackaged && process.env.MDC_DESKTOP_PROFILE) app.setPath('userData', path.resolve(process.env.MDC_DESKTOP_PROFILE));
+const releaseHome = app.isPackaged ? path.join(app.getPath('userData'), 'studio') : null;
+const releaseData = releaseHome ? path.join(releaseHome, 'data') : null;
 const visualTest = process.argv.includes('--visual-test');
 const capture = process.argv.includes('--capture');
 const dashboardTest = process.argv.includes('--dashboard-test');
@@ -27,7 +30,7 @@ let supervisorOwned = false;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function supervisorStatePath() {
-  return path.resolve(process.env.MDC_SUPERVISOR_STATE_PATH || path.join(root, 'data', 'supervisor.json'));
+  return path.resolve(process.env.MDC_SUPERVISOR_STATE_PATH || path.join(releaseData || path.join(root, 'data'), 'supervisor.json'));
 }
 
 async function healthy(url) {
@@ -59,6 +62,22 @@ async function ensureSupervisor() {
     MDC_DASHBOARD_DIR: path.join(root, 'dashboard'),
     ...(process.env.MDC_DATA_DIR ? { MDC_SUPERVISOR_DATA_DIR: process.env.MDC_DATA_DIR } : {}),
   };
+  if (releaseHome) {
+    const config = path.join(releaseHome, 'config');
+    fs.mkdirSync(config, { recursive: true });
+    for (const name of ['budget.json', 'cost-policy.json']) {
+      try { fs.copyFileSync(path.join(root, 'config', name), path.join(config, name), fs.constants.COPYFILE_EXCL); }
+      catch (error) { if (error.code !== 'EEXIST') throw error; }
+    }
+    const node = path.join(root, 'runtime', 'node');
+    const git = path.join(root, 'runtime', 'git', 'cmd');
+    env.PATH = [node, git, process.env.PATH || ''].join(path.delimiter);
+    delete env.ELECTRON_RUN_AS_NODE;
+    env.MDC_NODE_EXEC_PATH = path.join(node, 'node.exe');
+    env.MDC_SUPERVISOR_BASE_DIR = releaseHome;
+    env.MDC_SUPERVISOR_DATA_DIR = releaseData;
+    env.MDC_SUPERVISOR_STATE_PATH = statePath;
+  }
   supervisorChild = spawn(env.MDC_NODE_EXEC_PATH || process.execPath, [script], {
     cwd: root,
     env,

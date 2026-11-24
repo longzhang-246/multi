@@ -192,6 +192,7 @@ function gitOutput(projectRoot: string, args: string[]): string {
 
 export async function startServer(options: ServerOptions = {}): Promise<ConsoleServer> {
   const scriptedOnly = options.scriptedOnly;
+  const appVersion: string = require('../../package.json').version;
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
@@ -976,7 +977,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               if (usage.agentId) agentCosts[usage.agentId] = Number(((agentCosts[usage.agentId] || 0) + (usage.costUsd || 0)).toFixed(4));
             }
             return writeJson(res, 200, {
-              settings: settingsCenter.settings(), providers: settingsCenter.listProviders(), models: settingsCenter.listModels(),
+              version: appVersion, settings: settingsCenter.settings(), providers: settingsCenter.listProviders(), models: settingsCenter.listModels(),
               agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
               permissionAudits: store.listPermissionAudits(50),
               budget: {
@@ -1009,7 +1010,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             return writeJson(res, 200, { config: result.config, audit: result.audit, history: readBudgetAudit(dataDir) });
           }
           if (req.method === 'GET' && pathname === '/api/settings/update-check') {
-            const currentVersion = '0.1.0';
+            const currentVersion = appVersion;
             const latestVersion = process.env.MDC_UPDATE_VERSION || currentVersion;
             return writeJson(res, 200, {
               currentVersion, latestVersion, channel: process.env.MDC_UPDATE_CHANNEL || 'stable',

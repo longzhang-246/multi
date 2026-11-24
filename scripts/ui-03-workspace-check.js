@@ -133,6 +133,9 @@ async function electron() {
         if (!url.pathname.endsWith('/workspace')) evidence.actions.push({ path: url.pathname + url.search, status: data.response.status });
       }
     });
+    await wait(() => js('!document.querySelector("#stOnboarding").hidden'), 'settings onboarding');
+    await click('#stOnboardingSkip');
+    await wait(() => js('document.querySelector("#stOnboarding").hidden'), 'dismiss onboarding');
     await click('.nav a[href="#devopsWorkspace"]');
     await see('#wsGitSummary', '新增 1');
     await see('#wsGitSummary', '删除 1');

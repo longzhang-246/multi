@@ -127,7 +127,10 @@
     $('#stProjectDir').value = settings.defaultProjectDir || '';
     $('#stLogDir').value = settings.logDir || '';
     $('#stLaunch').checked = Boolean(settings.launchAtStartup);
-    $('#stVersion').textContent = `v${data.version || '0.1.0'}`;
+    const version = `v${data.version || '0.1.0'}`;
+    $('#stVersion').textContent = version;
+    const studioVersion = document.getElementById('studioVersion');
+    if (studioVersion) studioVersion.textContent = `${version} · LOCAL`;
     $('#stOnboardingState').innerHTML = `<p class="st-hint">当前状态：${esc(settings.onboarding?.status || 'not_started')} · 第 ${Number(settings.onboarding?.step || 0) + 1} / 8 步</p>`;
   }
 

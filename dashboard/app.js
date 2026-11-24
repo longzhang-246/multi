@@ -15,7 +15,8 @@ function authHeaders(extra = {}) {
   return { ...extra, ...(authToken ? { 'x-mdc-token': authToken } : {}) };
 }
 
-function authFetch(path, options = {}) {
+async function authFetch(path, options = {}) {
+  await authReady;
   return fetch(path, { ...options, headers: authHeaders(options.headers || {}) });
 }
 
@@ -897,7 +898,8 @@ setInterval(() => {
   $('#clock').textContent = new Date().toTimeString().slice(0, 8);
 }, 1000);
 
-resolveAuthToken()
+const authReady = resolveAuthToken();
+authReady
   .then(() => fetchState())
   .then(() => loadAiRoster())
   .then(() => loadOps())
