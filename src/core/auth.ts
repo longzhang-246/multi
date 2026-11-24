@@ -93,6 +93,8 @@ export class AuthService {
       if (/^\/api\/projects\/[^/]+\/(files|file|diff)$/.test(pathname) && method === 'GET') return true;
       if (pathname === '/api/projects' && (method === 'GET' || method === 'POST')) return true;
       if (method === 'GET' && /^\/api\/(projects|tasks)(?:\/[^/]+)?$/.test(pathname)) return true;
+      if (method === 'GET' && /^\/api\/projects\/[^/]+\/progress$/.test(pathname)) return true;
+      if (/^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname)) return true;
       if (pathname === '/api/autonomous/run') return true;
       if (pathname === '/api/gpt/status') return true;
       if (pathname === '/api/qwen/status') return true;

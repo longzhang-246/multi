@@ -3,6 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { StateStore } from './core/store';
 import { Task } from './core/types';
+import { taskProgress } from './core/task-progress';
 
 const groups: Record<string, Task['status'][]> = {
   active: ['Running', 'Retrying'],
@@ -32,7 +33,8 @@ export function taskRows(store: StateStore, query: URLSearchParams, pending = ne
       (Object.hasOwn(groups, group) && groups[group].includes(task.status) && !(group === 'active' && pending.has(task.id)))) &&
       matches(query, task.title, task.description, names.get(task.projectId)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
-    .map(({ id, title, status, updatedAt, projectId }) => ({ id, title, status, updatedAt, projectId, projectName: names.get(projectId), pendingApproval: pending.has(id) }));
+    .map(({ id, title, status, updatedAt, projectId }) => ({ id, title, status, updatedAt, projectId, projectName: names.get(projectId), pendingApproval: pending.has(id),
+      progress: taskProgress(store, id) }));
 }
 
 export function projectRows(store: StateStore, query: URLSearchParams) {

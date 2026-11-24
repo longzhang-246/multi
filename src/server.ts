@@ -43,6 +43,8 @@ import { BudgetManager } from './core/budget-manager';
 import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter, ProviderVerification } from './core/settings-center';
+import { CollaborationStore } from './core/collaboration';
+import { projectProgress } from './core/task-progress';
 import { probeProviderModel } from './core/provider-probe';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
 import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
@@ -209,6 +211,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   }
   const settingsCenter = new SettingsCenter(dataDir);
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
+  const collaboration = new CollaborationStore(baseDir);
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
   recover(store);
   const approvals = new ApprovalService(store);
@@ -248,6 +251,29 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     if (task && (task.provider !== provider.kind || task.model !== model.modelId ||
         !task.agentPermissions?.every((permission) => agent.permissions.some((current) => current === permission)))) return 'DISABLED';
     return agent.lifecycle;
+  };
+
+  /**
+   * Project-aware role selection. Legacy projects without teamId fall back to
+   * the default team; if a team has no usable member for the role we still fall
+   * back to the previous global selector so 1.0.8 behavior is preserved.
+   */
+  const selectProjectAgent = (projectId: string, role: string, preferredId?: string) => {
+    const project = store.getProject(projectId);
+    const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+    const members = team.members
+      .filter((member) => member.enabled)
+      .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority);
+    const roleMembers = role === 'planner'
+      ? members.filter((member) => member.isLead || member.projectRole === role)
+      : members.filter((member) => member.projectRole === role);
+    for (const member of roleMembers) {
+      const selected = settingsCenter.selectAgentExecution(role, member.agentId);
+      if (selected) return selected;
+    }
+    const currentSettings = settingsCenter.settings();
+    return settingsCenter.selectAgentExecution(role,
+      currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : preferredId);
   };
 
   function revisionTasks(run: import('./core/types').OrchestrationRun, old: ManualTask[], next: ManualTask[]) {
@@ -433,12 +459,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/orchestrator\/runs\/[^/]+\/(?:tasks\/[^/]+\/)?(pause|resume|cancel|recover)$/.test(pathname) ||
           /^\/api\/manual\/plans(?:\/[^/]+\/(?:approve|reject|execute|tasks\/[^/]+\/(?:approve|reject|cancel)))?$/.test(pathname) ||
           /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname) ||
-          /^\/api\/settings\/(?:providers(?:\/[^/]+\/test)?|teams)$/.test(pathname)
+          /^\/api\/settings\/(?:providers(?:\/[^/]+\/test)?|teams)$/.test(pathname) ||
+          /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
+          /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname) ||
           /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname) || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
         const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
@@ -625,7 +653,58 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (pathname === '/api/projects' && req.method === 'GET') {
         return writeJson(res, 200, pageRows(projectRows(store, url.searchParams), url.searchParams));
       }
+      const conversationListMatch = /^\/api\/projects\/([^/]+)\/conversations$/.exec(pathname);
+      if (conversationListMatch && (req.method === 'GET' || req.method === 'POST')) {
+        const projectId = decodeURIComponent(conversationListMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        if (req.method === 'GET') {
+          collaboration.ensureDefault(projectId);
+          return writeJson(res, 200, { conversations: collaboration.listConversations(projectId) });
+        }
+        const body = await readBody(req);
+        return writeJson(res, 201, { conversation: collaboration.createConversation(projectId, String(body.title || '项目协作')) });
+      }
+      const conversationMessagesMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/messages$/.exec(pathname);
+      if (conversationMessagesMatch && (req.method === 'GET' || req.method === 'POST')) {
+        const projectId = decodeURIComponent(conversationMessagesMatch[1]);
+        const conversationId = decodeURIComponent(conversationMessagesMatch[2]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const conversations = collaboration.listConversations(projectId);
+        if (!conversations.some((conversation) => conversation.id === conversationId)) {
+          return writeJson(res, 404, { error: '会话不存在' });
+        }
+        if (req.method === 'GET') {
+          return writeJson(res, 200, { messages: collaboration.listMessages(projectId, conversationId, Number(url.searchParams.get('limit') || 500)) });
+        }
+        const body = await readBody(req);
+        const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const senderAgentId = body.senderAgentId ? String(body.senderAgentId) : undefined;
+        const receiverAgentId = body.receiverAgentId ? String(body.receiverAgentId) : undefined;
+        if (senderAgentId && !team.members.some((member) => member.agentId === senderAgentId && member.enabled)) {
+          return writeJson(res, 403, { error: '发送方 Agent 不属于当前项目团队' });
+        }
+        if (receiverAgentId && !team.members.some((member) => member.agentId === receiverAgentId && member.enabled)) {
+          return writeJson(res, 403, { error: '接收方 Agent 不属于当前项目团队' });
+        }
+        const message = collaboration.appendMessage(projectId, conversationId, {
+          senderAgentId, receiverAgentId,
+          runId: body.runId ? String(body.runId) : undefined,
+          taskId: body.taskId ? String(body.taskId) : undefined,
+          content: String(body.content || ''),
+          messageType: typeof body.messageType === 'string' ? body.messageType as any : undefined,
+        });
+        return writeJson(res, 201, { message });
+      }
+      const projectProgressMatch = /^\/api\/projects\/([^/]+)\/progress$/.exec(pathname);
+      if (projectProgressMatch && req.method === 'GET') {
+        const projectId = decodeURIComponent(projectProgressMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        return writeJson(res, 200, projectProgress(store, projectId));
+      }
       const projectMatch = /^\/api\/projects\/([^/]+)$/.exec(pathname);
+
       if (projectMatch && req.method === 'GET') {
         const id = decodeURIComponent(projectMatch[1]);
         const original = store.getProject(id);
@@ -1563,10 +1642,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
-          agentSelector: (role) => {
-            const currentSettings = settingsCenter.settings();
-            return settingsCenter.selectAgentExecution(role, currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : undefined);
-          },
+          agentSelector: (role, task) => selectProjectAgent(task.projectId, role),
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         });
         const report = await orchestrator.run(projectId, goal);

@@ -7,6 +7,11 @@
   const results = find('#managementResults');
   const pagination = find('#managementPagination');
   const dialog = find('#managementDialog');
+  const chatDialog = find('#managementChatDialog');
+  const chatMessages = find('#managementChatMessages');
+  const chatError = find('#managementChatError');
+  let chatProjectId = '';
+  let chatConversationId = '';
   const form = find('#managementCreate');
   const labels = { Pending: '等待处理', Ready: '等待开始', Running: '正在开发', Retrying: '正在重试', Review: '等待检查', Blocked: '受阻', Completed: '已完成', Failed: '失败', Cancelled: '已取消' };
   const groups = { '': '全部任务', active: '正在开发', waiting: '等待处理', completed: '已完成', failed: '失败任务' };
@@ -64,14 +69,16 @@
       <p ${project.description ? 'data-i18n-raw' : ''}>${text(project.description || '暂无项目描述')}</p>
       <span class="management-meta"><span>最近更新</span> ${date(project.updatedAt)}</span>
       <div><span class="management-meta">最近开发任务</span><p>${text(project.latestTask?.title || '暂无开发任务')}</p>${project.latestTask ? pill(project.latestTask.status) : ''}</div>
-      <div class="management-actions">${view.id === project.id ? '' : button('project', '项目详情', project.id)}${button('workspace', '打开项目', project.id)}</div>
+      <div class="management-actions">${view.id === project.id ? '' : button('project', '项目详情', project.id)}${button('chat', '项目聊天', project.id)}${button('workspace', '打开项目', project.id)}</div>
     </article>`).join('')}</div>`;
   }
 
   function renderTasks(items) {
     return `<div class="management-table">${items.map((task) => `<article class="management-row">
       <div><h3 data-i18n-raw>${text(task.title)}</h3><p>${text(task.projectName || '未知项目')}</p></div>
-      <div>${task.pendingApproval ? '<span class="management-pill">等待审批</span>' : pill(task.status)}</div><div class="management-actions">${button('task', '任务详情', task.id)}</div>
+      <div>${task.pendingApproval ? '<span class="management-pill">等待审批</span>' : pill(task.status)}</div>
+      <div class="management-task-progress" aria-label="任务进度"><progress max="100" value="${task.progress?.percent ?? 0}"></progress><small>${task.progress?.percent === null ? '进度不确定' : `${task.progress?.percent ?? 0}%`} · ${text(task.progress?.stageLabel || '等待阶段')}</small></div>
+      <div class="management-actions">${button('task', '任务详情', task.id)}</div>
     </article>`).join('')}</div>`;
   }
 
@@ -231,11 +238,38 @@
     fillLeads();
   }
 
+  async function openProjectChat(projectId) {
+    chatProjectId = projectId;
+    chatError.textContent = '';
+    chatMessages.textContent = '读取消息中…';
+    const conversations = await request(`projects/${encodeURIComponent(projectId)}/conversations`);
+    chatConversationId = conversations.conversations?.[0]?.id || '';
+    if (!chatConversationId) throw new Error('项目会话不存在');
+    const data = await request(`projects/${encodeURIComponent(projectId)}/conversations/${encodeURIComponent(chatConversationId)}/messages`);
+    const agents = new Map();
+    try {
+      const settings = await request('settings/agents');
+      for (const agent of settings.agents || []) agents.set(agent.id, agent.name);
+    } catch { /* labels remain ids */ }
+    find('#managementChatTitle').textContent = `项目聊天 · ${projectId}`;
+    chatMessages.innerHTML = (data.messages || []).length ? data.messages.map((message) => {
+      const sender = message.senderAgentId ? agents.get(message.senderAgentId) || message.senderAgentId : '你';
+      return `<article class="management-chat-message"><b>${escapeHtml(sender)}</b><p>${escapeHtml(message.content)}</p></article>`;
+    }).join('') : '<div class="management-empty">还没有消息。你可以向团队询问进度或发表意见。</div>';
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    if (!chatDialog.open) chatDialog.showModal();
+  }
+
+  async function openCreateTeams() {
+    // Kept as a small helper so the project dialog always starts from real teams.
+    return fillProjectTeams();
+  }
+
   async function openCreate() {
     form.reset();
     find('#managementCreateError').textContent = '';
     try {
-      await fillProjectTeams();
+      await openCreateTeams();
       dialog.showModal();
     } catch (failure) {
       find('#managementCreateError').textContent = failure.message;
@@ -279,6 +313,9 @@
         buttons.forEach((item) => { item.disabled = false; });
       }
     }
+    if (action === 'chat') {
+      try { await openProjectChat(id); } catch (error) { toast(error.message, true); }
+    }
     if (action === 'workspace') {
       const current = view;
       try {
@@ -315,6 +352,24 @@
   });
   find('#managementNew').addEventListener('click', openCreate);
   find('#managementCancel').addEventListener('click', () => dialog.close());
+  find('#managementChatClose').addEventListener('click', () => chatDialog.close());
+  find('#managementChatForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = find('#managementChatInput');
+    const submit = event.currentTarget.querySelector('[type="submit"]');
+    if (!chatProjectId || !chatConversationId || submit.disabled) return;
+    submit.disabled = true;
+    chatError.textContent = '';
+    try {
+      await request(`projects/${encodeURIComponent(chatProjectId)}/conversations/${encodeURIComponent(chatConversationId)}/messages`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ content: input.value, messageType: 'user_message' }),
+      });
+      input.value = '';
+      await openProjectChat(chatProjectId);
+    } catch (failure) { chatError.textContent = failure.message; }
+    finally { submit.disabled = false; }
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const submit = form.querySelector('[type="submit"]');

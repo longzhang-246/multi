@@ -59,6 +59,34 @@ export interface Team {
   updatedAt: string;
 }
 
+export interface Conversation {
+  id: string;
+  projectId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AgentMessageType =
+  | 'user_message'
+  | 'agent_message'
+  | 'progress_query'
+  | 'requirement_update'
+  | 'system_event';
+
+export interface AgentMessage {
+  id: string;
+  projectId: string;
+  conversationId: string;
+  runId?: string;
+  taskId?: string;
+  senderAgentId?: string;
+  receiverAgentId?: string;
+  messageType: AgentMessageType;
+  content: string;
+  createdAt: string;
+}
+
 export interface Agent {
   id: string;
   name: string;

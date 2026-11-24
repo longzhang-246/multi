@@ -23,3 +23,7 @@
 
 - 团队/项目基础：Schema v2、Team CRUD、项目 team/lead 绑定、已有 Git 目录校验、项目创建 UI 初版。
 
+
+- 聊天基础：项目隔离 ConversationStore、用户消息、Agent 消息 API、项目聊天弹窗。
+- 进度基础：taskProgress/projectProgress、真实阶段/百分比、任务卡进度条。
+

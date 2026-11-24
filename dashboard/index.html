@@ -84,6 +84,12 @@
             <div class="management-actions"><button id="managementCancel" type="button">取消</button><button class="management-primary" type="submit">创建项目</button></div>
           </form>
         </dialog>
+        <dialog id="managementChatDialog" class="management-dialog management-chat-dialog">
+          <div class="management-chat-head"><div><h3 id="managementChatTitle">项目聊天</h3><p class="management-hint">消息来自项目团队与真实执行事件；不同项目严格隔离。</p></div><button type="button" id="managementChatClose">关闭</button></div>
+          <div id="managementChatMessages" class="management-chat-messages" aria-live="polite"></div>
+          <form id="managementChatForm" class="management-chat-form"><textarea id="managementChatInput" rows="2" placeholder="向项目团队发送消息，例如 @GPT 当前进度？" required></textarea><button type="submit" class="management-primary">发送</button></form>
+          <p id="managementChatError" role="alert"></p>
+        </dialog>
       </section>
       <section class="studio-hero mode-command" aria-label="Multi-AI Studio 首页">
         <div class="hero-copy">
