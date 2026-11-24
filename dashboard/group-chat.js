@@ -136,7 +136,7 @@
     return mapped;
   }
   function stepsForTask(task) {
-    const base = ROLES.map((role, index) => ({ number: index + 1, key: role[0], label: role[1], status: 'todo', note: '等待上一步' }));
+    const base = ROLES.map((role, index) => ({ number: index + 1, key: role[0], label: role[1], status: 'todo', note: '等待上一步', items: [], count: 0 }));
     if (!task) return base;
     const mapping = { requirement: 1, planning: 1, branch: 2, development: 2, review: 3, testing: 4, completed: 5, delivery: 5, integrate: 5 };
     let current = mapping[String(task.stage || '').toLowerCase()] || (task.status === 'completed' ? 5 : task.status === 'blocked' ? 4 : 2);
@@ -151,6 +151,27 @@
     });
     return base;
   }
+  function stepForTask(task) {
+    if (!task) return 1;
+    const stage = String(task.stage || '').toLowerCase();
+    if (stage === 'requirement' || stage === 'planning') return 1;
+    if (stage === 'review' || stage === 'reviewing') return 3;
+    if (stage === 'testing' || stage === 'test') return 4;
+    if (stage === 'completed' || stage === 'delivery' || stage === 'integrate') return 5;
+    if (stage === 'branch' || stage === 'development') return 2;
+    return task.role === 'planner' ? 1 : task.role === 'reviewer' ? 3 : task.role === 'tester' || task.role === 'fixer' ? 4 : task.role === 'integrator' ? 5 : 2;
+  }
+  function taskAssignee(task) {
+    const agent = (settings.agents || []).find((item) => item.id === task.agentProfileId) ||
+      (settings.agents || []).find((item) => item.id === task.agentId) ||
+      (settings.agents || []).find((item) => item.name === task.agentName);
+    const model = agent ? modelFor(agent) : { provider: task.provider || '', model: task.model || '' };
+    return {
+      name: agent?.name || task.agentName || (task.provider ? `${task.provider} Agent` : '未分配'),
+      model: model.model || task.model || '未记录模型',
+      role: agent?.role || task.role || 'worker',
+    };
+  }
   function taskStatus(raw) {
     const s = String(raw || '').toLowerCase();
     if (s === 'completed' || s === 'done') return 'done';
@@ -164,7 +185,7 @@
   }
   async function projectTaskDetails(projectId, progress) {
     const tasks = [];
-    for (const row of (progress.tasks || []).slice(-8)) {
+    for (const row of (progress.tasks || [])) {
       let detail = null;
       try { detail = await api(`/api/tasks/${encodeURIComponent(row.taskId)}`); } catch { /* task may be pruned */ }
       const task = detail?.task;
@@ -190,6 +211,12 @@
           duration: typeof test.durationMs === 'number' ? `${test.durationMs}ms` : '',
         })),
         stage: row.stage,
+        role: task.role,
+        agentProfileId: task.agentProfileId,
+        provider: task.provider,
+        model: task.model,
+        assignee: taskAssignee(task),
+        step: stepForTask({ ...task, stage: row.stage }),
         updatedAt: row.updatedAt || task.updatedAt,
       });
     }
@@ -254,6 +281,11 @@
     const open = tasks.find((task) => task.status === 'running' || task.status === 'blocked') || tasks[tasks.length - 1] || null;
     if (open) open.step = stepsForTask(open).find((s) => s.status === 'current')?.number || 1;
     const steps = stepsForTask(open);
+    for (const step of steps) {
+      step.items = tasks.filter((task) => task.step === step.number);
+      step.count = step.items.length;
+      step.currentItem = step.items.find((task) => task.id === open?.id)?.id || '';
+    }
     const msgs = [];
     for (const message of messages) {
       const kind = messageKind(message);
@@ -274,6 +306,8 @@
       when: when || '—',
       members,
       steps,
+      planLocked: true,
+      planTaskCount: tasks.length,
       currentTask: open?.id || '',
       tasks: taskMap,
       handoffList: handoffs,
