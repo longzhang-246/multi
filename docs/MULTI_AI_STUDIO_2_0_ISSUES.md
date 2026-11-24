@@ -1,19 +1,16 @@
-# Multi-AI Studio 2.0 问题清单
+﻿# Multi-AI Studio 2.0 闂娓呭崟
 
-| 编号 | 模块 | 等级 | 问题 | 状态 |
+| 缂栧彿 | 妯″潡 | 绛夌骇 | 闂 | 鐘舵€?|
 | --- | --- | --- | --- | --- |
-| V2-001 | Provider/Model | P1 | 当前 Provider/Model 仍以固定 ProviderKind 为运行时身份，动态实例需要兼容层 | 处理中 |
-| V2-002 | 团队/项目 | P1 | 当前 Project 无 teamId/leadAgentId；AppSettings 无 teams | 处理中 |
-| V2-003 | 聊天 | P1 | 无 Conversation/AgentMessage/聊天 API | 待实现 |
-| V2-004 | 预览 | P1 | 只有单 Run 画布/单 Agent 终端，无项目级全屏预览 | 待实现 |
-| V2-005 | Git/进度 | P1 | worktree 路径/分支命名与 2.0 不一致，Task 无 progress | 待实现 |
-| V2-006 | 接管 | P1 | 只有 Provider 级 fallback，无角色主备链/全不可用暂停 | 待实现 |
-| V2-007 | 预算 | P1 | 无项目/Provider/Agent 强制预算 | 待实现 |
-| V2-008 | 迁移 | P0 | state/settings schema 1，无正式迁移器 | 待实现；迁移正式数据需用户确认 |
+| V2-001 | Provider/Model | P1 | 褰撳墠 Provider/Model 浠嶄互鍥哄畾 ProviderKind 涓鸿繍琛屾椂韬唤锛屽姩鎬佸疄渚嬮渶瑕佸吋瀹瑰眰 | 澶勭悊涓?|
+| V2-002 | 鍥㈤槦/椤圭洰 | P1 | 褰撳墠 Project 鏃?teamId/leadAgentId锛汚ppSettings 鏃?teams | 澶勭悊涓?|
+| V2-003 | 鑱婂ぉ | P1 | 鏃?Conversation/AgentMessage/鑱婂ぉ API | 寰呭疄鐜?|
+| V2-004 | 棰勮 | P1 | 鍙湁鍗?Run 鐢诲竷/鍗?Agent 缁堢锛屾棤椤圭洰绾у叏灞忛瑙?| 寰呭疄鐜?|
+| V2-005 | Git/杩涘害 | P1 | worktree 璺緞/鍒嗘敮鍛藉悕涓?2.0 涓嶄竴鑷达紝Task 鏃?progress | 寰呭疄鐜?|
+| V2-006 | 鎺ョ | P1 | 鍙湁 Provider 绾?fallback锛屾棤瑙掕壊涓诲閾?鍏ㄤ笉鍙敤鏆傚仠 | 寰呭疄鐜?|
+| V2-007 | 棰勭畻 | P1 | 鏃犻」鐩?Provider/Agent 寮哄埗棰勭畻 | 寰呭疄鐜?|
+| V2-008 | 杩佺Щ | P0 | state/settings schema 1锛屾棤姝ｅ紡杩佺Щ鍣?| 寰呭疄鐜帮紱杩佺Щ姝ｅ紡鏁版嵁闇€鐢ㄦ埛纭 |
 
-## 约束
+## 绾︽潫
 
-- 不修改安装目录。
-- 不删除历史 Usage/Run/Task/审批。
-- 不真实付费调用。
-- 不自动迁移正式用户数据。
+- 涓嶄慨鏀瑰畨瑁呯洰褰曘€?- 涓嶅垹闄ゅ巻鍙?Usage/Run/Task/瀹℃壒銆?- 涓嶇湡瀹炰粯璐硅皟鐢ㄣ€?- 涓嶈嚜鍔ㄨ縼绉绘寮忕敤鎴锋暟鎹€?
