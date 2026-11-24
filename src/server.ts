@@ -466,6 +466,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
+          /^\/api\/projects\/[^/]+\/(?:activity|progress)$/.test(pathname) ||
           /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname) ||
           /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname) || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
@@ -696,6 +697,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           messageType: typeof body.messageType === 'string' ? body.messageType as any : undefined,
         });
         return writeJson(res, 201, { message });
+      }
+      const projectActivityMatch = /^\/api\/projects\/([^/]+)\/activity$/.exec(pathname);
+      if (projectActivityMatch && req.method === 'GET') {
+        const projectId = decodeURIComponent(projectActivityMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        const limit = Math.max(1, Math.min(300, Number(url.searchParams.get('limit') || 100)));
+        return writeJson(res, 200, {
+          events: store.readEvents(0, Number.MAX_SAFE_INTEGER)
+            .filter((event) => event.projectId === projectId)
+            .slice(-limit),
+        });
       }
       const projectProgressMatch = /^\/api\/projects\/([^/]+)\/progress$/.exec(pathname);
       if (projectProgressMatch && req.method === 'GET') {

@@ -27,3 +27,6 @@
 - 聊天基础：项目隔离 ConversationStore、用户消息、Agent 消息 API、项目聊天弹窗。
 - 进度基础：taskProgress/projectProgress、真实阶段/百分比、任务卡进度条。
 
+
+- 预览基础：/api/projects/:id/activity、全屏动态 Agent 节点、真实项目事件列表。
+

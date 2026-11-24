@@ -10,6 +10,7 @@
   const chatDialog = find('#managementChatDialog');
   const chatMessages = find('#managementChatMessages');
   const chatError = find('#managementChatError');
+  const previewDialog = find('#managementPreviewDialog');
   let chatProjectId = '';
   let chatConversationId = '';
   const form = find('#managementCreate');
@@ -69,7 +70,7 @@
       <p ${project.description ? 'data-i18n-raw' : ''}>${text(project.description || '暂无项目描述')}</p>
       <span class="management-meta"><span>最近更新</span> ${date(project.updatedAt)}</span>
       <div><span class="management-meta">最近开发任务</span><p>${text(project.latestTask?.title || '暂无开发任务')}</p>${project.latestTask ? pill(project.latestTask.status) : ''}</div>
-      <div class="management-actions">${view.id === project.id ? '' : button('project', '项目详情', project.id)}${button('chat', '项目聊天', project.id)}${button('workspace', '打开项目', project.id)}</div>
+      <div class="management-actions">${view.id === project.id ? '' : button('project', '项目详情', project.id)}${button('chat', '项目聊天', project.id)}${button('preview', 'Agent 预览', project.id)}${button('workspace', '打开项目', project.id)}</div>
     </article>`).join('')}</div>`;
   }
 
@@ -260,6 +261,29 @@
     if (!chatDialog.open) chatDialog.showModal();
   }
 
+  async function openProjectPreview(projectId) {
+    const [detail, progress, activity, settings] = await Promise.all([
+      request(`projects/${encodeURIComponent(projectId)}`),
+      request(`projects/${encodeURIComponent(projectId)}/progress`),
+      request(`projects/${encodeURIComponent(projectId)}/activity?limit=80`),
+      request('settings'),
+    ]);
+    const agents = new Map((settings.agents || settings.settings?.agents || []).map((agent) => [agent.id, agent]));
+    const providers = new Map((settings.providers || []).map((provider) => [provider.id, provider]));
+    const project = detail.project || {};
+    const team = project.team || { members: [] };
+    find('#managementPreviewTitle').textContent = `${project.name || projectId} · Agent 协作预览`;
+    find('#managementPreviewNodes').innerHTML = (team.members || []).filter((member) => member.enabled).map((member) => {
+      const agent = agents.get(member.agentId);
+      const provider = providers.get(agent?.providerId);
+      const model = provider?.models?.find((item) => item.id === agent?.modelId);
+      const live = (progress.tasks || []).some((row) => row.status === 'running' || row.status === 'reviewing' || row.status === 'testing');
+      return `<article class="management-preview-node" data-state="${live ? 'running' : 'idle'}"><h3>${escapeHtml(agent?.name || member.agentId)}</h3><p>${escapeHtml(member.projectRole)}${member.isLead ? ' · 负责人' : ''}</p><p>${escapeHtml(provider?.name || 'Provider 未绑定')} / ${escapeHtml(model?.name || agent?.modelId || '模型未绑定')}</p><p>${live ? '项目有运行中任务' : '空闲或等待事件'}</p></article>`;
+    }).join('') || '<div class="management-empty">当前项目团队没有启用的 Agent。</div>';
+    find('#managementPreviewEvents').innerHTML = (activity.events || []).slice().reverse().map((event) => `<li>${escapeHtml(new Date(event.at).toLocaleTimeString())} · ${escapeHtml(event.type)}${event.taskId ? ' · ' + escapeHtml(event.taskId) : ''}</li>`).join('') || '<li>暂无真实项目事件</li>';
+    previewDialog.showModal();
+  }
+
   async function openCreateTeams() {
     // Kept as a small helper so the project dialog always starts from real teams.
     return fillProjectTeams();
@@ -316,6 +340,9 @@
     if (action === 'chat') {
       try { await openProjectChat(id); } catch (error) { toast(error.message, true); }
     }
+    if (action === 'preview') {
+      try { await openProjectPreview(id); } catch (error) { toast(error.message, true); }
+    }
     if (action === 'workspace') {
       const current = view;
       try {
@@ -353,6 +380,7 @@
   find('#managementNew').addEventListener('click', openCreate);
   find('#managementCancel').addEventListener('click', () => dialog.close());
   find('#managementChatClose').addEventListener('click', () => chatDialog.close());
+  find('#managementPreviewClose').addEventListener('click', () => previewDialog.close());
   find('#managementChatForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = find('#managementChatInput');
