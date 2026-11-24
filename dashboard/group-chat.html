@@ -338,7 +338,7 @@ function renderProgress(){
     const rows=items.length?items.map((x,n)=>`<div class="step-item ${x.id===s.currentItem?'current':''} ${x.status==='done'?'done':''}"><span class="item-no">${n+1}</span><span class="item-copy"><b>${esc(x.title)}</b><small>${esc(x.assignee?.name||'未分配 Agent')} · ${esc(x.assignee?.model||'未记录模型')}</small></span><span class="item-state">${x.status==='done'?'已完成':x.status==='running'?'进行中':x.status==='blocked'?'阻塞':'排队'}</span></div>`).join(''):'<div class="step-empty">暂无明细</div>';
     return `<details class="step-block" ${s.status==='current'?'open':''}><summary class="step ${s.status==='done'?'done':s.status==='current'?'current':''}" aria-current="${s.status==='current'?'step':'false'}"><span class="step-num">${s.status==='done'?IC('check'):s.number}</span><span class="step-copy"><b>${esc(s.label)}${s.count?` · ${s.count} 项`:''}</b><small>${esc(s.note)}</small></span><span class="step-state">${s.status==='done'?'完成':s.status==='current'?(t&&t.status==='blocked'?'阻塞':'当前'):''}<span class="chev">⌄</span></span></summary><div class="step-items">${rows}</div></details>`;
   }).join('');
-  const planLock=document.querySelector('#planLock'); if(planLock) planLock.innerHTML=`<b>计划已锁定</b> · 当前清单 ${g.planTaskCount||0} 项 · 方案定稿后不再新增主任务；修复/续接只作为子项加入，新增主任务必须先取得规划审批。`;
+  const planLock=document.querySelector('#planLock'); if(planLock) planLock.innerHTML=`<b>计划已锁定</b> · 当前清单 ${g.planTaskCount||0} 项 · 方案定稿后不再新增主任务；修复/续接只作为子项自动加入。人工加项审批入口尚未开放。`;
   $('#blocked').innerHTML=t&&t.status==='blocked'?`<div class="blocked">${IC('alert')}<div><b>卡在第 ${t.step} 步 · ${esc(cur.label)}</b>${esc(t.reason)}<br><span style="color:#9a6c49">下一步：${esc(t.next||'处理阻塞后重试')}</span></div></div>`:'';
 }
 function renderHandoff(){
