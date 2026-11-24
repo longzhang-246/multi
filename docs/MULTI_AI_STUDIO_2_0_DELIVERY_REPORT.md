@@ -128,3 +128,12 @@ npm run build: PASS
 
 RC3 是**功能基本齐备、316/316 离线回归通过的候选版**。  
 最终 2.0.0 需要完成真实 Provider 验收、正式数据迁移确认和最终安装包重建后才能宣布完成。
+
+## 7. RC3 extract verification and launch block
+
+- MSI administrative extraction succeeded.
+- Extracted package version: 2.0.0; main: desktop/main.js.
+- Launch with MDC_DESKTOP_PROFILE was attempted, but an existing 1.0.8 instance is running.
+- Electron single-instance lock caused the candidate to exit with code 9.
+- The running 1.0.8 was not closed and no overwrite install was performed.
+- RC3 GUI launch acceptance remains pending: close 1.0.8 or approve isolated launch.
