@@ -10,10 +10,11 @@ import { URL } from 'node:url';
 import { StateStore, nowIso } from './core/store';
 import { runDemo } from './core/demo';
 import { CodexProvider } from './core/providers/codex';
+import { providerConnection } from './core/provider-connection-status';
 import { DeepSeekProvider } from './core/providers/deepseek';
 import { QwenProvider } from './core/providers/qwen-provider';
 import { ScriptedProvider } from './core/providers/scripted';
-import { ProviderHealth } from './core/types';
+import { ProviderHealth, ProviderKind } from './core/types';
 import { modelFor } from './core/model-config';
 import { VisualSessionManager } from './core/visual/session-manager';
 import { VisualSessionSpec } from './core/visual/types';
@@ -327,6 +328,28 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     authenticated: gptHealth.authenticated,
     reason: gptHealth.reason,
   };
+  let codexConnectionHealth = codex;
+  const displayConnection = (kind: ProviderKind, savedKey: boolean) => {
+    const flags = {
+      openai: Boolean(process.env.OPENAI_API_KEY || process.env.GPT_API_KEY),
+      deepseek: Boolean(process.env.DEEPSEEK_API_KEY),
+      qwen: Boolean(process.env.DASHSCOPE_API_KEY),
+      codex: false,
+      scripted: false,
+    };
+    return providerConnection(kind, {
+      savedKey, environmentConfigured: flags[kind], isolated: Boolean(scriptedOnly),
+      health: kind === 'codex' ? codexConnectionHealth : providers[kind],
+    });
+  };
+  const unreadableStorage = new Map<string, string>();
+  const withStorageCheck = (connection: ReturnType<typeof displayConnection>, unreadable: boolean) =>
+    unreadable && connection.source === 'windows' ? { ...connection, state: 'connection_failed' as const } : connection;
+  const settingProviders = () => settingsCenter.listProviders().map((provider) => {
+    const unreadable = unreadableStorage.get(provider.id) === provider.updatedAt;
+    return { ...provider, storageUnreadable: unreadable,
+      connection: withStorageCheck(displayConnection(provider.kind, provider.hasKey), unreadable) };
+  });
   const gptSupervisor = new GptSupervisor(gptProvider, BudgetManager.fromStore(store, baseDir));
   const gptReviewer = new GptReviewer(new OpenAiGptProvider({ maxOutputTokens: 1024 }));
   const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
@@ -407,7 +430,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
           /^\/api\/orchestrator\/runs\/[^/]+\/(?:tasks\/[^/]+\/)?(pause|resume|cancel|recover)$/.test(pathname) ||
           /^\/api\/manual\/plans(?:\/[^/]+\/(?:approve|reject|execute|tasks\/[^/]+\/(?:approve|reject|cancel)))?$/.test(pathname) ||
-          /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname)
+          /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname) ||
+          /^\/api\/settings\/providers(?:\/[^/]+\/test)?$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
@@ -415,7 +439,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
           /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
-        const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname));
+        const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
+          || /^\/api\/settings\/providers\/[^/]+$/.test(pathname));
         if (!allowedPost && !readOnly && !isolatedEdit) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
           store.appendEvent('scripted_only_blocked', { data: { pathname } });
@@ -845,9 +870,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'GET' && pathname === '/api/gpt/status') {
-        const supervisor = new GptSupervisor();
-        const checked = await supervisor.provider.checkConnection();
-        return writeJson(res, 200, { status: { ...supervisor.status(), ...checked } });
+        return writeJson(res, 200, { status: gptStatus });
       }
 
       if (req.method === 'GET' && pathname === '/api/qwen/status') {
@@ -976,8 +999,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               providerCosts[usage.provider] = Number(((providerCosts[usage.provider] || 0) + (usage.costUsd || 0)).toFixed(4));
               if (usage.agentId) agentCosts[usage.agentId] = Number(((agentCosts[usage.agentId] || 0) + (usage.costUsd || 0)).toFixed(4));
             }
+            const profileConnections = settingProviders();
             return writeJson(res, 200, {
-              version: appVersion, settings: settingsCenter.settings(), providers: settingsCenter.listProviders(), models: settingsCenter.listModels(),
+              version: appVersion, settings: settingsCenter.settings(), providers: profileConnections, models: settingsCenter.listModels(),
+              providerConnections: Object.fromEntries((['deepseek', 'openai', 'qwen', 'codex'] as const).map((kind) => {
+                const saved = profileConnections.filter((provider) => provider.kind === kind && provider.hasKey);
+                return [kind, withStorageCheck(displayConnection(kind, saved.length > 0), saved.every((item) => item.storageUnreadable))];
+              })),
               agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
               permissionAudits: store.listPermissionAudits(50),
               budget: {
@@ -1038,7 +1066,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           const providerTestMatch = /^\/api\/settings\/providers\/([^/]+)\/test$/.exec(pathname);
           if (providerTestMatch && req.method === 'POST') {
-            return writeJson(res, 200, { result: settingsCenter.testProvider(decodeURIComponent(providerTestMatch[1])) });
+            const id = decodeURIComponent(providerTestMatch[1]);
+            const result = settingsCenter.testProvider(id);
+            const provider = settingsCenter.listProviders().find((item) => item.id === id)!;
+            if (provider.kind === 'codex' && !scriptedOnly) codexConnectionHealth = await new CodexProvider().health();
+            if (result.storage === 'unreadable') unreadableStorage.set(id, provider.updatedAt);
+            else unreadableStorage.delete(id);
+            const connection = withStorageCheck(displayConnection(provider.kind, provider.hasKey), result.storage === 'unreadable');
+            return writeJson(res, 200, { result: { ...result, connection } });
           }
           const modelsMatch = /^\/api\/settings\/providers\/([^/]+)\/models$/.exec(pathname);
           if (modelsMatch && req.method === 'POST') {

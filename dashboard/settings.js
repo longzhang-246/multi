@@ -18,6 +18,7 @@
   let editingAgent = null;
   let editingProvider = null;
   let editingModelProvider = '';
+  const pendingConnections = new Set();
   let onboardingStep = 0;
   let onboardingBusy = false;
 
@@ -25,6 +26,8 @@
     const fetchImpl = typeof authFetch === 'function' ? authFetch : fetch;
     const response = await fetchImpl(path, { ...options, cache: 'no-store' });
     const body = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new Error(window.studioLocale.phrase(
+      '本地软件会话认证失败（401）。此次操作未获授权，请重新打开软件。', 'The local session is unauthorized (401). Reopen Studio and try again.'));
     if (!response.ok) throw new Error(body.error || `${path} ${response.status}`);
     return body;
   }
@@ -37,11 +40,14 @@
 
   function renderProviders() {
     const providers = data.providers || [];
+    const status = window.studioProviderStatus;
     $('#stProviders').innerHTML = providers.length ? providers.map((provider) => `
-      <article class="st-provider">
-        <div class="st-provider-top"><b>${esc(provider.name)}</b>${badge(provider.enabled ? '启用' : '停用', provider.enabled ? 'ok' : 'warn')}${badge(provider.kind)}${provider.hasKey ? badge(provider.keyHint || 'Key 已保存', 'ok') : badge('未配置 Key', 'warn')}</div>
+      <article class="st-provider" data-provider-kind="${esc(provider.kind)}">
+        <div class="st-provider-top"><b>${esc(provider.name)}</b>${badge(provider.enabled ? '启用' : '停用')}${badge(provider.kind)}<span class="st-pill" data-connection="${esc(pendingConnections.has(provider.id) ? 'connecting' : provider.connection?.state)}">${esc(status.label(pendingConnections.has(provider.id) ? { state: 'connecting' } : provider.connection))}</span></div>
+        <p>${esc(status.detail(provider.connection))}</p>
+        ${provider.storageUnreadable ? '<p class="st-hint">Windows 安全存储读取失败</p>' : ''}
         <p>${providerModels(provider).length} 个模型 · ${esc(provider.baseUrl || '官方默认地址')}</p>
-        <div class="st-actions"><button data-st-provider-edit="${esc(provider.id)}">编辑</button><button data-st-provider-test="${esc(provider.id)}">测试</button><button data-st-model-add="${esc(provider.id)}">添加模型</button><button data-st-provider-delete="${esc(provider.id)}">删除</button></div>
+        <div class="st-actions"><button data-st-provider-edit="${esc(provider.id)}">编辑</button><button data-st-provider-test="${esc(provider.id)}" ${pendingConnections.has(provider.id) ? 'disabled' : ''}>检查配置</button><button data-st-model-add="${esc(provider.id)}">添加模型</button><button data-st-provider-delete="${esc(provider.id)}">删除</button></div>
       </article>`).join('') : '<div class="st-empty">还没有 Provider</div>';
     const filter = $('#stModelProvider');
     const current = filter.value;
@@ -142,6 +148,7 @@
     try {
       data = await request('/api/settings');
       renderAll();
+      window.dispatchEvent(new Event('studio:provider-settings'));
       if (['not_started', 'in_progress'].includes(data.settings?.onboarding?.status)) openOnboarding(Number(data.settings.onboarding.step || 0));
     } catch (error) { notice(`设置加载失败：${error.message}`, true); }
   }
@@ -162,6 +169,16 @@
     if (current) select.value = current;
   }
 
+  function updateProviderKeyField() {
+    const noKey = ['codex', 'scripted'].includes($('#stProviderKind').value);
+    const field = $('#stProviderKey');
+    field.closest('label').hidden = noKey;
+    field.disabled = noKey;
+    $('#stProviderKeyHint')?.toggleAttribute('hidden', noKey);
+    if (noKey) field.value = '';
+  }
+  $('#stProviderKind').addEventListener('change', updateProviderKeyField);
+
   function openProvider(provider) {
     editingProvider = provider || null;
     $('#stProviderName').value = provider?.name || '';
@@ -169,6 +186,7 @@
     $('#stProviderKind').disabled = Boolean(provider);
     $('#stProviderUrl').value = provider?.baseUrl || '';
     $('#stProviderKey').value = '';
+    updateProviderKeyField();
     $('[data-st-close="stProviderDialog"]').closest('form').querySelector('h3').textContent = provider ? '编辑 Provider' : '添加 Provider';
     $('#stProviderDialog').showModal();
   }
@@ -264,7 +282,23 @@
       return;
     }
     if (target.dataset.stProviderEdit) { openProvider((data.providers || []).find((provider) => provider.id === target.dataset.stProviderEdit)); return; }
-    if (target.dataset.stProviderTest) { try { const result = await request(`/api/settings/providers/${encodeURIComponent(target.dataset.stProviderTest)}/test`, { method: 'POST' }); notice(`${result.result.status}：${result.result.message}`); } catch (error) { notice(error.message, true); } return; }
+    if (target.dataset.stProviderTest) {
+      const id = target.dataset.stProviderTest;
+      pendingConnections.add(id);
+      renderProviders();
+      try {
+        const { result } = await request(`/api/settings/providers/${encodeURIComponent(id)}/test`, { method: 'POST' });
+        await refresh();
+        const message = window.studioProviderStatus.label(result.connection);
+        if (result.storage === 'unreadable') notice(message + ' · ' + window.studioLocale.phrase(
+          'Windows 安全存储读取失败', 'Could not read the Windows credential'), true);
+        else if (result.storage === 'readable') notice(message + ' · ' + window.studioLocale.phrase(
+          'Windows 安全存储已确认可读', 'Windows credential is readable'));
+        else notice(message);
+      } catch (error) { notice(error.message, true); }
+      finally { pendingConnections.delete(id); renderProviders(); }
+      return;
+    }
     if (target.dataset.stProviderDelete) { if (!window.confirm('删除 Provider？已配置的密钥会一并丢失。')) return; try { await request(`/api/settings/providers/${encodeURIComponent(target.dataset.stProviderDelete)}`, { method: 'DELETE' }); await refresh(); notice('Provider 已删除'); } catch (error) { notice(error.message, true); } return; }
     if (target.dataset.stModelAdd) { openModel(target.dataset.stModelAdd); return; }
     if (target.dataset.stModelDefault) { const [providerId, modelId] = target.dataset.stModelDefault.split(':'); try { await request(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ default: true }) }); await refresh(); notice('默认模型已切换'); } catch (error) { notice(error.message, true); } return; }

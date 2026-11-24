@@ -33,6 +33,12 @@ body.u6-shell[data-theme="light"]:is([data-management],[data-workspace-view]) :i
 .u6-shell .u6-agent-fields dt { overflow: hidden; text-overflow: ellipsis; }
 html[lang="en"] .u6-agent-fields div { grid-template-columns: minmax(95px,auto) minmax(0,1fr); }
 html[lang="en"] .u6-flow-node span { overflow-wrap: anywhere; }
+.model-card .model-state { max-width: 100%; }
+.model-card[data-connection="connected"] .model-state { color: #7ae6c6; }
+.st-pill[data-connection="connected"] { color: var(--text); }
+.model-card[data-connection="auth_failed"] .model-state { color: #ffc2cb; }
+.st-pill[data-connection="auth_failed"], .st-pill[data-connection="connection_failed"] { border-color: #c8758c; color: var(--text); }
+.st-pill[data-connection] { font: 600 14px/1.3 var(--ui-font); }
 
 .u6-shell .brand-mark { flex-shrink: 0; }
 .u6-shell .brand span { font-size: 11px; line-height: 1.35; }

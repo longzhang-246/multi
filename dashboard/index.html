@@ -591,7 +591,7 @@
           <label>服务商<select id="stProviderKind"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI / GPT</option><option value="qwen">Qwen</option><option value="codex">Codex CLI</option><option value="scripted">Scripted（仅测试）</option></select></label>
           <label>Base URL（可选）<input id="stProviderUrl" placeholder="使用官方默认地址"></label>
           <label>API Key（只写入 Windows DPAPI，不返回前端）<input id="stProviderKey" type="password" autocomplete="new-password" placeholder="留空表示暂不配置"></label>
-          <p class="st-hint">Key 不会写入 settings.json 明文、日志或截图；这里只显示脱敏尾号。</p>
+          <p class="st-hint" id="stProviderKeyHint">Key 不会写入 settings.json 明文、日志或截图；这里只显示脱敏尾号。</p>
           <button class="st-btn st-btn-primary" type="submit">保存 Provider</button>
         </form></dialog>
 
@@ -711,6 +711,7 @@
   <script src="/locale-catalog.js"></script>
   <script src="/locale.js"></script>
   <script src="/app.js"></script>
+  <script src="/provider-status.js"></script>
   <script src="/home-command.js"></script>
   <script src="/command.js"></script>
   <script src="/management.js"></script>

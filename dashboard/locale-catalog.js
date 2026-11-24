@@ -644,5 +644,7 @@ window.studioLocaleCatalog = [
 ["词元 / 费用","Tokens / Costs","Token / Cost"],
 ["查看项目代码改动","View Project Diff","查看项目 Git Diff"],
 ["技术日志","Technical Log"],
-["读取数据中…","Loading data…"]
+["读取数据中…","Loading data…"],
+["检查配置","Check Configuration"],
+["Windows 安全存储读取失败","Could not read the Windows credential"]
 ];

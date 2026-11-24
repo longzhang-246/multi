@@ -133,7 +133,6 @@ export class OpenAiGptProvider {
         headers: { authorization: `Bearer ${this.apiKey}` },
         signal: controller.signal,
       });
-      const text = await response.text();
       const value: GptHealth = response.ok
         ? {
             available: true,
@@ -147,7 +146,7 @@ export class OpenAiGptProvider {
             available: false,
             authenticated: false,
             configured: true,
-            reason: `OpenAI /models HTTP ${response.status}: ${text.slice(0, 300)}`,
+            reason: `OpenAI /models HTTP ${response.status}`,
             model: this.model,
             checkedAt: new Date().toISOString(),
           };

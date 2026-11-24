@@ -182,7 +182,6 @@
         optional('/api/orchestrator/runs'), optional('/api/settings'),
       ]);
       if (failures > 0) setApiError(failed.join(' | ')); else setApiOk();
-      const providerHealth = health.providers || {};
       const workerRows = Array.isArray(workers.workers) ? workers.workers : [];
       const running = workerRows.filter((w) => ['running', 'paused', 'starting'].includes(w.status)).length;
       const runRows = Array.isArray(state.runs) ? state.runs : [];
@@ -191,17 +190,22 @@
       window.__mdcWorkers = workers; window.__mdcSystem = system;
       renderDevopsWorkspace(state, workers, system);
 
+      window.studioConnections = settings?.providerConnections;
+      renderProviders();
       window.studioHomeCommand?.render({
-        health: failed.some((error) => error.startsWith('health:')) ? null : health,
         state: failed.some((error) => error.startsWith('state:')) ? null : state,
         workers: failed.some((error) => error.startsWith('workers:')) ? null : workers,
         models, history, runs, settings,
       });
       const healthEl = $('#commandHealth');
       if (healthEl) {
-        const online = MODELS.filter((m) => (providerHealth[m] || {}).available).length;
-        healthEl.textContent = `${window.studioLocale.phrase(online + '/4 个服务商 · ' + running + ' 个执行进程 · ' + activeRuns + ' 个活动运行', online + '/4 providers · ' + running + ' workers · ' + activeRuns + ' runs')}`;
-        healthEl.classList.toggle('warn', online === 0);
+        const states = settings?.providerConnections;
+        const configured = states ? MODELS.filter((m) => !['none', 'local'].includes(states[m]?.source)
+          && states[m]?.state !== 'unconfigured').length : null;
+        healthEl.textContent = window.studioLocale.phrase(
+          `${configured ?? '—'}/4 个已配置服务商 · ${running} 个执行进程 · ${activeRuns} 个活动运行`,
+          `${configured ?? '—'}/4 configured providers · ${running} workers · ${activeRuns} runs`);
+        healthEl.classList.toggle('warn', configured === 0);
       }
 
       if (system) {
@@ -304,6 +308,7 @@
   applyMode();
   applyTheme();
   window.addEventListener('studio:language', refresh);
+  window.addEventListener('studio:provider-settings', refresh);
   document.getElementById('themeToggle')?.addEventListener('click', cycleTheme);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (theme === 'system') applyTheme(); });
   refresh();

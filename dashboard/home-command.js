@@ -25,18 +25,6 @@
     return dollars(bucket.knownCostUsd);
   };
 
-  function connection(provider, health, model) {
-    if (!health) return '未验证';
-    const reason = health.reason || model?.reason || '';
-    if (/未配置|not configured/i.test(reason)) return '未配置';
-    if (/scripted.only/i.test(reason)) return '隔离环境未验证';
-    if (provider === 'openai' && health.available) return '模型列表可访问';
-    if (health.available && health.authenticated) return '已连接';
-    if (health.available) return '待认证';
-    if (/认证|auth|401|403/i.test(reason)) return '认证异常';
-    return '不可用';
-  }
-
   function renderFlow(runs, workers, tasks) {
     const run = runs?.find((item) => ['running', 'paused', 'queued'].includes(item.status)) || runs?.[0];
     const recent = run?.events || [];
@@ -79,8 +67,7 @@
     }));
   }
 
-  function render({ state, health, workers, models, history, runs, settings }) {
-    const providerHealth = health?.providers;
+  function render({ state, workers, models, history, runs, settings }) {
     const modelRows = models?.models;
     const workerRows = workers?.workers;
     const taskRows = state?.tasks;
@@ -88,7 +75,6 @@
     const labels = new Map((taskRows || []).map((task) => [task.id, task.title || task.taskKey || task.id]));
     document.querySelectorAll('#modelMatrix .model-card').forEach((card) => {
       const provider = card.dataset.model;
-      const h = providerHealth?.[provider];
       const model = modelRows?.find((item) => item.provider === provider);
       const related = workerRows?.filter((item) => item.provider === provider && ['running', 'starting', 'paused'].includes(item.status));
       const executing = related?.find((item) => item.status === 'running' || item.status === 'starting');
@@ -97,17 +83,21 @@
       const configured = settings?.providers?.find((item) => item.kind === provider);
       const configuredModel = configured?.models?.find((item) => item.default && item.enabled);
       const lastKnown = (state?.usage || []).find((entry) => entry.provider === provider && entry.model);
-      const connectionLabel = connection(provider, h, model);
-      card.dataset.state = executing ? 'active' : worker ? 'paused' : connectionLabel === '已连接' ? 'online' : 'offline';
+      const connection = settings?.providerConnections?.[provider];
+      const status = window.studioProviderStatus;
+      card.dataset.connection = connection?.state || 'unavailable';
+      card.dataset.state = executing ? 'active' : worker ? 'paused' : 'offline';
       const set = (field, value) => { card.querySelector('[data-field="' + field + '"]').textContent = value; };
       const pill = card.querySelector('.model-state');
-      pill.textContent = connectionLabel;
-      pill.title = h?.reason || '';
+      pill.textContent = status.label(connection);
+      const detail = status.detail(connection);
+      pill.title = detail;
+      card.querySelector('.model-stats').title = detail;
       set('model', worker?.model || task?.model || model?.model || lastKnown?.model || configuredModel?.modelId || '—');
       set('task', worker ? labels.get(worker.taskId) || worker.taskId || '任务名称不可用' : '—');
       card.querySelector('[data-field="task"]').title = card.querySelector('[data-field="task"]').textContent;
       set('runtime', executing ? (executing.status === 'starting' ? '正在启动' : '正在执行')
-        : worker ? '已暂停' : !workerRows ? '状态不可用' : h?.available ? '待命' : '未运行');
+        : worker ? '已暂停' : !workerRows ? '状态不可用' : connection && !['unconfigured','connection_failed','auth_failed'].includes(connection.state) ? '待命' : '未运行');
       const metrics = model?.metrics;
       set('tokens', metrics && Number.isFinite(metrics.inputTokens) && Number.isFinite(metrics.outputTokens)
         ? integer(metrics.inputTokens + metrics.outputTokens) + window.studioLocale.phrase(' 词元', ' tokens') : 'Token 未知');

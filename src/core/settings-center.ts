@@ -91,7 +91,14 @@ const permissionSet = new Set<AgentPermission>(['project.read', 'file.read', 'fi
 /** Windows DPAPI-backed secret storage. The plaintext never leaves this process or enters settings.json. */
 function dpapi(script: string, input: string): string {
   if (process.platform !== 'win32') throw new Error('API Key 安全存储仅支持 Windows DPAPI；未写入明文');
-  return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { input, encoding: 'utf8' }).trim();
+  try {
+    const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + script],
+      { input, encoding: 'utf8', windowsHide: true, timeout: 10000 }).trim();
+    if (!output) throw new Error('Empty DPAPI result');
+    return output;
+  } catch {
+    throw new Error('无法访问 Windows 安全存储');
+  }
 }
 function protectSecret(secret: string): string {
   const script = "Add-Type -AssemblyName System.Security;$s=[Console]::In.ReadToEnd();$b=[Text.Encoding]::UTF8.GetBytes($s);$p=[Security.Cryptography.ProtectedData]::Protect($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[Convert]::ToBase64String($p)";
@@ -193,16 +200,17 @@ export class SettingsCenter {
     if (this.data.providers.some((p) => p.name === input.name.trim())) throw new Error('Provider 名称已存在');
     const at = now();
     const provider: ProviderConfig = { id: id('provider'), kind: input.kind, name: input.name.trim(), baseUrl: input.baseUrl, enabled: input.enabled !== false, models: input.models || this.defaultModels(input.kind, id('provider'), at), createdAt: at, updatedAt: at };
-    if (apiKey) { provider.apiKeyCipher = protectSecret(apiKey); provider.keyHint = `••••${apiKey.slice(-4)}`; }
+    if (apiKey && provider.kind !== 'codex' && provider.kind !== 'scripted') { provider.apiKeyCipher = protectSecret(apiKey); provider.keyHint = `••••${apiKey.slice(-4)}`; }
     this.data.providers.push(provider); this.save(); return this.sanitize(provider);
   }
 
   updateProvider(providerId: string, patch: Partial<ProviderConfig>, apiKey?: string) {
     const provider = this.data.providers.find((p) => p.id === providerId);
     if (!provider) throw new Error('Provider 不存在');
+    const cipher = apiKey && provider.kind !== 'codex' && provider.kind !== 'scripted' ? protectSecret(apiKey) : undefined;
     const allowed = ['name', 'baseUrl', 'enabled', 'models'] as const;
     for (const key of allowed) if (patch[key] !== undefined) (provider as any)[key] = patch[key];
-    if (apiKey) { provider.apiKeyCipher = protectSecret(apiKey); provider.keyHint = `••••${apiKey.slice(-4)}`; }
+    if (apiKey && cipher) { provider.apiKeyCipher = cipher; provider.keyHint = `••••${apiKey.slice(-4)}`; }
     provider.updatedAt = now(); this.save(); return this.sanitize(provider);
   }
 
@@ -243,8 +251,20 @@ export class SettingsCenter {
   testProvider(providerId: string) {
     const provider = this.data.providers.find((p) => p.id === providerId);
     if (!provider) throw new Error('Provider 不存在');
-    const configured = provider.models.some((model) => model.enabled);
-    return { providerId, status: configured ? 'Configured' : 'Unconfigured', testedAt: now(), message: configured ? 'Scripted 验证：配置结构有效；未调用真实付费 API' : '没有启用的模型', paidCall: false };
+    const check = (storage: 'not_saved' | 'readable' | 'unreadable' | 'not_applicable') =>
+      ({ providerId, storage, testedAt: now(), paidCall: false as const });
+    if (provider.kind === 'codex' || provider.kind === 'scripted') return check('not_applicable');
+    try {
+      const cipher = provider.apiKeyCipher;
+      if (!cipher) return check('not_saved');
+      const persisted = JSON.parse(fs.readFileSync(this.file, 'utf8')) as AppSettings;
+      const stored = persisted.providers.find((item) => item.id === providerId)?.apiKeyCipher;
+      if (stored !== cipher) return check('unreadable');
+      unprotectSecret(stored);
+      return check('readable');
+    } catch {
+      return check('unreadable');
+    }
   }
 
   createAgent(input: Partial<AgentProfile>) {

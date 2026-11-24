@@ -343,14 +343,14 @@ function providerCard(name, provider, fallback) {
   if (!provider) {
     return `<div class="provider-card"><div class="provider-top"><i class="status-dot bad"></i><b>${escapeHtml(name)}</b></div><p>${escapeHtml(fallback)}</p></div>`;
   }
-  const cls = provider.authenticated || provider.available ? 'ok' : 'bad';
-  const stateText = provider.available
-    ? provider.authenticated ? '已连接' : '未认证'
-    : '不可用';
+  const helper = window.studioProviderStatus;
+  const connection = window.studioConnections?.[provider.kind];
+  const cls = connection?.state === 'connected' ? 'ok' : 'warn';
+  const stateText = helper ? helper.label(connection) : '状态不可用';
   return `
     <div class="provider-card">
       <div class="provider-top"><i class="status-dot ${cls}"></i><b>${escapeHtml(name)}</b><span class="pill">${escapeHtml(stateText)}</span></div>
-      <p>${escapeHtml(provider.reason || '')}</p>
+      <p>${escapeHtml(helper?.detail(connection) || (provider.kind === 'scripted' ? '本地测试' : ''))}</p>
       <span class="tag">${escapeHtml(provider.version || provider.kind || '')}</span>
     </div>
   `;
@@ -362,6 +362,7 @@ function renderProviders() {
     providerCard('Qwen API', providers.qwen, '总指挥候选'),
     providerCard('Codex CLI', providers.codex, '未检查'),
     providerCard('DeepSeek API', providers.deepseek, '未检查'),
+    providerCard('OpenAI / GPT', providers.openai, '未检查'),
     providerCard('Scripted', providers.scripted, '调度验证专用'),
   ].join('');
 }
@@ -596,11 +597,14 @@ async function loadAiRoster() {
     ];
     $('#aiRoster').innerHTML = cards.map((card) => {
       const metrics = card.model?.metrics;
+      const kind = card.model?.provider || ({ Qwen: 'qwen', DeepSeek: 'deepseek', Codex: 'codex', GPT: 'openai' })[card.name];
+      const connection = window.studioConnections?.[kind];
+      const display = window.studioProviderStatus;
       return `
       <div class="ai-card">
-        <div class="ai-card-top"><i class="status-dot ${card.cls}"></i><b>${escapeHtml(card.name)}</b><span class="pill">${escapeHtml(card.status)}</span></div>
+        <div class="ai-card-top"><i class="status-dot ${connection?.state === 'connected' ? 'ok' : 'warn'}"></i><b>${escapeHtml(card.name)}</b><span class="pill">${escapeHtml(display.label(connection))}</span></div>
         <p>${escapeHtml(card.role)}</p>
-        <span class="tag">${escapeHtml(card.detail || '')}</span>
+        <span class="tag">${escapeHtml(display.detail(connection))}</span>
         ${metrics ? `<span class="tag">calls ${metrics.calls} · tokens ${(metrics.inputTokens || 0) + (metrics.outputTokens || 0)} · cost ${metrics.costStatus === 'actual' ? `$${Number(metrics.costUsd || 0).toFixed(4)}` : 'unknown'} · success ${Math.round((metrics.successRate || 0) * 100)}%</span>` : ''}
       </div>`;
     }).join('');

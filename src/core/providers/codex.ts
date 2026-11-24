@@ -68,6 +68,7 @@ export class CodexProvider implements Provider {
         stdio: ['ignore', 'pipe', 'pipe'],
       }).trim();
       let login = '';
+      let loginExit: number | null = null;
       try {
         const status = spawnSync(exe, ['login', 'status'], {
           encoding: 'utf8',
@@ -76,10 +77,11 @@ export class CodexProvider implements Provider {
           stdio: ['ignore', 'pipe', 'pipe'],
         });
         login = `${status.stdout || ''}\n${status.stderr || ''}`.trim();
+        loginExit = status.status;
       } catch {
         login = '';
       }
-      const authenticated = /logged in|chatgpt/i.test(login);
+      const authenticated = loginExit === 0 && /^\s*logged in(?:\s|$)/im.test(login) && !/\bnot logged in\b/i.test(login);
       return this.remember({
         id: this.id,
         kind: this.kind,

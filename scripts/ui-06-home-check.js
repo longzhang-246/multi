@@ -79,6 +79,14 @@ async function desktop() {
     measurements.push(measure);
   }
   if (!fixture.baseline) {
+    await ready("document.querySelectorAll('#modelMatrix .model-card[data-connection]').length === 4");
+    const homeConnections = await js("Object.fromEntries([...document.querySelectorAll('#modelMatrix .model-card')].map(n=>[n.dataset.model,n.dataset.connection]))");
+    await js("document.querySelector('.nav a[href=\"#settingsCenter\"]').click()");
+    await ready("document.querySelectorAll('#stProviders [data-connection]').length >= 4");
+    const preferences = await js("Object.fromEntries([...document.querySelectorAll('#stProviders [data-provider-kind]')].map(n=>[n.dataset.providerKind,n.querySelector('[data-connection]').dataset.connection]))");
+    for (const [kind, status] of Object.entries(homeConnections)) assert.ok(status === preferences[kind] && status !== 'connected');
+    assert.equal(await js("document.querySelector('[data-provider-kind=codex]').textContent.includes('未配置 Key')"), false);
+    await js("document.querySelector('.nav a[href=\"#overview\"]').click()");
     const navigation = { 'my-projects': 'management', 'development-tasks': 'management', devopsWorkspace: 'devopsWorkspace',
       evidence: 'evidence', engineeringCenter: 'engineeringCenter', settingsCenter: 'settingsCenter', manualCenter: 'manualCenter', overview: 'commandDeck' };
     const anchors = Object.keys(navigation);
@@ -135,7 +143,7 @@ async function desktop() {
     await delay(300);
     fs.writeFileSync(path.join(fixture.evidence, 'after-live-task-monitor.png'), (await win.webContents.capturePage()).toPNG());
     assert.deepEqual(errors, []);
-    fs.writeFileSync(path.join(fixture.evidence, 'interaction.json'), JSON.stringify({ measurements, anchors, bilingual, liveState, scriptedRuns: runs, errors }, null, 2));
+    fs.writeFileSync(path.join(fixture.evidence, 'interaction.json'), JSON.stringify({ measurements, anchors, bilingual, homeConnections, preferences, liveState, scriptedRuns: runs, errors }, null, 2));
   }
   app.exit(0);
 }
