@@ -40,6 +40,27 @@ test('project budget blocks known overspend and unknown cost', () => {
   }
 });
 
+test('provider budget blocks the configured provider daily cost', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-v2-provider-budget-'));
+  try {
+    const store = new StateStore(dir);
+    store.load();
+    const project = store.createProject({ name: 'ProviderBudget', rootPath: dir, baseBranch: 'main' });
+    const task = store.createTask(makeTask(project.id, { status: 'Running' }));
+    store.addUsage({
+      id: newId('use'), provider: 'deepseek', model: 'deepseek-flash', taskId: task.id,
+      calls: 1, costUsd: 0.3, usageStatus: 'actual', createdAt: nowIso(),
+    });
+    const manager = new BudgetManager(store, {
+      enabled: true, dailyCalls: 100, dailyCostUsd: 5, maxCallsPerTask: 20, maxCostPerTask: 2,
+    }, () => new Date(), () => 0, { deepseek: { costUsd: 0.2 } });
+    assert.throws(() => manager.preflight('deepseek', task.id), { name: 'BudgetExceededError' });
+    assert.doesNotThrow(() => manager.preflight('openai', task.id));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('agent budget blocks its own known usage', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-v2-agent-budget-'));
   try {

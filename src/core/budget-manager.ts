@@ -30,14 +30,15 @@ export class BudgetManager extends BudgetGuard {
     config: BudgetConfig,
     clock: () => Date = () => new Date(),
     priceResolver: (provider: ProviderKind, model: string, inputTokens?: number, outputTokens?: number, cachedInputTokens?: number) => number | undefined = () => undefined,
+    providerBudgets: Partial<Record<ProviderKind, { calls?: number; costUsd?: number }>> = {},
   ) {
-    super(usageStore, config, clock);
+    super(usageStore, config, clock, providerBudgets);
     this.priceResolver = priceResolver;
   }
 
   static fromStore(store: StateStore, baseDir: string): BudgetManager {
     const policy = new CostPolicy(loadCostPolicyConfig(baseDir));
-    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens));
+    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens), policy.config.providers);
   }
 
   preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>): void {

@@ -61,3 +61,6 @@
 
 - 完整回归：303/303 PASS（122d5d8，含项目/Agent 预算）。
 
+
+- Provider 预算：BudgetManager 读取 cost-policy.providers 限额，调用前按 Provider 日调用/费用阻断。完整回归 304/304。
+

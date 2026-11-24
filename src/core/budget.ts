@@ -75,6 +75,7 @@ export class BudgetGuard {
     private readonly store: StateStore,
     public readonly config: BudgetConfig,
     private readonly clock: () => Date = () => new Date(),
+    private readonly providerBudgets: Partial<Record<ProviderKind, { calls?: number; costUsd?: number }>> = {},
   ) {}
 
   usageToday(provider?: ProviderKind): { calls: number; costUsd: number } {
@@ -158,9 +159,20 @@ export class BudgetGuard {
     }
   }
 
+  private checkProviderBudget(provider: ProviderKind, daily: { calls: number; costUsd: number }): void {
+    const limit = this.providerBudgets[provider];
+    if (limit?.calls !== undefined && daily.calls >= limit.calls) {
+      throw new BudgetExceededError(`Provider ${provider} 调用已达上限 ${limit.calls}`);
+    }
+    if (limit?.costUsd !== undefined && daily.costUsd >= limit.costUsd) {
+      throw new BudgetExceededError(`Provider ${provider} 费用已达上限 $${limit.costUsd}`);
+    }
+  }
+
   preflight(provider: ProviderKind, taskId: string): void {
     if (!this.config.enabled) return;
     const daily = this.usageToday(provider);
+    this.checkProviderBudget(provider, daily);
     const task = this.taskUsage(taskId);
     if (daily.calls >= this.config.dailyCalls) {
       throw new BudgetExceededError(`每日 ${provider} 调用已达上限 ${this.config.dailyCalls}`);
