@@ -143,4 +143,10 @@ export class CollaborationStore {
       updatedAt: conversation.updatedAt,
     };
   }
+
+  /** Remove project chat files as part of an explicit permanent project purge. */
+  deleteProject(projectId: string): void {
+    assertId(projectId, 'projectId');
+    fs.rmSync(this.projectDir(projectId), { recursive: true, force: true });
+  }
 }

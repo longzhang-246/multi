@@ -190,6 +190,33 @@ export class StateStore extends EventEmitter {
     return project;
   }
 
+  /** Permanently remove application records for a project. Source directories are never deleted. */
+  purgeProject(id: string): { project: Project; removedTasks: number; removedRuns: number; removedWorkspaces: number } {
+    const project = this.data.projects.find((item) => item.id === id);
+    if (!project) throw new Error('项目不存在');
+    const taskIds = new Set(this.data.tasks.filter((task) => task.projectId === id).map((task) => task.id));
+    const runIds = new Set(this.data.runs.filter((run) => taskIds.has(run.taskId)).map((run) => run.id));
+    const removedTasks = taskIds.size;
+    const removedRuns = runIds.size;
+    const removedWorkspaces = this.data.workspaces.filter((workspace) => workspace.projectId === id || (workspace.taskId ? taskIds.has(workspace.taskId) : false)).length;
+    this.data.projects = this.data.projects.filter((item) => item.id !== id);
+    this.data.tasks = this.data.tasks.filter((task) => task.projectId !== id);
+    this.data.dependencies = this.data.dependencies.filter((dependency) => !taskIds.has(dependency.taskId) && !taskIds.has(dependency.dependsOnId));
+    this.data.runs = this.data.runs.filter((run) => !taskIds.has(run.taskId));
+    this.data.checkpoints = this.data.checkpoints.filter((checkpoint) => !taskIds.has(checkpoint.taskId));
+    this.data.workspaces = this.data.workspaces.filter((workspace) => workspace.projectId !== id && !(workspace.taskId && taskIds.has(workspace.taskId)));
+    this.data.testResults = this.data.testResults.filter((result) => !(result.taskId && taskIds.has(result.taskId)));
+    this.data.approvals = this.data.approvals.filter((approval) => !(approval.taskId && taskIds.has(approval.taskId)));
+    this.data.usage = this.data.usage.filter((usage) => usage.projectId !== id && !(usage.taskId && taskIds.has(usage.taskId)));
+    this.data.handoffs = this.data.handoffs.filter((handoff) => handoff.projectId !== id && !(handoff.taskId && taskIds.has(handoff.taskId)));
+    this.data.reviews = this.data.reviews.filter((review) => !taskIds.has(review.taskId));
+    this.data.orchestratorRuns = this.data.orchestratorRuns.filter((run) => run.projectId !== id);
+    if (this.data.permissionAudits) this.data.permissionAudits = this.data.permissionAudits.filter((audit) => audit.projectId !== id && !taskIds.has(audit.taskId));
+    this.save();
+    this.appendEvent('project_purged', { projectId: id, data: { name: project.name, removedTasks, removedRuns, removedWorkspaces, sourceKept: true } });
+    return { project, removedTasks, removedRuns, removedWorkspaces };
+  }
+
   upsertAgent(input: Omit<Agent, 'createdAt' | 'updatedAt'> & { createdAt?: string; updatedAt?: string }): Agent {
     const existing = this.data.agents.find((agent) => agent.id === input.id);
     if (existing) {

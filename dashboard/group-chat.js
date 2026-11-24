@@ -596,8 +596,9 @@
     }
     const actions = document.querySelector('#infoDialog .dialog-actions');
     if (actions) {
-      actions.innerHTML = '<button class="btn" id="saveRoles" type="button">保存角色</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn primary" data-close="infoDialog" type="button">关闭</button>';
+      actions.innerHTML = '<button class="btn" id="saveRoles" type="button">保存角色</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button><button class="btn primary" data-close="infoDialog" type="button">关闭</button>';
       document.querySelector('#saveRoles')?.addEventListener('click', saveTeamRoles, true);
+      document.querySelector('#purgeGroup')?.addEventListener('click', purgeRealGroup, true);
       document.querySelector('#renameGroup')?.addEventListener('click', renameRealGroup, true);
       document.querySelector('#deleteGroup')?.addEventListener('click', deleteRealGroup, true);
       actions.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => document.querySelector('#infoDialog').close()));
@@ -644,6 +645,21 @@
       await loadAll();
       B.toast('群聊已归档，历史保留');
     } catch (error) { B.toast('归档失败：' + error.message); }
+  }
+  async function purgeRealGroup(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    const first = window.confirm(`彻底删除“${group.name}”？\n\n将删除应用内项目、任务、Run、检查点、交接、聊天和 workspace 记录。\n源码目录不会被删除。此操作不可恢复。`);
+    if (!first) return;
+    const typed = window.prompt(`请输入群名“${group.name}”确认彻底删除：`);
+    if (typed !== group.name) { B.toast('群名不匹配，已取消'); return; }
+    try {
+      await api(`/api/projects/${encodeURIComponent(group.projectId)}?purge=1`, { method: 'DELETE' });
+      document.querySelector('#infoDialog').close();
+      await loadAll();
+      B.toast('群聊已彻底删除；源码目录保留');
+    } catch (error) { B.toast('彻底删除失败：' + error.message); }
   }
   const ROLE_DEFAULTS = {
     plan: ['project.read', 'file.read', 'task.create'],

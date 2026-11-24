@@ -924,6 +924,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
       if (projectMatch && req.method === 'DELETE') {
         const id = decodeURIComponent(projectMatch[1]);
+        if (url.searchParams.get('purge') === '1' || url.searchParams.get('purge') === 'true') {
+          const result = store.purgeProject(id);
+          collaboration.deleteProject(id);
+          return writeJson(res, 200, {
+            ok: true, purged: true, projectId: id,
+            removed: { tasks: result.removedTasks, runs: result.removedRuns, workspaces: result.removedWorkspaces },
+            note: '应用内项目记录、任务、Run、检查点、交接、聊天和 workspace 记录已删除；源码目录保留。',
+          });
+        }
         const project = store.archiveProject(id);
         return writeJson(res, 200, { ok: true, archived: true, projectId: project.id, note: '项目已归档；源码、任务和历史保留' });
       }
