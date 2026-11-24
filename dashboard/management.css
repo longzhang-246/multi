@@ -130,7 +130,9 @@ body[data-management][data-theme="dark"] .nav a.active { color: var(--management
 .management-preview-node { border:1px solid #314574; border-radius:14px; padding:14px; background:radial-gradient(circle at top left,#172448,#0c1325); box-shadow:0 0 24px rgba(80,110,255,.12); }
 .management-preview-node h3 { margin:0 0 5px; color:#fff; }
 .management-preview-node p { margin:4px 0; color:#9fb1da; font-size:12px; }
-.management-preview-node[data-state=running] { border-color:#6c7cff; box-shadow:0 0 26px rgba(108,124,255,.38); }
+.management-preview-node[data-state=running] { border-color:#6c7cff; box-shadow:0 0 26px rgba(108,124,255,.38); animation:management-preview-pulse 1.8s ease-in-out infinite; }
+@keyframes management-preview-pulse { 0%,100% { box-shadow:0 0 18px rgba(108,124,255,.24); } 50% { box-shadow:0 0 34px rgba(108,124,255,.58); } }
+@media (prefers-reduced-motion: reduce) { .management-preview-node[data-state=running] { animation:none; } }
 .management-preview-events { border-top:1px solid #263354; padding-top:12px; max-height:32vh; overflow:auto; }
 .management-preview-events ol { margin:0; padding-left:20px; color:#9fb1da; font-size:12px; line-height:1.8; }
 

@@ -87,6 +87,7 @@ export type AgentMessageType =
   | 'user_message'
   | 'agent_message'
   | 'progress_query'
+  | 'summary'
   | 'requirement_update'
   | 'system_event';
 

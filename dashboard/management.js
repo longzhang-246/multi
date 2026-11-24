@@ -399,6 +399,15 @@
   });
   find('#managementNew').addEventListener('click', openCreate);
   find('#managementCancel').addEventListener('click', () => dialog.close());
+  find('#managementChatAiSummary').addEventListener('click', async () => {
+    if (!chatProjectId || !chatConversationId) return;
+    try {
+      const result = await request(`projects/${encodeURIComponent(chatProjectId)}/conversations/${encodeURIComponent(chatConversationId)}/summary`, {
+        method: 'POST', body: '{}',
+      });
+      chatError.textContent = result.aiSummary || 'AI 摘要为空';
+    } catch (error) { chatError.textContent = error.message; }
+  });
   find('#managementChatClose').addEventListener('click', () => chatDialog.close());
   find('#managementChatSummary').addEventListener('click', async () => {
     if (!chatProjectId || !chatConversationId) return;

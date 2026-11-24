@@ -750,12 +750,54 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 201, { conversation: collaboration.createConversation(projectId, String(body.title || '项目协作')) });
       }
       const conversationSummaryMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/summary$/.exec(pathname);
-      if (conversationSummaryMatch && req.method === 'GET') {
+      if (conversationSummaryMatch && (req.method === 'GET' || req.method === 'POST')) {
         const projectId = decodeURIComponent(conversationSummaryMatch[1]);
         const conversationId = decodeURIComponent(conversationSummaryMatch[2]);
-        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
-        try { return writeJson(res, 200, { summary: collaboration.summarize(projectId, conversationId) }); }
-        catch (error) { return writeJson(res, 404, { error: (error as Error).message }); }
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        if (req.method === 'GET') {
+          try { return writeJson(res, 200, { summary: collaboration.summarize(projectId, conversationId) }); }
+          catch (error) { return writeJson(res, 404, { error: (error as Error).message }); }
+        }
+        const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const leadId = team.members.find((member) => member.isLead)?.agentId || team.assignments?.planner?.primaryAgentId;
+        const lead = settingsCenter.listAgents().find((agent) => agent.id === leadId);
+        const provider = settingsCenter.listProviders().find((item) => item.id === lead?.providerId && item.enabled);
+        const model = provider?.models.find((item) => item.id === lead?.modelId && item.enabled)
+          || provider?.models.find((item) => item.enabled);
+        if (!lead || !provider || !model) return writeJson(res, 409, { error: '项目负责人没有可用 Provider/Model' });
+        if (provider.kind === 'codex' || provider.kind === 'scripted') return writeJson(res, 409, { error: '项目负责人不是可对话 API 模型' });
+        const resolved = settingsCenter.providerSecret(provider.id);
+        if (resolved.storage !== 'readable' || !resolved.apiKey) return writeJson(res, 409, { error: 'Provider 凭据不可用' });
+        const budgetManager = BudgetManager.fromStore(store, baseDir);
+        try {
+          budgetManager.preflightCall({ provider: provider.kind, model: model.modelId });
+          if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
+          budgetManager.preflightAgent(lead.id, lead.budgetUsd);
+        } catch (error) {
+          return writeJson(res, 409, { error: (error as Error).message });
+        }
+        const history = collaboration.listMessages(projectId, conversationId, 30)
+          .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
+          .map((item) => `${item.senderAgentId ? 'Agent' : '用户'}: ${item.content}`).join('\n');
+        const reply = await chatWithProvider({
+          kind: provider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
+          apiKey: resolved.apiKey, model: model.modelId, baseUrl: provider.baseUrl,
+          messages: [
+            { role: 'system', content: '你是项目会议记录员。只总结事实，不编造，不添加未发生的决定。' },
+            { role: 'user', content: `请总结以下项目会话，保留决策、未完成事项和风险，不超过 300 字：\n${history}` },
+          ],
+          maxOutputTokens: 512,
+        });
+        if (!reply.ok) return writeJson(res, 502, { error: reply.reason || 'AI 摘要失败' });
+        budgetManager.record({
+          provider: provider.kind, model: model.modelId, projectId, agentId: lead.id,
+          purpose: 'project_chat_summary', requestId: reply.requestId, usage: reply.usage,
+        });
+        const message = collaboration.appendMessage(projectId, conversationId, {
+          senderAgentId: lead.id, messageType: 'summary', content: reply.content || '',
+        });
+        return writeJson(res, 201, { summary: collaboration.summarize(projectId, conversationId), aiSummary: reply.content, message });
       }
       const conversationMessagesMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/messages$/.exec(pathname);
       if (conversationMessagesMatch && (req.method === 'GET' || req.method === 'POST')) {
