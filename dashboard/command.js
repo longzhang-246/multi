@@ -202,9 +202,11 @@
         const states = settings?.providerConnections;
         const configured = states ? MODELS.filter((m) => !['none', 'local'].includes(states[m]?.source)
           && states[m]?.state !== 'unconfigured').length : null;
+        const homeTeam = (settings?.settings?.teams || []).find((team) => team.id === settings?.settings?.defaultTeamId);
+        const teamSize = homeTeam?.members?.filter((member) => member.enabled).length || 4;
         healthEl.textContent = window.studioLocale.phrase(
-          `${configured ?? '—'}/4 个已配置服务商 · ${running} 个执行进程 · ${activeRuns} 个活动运行`,
-          `${configured ?? '—'}/4 configured providers · ${running} workers · ${activeRuns} runs`);
+          `${configured ?? '—'}/${teamSize} 个已配置服务商 · ${running} 个执行进程 · ${activeRuns} 个活动运行`,
+          `${configured ?? '—'}/${teamSize} configured providers · ${running} workers · ${activeRuns} runs`);
         healthEl.classList.toggle('warn', configured === 0);
       }
 

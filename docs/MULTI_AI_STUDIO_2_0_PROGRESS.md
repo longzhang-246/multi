@@ -37,3 +37,7 @@
 
 - 执行路径：AgentRuntime 通过 server providerFactory 优先使用设置中保存的 Provider API Key/Base URL/Model；环境变量仅在无保存凭据时兼容。完整回归 300/300。
 
+
+- 动态首页：首页卡片从默认团队 members 生成，不再固定四张；Provider/Model/状态/任务按 Agent 渲染。
+- 执行路径：保存的 Provider 凭据已接入 AgentRuntime，环境变量作为兼容回退。
+

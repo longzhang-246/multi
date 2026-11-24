@@ -73,17 +73,44 @@
     const taskRows = state?.tasks;
     const costs = state?.costReport;
     const labels = new Map((taskRows || []).map((task) => [task.id, task.title || task.taskKey || task.id]));
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const appSettings = settings?.settings || {};
+    const profiles = new Map((appSettings.agents || []).map((agent) => [agent.id, agent]));
+    const team = (appSettings.teams || []).find((item) => item.id === appSettings.defaultTeamId) || (appSettings.teams || [])[0];
+    const members = (team?.members || []).filter((member) => member.enabled);
+    if (members.length) {
+      byId('modelMatrix').innerHTML = members.map((member) => {
+        const agent = profiles.get(member.agentId);
+        const provider = (settings?.providers || []).find((item) => item.id === agent?.providerId);
+        const kind = provider?.kind || 'scripted';
+        const mark = esc((agent?.name || member.agentId).slice(0, 2).toUpperCase());
+        return `<article class="model-card ${esc(kind)}" data-model="${esc(kind)}" data-agent-id="${esc(member.agentId)}" data-state="unverified">
+          <div class="u6-agent-head"><span class="u6-agent-mark" aria-hidden="true">${mark}</span><h3>${esc(agent?.name || member.agentId)}</h3><span class="model-state">读取中</span></div>
+          <p class="model-role">${esc(member.projectRole)}${member.isLead ? ' · 负责人' : ''}</p>
+          <dl class="u6-agent-fields">
+            <div><dt>模型</dt><dd data-field="model">—</dd></div>
+            <div><dt>当前任务</dt><dd data-field="task">—</dd></div>
+            <div><dt>运行状态</dt><dd data-field="runtime">—</dd></div>
+          </dl>
+          <div class="model-stats"><span data-field="tokens">— Token</span><span data-field="cost">—</span></div>
+        </article>`;
+      }).join('');
+    }
     document.querySelectorAll('#modelMatrix .model-card').forEach((card) => {
-      const provider = card.dataset.model;
-      const model = modelRows?.find((item) => item.provider === provider);
-      const related = workerRows?.filter((item) => item.provider === provider && ['running', 'starting', 'paused'].includes(item.status));
+      const member = members.find((item) => item.agentId === card.dataset.agentId);
+      const profile = member ? profiles.get(member.agentId) : undefined;
+      const providerKind = card.dataset.model;
+      const provider = profile ? (settings?.providers || []).find((item) => item.id === profile.providerId) : undefined;
+      const connectedKind = provider?.kind || providerKind;
+      const model = modelRows?.find((item) => item.provider === connectedKind);
+      const related = workerRows?.filter((item) => item.provider === connectedKind && ['running', 'starting', 'paused'].includes(item.status));
       const executing = related?.find((item) => item.status === 'running' || item.status === 'starting');
       const worker = executing || related?.[0];
       const task = taskRows?.find((item) => item.id === worker?.taskId);
-      const configured = settings?.providers?.find((item) => item.kind === provider);
-      const configuredModel = configured?.models?.find((item) => item.default && item.enabled);
-      const lastKnown = (state?.usage || []).find((entry) => entry.provider === provider && entry.model);
-      const connection = settings?.providerConnections?.[provider];
+      const configured = provider || (settings?.providers || []).find((item) => item.kind === connectedKind);
+      const configuredModel = configured?.models?.find((item) => item.id === profile?.modelId) || configured?.models?.find((item) => item.default && item.enabled);
+      const lastKnown = (state?.usage || []).find((entry) => entry.provider === connectedKind && entry.model);
+      const connection = settings?.providerConnections?.[connectedKind];
       const status = window.studioProviderStatus;
       card.dataset.connection = connection?.state || 'unavailable';
       card.dataset.state = executing ? 'active' : worker ? 'paused' : 'offline';
@@ -93,7 +120,7 @@
       const detail = status.detail(connection);
       pill.title = detail;
       card.querySelector('.model-stats').title = detail;
-      set('model', worker?.model || task?.model || model?.model || lastKnown?.model || configuredModel?.modelId || '—');
+      set('model', worker?.model || task?.model || configuredModel?.modelId || model?.model || lastKnown?.model || '—');
       set('task', worker ? labels.get(worker.taskId) || worker.taskId || '任务名称不可用' : '—');
       card.querySelector('[data-field="task"]').title = card.querySelector('[data-field="task"]').textContent;
       set('runtime', executing ? (executing.status === 'starting' ? '正在启动' : '正在执行')
@@ -101,15 +128,20 @@
       const metrics = model?.metrics;
       set('tokens', metrics && Number.isFinite(metrics.inputTokens) && Number.isFinite(metrics.outputTokens)
         ? integer(metrics.inputTokens + metrics.outputTokens) + window.studioLocale.phrase(' 词元', ' tokens') : 'Token 未知');
-      const bucket = costs && (costs.providers[provider] || { calls: 0 });
+      const bucket = costs && (costs.providers[connectedKind] || { calls: 0 });
       set('cost', window.studioLocale.phrase('今日', 'Today') + ' · ' + window.studioLocale.translate(ledger(bucket)));
     });
 
     renderFlow(runs?.runs, workerRows, taskRows);
     text('u6-today', ledger(costs?.totals));
     text('u6-month', ledger(history?.monthTotals));
-    const availableModels = modelRows?.filter((model) => model.provider in providerNames && model.provider !== 'scripted');
-    text('u6-tokens', availableModels?.length === 4 && availableModels.every((model) => Number.isFinite(model.metrics?.inputTokens)
+    const activeKinds = new Set(members.map((member) => {
+      const profile = profiles.get(member.agentId);
+      return (settings?.providers || []).find((item) => item.id === profile?.providerId)?.kind;
+    }).filter(Boolean));
+    if (!activeKinds.size) ['deepseek', 'openai', 'qwen', 'codex'].forEach((kind) => activeKinds.add(kind));
+    const availableModels = modelRows?.filter((model) => activeKinds.has(model.provider) && model.provider !== 'scripted');
+    text('u6-tokens', availableModels?.length === activeKinds.size && availableModels.every((model) => Number.isFinite(model.metrics?.inputTokens)
       && Number.isFinite(model.metrics?.outputTokens))
       ? integer(availableModels.reduce((total, model) => total + model.metrics.inputTokens + model.metrics.outputTokens, 0)) : '未知');
     text('u6-remaining', settings?.budget?.config?.enabled === false ? '预算未启用' : costs?.budget?.unknownCalls ? '未知 · 有未计价调用' : dollars(costs?.budget?.remainingCostUsd));
