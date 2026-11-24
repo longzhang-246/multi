@@ -1,11 +1,18 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+ipcMain.handle('mdc:choose-folder', async () => {
+  const result = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() || undefined, {
+    title: '选择项目文件夹',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+});
 if (app.isPackaged && process.env.MDC_DESKTOP_PROFILE) app.setPath('userData', path.resolve(process.env.MDC_DESKTOP_PROFILE));
 const releaseHome = app.isPackaged ? path.join(app.getPath('userData'), 'studio') : null;
 const releaseData = releaseHome ? path.join(releaseHome, 'data') : null;
@@ -309,7 +316,9 @@ async function createDashboard() {
     },
   });
   windowTokens.set(String(mainWindow.id), dashboardToken);
-  await mainWindow.loadURL(`${serverUrl}/`);
+  const classicDashboard = process.env.MDC_CLASSIC_DASHBOARD === '1' || capture || dashboardTest || visualTest;
+  const dashboardPath = classicDashboard ? '/' : '/group-chat.html';
+  await mainWindow.loadURL(`${serverUrl}${dashboardPath}`);
   if (process.env.MDC_UI_TEST_MODE === '1') {
     await mainWindow.webContents.executeJavaScript('window.__MDC_UI_TEST_MODE = true;');
   }

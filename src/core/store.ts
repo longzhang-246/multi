@@ -170,6 +170,26 @@ export class StateStore extends EventEmitter {
     return project;
   }
 
+  updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'description' | 'teamId' | 'leadAgentId' | 'budgetUsd'>>): Project {
+    const project = this.data.projects.find((item) => item.id === id);
+    if (!project) throw new Error('项目不存在');
+    Object.assign(project, patch, { id: project.id, updatedAt: nowIso() });
+    this.save();
+    this.appendEvent('project_updated', { projectId: id, data: { fields: Object.keys(patch) } });
+    return project;
+  }
+
+  /** Hide a project group without deleting its source, tasks, history or workspaces. */
+  archiveProject(id: string): Project {
+    const project = this.data.projects.find((item) => item.id === id);
+    if (!project) throw new Error('项目不存在');
+    project.archived = true;
+    project.updatedAt = nowIso();
+    this.save();
+    this.appendEvent('project_archived', { projectId: id, data: { name: project.name } });
+    return project;
+  }
+
   upsertAgent(input: Omit<Agent, 'createdAt' | 'updatedAt'> & { createdAt?: string; updatedAt?: string }): Agent {
     const existing = this.data.agents.find((agent) => agent.id === input.id);
     if (existing) {

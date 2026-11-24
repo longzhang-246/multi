@@ -11,3 +11,7 @@ contextBridge.exposeInMainWorld('visualConsole', {
 contextBridge.exposeInMainWorld('mdcAuth', {
   getToken: () => ipcRenderer.invoke('auth:get-token'),
 });
+
+contextBridge.exposeInMainWorld('mdcDesktop', {
+  chooseFolder: () => ipcRenderer.invoke('mdc:choose-folder'),
+});

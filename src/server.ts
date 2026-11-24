@@ -195,7 +195,7 @@ function listProjectFiles(projectRoot: string, max = 500): Array<{ path: string;
 }
 
 function gitOutput(projectRoot: string, args: string[]): string {
-  try { return execFileSync('git', ['-C', projectRoot, ...args], { encoding: 'utf8', timeout: 8000, maxBuffer: 2 * 1024 * 1024 }); } catch { return ''; }
+  try { return execFileSync('git', ['-C', projectRoot, ...args], { encoding: 'utf8', timeout: 8000, maxBuffer: 2 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch { return ''; }
 }
 
 export async function startServer(options: ServerOptions = {}): Promise<ConsoleServer> {
@@ -912,6 +912,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const row = projectRows(store, new URLSearchParams()).find((project) => project.id === id);
         const team = settingsCenter.getTeam(original.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         return writeJson(res, 200, { project: { ...original, ...row, team } });
+      }
+      if (projectMatch && req.method === 'PATCH') {
+        const id = decodeURIComponent(projectMatch[1]);
+        const body = await readBody(req);
+        const name = body.name === undefined ? undefined : String(body.name).trim();
+        if (name !== undefined && (!name || name.length > 120)) return writeJson(res, 400, { error: '项目名称必填且最多 120 字' });
+        const description = body.description === undefined ? undefined : String(body.description).slice(0, 500);
+        const project = store.updateProject(id, { ...(name !== undefined ? { name } : {}), ...(description !== undefined ? { description } : {}) });
+        return writeJson(res, 200, { project });
+      }
+      if (projectMatch && req.method === 'DELETE') {
+        const id = decodeURIComponent(projectMatch[1]);
+        const project = store.archiveProject(id);
+        return writeJson(res, 200, { ok: true, archived: true, projectId: project.id, note: '项目已归档；源码、任务和历史保留' });
       }
       if (pathname === '/api/tasks' && req.method === 'GET') {
         const pending = new Set(engineeringRules.listApprovals().filter((approval) => approval.status === 'pending').map((approval) => approval.taskId));

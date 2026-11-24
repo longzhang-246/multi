@@ -44,7 +44,7 @@ export function projectRows(store: StateStore, query: URLSearchParams) {
     if ((activity.get(task.projectId) || '') <= task.updatedAt) activity.set(task.projectId, task.updatedAt);
     if ((task.role === 'worker' || task.role === 'fixer') && (latest.get(task.projectId)?.updatedAt || '') <= task.updatedAt) latest.set(task.projectId, task);
   }
-  return store.state.projects.filter((project) => matches(query, project.name, project.description))
+  return store.state.projects.filter((project) => (query.get('includeArchived') === '1' || !project.archived) && matches(query, project.name, project.description))
     .map((project) => {
       const task = latest.get(project.id);
       const { id, name, description, archived } = project;
@@ -118,7 +118,7 @@ export function createManagedProject(
   fs.mkdirSync(managed, { recursive: true });
   const rootPath = fs.mkdtempSync(path.join(managed, 'project-'));
   const baseBranch = 'main';
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: rootPath, stdio: 'pipe', timeout: 15000 });
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: rootPath, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, windowsHide: true });
   try {
     git('init', '-b', baseBranch);
     git('config', 'user.name', 'Multi-AI Studio');

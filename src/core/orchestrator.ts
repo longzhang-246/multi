@@ -1405,12 +1405,12 @@ export class AutonomousOrchestrator {
         };
       }
       const commit = this.workspaces.commit(integrationWorkspace, `integration: ${plan.summary}`);
-      const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: integrationWorkspace.path, encoding: "utf8" }).trim();
+      const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: integrationWorkspace.path, encoding: "utf8", windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
       if (head !== commit) {
         audit.consistency?.markIntegrationUnknown(integrationKey, `Git HEAD mismatch: ${head} != ${commit}`);
         return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: "RECONCILIATION_REQUIRED: Git HEAD mismatch" };
       }
-      const changedFiles = execFileSync('git', ['show', '--name-only', '-z', '--pretty=format:', commit], { cwd: integrationWorkspace.path, encoding: 'utf8' }).split('\0').filter(Boolean);
+      const changedFiles = execFileSync('git', ['show', '--name-only', '-z', '--pretty=format:', commit], { cwd: integrationWorkspace.path, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).split('\0').filter(Boolean);
       const gitHashes = hashGitFiles(integrationWorkspace.path, commit, changedFiles);
       const workHashes = hashWorkingFiles(integrationWorkspace.path, changedFiles);
       for (const file of changedFiles) {

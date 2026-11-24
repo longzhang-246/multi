@@ -1,0 +1,734 @@
+/* Production adapter for the project group-chat dashboard.
+ * Keeps the standalone page usable as a demo, but when launched inside the
+ * desktop app it loads real projects/teams/conversations/progress from the
+ * existing Supervisor API. No API key is read or stored by this file.
+ */
+(() => {
+  'use strict';
+  if (location.protocol === 'file:' || new URLSearchParams(location.search).has('demo')) return;
+  const B = window.__chatBridge;
+  if (!B) return;
+  const ROLES = [['plan', '方案制定', '方案', 'spark'], ['build', '代码实现', '开发', 'code'], ['review', '代码审查', '审查', 'check'], ['test', '测试验证', '测试', 'test'], ['deliver', '交付结果', '交付', 'send']];
+  const COLORS = ['violet', 'blue', 'green', 'orange', 'red'];
+  const ICONS = ['spark', 'code', 'check', 'test', 'send'];
+  let settings = null;
+  let refreshTimer = null;
+  let busy = false;
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ic = (name) => `<svg class="ic"><use href="#i-${name}"></use></svg>`;
+  const fmt = (value) => {
+    const date = new Date(value || 0);
+    if (!Number.isFinite(date.getTime())) return '';
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  };
+  const roleLabel = (member, key) => {
+    if (member && member.roleLabel) return member.roleLabel;
+    const role = ROLES.find((r) => r[0] === key);
+    return role ? role[2] + ' Agent' : 'Agent';
+  };
+
+  async function api(path, options = {}) {
+    let token = '';
+    try { token = (await window.mdcAuth?.getToken?.()) || ''; } catch { /* no preload token */ }
+    const headers = { ...(options.headers || {}) };
+    if (token) headers['x-mdc-token'] = token;
+    if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
+    const response = await fetch(path, { ...options, headers });
+    let body = null;
+    try { body = await response.json(); } catch { /* no body */ }
+    if (!response.ok) throw new Error(body?.error || `HTTP ${response.status}`);
+    return body;
+  }
+
+  function overlay(message) {
+    let node = document.getElementById('productionBoot');
+    if (!node) {
+      node = document.createElement('div');
+      node.id = 'productionBoot';
+      node.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#edf3ee;color:#28483a;font:13px "Segoe UI","Microsoft YaHei",sans-serif';
+      node.innerHTML = `<div style="text-align:center;line-height:1.8"><div style="width:36px;height:36px;margin:0 auto 10px;border:2px solid #c7dfd2;border-top-color:#27745b;border-radius:50%;animation:spin 0.9s linear infinite"></div>${esc(message)}</div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>`;
+      document.body.appendChild(node);
+    } else {
+      const text = node.querySelector('div div');
+      if (text) text.textContent = message;
+    }
+    return node;
+  }
+  function fail(message) {
+    const node = overlay(message);
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10000;background:#fff;border:1px solid #efd6ca;border-radius:14px;padding:22px 24px;max-width:560px;color:#6f4b37;box-shadow:0 22px 60px rgba(35,60,45,.2);font:13px/1.7 "Segoe UI","Microsoft YaHei",sans-serif';
+    box.innerHTML = `<b style="color:#8a4d30;font-size:15px">项目群聊无法启动</b><p style="margin:8px 0 14px">${esc(message)}</p><p style="margin:0;color:#8b9d91;font-size:11px">请确认应用 Supervisor 正常；也可以打开经典控制台检查 API 和项目配置。</p><a href="/" style="display:inline-block;margin-top:12px;padding:6px 9px;background:#27745b;color:white;text-decoration:none;border-radius:6px;font-size:11px">打开经典控制台</a>`;
+    document.body.appendChild(box);
+    node.remove();
+  }
+  function hideOverlay() { document.getElementById('productionBoot')?.remove(); }
+
+  function mapRole(projectRole) {
+    const key = String(projectRole || '').toLowerCase();
+    if (key === 'planner') return 'plan';
+    if (key === 'worker' || key === 'developer') return 'build';
+    if (key === 'reviewer') return 'review';
+    if (key === 'integrator') return 'deliver';
+    if (key === 'tester' || key === 'test') return 'test';
+    if (key === 'fixer') return 'build';
+    return 'plan';
+  }
+  function providerClass(provider) {
+    const value = String(provider || '').toLowerCase();
+    if (value.includes('deepseek')) return 'brand-deepseek';
+    if (value.includes('anthropic') || value.includes('claude')) return 'brand-anthropic';
+    if (value.includes('qwen') || value.includes('通义')) return 'brand-qwen';
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
+    return '';
+  }
+  function providerLogo(provider) {
+    const value = String(provider || '').toLowerCase();
+    if (value.includes('deepseek')) return 'assets/providers/deepseek.svg';
+    if (value.includes('anthropic') || value.includes('claude')) return 'assets/providers/anthropic.svg';
+    if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
+    return '';
+  }
+  function modelFor(agent) {
+    const provider = (settings.providers || []).find((p) => p.id === agent?.providerId);
+    const model = provider?.models?.find((m) => m.id === agent?.modelId) || provider?.models?.find((m) => m.modelId === agent?.modelId) || provider?.models?.find((m) => m.enabled);
+    return {
+      provider: provider?.name || provider?.kind || '未配置',
+      model: model?.modelId || model?.name || agent?.modelId || '未配置模型',
+    };
+  }
+  function makeMember(agent, projectRole, index) {
+    const meta = modelFor(agent);
+    const key = mapRole(projectRole || agent.role);
+    return {
+      id: agent.id,
+      name: agent.name || `${key} Agent`,
+      role: key,
+      roleLabel: `${(ROLES.find((r) => r[0] === key) || ROLES[0])[2]} Agent`,
+      provider: meta.provider,
+      model: meta.model,
+      logo: providerLogo(meta.provider),
+      logoClass: providerClass(meta.provider),
+      color: COLORS[index % COLORS.length],
+      icon: ICONS[index % ICONS.length],
+    };
+  }
+  function teamMembers(team) {
+    const members = (team?.members || [])
+      .filter((m) => m.enabled !== false)
+      .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority);
+    const mapped = members
+      .map((member, index) => ({ member, agent: (settings.agents || []).find((a) => a.id === member.agentId) }))
+      .filter((entry) => entry.agent)
+      .map((entry, index) => makeMember(entry.agent, entry.member.projectRole, index));
+    // The existing default team has no dedicated tester. Reuse the reviewer
+    // for the testing step, but label that reuse explicitly. This is not a new
+    // fake Agent and it does not change history.
+    if (!mapped.some((m) => m.role === 'test')) {
+      const review = mapped.find((m) => m.role === 'review') || mapped.find((m) => m.role === 'build') || mapped[0];
+      if (review) mapped.push({ ...review, id: `${review.id}-test-step`, role: 'test', roleLabel: '测试 Agent（复用审查）' });
+    }
+    if (!mapped.some((m) => m.role === 'deliver')) {
+      const review = mapped.find((m) => m.role === 'review') || mapped[0];
+      if (review) mapped.push({ ...review, id: `${review.id}-deliver-step`, role: 'deliver', roleLabel: '交付 Agent（复用审查）' });
+    }
+    return mapped;
+  }
+  function stepsForTask(task) {
+    const base = ROLES.map((role, index) => ({ number: index + 1, key: role[0], label: role[1], status: 'todo', note: '等待上一步' }));
+    if (!task) return base;
+    const mapping = { requirement: 1, planning: 1, branch: 2, development: 2, review: 3, testing: 4, completed: 5, delivery: 5, integrate: 5 };
+    let current = mapping[String(task.stage || '').toLowerCase()] || (task.status === 'completed' ? 5 : task.status === 'blocked' ? 4 : 2);
+    current = Math.max(1, Math.min(5, current));
+    if (task.status === 'completed') current = 5;
+    base.forEach((step) => {
+      if (step.number < current) { step.status = 'done'; step.note = '已完成'; }
+      else if (step.number === current) {
+        step.status = 'current';
+        step.note = task.status === 'blocked' ? '阻塞：' + (task.reason || '等待处理') : task.status === 'done' ? '已完成' : '进行中';
+      }
+    });
+    return base;
+  }
+  function taskStatus(raw) {
+    const s = String(raw || '').toLowerCase();
+    if (s === 'completed' || s === 'done') return 'done';
+    if (s === 'blocked' || s === 'failed' || s === 'cancelled') return 'blocked';
+    if (s === 'running' || s === 'review' || s === 'reviewing' || s === 'testing') return 'running';
+    return 'queued';
+  }
+  function messageKind(message) {
+    if (message.messageType === 'summary' || message.messageType === 'system_event') return 'sys';
+    return message.senderAgentId ? 'agent' : 'user';
+  }
+  async function projectTaskDetails(projectId, progress) {
+    const tasks = [];
+    for (const row of (progress.tasks || []).slice(-8)) {
+      let detail = null;
+      try { detail = await api(`/api/tasks/${encodeURIComponent(row.taskId)}`); } catch { /* task may be pruned */ }
+      const task = detail?.task;
+      if (!task) continue;
+      let changes = [];
+      // Diff is intentionally not fetched during background refresh: each diff
+      // can spawn git. Load it only from the task-detail action to avoid console
+      // flash and unnecessary I/O.
+      tasks.push({
+        id: task.id,
+        title: task.title,
+        status: taskStatus(task.status),
+        step: 1,
+        percent: Math.max(0, Math.min(100, Number(row.percent || 0))),
+        reason: task.blockedReason || task.lastError || '',
+        next: task.blockedReason ? '检查阻塞原因后重试或恢复任务。' : '',
+        note: '真实任务 · ' + (row.stageLabel || task.status),
+        real: true,
+        changes,
+        tests: (detail.tests || []).map((test) => ({
+          name: test.command || test.id,
+          status: test.passed ? 'pass' : 'fail',
+          duration: typeof test.durationMs === 'number' ? `${test.durationMs}ms` : '',
+        })),
+        stage: row.stage,
+        updatedAt: row.updatedAt || task.updatedAt,
+      });
+    }
+    const latest = tasks[tasks.length - 1];
+    if (latest && !latest.changes.length) {
+      try {
+        const diff = await api(`/api/projects/${encodeURIComponent(projectId)}/diff?taskId=${encodeURIComponent(latest.id)}`);
+        latest.changes = (diff.files || []).slice(0, 20).map((file) => ({
+          file: file.path,
+          adds: (file.diff || '').split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).length,
+          dels: (file.diff || '').split('\n').filter((line) => line.startsWith('-') && !line.startsWith('---')).length,
+          summary: file.status || 'changed',
+        }));
+      } catch { /* keep the card usable when diff is unavailable */ }
+    }
+    return tasks;
+  }
+  function handoffsFor(group, activity) {
+    const list = [];
+    for (const event of (activity.events || []).slice().reverse()) {
+      const type = String(event.type || '');
+      if (!/handoff|takeover|transfer/i.test(type)) continue;
+      const data = event.data || {};
+      const fromMember = group.members.find((m) => m.id === data.fromAgentId || m.id === data.from) || null;
+      const toMember = group.members.find((m) => m.id === data.toAgentId || m.id === data.to) || null;
+      if (!fromMember || !toMember) continue;
+      list.push({
+        id: 'evt_' + (event.seq || event.at || list.length),
+        from: fromMember.id,
+        to: toMember.id,
+        fromModel: data.fromModel || data.model || '未记录',
+        toModel: data.toModel || data.model || '未记录',
+        at: fmt(event.at),
+        note: data.reason || data.note || type.replaceAll('_', ' '),
+        status: 'received',
+        type,
+      });
+    }
+    return list.slice(0, 20);
+  }
+  async function loadGroup(project) {
+    const detail = await api(`/api/projects/${encodeURIComponent(project.id)}`);
+    const p = detail.project || project;
+    const team = p.team || (settings.teams || [])[0] || { members: [] };
+    const members = teamMembers(team);
+    let conversation = null;
+    let messages = [];
+    try {
+      const conversations = await api(`/api/projects/${encodeURIComponent(p.id)}/conversations`);
+      conversation = conversations.conversations?.[0] || null;
+      if (conversation) {
+        const response = await api(`/api/projects/${encodeURIComponent(p.id)}/conversations/${encodeURIComponent(conversation.id)}/messages?limit=200`);
+        messages = response.messages || [];
+      }
+    } catch { /* project may have no chat yet */ }
+    let progress = { tasks: [] };
+    try { progress = await api(`/api/projects/${encodeURIComponent(p.id)}/progress`); } catch { /* no tasks */ }
+    const tasks = await projectTaskDetails(p.id, progress);
+    const activity = await api(`/api/projects/${encodeURIComponent(p.id)}/activity?limit=120`).catch(() => ({ events: [] }));
+    const handoffs = handoffsFor({ members }, activity);
+    const taskMap = Object.fromEntries(tasks.map((task) => [task.id, task]));
+    const open = tasks.find((task) => task.status === 'running' || task.status === 'blocked') || tasks[tasks.length - 1] || null;
+    if (open) open.step = stepsForTask(open).find((s) => s.status === 'current')?.number || 1;
+    const steps = stepsForTask(open);
+    const msgs = [];
+    for (const message of messages) {
+      const kind = messageKind(message);
+      if (kind === 'sys') msgs.push({ id: message.id, kind: 'sys', text: message.content, at: fmt(message.createdAt) });
+      else msgs.push({ id: message.id, kind, memberId: message.senderAgentId, text: message.content, at: fmt(message.createdAt) });
+    }
+    if (open) msgs.push({ id: 'taskcard_' + open.id, kind: 'task', taskId: open.id, at: fmt(open.updatedAt) });
+    const when = fmt(p.updatedAt || p.createdAt);
+    return {
+      id: p.id,
+      projectId: p.id,
+      conversationId: conversation?.id || '',
+      rootPath: p.rootPath || '',
+      name: p.name,
+      project: p.name,
+      when: when || '—',
+      members,
+      steps,
+      currentTask: open?.id || '',
+      tasks: taskMap,
+      handoffList: handoffs,
+      currentHandoff: handoffs[0]?.id || '',
+      messages: msgs,
+      draft: B.groups?.find((g) => g.id === p.id)?.draft || '',
+      reply: null,
+      demo: false,
+    };
+  }
+  function placeholderGroup() {
+    return {
+      id: 'empty-project', projectId: '', name: '还没有项目群', project: '新建项目', when: '—',
+      members: ROLES.map((role, index) => ({
+        id: 'unconfigured-' + role[0], name: '未配置 Agent', role: role[0], roleLabel: role[2] + ' Agent',
+        provider: '未配置 Provider', model: '未配置模型', color: COLORS[index], icon: ICONS[index],
+      })),
+      steps: stepsForTask(null), currentTask: '', tasks: {}, handoffList: [], currentHandoff: '',
+      messages: [{ id: 'empty', kind: 'sys', text: '还没有项目。用左侧“建群”创建第一个项目群；API 状态可在左下角查看。', at: '' }],
+      draft: '', reply: null, demo: false,
+    };
+  }
+  async function loadAll() {
+    const [settingsResponse, projectsResponse] = await Promise.all([api('/api/settings'), api('/api/projects?size=50')]);
+    settings = {
+      ...settingsResponse,
+      ...(settingsResponse.settings || {}),
+      providers: settingsResponse.providers || settingsResponse.settings?.providers || [],
+      agents: settingsResponse.agents || settingsResponse.settings?.agents || [],
+      providerConnections: settingsResponse.providerConnections || {},
+    };
+    const projects = projectsResponse.items || [];
+    const next = [];
+    for (const project of projects) {
+      try { next.push(await loadGroup(project)); } catch (error) {
+        next.push({
+          ...placeholderGroup(),
+          id: project.id, projectId: project.id, name: project.name, project: project.name,
+          messages: [{ id: 'error-' + project.id, kind: 'sys', text: '项目读取失败：' + error.message, at: '' }],
+        });
+      }
+    }
+    B.groups = next.length ? next : [placeholderGroup()];
+    B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected');
+    B.activeId = B.groups.some((g) => g.id === B.activeId) ? B.activeId : B.groups[0].id;
+    B.render();
+    applyRealLabels();
+  }
+  function applyRealLabels() {
+    const strip = document.querySelector('.strip-left');
+    if (strip) strip.innerHTML = '<span class="demo-pill" style="background:#e4f3e9;border-color:#cbe4d5;color:#1f654b"><i class="demo-dot"></i>真实项目</span><span>来自本机 Supervisor · 项目、任务和聊天会保留在现有数据中</span>';
+    document.querySelectorAll('.demo-badge').forEach((node) => { node.textContent = 'LIVE'; node.style.background = '#e6f4eb'; node.style.borderColor = '#cce5d8'; node.style.color = '#27745b'; });
+    const kicker = document.querySelector('.kicker'); if (kicker) kicker.textContent = '五步交付 · LIVE';
+    const foot = document.querySelector('.insp-foot span'); if (foot) foot.textContent = '本地项目 · 真实事件';
+    const apiText = document.querySelector('#apiEntryText');
+    if (apiText) {
+      const connections = Object.entries(settings?.providerConnections || {}).filter(([, v]) => v?.state === 'connected').map(([k]) => k);
+      apiText.textContent = B.apiConnected ? `${connections.length} 个 Provider 已连接` : '未连接 · 发送任务前会拦截';
+    }
+    const apiDot = document.querySelector('#apiDot'); if (apiDot) apiDot.classList.toggle('off', !B.apiConnected);
+  }
+  function setApiLive() {
+    B.apiConnected = Object.values(settings?.providerConnections || {}).some((state) => state?.state === 'connected');
+    applyRealLabels();
+  }
+  function openRealApi() {
+    const dialog = document.querySelector('#apiDialog');
+    const providers = document.querySelector('#providers');
+    const rows = (settings?.providers || []).map((provider) => {
+      const connection = settings.providerConnections?.[provider.kind] || {};
+      const state = connection.state || 'not_configured';
+      const stateLabel = state === 'connected' ? '已连接' : state === 'price_blocked' ? '价格未配置' : state === 'auth_failed' ? '认证失败' : '未连接';
+      const models = (provider.models || []).filter((m) => m.enabled).map((m) => m.modelId).join(' / ');
+      const brand = providerLogo(provider.name || provider.kind);
+      return `<div class="provider"><span class="p-mark" style="background:#fff;padding:4px">${brand ? `<img src="${esc(brand)}" alt="" style="width:100%;height:100%;object-fit:contain">` : esc((provider.name || provider.kind || '?').slice(0, 2).toUpperCase())}</span><div><b>${esc(provider.name || provider.kind)}</b><small>${esc(models || '没有启用模型')} · ${esc(provider.kind)}</small></div><span class="p-state ${state === 'connected' ? '' : 'off'}">${stateLabel}</span></div>`;
+    }).join('');
+    if (providers) providers.innerHTML = rows || '<div class="empty" style="padding:8px">尚未配置 Provider。</div>';
+    const demo = document.querySelector('.demo-control'); if (demo) demo.style.display = 'none';
+    const title = document.querySelector('#apiTitle'); if (title) title.textContent = B.apiConnected ? 'API 已连接' : 'API 未连接';
+    const summary = document.querySelector('#apiSummary'); if (summary) summary.textContent = B.apiConnected ? 'Provider 状态来自本机 Supervisor；密钥只保存在后端。' : '发送任务前会拦截；请先在经典控制台配置 Provider。';
+    const state = document.querySelector('#apiState'); if (state) { state.textContent = B.apiConnected ? '已连通' : '未连通'; state.className = 'state ' + (B.apiConnected ? '' : 'off'); }
+    const note = document.querySelector('#apiDialog .note'); if (note) note.innerHTML = '密钥只交给后端，页面不保存、不回显。保存后可用受预算保护的小额度真实调用验证。<a href="/" style="color:#27745b;margin-left:8px;font-weight:700">打开经典控制台</a>';
+    if (!document.querySelector('#apiConfig')) {
+      const actions = document.querySelector('#apiDialog .dialog-actions');
+      actions?.insertAdjacentHTML('beforebegin', `<div id="apiConfig" style="border-top:1px solid #e7efe9;margin-top:12px;padding-top:10px"><div style="font-size:11px;font-weight:750;color:#3f604e;margin-bottom:6px">添加或更新 Provider</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><select id="apiProvider" class="field" style="margin:0"></select><input id="apiBaseUrl" class="field" style="margin:0" placeholder="Base URL（留空使用默认）"><input id="apiKey" class="field" type="password" autocomplete="new-password" placeholder="API Key（留空保持现有密钥）" style="grid-column:1 / -1"><div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px"><button class="btn primary" id="apiSave" type="button" style="font-size:10px">保存并验证</button><span id="apiSaveStatus" style="font-size:9px;color:#82998a"></span></div></div></div>`);
+      document.querySelector('#apiSave')?.addEventListener('click', saveProvider, true);
+    }
+    const select = document.querySelector('#apiProvider');
+    if (select) {
+      const activeId = select.value;
+      select.innerHTML = (settings?.providers || []).map((provider) => `<option value="${esc(provider.id)}">${esc(provider.name || provider.kind)} (${esc(provider.kind)})</option>`).join('');
+      const current = (settings?.providers || []).find((provider) => provider.id === activeId) || (settings?.providers || []).find((provider) => provider.kind === 'deepseek') || (settings?.providers || [])[0];
+      if (current) select.value = current.id;
+      const url = document.querySelector('#apiBaseUrl');
+      if (url) url.value = current?.baseUrl || '';
+    }
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+  async function saveProvider(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const id = document.querySelector('#apiProvider')?.value;
+    const baseUrl = document.querySelector('#apiBaseUrl')?.value.trim() || '';
+    const apiKey = document.querySelector('#apiKey')?.value || '';
+    const status = document.querySelector('#apiSaveStatus');
+    const button = document.querySelector('#apiSave');
+    if (!id) return;
+    if (button) { button.disabled = true; button.textContent = '验证中…'; }
+    if (status) status.textContent = '正在保存并执行小额度真实验证…';
+    try {
+      const patch = {};
+      if (baseUrl) patch.baseUrl = baseUrl;
+      if (apiKey) patch.apiKey = apiKey;
+      if (Object.keys(patch).length) await api(`/api/settings/providers/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+      const result = await api(`/api/settings/providers/${encodeURIComponent(id)}/test`, { method: 'POST', body: '{}' });
+      const value = result.result || result;
+      settings = await api('/api/settings');
+      setApiLive();
+      const key = document.querySelector('#apiKey'); if (key) key.value = '';
+      const nextStatus = value.ok ? `验证通过 · ${value.httpStatus || 200} · ${value.model || ''}` : `验证失败：${value.error || value.verification || '未通过'}`;
+      openRealApi();
+      const freshStatus = document.querySelector('#apiSaveStatus'); if (freshStatus) freshStatus.textContent = nextStatus;
+    } catch (error) {
+      if (status) status.textContent = '失败：' + error.message;
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '保存并验证'; }
+    }
+  }
+  async function realSend(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    const input = document.querySelector('#input');
+    const text = input.value.trim();
+    if (!group || !text || busy) return;
+    if (!group.projectId) { B.toast('请先用左侧“建群”创建项目'); return; }
+    if (!B.apiConnected) {
+      group.draft = input.value;
+      group.messages.push({ id: 'noapi-' + Date.now(), kind: 'noapi', text: '', at: '' });
+      B.render();
+      B.toast('API 未连接：输入已保留，连接后可继续');
+      return;
+    }
+    busy = true;
+    group.draft = '';
+    B.render();
+    try {
+      if (document.querySelector('#taskMode').classList.contains('active')) {
+        await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
+          method: 'POST', body: JSON.stringify({ content: text, respond: false }),
+        }).catch(() => null);
+        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: text }) });
+        B.toast(`任务已提交 · ${run.runId || '运行中'}`);
+        scheduleRefresh();
+      } else {
+        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
+          method: 'POST', body: JSON.stringify({ content: text, respond: true }),
+        });
+        B.toast(result.reply ? 'Agent 已回复' : '消息已保存');
+        await reloadActive();
+      }
+    } catch (error) {
+      group.messages.push({ id: 'err-' + Date.now(), kind: 'sys', text: '请求失败：' + error.message, at: '' });
+      group.draft = text;
+      if (input) input.value = text;
+      B.render();
+      B.toast(error.message);
+    } finally {
+      busy = false;
+    }
+  }
+  async function reloadActive() {
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    try {
+      const fresh = await loadGroup({ id: group.projectId, name: group.name });
+      const index = B.groups.findIndex((g) => g.id === group.id);
+      if (index >= 0) B.groups[index] = fresh;
+      B.render();
+      applyRealLabels();
+    } catch (error) {
+      B.toast('刷新失败：' + error.message);
+    }
+  }
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, 15000);
+  }
+  async function createRealGroup(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const name = document.querySelector('#newName').value.trim();
+    const error = document.querySelector('#newError');
+    if (!name) { error.textContent = '请先给项目群起一个名字。'; error.classList.add('show'); return; }
+    try {
+      await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊' }) });
+      document.querySelector('#newDialog').close();
+      await loadAll();
+      B.toast('项目群已创建');
+    } catch (cause) {
+      error.textContent = cause.message;
+      error.classList.add('show');
+    }
+  }
+  function openRealNew(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const dialog = document.querySelector('#newDialog');
+    document.querySelector('#newName').value = '';
+    const mode = document.querySelector('#newMode');
+    if (mode) { mode.innerHTML = '<option>自动：使用现有默认团队</option>'; mode.disabled = true; }
+    const preview = document.querySelector('#rolePreview');
+    if (preview) {
+      const team = (settings?.teams || [])[0];
+      preview.innerHTML = (team?.members || []).map((member, index) => {
+        const agent = (settings.agents || []).find((a) => a.id === member.agentId);
+        const meta = modelFor(agent);
+        const logo = providerLogo(meta.provider);
+        return `<div class="role-row">${logo ? `<span class="av brand"><img src="${esc(logo)}" alt=""></span>` : `<span class="av ${COLORS[index % COLORS.length]}">${ic(ICONS[index % ICONS.length])}</span>`}<b>${esc(agent?.name || '未配置 Agent')}</b><span>${esc(agent?.role || member.projectRole)}</span><span class="rm">${esc(meta.model)}</span></div>`;
+      }).join('') || '<div class="empty" style="padding:6px">默认团队还没有可用 Agent。</div>';
+    }
+    dialog?.showModal();
+  }
+  function openRealInfo(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group) return;
+    const body = document.querySelector('#infoBody');
+    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${group.members.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${group.members.length} 位 Agent · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div style="margin-top:10px">${group.members.map((m) => `<div class="member-line">${m.logo ? `<span class="av brand" style="width:20px;height:20px"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}" style="width:20px;height:20px">${ic(m.icon)}</span>`}<span class="name"><b>${esc(m.name)}</b> · ${esc(m.roleLabel)}</span><span class="model">${esc(m.model)}</span></div>`).join('')}</div><p class="note">群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。</p>`;
+    const actions = document.querySelector('#infoDialog .dialog-actions');
+    if (actions) {
+      actions.innerHTML = '<button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn primary" data-close="infoDialog" type="button">关闭</button>';
+      document.querySelector('#renameGroup')?.addEventListener('click', renameRealGroup, true);
+      document.querySelector('#deleteGroup')?.addEventListener('click', deleteRealGroup, true);
+      actions.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => document.querySelector('#infoDialog').close()));
+    }
+    if (!document.querySelector('#infoDialog').open) document.querySelector('#infoDialog').showModal();
+  }
+  async function renameRealGroup(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    const name = window.prompt('新的项目群名称', group.name);
+    if (!name || !name.trim() || name.trim() === group.name) return;
+    try {
+      await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'PATCH', body: JSON.stringify({ name: name.trim() }) });
+      document.querySelector('#infoDialog').close();
+      await loadAll();
+      B.toast('群聊已重命名');
+    } catch (error) { B.toast('重命名失败：' + error.message); }
+  }
+  async function deleteRealGroup(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    if (!window.confirm(`归档“${group.name}”？\n\n只从群聊列表移除；源码、任务、历史和工作区都会保留。`)) return;
+    try {
+      await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'DELETE' });
+      document.querySelector('#infoDialog').close();
+      await loadAll();
+      B.toast('群聊已归档，历史保留');
+    } catch (error) { B.toast('归档失败：' + error.message); }
+  }
+  const ROLE_DEFAULTS = {
+    plan: ['project.read', 'file.read', 'task.create'],
+    build: ['project.read', 'file.read', 'file.write', 'terminal'],
+    review: ['project.read', 'file.read'],
+    test: ['project.read', 'file.read', 'terminal'],
+    deliver: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
+  };
+  const PERM_LABELS = { 'project.read': '读项目', 'file.read': '读文件', 'file.write': '写文件', terminal: '终端', git: 'Git', 'task.integrate': '集成' };
+  function configuredModels() {
+    const models = [];
+    for (const provider of (settings?.providers || [])) {
+      const state = settings.providerConnections?.[provider.kind]?.state;
+      if (state !== 'connected') continue;
+      for (const model of (provider.models || [])) {
+        if (!model.enabled) continue;
+        models.push({ providerId: provider.id, providerName: provider.name || provider.kind, modelId: model.id, modelName: model.modelId || model.name, logo: providerLogo(provider.name || provider.kind), logoClass: providerClass(provider.name || provider.kind) });
+      }
+    }
+    return models;
+  }
+  function renderConfiguredRoles() {
+    const preview = document.querySelector('#rolePreview');
+    if (!preview) return;
+    const models = configuredModels();
+    if (!models.length) {
+      preview.innerHTML = '<div class="empty" style="padding:7px">没有已连接且已启用模型的 Provider。请先在 API 连接中保存 Key。</div>';
+      return;
+    }
+    preview.innerHTML = ROLES.map((role, index) => {
+      const selected = models[index % models.length];
+      const permissions = ROLE_DEFAULTS[role[0]] || ['project.read'];
+      const options = models.map((model) => `<option value="${esc(model.providerId)}|${esc(model.modelId)}" ${model === selected ? 'selected' : ''}>${esc(model.providerName)} · ${esc(model.modelName)}</option>`).join('');
+      const template = permissions.map((permission) => PERM_LABELS[permission] || permission).join(' · ');
+      const roleAvatar = selected.logoClass ? `<span class="av brand ${selected.logoClass}" style="width:19px;height:19px"></span>` : selected.logo ? `<span class="av brand" style="width:19px;height:19px"><img src="${esc(selected.logo)}" alt=""></span>` : `<span class="av ${COLORS[index]}" style="width:19px;height:19px;border-radius:4px">${ic(ICONS[index])}</span>`;
+      return `<div class="role-config" data-role="${role[0]}" style="border:1px solid #e3eee7;border-radius:7px;padding:6px;margin-bottom:5px;background:#fff"><div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">${roleAvatar}<b style="font-size:10px;color:#476854">${role[1]}</b><select class="role-model" style="margin-left:auto;max-width:235px;font-size:9px;padding:3px;border:1px solid #dce8df;border-radius:4px;background:#fbfdfb">${options}</select></div><div style="font-size:8px;color:#82988a;display:flex;align-items:center;gap:4px"><span style="color:#5b826c;background:#eef7f1;border:1px solid #dcebe2;border-radius:3px;padding:1px 4px;font-weight:700">权限模板</span>${esc(template)}</div></div>`;
+    }).join('');
+  }
+  function openConfiguredNew(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    document.querySelector('#newName').value = '';
+    const nameInput = document.querySelector('#newName');
+    if (nameInput) nameInput.focus();
+    const mode = document.querySelector('#newMode');
+    if (mode) { mode.style.display = 'none'; const label = document.querySelector('label[for="newMode"]'); if (label) label.style.display = 'none'; }
+    const project = document.querySelector('#newProject');
+    if (project) { project.style.display = 'none'; const label = document.querySelector('label[for="newProject"]'); if (label) label.style.display = 'none'; }
+    if (!document.querySelector('#newRoot')) {
+      project?.insertAdjacentHTML('afterend', `<label class="label" for="newRoot">项目文件夹 <span style="font-weight:400;color:#96a79b">（可选；选择已有 Git 仓库，空白则创建托管目录）</span></label><div style="display:flex;gap:5px"><input class="field" id="newRoot" placeholder="C:\\work\\my-project" style="margin-top:4px"><button class="btn" id="browseFolder" type="button" style="margin-top:4px;flex:none">选择文件夹</button></div>`);
+      document.querySelector('#browseFolder')?.addEventListener('click', async (click) => {
+        click.preventDefault(); click.stopImmediatePropagation();
+        try {
+          const folder = await window.mdcDesktop?.chooseFolder?.();
+          if (folder) document.querySelector('#newRoot').value = folder;
+        } catch (error) { B.toast('文件夹选择失败：' + error.message); }
+      }, true);
+    }
+    const root = document.querySelector('#newRoot');
+    if (root) root.value = '';
+    document.querySelector('#newError').classList.remove('show');
+    renderConfiguredRoles();
+    const dialog = document.querySelector('#newDialog');
+    if (!dialog.open) dialog.showModal();
+    const preview = document.querySelector('#rolePreview');
+    if (preview) preview.style.maxHeight = '300px';
+  }
+  function backendRole(roleKey) {
+    return roleKey === 'plan' ? 'planner' : roleKey === 'review' ? 'reviewer' : roleKey === 'deliver' ? 'integrator' : 'worker';
+  }
+  async function ensureRoleAgent(role, modelValue, permissions, groupName) {
+    const [providerId, modelId] = String(modelValue || '').split('|');
+    if (!providerId || !modelId) throw new Error('每个角色都必须选择一个已配置模型');
+    if (!permissions.length) throw new Error(role[1] + '至少选择一个权限');
+    const existing = (settings.agents || []).find((agent) => agent.providerId === providerId && agent.modelId === modelId && permissions.every((permission) => agent.permissions.includes(permission)));
+    if (existing) return existing;
+    let name = `${groupName} · ${role[2]}`;
+    let suffix = 2;
+    while ((settings.agents || []).some((agent) => agent.name === name)) name = `${groupName} · ${role[2]} ${suffix++}`;
+    const created = await api('/api/settings/agents', {
+      method: 'POST',
+      body: JSON.stringify({
+        name, role: backendRole(role[0]), providerId, modelId, permissions,
+        capabilities: ['software-development'], tools: ['readFile', 'writeFile'],
+        systemPrompt: '遵守工程规则、预算、ReviewGate 与最小权限。', inputFormat: 'text', outputFormat: 'files+summary',
+        budgetUsd: 2, timeoutMs: 120000, concurrency: 1, autoJoin: true,
+      }),
+    });
+    const agent = created.agent;
+    const tested = await api(`/api/settings/agents/${encodeURIComponent(agent.id)}/test`, { method: 'POST', body: '{}' });
+    if (!tested.agent?.test?.passed) throw new Error(`${role[1]} Agent 校验失败：${tested.agent?.test?.message || '配置不完整'}`);
+    const enabled = await api(`/api/settings/agents/${encodeURIComponent(agent.id)}/enable`, { method: 'POST', body: '{}' });
+    return enabled.agent || agent;
+  }
+  async function createConfiguredGroup(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const name = document.querySelector('#newName').value.trim();
+    const error = document.querySelector('#newError');
+    const button = document.querySelector('#create');
+    if (!name) { error.textContent = '请先给项目群起一个名字。'; error.classList.add('show'); return; }
+    const models = [...document.querySelectorAll('#rolePreview [data-role]')];
+    if (!models.length) { error.textContent = '没有可用模型，请先配置 API。'; error.classList.add('show'); return; }
+    if (button) { button.disabled = true; button.textContent = '创建中…'; }
+    try {
+      const rootPath = document.querySelector('#newRoot')?.value.trim() || '';
+      const roleAgents = [];
+      for (let index = 0; index < ROLES.length; index += 1) {
+        const row = models.find((item) => item.dataset.role === ROLES[index][0]);
+        if (!row) continue;
+        const permissions = [...ROLE_DEFAULTS[ROLES[index][0]]];
+        const agent = await ensureRoleAgent(ROLES[index], row.querySelector('.role-model').value, permissions, name);
+        roleAgents.push(agent);
+      }
+      if (roleAgents.length < ROLES.length) throw new Error('角色组合不完整');
+      const members = roleAgents.map((agent, index) => ({ agentId: agent.id, projectRole: backendRole(ROLES[index][0]), isLead: index === 0, enabled: true, priority: 100 - index }));
+      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: `${name} · 群团队`, description: '项目群聊自动生成', members }) });
+      const team = teamResponse.team;
+      const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: roleAgents[0].id, ...(rootPath ? { rootPath } : {}) }) });
+      document.querySelector('#newDialog').close();
+      settings = await api('/api/settings');
+      await loadAll();
+      B.toast('项目群已创建 · ' + (projectResponse.project?.name || name));
+    } catch (cause) {
+      error.textContent = cause.message;
+      error.classList.add('show');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '创建群聊'; }
+    }
+  }
+  function hardenUi() {
+    const infoButton = document.querySelector('#infoBtn');
+    if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
+    document.querySelectorAll('#apiOn,#apiOff').forEach((node) => { node.style.display = 'none'; });
+    const note = document.querySelector('#apiDialog .note'); if (note) note.textContent = '';
+    document.querySelector('#apiDialog h2').textContent = 'API 连接';
+    document.querySelector('#apiDialog p').textContent = '密钥只保存在后端；这里展示真实连接状态，不读取或保存密钥。';
+    document.querySelector('#apiHelp')?.remove();
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('#apiSide') || event.target.closest('#apiEntry')) {
+        event.preventDefault(); event.stopImmediatePropagation(); openRealApi();
+      }
+      if (event.target.closest('#infoBtn')) {
+        event.preventDefault(); event.stopImmediatePropagation(); openRealInfo(event);
+      }
+      if (event.target.closest('#newGroup')) {
+        event.preventDefault(); event.stopImmediatePropagation(); openConfiguredNew(event);
+      }
+    }, true);
+    document.querySelector('#create')?.addEventListener('click', createConfiguredGroup, true);
+    document.querySelector('#composer')?.addEventListener('submit', realSend, true);
+    document.querySelector('#send')?.addEventListener('click', realSend, true);
+    document.querySelector('#stream')?.addEventListener('click', async (event) => {
+      const target = event.target.closest('[data-changes]');
+      if (!target) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      const group = B.groups.find((g) => g.id === B.activeId);
+      const task = group?.tasks?.[target.dataset.changes];
+      if (!group || !task) return;
+      try {
+        const diff = await api(`/api/projects/${encodeURIComponent(group.projectId)}/diff?taskId=${encodeURIComponent(task.id)}`);
+        task.changes = (diff.files || []).slice(0, 30).map((file) => ({
+          file: file.path,
+          adds: (file.diff || '').split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).length,
+          dels: (file.diff || '').split('\n').filter((line) => line.startsWith('-') && !line.startsWith('---')).length,
+          summary: file.status || 'changed',
+        }));
+      } catch (error) {
+        B.toast('改动读取失败：' + error.message);
+      }
+      B.openDetail(task.id, 'changes');
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); event.stopImmediatePropagation(); openRealApi();
+      }
+    }, true);
+    document.querySelector('#groups')?.addEventListener('contextmenu', (event) => {
+      const row = event.target.closest('[data-group]');
+      if (!row) return;
+      event.preventDefault();
+      B.activeId = row.dataset.group;
+      B.render();
+      openRealInfo();
+    });
+  }
+  async function boot() {
+    overlay('正在读取本机项目与 Agent…');
+    try {
+      if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi-AI Studio 桌面端打开。');
+      await loadAll();
+      hardenUi();
+      const inspector = document.querySelector('#inspector');
+      if (inspector) inspector.scrollTop = 0;
+      hideOverlay();
+      clearTimeout(refreshTimer);
+      scheduleRefresh();
+      B.toast('已进入项目群聊 · 真实项目数据');
+    } catch (error) {
+      fail(error.message || String(error));
+    }
+  }
+  boot();
+})();

@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-AI Studio · 项目群聊</title>
+<style>
+:root{
+  --ink:#20372b; --ink2:#5e7366; --ink3:#8b9d91; --line:#e0e9e2; --line2:#cfdfd4;
+  --bg:#e9efea; --shell:#f8fbf8; --rail:#eff5f0; --white:#fff; --soft:#f4f9f5;
+  --green:#27745b; --green2:#1f5d49; --green-soft:#e5f2e9; --green-pale:#f0f8f3;
+  --violet:#6d5bd0; --blue:#356ca8; --orange:#a65f23; --red:#ad4b42;
+  --shadow:0 30px 90px rgba(26,55,42,.18),0 8px 24px rgba(26,55,42,.07);
+  --r:22px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1000px 580px at 2% -10%,#fff,transparent 62%),radial-gradient(900px 650px at 100% 110%,#c7dbcc,transparent 62%),linear-gradient(155deg,#e5ece6,#dce8df 52%,#edf2ed);color:var(--ink);font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px 22px 22px;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.ic{width:16px;height:16px;flex:none}
+/* strip */
+.strip{width:min(1520px,100%);height:32px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#657b6e;font-size:11px;padding:0 4px 9px}
+.strip-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.demo-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.65);border:1px solid #cddfd3;border-radius:99px;padding:3px 9px;color:var(--green2);font-weight:750;letter-spacing:.02em}
+.demo-dot{width:6px;height:6px;border-radius:50%;background:#32906b;box-shadow:0 0 0 3px rgba(50,144,107,.12)}
+.strip-right{display:flex;align-items:center;gap:7px;color:#8a9d90;white-space:nowrap}
+kbd{font:10px/1.3 inherit;color:#607a69;background:#fbfdfb;border:1px solid #d3e1d7;border-bottom-width:2px;border-radius:4px;padding:1px 4px}
+/* app */
+.app{width:min(1520px,100%);height:min(955px,calc(100vh - 60px));min-height:640px;position:relative;display:grid;grid-template-columns:306px minmax(0,1fr) 374px;background:var(--shell);border:1px solid rgba(255,255,255,.9);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+/* sidebar */
+.sidebar{display:flex;flex-direction:column;min-height:0;min-width:0;padding:20px 14px 14px;background:var(--rail);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:1px 4px 18px}
+.brand-mark{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#3b8a6c,#1c5744);box-shadow:0 8px 18px rgba(31,94,73,.23);position:relative;flex:none}
+.brand-mark:after{content:"";position:absolute;inset:3px;border:1px solid rgba(255,255,255,.22);border-radius:8px}
+.brand-mark .ic{width:20px;height:20px}
+.brand-name{font-size:15px;font-weight:760;line-height:1.15;letter-spacing:-.01em}
+.brand-sub{font-size:9px;letter-spacing:.16em;color:#81998a;font-weight:700;margin-top:4px}
+.side-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 2px 13px}
+.btn{border:1px solid var(--line2);background:#fff;color:var(--ink2);border-radius:9px;padding:7px 9px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover{background:var(--soft);border-color:#b9d3c2}.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 5px 13px rgba(39,116,91,.19)}.btn.primary:hover{background:var(--green2)}
+.btn .ic{width:13px;height:13px}
+.side-actions .btn{justify-content:flex-start;padding-left:8px}
+.search{display:flex;align-items:center;gap:7px;margin:0 2px 12px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fbfdfb;color:#9aab9f}
+.search .ic{width:14px;height:14px}.search input{width:100%;min-width:0;border:0;background:none;outline:0;font-size:11px;color:var(--ink)}.search input::placeholder{color:#9aab9f}
+.caption{font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:#8a9d91;font-weight:750;padding:0 7px 6px}
+.group-list{min-height:0;overflow:auto;padding:0 1px 8px;scrollbar-width:thin;scrollbar-color:#ccddd2 transparent}.group-list::-webkit-scrollbar{width:4px}.group-list::-webkit-scrollbar-thumb{background:#ccddd2;border-radius:99px}
+.group{width:100%;display:flex;align-items:center;gap:9px;padding:9px 8px;margin:2px 0;border:1px solid transparent;border-radius:12px;background:none;text-align:left;transition:background .15s,border-color .15s}
+.group:hover{background:rgba(255,255,255,.7);border-color:#e2ece5}.group.active{background:#dfeee5;border-color:#c8dfd2;box-shadow:0 4px 13px rgba(39,116,91,.07)}
+.group-copy{min-width:0;flex:1}.group-name{display:flex;align-items:center;gap:5px;font-weight:750;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.group-last{font-size:10px;color:#7b9082;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.group-models{font-size:9px;color:#91a297;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.group-time{font-size:9px;color:#94a69a;flex:none;align-self:flex-start;padding-top:2px}
+.mini-count{font-size:8px;font-weight:700;color:#6d927f;border:1px solid #d5e7db;background:#f4faf6;border-radius:99px;padding:1px 4px;white-space:nowrap}
+.empty{padding:20px 10px;text-align:center;color:#93a69a;font-size:11px;line-height:1.7}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding:10px 2px 0}
+.api-entry{width:100%;display:flex;align-items:center;gap:8px;padding:8px 9px;background:#fbfdfb;border:1px solid #cee2d5;border-radius:10px;text-align:left;transition:background .15s,border-color .15s}.api-entry:hover{background:#f0f8f3;border-color:#b7d2c0}
+.api-key{width:25px;height:25px;display:grid;place-items:center;border-radius:7px;background:#e8f3ed;color:var(--green);flex:none}.api-key .ic{width:13px;height:13px}
+.api-copy{min-width:0;flex:1}.api-copy b{display:block;font-size:11px;line-height:1.2}.api-copy small{display:block;font-size:9px;color:#81988a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:7px;height:7px;border-radius:50%;background:#31916b;box-shadow:0 0 0 3px rgba(49,145,107,.12);flex:none}.dot.off{background:#b28a62;box-shadow:0 0 0 3px rgba(178,138,98,.12)}
+.foot-hints{display:flex;justify-content:space-between;gap:5px;font-size:8px;color:#94a59a;margin-top:8px}.foot-hints kbd{font-size:8px;padding:0 3px}
+/* chat */
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;background:var(--white)}
+.chat:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;background-image:radial-gradient(#dce9e1 .6px,transparent .6px);background-size:18px 18px;mask-image:linear-gradient(#000,transparent 72%)}
+.chat-head{flex:none;height:84px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 25px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.82);position:relative;z-index:1}
+.ident{display:flex;align-items:center;gap:11px;min-width:0}
+.head-copy{min-width:0}.title-line{display:flex;align-items:center;gap:7px;min-width:0}.title-line h1{font-size:19px;line-height:1.2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:770;letter-spacing:-.01em}
+.demo-badge{font-size:8px;letter-spacing:.1em;color:#8c673e;background:#fbf1e4;border:1px solid #efdfca;border-radius:4px;padding:2px 5px;font-weight:800;flex:none}
+.subline{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10px;color:#85998c;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subline .sep{width:3px;height:3px;background:#c4d3c9;border-radius:50%}
+.head-actions{display:flex;align-items:center;gap:6px;flex:none}.icon-btn{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);background:#fff;border-radius:8px;color:#6c8376}.icon-btn:hover{background:var(--soft);color:var(--green)}
+.flow-toggle{display:none;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 8px;font-size:10px;color:var(--ink2)}
+.context{margin:11px 25px 0;display:flex;align-items:center;gap:6px;border:1px solid #e1ece5;background:#f8fbf9;border-radius:8px;padding:7px 9px;font-size:10px;color:#6e8577;position:relative;z-index:1;min-width:0}.context .ic{color:var(--green);width:13px;height:13px}.context b{color:#3f604e;font-weight:750;flex:none}.context span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.context .ctx-state{margin-left:auto;flex:none;font-size:9px;font-weight:700;color:#648b75}
+.stream{flex:1;overflow:auto;min-height:0;padding:15px 25px 9px;position:relative;z-index:1;scrollbar-width:thin;scrollbar-color:#d5e4da transparent}.stream::-webkit-scrollbar{width:5px}.stream::-webkit-scrollbar-thumb{background:#d5e4da;border-radius:99px}
+.day{text-align:center;margin:2px 0 14px;color:#9aab9f;font-size:9px;letter-spacing:.03em}.day span{background:#f7faf8;border:1px solid #e9f0eb;border-radius:99px;padding:3px 8px}
+.msg{display:flex;align-items:flex-start;gap:8px;margin:0 0 13px;position:relative}.msg.mine{justify-content:flex-end}.msg-body{max-width:min(700px,84%);min-width:0}.msg.mine .msg-body{max-width:min(640px,84%);display:flex;flex-direction:column;align-items:flex-end}
+.meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:9px;color:#8a9e91;margin:1px 0 4px}.msg.mine .meta{justify-content:flex-end}.meta b{font-size:10px;color:#4f6c5a}.role-tag{font-size:8px;background:#f0f7f3;border:1px solid #deebe3;border-radius:3px;padding:1px 4px;color:#658777}.model-tag{font-size:8px;color:#758f80;background:#f7faf8;border-radius:3px;padding:1px 4px}
+.bubble{background:#f3f8f4;border:1px solid #e3ede6;border-radius:3px 11px 11px 11px;padding:8px 11px;font-size:12px;line-height:1.58;color:#2c4437;word-break:break-word;box-shadow:0 1px 1px rgba(24,54,40,.02)}.msg.mine .bubble{background:#dff0e5;border-color:#cfe8d8;border-radius:11px 3px 11px 11px;color:#264738}
+.mention{color:var(--green);background:#e8f5ed;border-radius:3px;padding:0 2px;font-weight:750}.msg.mine .mention{color:#216247;background:#d0e8d8}
+.quote{border-left:2px solid #a9cdb8;background:#f9fcf9;border-radius:4px;padding:4px 7px;margin:0 0 6px;color:#728a7b;font-size:10px;line-height:1.4}.quote b{display:block;color:#4f715d;font-size:9px;margin-bottom:1px}
+.msg-actions{position:absolute;right:0;bottom:-16px;display:flex;gap:3px;opacity:0;transform:translateY(-2px);transition:.15s;z-index:2}.msg:hover .msg-actions,.msg:focus-within .msg-actions{opacity:1;transform:translateY(0)}.msg.mine .msg-actions{right:3px}
+.mini{border:1px solid #dce9e0;background:#fff;border-radius:4px;padding:2px 5px;display:flex;align-items:center;gap:3px;color:#718a7a;font-size:8px;box-shadow:0 2px 5px rgba(22,56,39,.05)}.mini:hover{color:var(--green);border-color:#b8d6c4}.mini .ic{width:10px;height:10px}
+.task-card{margin:0 0 14px 39px;max-width:min(620px,86%);background:#fbfefc;border:1px solid #d7e8dd;border-radius:11px;padding:10px 11px;box-shadow:0 5px 15px rgba(28,75,51,.05);position:relative}.task-card:before{content:"";position:absolute;left:-23px;top:15px;width:14px;border-top:1px solid #d7e8dd}
+.task-top{display:flex;align-items:center;gap:7px;min-width:0}.task-icon{width:25px;height:25px;display:grid;place-items:center;border-radius:7px;background:#e9f4ed;color:var(--green);flex:none}.task-icon .ic{width:13px;height:13px}.task-name{font-size:11px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.badge{margin-left:auto;flex:none;font-size:8px;font-weight:800;border-radius:99px;padding:2px 6px;border:1px solid}.badge.blocked{background:#fbeee9;border-color:#efd8cc;color:#a35d3d}.badge.running{background:#e9f3fb;border-color:#d6e5f3;color:#376e9d}.badge.done{background:#e4f3e9;border-color:#cfe7d8;color:#287451}
+.task-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#768c7d;font-size:9px;margin:7px 0}.task-meta .sp{width:2px;height:2px;border-radius:50%;background:#b3c4b8}.task-bar{height:3px;background:#edf4ef;border-radius:99px;overflow:hidden;margin:0 0 8px}.task-bar i{display:block;height:100%;background:linear-gradient(90deg,#77b698,var(--green));border-radius:99px}
+.task-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.task-btn{border:1px solid #dce9e0;background:#f7fbf8;border-radius:6px;padding:4px 6px;display:inline-flex;align-items:center;gap:3px;color:#5c7b68;font-size:9px}.task-btn:hover{color:var(--green);border-color:#bcd8c6;background:#edf8f1}.task-btn .ic{width:11px;height:11px}.task-note{margin-left:auto;font-size:8px;color:#9caaa0}
+.sys{display:flex;align-items:flex-start;gap:7px;max-width:min(660px,86%);margin:0 0 13px 39px;padding:7px 9px;border:1px solid #eee1cd;border-radius:8px;background:#fffaf2;color:#866746;font-size:10px;line-height:1.45}.sys .ic{width:14px;height:14px;color:#b77a39;flex:none;margin-top:1px}.sys b{color:#79552c}.sys button{border:0;background:#f3e5d0;color:#7c562e;border-radius:4px;padding:2px 5px;font-size:9px;font-weight:700;margin-left:4px}
+.noapi{display:flex;align-items:center;gap:7px;max-width:min(650px,86%);margin:0 0 13px 39px;padding:8px 9px;border:1px solid #ecd9c4;border-radius:8px;background:#fff9f3;color:#826440;font-size:10px;line-height:1.45}.noapi .ic{color:#b4773b;width:15px;height:15px;flex:none}.noapi button{margin-left:auto;flex:none;border:1px solid #e6d1b9;background:#fff;color:#8b5c2d;border-radius:5px;padding:3px 5px;font-size:9px;font-weight:700}
+/* composer */
+.composer-wrap{flex:none;padding:7px 25px 16px;position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 24%)}
+.reply-bar{display:flex;align-items:center;gap:6px;padding:5px 9px;background:#f6fbf7;border:1px solid #d7e7dd;border-radius:8px 8px 0 0;color:#6b8474;font-size:10px}.reply-bar[hidden]{display:none}.reply-bar b{color:#426653;flex:none}.reply-bar span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.reply-bar button{margin-left:auto;border:0;background:none;color:#81998a;padding:1px;display:grid;place-items:center}.reply-bar .ic{width:11px;height:11px}
+.composer{border:1px solid #d5e4da;background:#fff;border-radius:10px;box-shadow:0 4px 14px rgba(31,70,49,.06);transition:border-color .15s,box-shadow .15s}.composer:focus-within{border-color:#aacbbb;box-shadow:0 6px 20px rgba(31,70,49,.09)}
+.composer-top{display:flex;align-items:center;gap:6px;padding:7px 9px 0}.at{border:1px solid #dce9e0;background:#f8fbf9;border-radius:5px;width:21px;height:21px;display:grid;place-items:center;color:#5f806d;font-size:12px;font-weight:800;padding:0}.at:hover{background:#edf8f1;color:var(--green)}.hint{font-size:8px;color:#9eaea3;margin-left:auto;white-space:nowrap}
+.composer textarea{display:block;width:100%;min-height:35px;max-height:110px;resize:none;border:0;outline:0;background:none;padding:6px 10px 1px;font-size:12px;line-height:1.5;color:#2c4437;scrollbar-width:thin}.composer textarea::placeholder{color:#a0b0a5}
+.composer-bottom{display:flex;align-items:center;gap:6px;padding:1px 7px 7px}.task-mode{display:inline-flex;align-items:center;gap:4px;border:1px solid #e0ece3;background:#f2f8f4;border-radius:5px;padding:3px 5px;color:#648371;font-size:9px;font-weight:700}.task-mode.active{background:#e3f2e9;border-color:#cae3d3;color:#246246}.task-mode .ic{width:10px;height:10px}.draft{font-size:8px;color:#9aab9f}.send{margin-left:auto;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:7px;background:var(--green);color:#fff;padding:6px 10px;font-size:10px;font-weight:750;box-shadow:0 4px 10px rgba(39,116,91,.2)}.send:hover{background:var(--green2)}.send:disabled{opacity:.45;box-shadow:none;cursor:default}.send .ic{width:12px;height:12px}
+.mention-pop{position:absolute;left:10px;right:10px;bottom:72px;max-height:210px;overflow:auto;background:#fff;border:1px solid #d6e5dc;border-radius:9px;box-shadow:0 16px 38px rgba(19,57,36,.16);padding:5px;z-index:8}.mention-pop[hidden]{display:none}.mention-title{font-size:8px;letter-spacing:.1em;color:#94a69a;padding:3px 6px 4px;font-weight:750}.mention-item{width:100%;display:flex;align-items:center;gap:7px;border:0;background:none;border-radius:6px;padding:5px 6px;text-align:left}.mention-item:hover,.mention-item.active{background:#edf8f1}.mention-item .name{font-size:11px;font-weight:750;color:#426250}.mention-item .role{font-size:9px;color:#8b9e91}.mention-item .model{margin-left:auto;font-size:8px;color:#849b8b;background:#f6faf7;border:1px solid #e5eee8;border-radius:4px;padding:1px 4px;white-space:nowrap}
+/* inspector */
+.inspector{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;border-left:1px solid var(--line);background:linear-gradient(180deg,#fbfdfb,#f5faf6);scrollbar-width:thin;scrollbar-color:#d0e0d6 transparent}.inspector::-webkit-scrollbar{width:4px}.inspector::-webkit-scrollbar-thumb{background:#d0e0d6;border-radius:99px}
+.inspector > *{flex:none}
+.insp-top{display:flex;align-items:center;justify-content:space-between;padding:21px 19px 3px}.insp-title{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:770}.insp-title .ic{color:var(--green);width:17px;height:17px}.insp-top .icon-btn{display:none;width:25px;height:25px}
+.kicker{font-size:8px;letter-spacing:.16em;color:#8fa397;font-weight:750;padding:0 20px 10px}
+.step-card{margin:0 16px 13px;padding:11px 12px;border:1px solid #cfe4d6;border-radius:12px;background:linear-gradient(145deg,#f2faf5,#e7f4eb);position:relative;overflow:hidden}.step-card:after{content:"";position:absolute;right:-24px;top:-32px;width:100px;height:100px;border-radius:50%;border:12px solid rgba(39,116,91,.055)}
+.step-top{display:flex;align-items:center;gap:6px;font-size:9px;color:#628271;font-weight:700;position:relative;z-index:1}.step-top .pill{background:#d9ede0;color:#286349;border-radius:99px;padding:2px 6px}.step-top .state{margin-left:auto;border-radius:99px;padding:2px 6px;font-size:8px;color:#9b6b3e;background:#fcf2e4;border:1px solid #eddec8}.step-top .state.running{color:#376b9a;background:#eaf4fc;border-color:#d4e4f2}.step-top .state.done{color:#27714f;background:#e6f4ea;border-color:#d1e8d9}
+.step-card h2{font-size:14px;line-height:1.3;margin:8px 0 3px;color:#26483a;position:relative;z-index:1}.step-card p{font-size:9px;color:#719081;margin:0;min-height:14px;position:relative;z-index:1}.bar{height:3px;border-radius:99px;background:rgba(39,116,91,.12);margin-top:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
+.steps{padding:0 17px;display:grid;gap:1px}.step{display:grid;grid-template-columns:23px 1fr auto;gap:8px;padding:7px 2px;position:relative;min-height:43px;border-radius:7px}.step:not(:last-child):before{content:"";position:absolute;left:13px;top:31px;bottom:-2px;border-left:1px solid #d8e7dd}.step-num{width:22px;height:22px;position:relative;z-index:1;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;background:#eef4f0;border:1px solid #e1ebe4;color:#879b8e}.step.done .step-num{background:#e3f2e8;border-color:#cfe6d7;color:#267550}.step.current .step-num{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 0 0 4px #e3f2e8}.step-copy b{display:block;font-size:11px;color:#617a6b;line-height:1.3}.step.current .step-copy b{font-size:12px;color:#1f5e48}.step-copy small{display:block;font-size:9px;color:#9aab9e;margin-top:1px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:195px}.step.current .step-copy small{color:#6b8677;white-space:normal}.step-state{font-size:8px;color:#a3b1a7;padding-top:3px}.step.done .step-state{color:#4c956d}.step.current .step-state{color:#2c7658;font-weight:750}
+.blocked{margin:9px 16px 0;padding:9px 10px;border:1px solid #ebd2c5;background:#fff7f1;border-radius:8px;display:flex;gap:7px;color:#895538;font-size:9px;line-height:1.5}.blocked .ic{width:13px;height:13px;color:#b66c40;flex:none;margin-top:1px}.blocked b{display:block;color:#7e4a2e;font-size:10px;margin-bottom:2px}
+.section{margin:14px 16px 0;border-top:1px solid #e1ebe4;padding-top:12px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}.section-head b{font-size:11px;color:#3c5e4b;font-weight:770}.section-head span{font-size:8px;color:#97a89c}.section-head button{border:0;background:#eaf5ee;color:#346a50;border-radius:4px;padding:3px 5px;font-size:8px;font-weight:750;display:inline-flex;gap:3px;align-items:center}.section-head button .ic{width:9px;height:9px}
+.handoff{border:1px solid #d7e7dc;background:#fff;border-radius:10px;padding:9px;box-shadow:0 3px 11px rgba(31,77,51,.04)}.handoff-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.handoff-top b{font-size:10px;color:#466553}.handoff-top span{font-size:8px;color:#90a397}.transfer{display:flex;align-items:flex-start;gap:6px;position:relative;min-height:64px}.endpoint{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.endpoint .role{font-size:9px;font-weight:750;color:#506a5b;white-space:nowrap}.endpoint .model{font-size:7px;color:#8b9f91;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track{flex:1;height:37px;position:relative;border-bottom:1px dashed #a9c9b6;margin-top:9px}.track:before{content:"";position:absolute;left:0;right:0;bottom:-4px;border-bottom:1px dashed #c9ddcf}.plane{position:absolute;right:5px;bottom:1px;color:#3e8e6c;width:17px;height:17px;transform:rotate(3deg);transition:opacity .15s}.track .head{position:absolute;right:0;bottom:-8px;color:#6da88a;font-size:18px;line-height:1}.flight{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:7px;color:#9caea2;white-space:nowrap}.transfer.play .plane{animation:fly .85s cubic-bezier(.22,.8,.35,1) both}.transfer.play .receiver{animation:receive .5s .65s ease-out both}@keyframes fly{from{right:calc(100% - 21px);transform:translateY(5px) rotate(-14deg);opacity:.2}40%{opacity:1}to{right:5px;transform:translateY(0) rotate(3deg);opacity:1}}@keyframes receive{0%,100%{transform:none}45%{transform:translateY(-2px) scale(1.06);box-shadow:0 0 0 5px #c9e9d5}}
+.handoff-meta{display:flex;justify-content:space-between;gap:5px;border-top:1px solid #eff5f1;padding-top:6px;margin-top:4px;font-size:8px;color:#95a79b}.handoff-meta b{color:#5e806c;font-weight:700}.event{font-size:7px;color:#a2b1a6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.models{display:flex;gap:4px;flex-wrap:wrap}.model-chip{display:inline-flex;align-items:center;gap:3px;border:1px solid #e2ece6;background:#fff;border-radius:4px;padding:2px 4px;font-size:8px;color:#62816f}.model-chip i{width:4px;height:4px;border-radius:50%;background:var(--c,#6b9b82);flex:none}.model-chip span{color:#9aaba0}
+.member-line{display:flex;align-items:center;gap:5px;margin-top:5px;min-width:0}.member-line .name{font-size:9px;color:#506d5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.member-line .model{margin-left:auto;font-size:8px;color:#8da093;white-space:nowrap}
+.history{display:grid;gap:4px}.history button{border:1px solid #e1ece5;background:#fbfdfb;border-radius:5px;padding:4px 5px;display:flex;align-items:center;gap:4px;font-size:8px;color:#668474;text-align:left}.history button:hover{border-color:#bed9c7;background:#f3faf5}.history button .ic{width:9px;height:9px;color:#5d997b}.history .when{margin-left:auto;color:#9bada0}
+.insp-foot{margin-top:auto;border-top:1px solid #e1ebe4;padding:10px 17px 14px;display:flex;align-items:center;justify-content:space-between;gap:5px;color:#96a79b;font-size:8px}.reduce{border:1px solid #dce9e0;background:#fbfdfb;color:#718a7a;border-radius:4px;padding:2px 4px;font-size:8px}
+/* avatars */
+.av{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none;position:relative;overflow:hidden;background:var(--c,#5b8f76)}.av .ic{width:55%;height:55%}.av:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%);pointer-events:none}.av.brand{background:#fff;border:1px solid #dce8df;padding:4px}.av.brand img{width:100%;height:100%;object-fit:contain;display:block}.av.brand:after{display:none}.av.brand-deepseek{background:#fff url('assets/providers/deepseek.svg') center/72% no-repeat}.av.brand-openai{background:#fff url('assets/providers/openai.svg') center/66% no-repeat}.av.brand-anthropic{background:#fff url('assets/providers/anthropic.svg') center/62% no-repeat}.av.brand-qwen{background:#fff url('assets/providers/qwen.svg') center/70% no-repeat}
+.av.violet{background:linear-gradient(145deg,#8b77e7,#6250bf)}.av.blue{background:linear-gradient(145deg,#5d93cf,#326699)}.av.green{background:linear-gradient(145deg,#58a77e,#2c7657)}.av.orange{background:linear-gradient(145deg,#d29a62,#a8662c)}.av.red{background:linear-gradient(145deg,#ce7b70,#aa4c43)}.av.user{background:linear-gradient(145deg,#91a99b,#5d7869)}
+.composite{width:42px;height:42px;flex:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;padding:2px;border:1px solid #deebe1;border-radius:10px;background:#fbfdfb;overflow:hidden}.composite .av{width:100%;height:100%;border-radius:3px}.composite .av .ic{width:10px;height:10px}.composite.one{grid-template-columns:1fr;grid-template-rows:1fr}.composite.one .av{border-radius:6px}.composite .more{display:grid;place-items:center;font-size:6px;color:#658573;background:#edf5ef;border-radius:3px}.head-av{width:48px;height:48px}.head-av .av .ic{width:13px;height:13px}
+/* dialogs */
+dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);box-shadow:0 28px 90px rgba(15,45,30,.3);max-width:calc(100vw - 30px);max-height:calc(100vh - 30px)}dialog::backdrop{background:rgba(20,42,32,.44);backdrop-filter:blur(3px)}
+.dialog{width:min(560px,calc(100vw - 30px));padding:21px 23px 19px}.dialog.small{width:min(470px,calc(100vw - 30px))}.dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}.dialog-head h2{margin:0;font-size:17px;letter-spacing:-.01em}.dialog-head p{margin:4px 0 0;font-size:10px;color:#879a8d;line-height:1.5}.x{border:1px solid #e1ebe4;background:#fbfdfb;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:#7b9183;flex:none}.x .ic{width:12px;height:12px}
+.api-summary{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #dcebe1;background:#f4faf6;border-radius:9px;margin:4px 0 11px}.api-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#e6f3eb;color:var(--green);flex:none}.api-icon .ic{width:14px;height:14px}.api-summary b{display:block;font-size:11px}.api-summary small{display:block;font-size:9px;color:#879b8e;margin-top:2px}.api-summary .state{margin-left:auto;font-size:9px;font-weight:750;color:#2f7c5a;white-space:nowrap}.api-summary .state.off{color:#a07142}
+.provider{display:flex;align-items:center;gap:8px;padding:8px 1px;border-bottom:1px solid #eef4f0}.provider:last-child{border:0}.p-mark{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:#f2f7f3;border:1px solid #e4eee7;color:#658777;font-size:9px;font-weight:800;flex:none}.provider b{display:block;font-size:10px}.provider small{display:block;font-size:8px;color:#92a398;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:290px}.p-state{margin-left:auto;border-radius:99px;padding:2px 5px;font-size:8px;font-weight:750;color:#438765;background:#edf7f0;white-space:nowrap}.p-state.off{color:#a07044;background:#fbf1e6}
+.demo-control{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fcfbf7;border:1px dashed #e7ddca;border-radius:8px;padding:8px;margin-top:11px}.demo-control b{font-size:9px;color:#897556}.seg{border:1px solid #e4d9c7;background:#fff;color:#846c4d;border-radius:4px;padding:2px 5px;font-size:8px}.seg.active{background:#f3e8d4;border-color:#ddcdb2;color:#6f532e;font-weight:750}.note{font-size:9px;color:#8b9d92;line-height:1.5;margin-top:9px}.note code{font-family:Consolas,monospace;font-size:8px;background:#f5faf6;padding:1px 3px;border-radius:3px;color:#5f7d6b}
+.field{width:100%;border:1px solid #dce8df;background:#fbfdfb;border-radius:7px;padding:8px 9px;font-size:11px;outline:0;margin-top:4px}.field:focus{border-color:#a8ccb6;background:#fff}.label{display:block;font-size:10px;font-weight:750;color:#536d5d;margin:10px 0 0}.roles{border:1px solid #e3eee7;background:#fbfdfb;border-radius:8px;padding:7px;display:grid;gap:3px;margin-top:8px;max-height:185px;overflow:auto}.role-row{display:flex;align-items:center;gap:5px;font-size:9px;color:#607d6b}.role-row .av{width:19px;height:19px;border-radius:4px}.role-row b{min-width:52px;color:#476854;font-size:9px}.role-row .rm{margin-left:auto;color:#849c8c;background:#f1f8f3;border:1px solid #e2eee6;border-radius:3px;padding:1px 3px;font-size:7px;white-space:nowrap}.error{display:none;margin-top:8px;border:1px solid #f0d7cf;background:#fff5f2;color:#9b4f42;border-radius:6px;padding:6px 8px;font-size:9px;line-height:1.45}.error.show{display:block}
+.dialog-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}.dialog-actions .btn{padding:6px 10px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid #e7efe9;margin:3px 0 11px}.tab{border:0;background:none;border-bottom:2px solid transparent;padding:6px 8px;font-size:10px;color:#8b9e92}.tab.active{color:var(--green);border-color:var(--green);font-weight:750}
+.list{display:grid;gap:5px}.change{display:flex;align-items:center;gap:6px;border:1px solid #edf4ef;border-radius:6px;padding:6px 7px;font-size:9px;color:#5a7463}.change .file{font-family:Consolas,monospace;font-size:9px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.change .stat{margin-left:auto;font-size:8px;color:#67977c;white-space:nowrap}.add{color:#378359}.del{color:#b66b5e}.test{display:flex;align-items:center;gap:6px;border:1px solid #edf4ef;border-radius:6px;padding:6px 7px;font-size:9px;color:#5a7463}.test .mark{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#eaf6ee;color:#2d825a;flex:none;font-size:8px}.test .mark.fail{background:#fbecea;color:#a54e43}.test .mark.pending{background:#f6f2e9;color:#9a7b47}.test .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.test .dur{margin-left:auto;font-size:8px;color:#93a79a;white-space:nowrap}
+.kbd{display:grid;gap:6px}.kbd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:#5f7767}.kbd-row kbd{font-size:9px;padding:2px 4px}
+.toast{position:fixed;left:50%;bottom:25px;transform:translate(-50%,15px);opacity:0;pointer-events:none;background:#223d30;color:#fff;border-radius:7px;padding:7px 11px;font-size:10px;box-shadow:0 10px 30px rgba(18,42,29,.25);transition:.2s;z-index:50}.toast.show{opacity:1;transform:translate(-50%,0)}
+.reduce-motion .transfer.play .plane,.reduce-motion .transfer.play .receiver{animation:none!important}
+@media(max-width:1240px){.app{grid-template-columns:282px minmax(0,1fr) 344px}.chat-head{padding:0 20px}.context{margin-left:20px;margin-right:20px}.stream{padding-left:20px;padding-right:20px}.composer-wrap{padding-left:20px;padding-right:20px}.step-copy small{max-width:170px}}
+@media(max-width:1080px){.app{grid-template-columns:256px minmax(0,1fr) 324px}.subline .hide-narrow{display:none}.step-copy small{max-width:150px}}
+@media(max-width:940px){.app{grid-template-columns:238px minmax(0,1fr)}.inspector{position:absolute;right:0;top:0;bottom:0;z-index:12;width:min(360px,92vw);transform:translateX(100%);transition:transform .2s;box-shadow:-14px 0 36px rgba(21,52,35,.16)}.inspector.open{transform:translateX(0)}.insp-top .icon-btn{display:grid}.flow-toggle{display:inline-flex}.app{min-height:580px}}
+@media(max-width:720px){body{padding:7px}.strip{height:27px;font-size:9px;padding-bottom:6px}.strip-right{display:none}.app{height:calc(100vh - 36px);min-height:500px;grid-template-columns:1fr;border-radius:14px}.sidebar{display:none}.chat-head{height:73px;padding:0 12px}.title-line h1{font-size:17px}.head-av{width:39px;height:39px}.context{margin:8px 12px 0}.stream{padding:12px 12px 7px}.composer-wrap{padding:5px 12px 10px}.task-card,.sys,.noapi{margin-left:31px;max-width:calc(100% - 31px)}.msg-body{max-width:88%}.msg-actions{position:static;opacity:1;padding-top:2px;justify-content:flex-end}.step-card{margin-left:12px;margin-right:12px}.steps{padding-left:13px;padding-right:13px}.section{margin-left:13px;margin-right:13px}.insp-foot{padding-left:13px;padding-right:13px}}
+@media(prefers-reduced-motion:reduce){.transfer.play .plane,.transfer.play .receiver{animation:none!important}.bar i,.task-bar i,.inspector{transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 3 10l7 4 4 7 7-18L10 14"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="5"/><path d="m14 14 5 5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 7-7M15 8l2 2m-5 1 2 2"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-14a3 3 0 0 1 0 6m1 2a4 4 0 0 1 3 4v2"/></symbol>
+<symbol id="i-quote" viewBox="0 0 24 24"><path d="M7 7h10v6H9l-2 4z"/><path d="M15 11h4v6h-2l-2 3"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.3 7.8l4.5 8.3m6.9-8.3-4.5 8.3"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4z"/><path d="M12 9v5m0 3v.2"/></symbol>
+</defs></svg>
+
+<div class="strip">
+  <div class="strip-left"><span class="demo-pill"><i class="demo-dot"></i>演示工作区</span><span>群聊、任务、五步进度和交接均为演示数据，不会写入现有项目</span></div>
+  <div class="strip-right"><span>键盘</span><kbd>Alt ↑↓</kbd> 切群 <kbd>Ctrl K</kbd> API <kbd>Alt R</kbd> 重播</div>
+</div>
+
+<div class="app">
+  <aside class="sidebar" aria-label="项目群聊">
+    <div class="brand"><div class="brand-mark"><svg class="ic"><use href="#i-spark"></use></svg></div><div><div class="brand-name">Multi-AI Studio</div><div class="brand-sub">PROJECT ROOMS</div></div></div>
+    <div class="side-actions"><button class="btn primary" id="newGroup" type="button"><svg class="ic"><use href="#i-plus"></use></svg>建群</button><button class="btn" id="apiSide" type="button"><svg class="ic"><use href="#i-key"></use></svg>API 连接</button></div>
+    <label class="search"><svg class="ic"><use href="#i-search"></use></svg><input id="search" type="search" placeholder="搜索项目群聊" aria-label="搜索项目群聊" autocomplete="off"></label>
+    <div class="caption">我的项目</div>
+    <div class="group-list" id="groups" role="list"></div>
+    <div class="side-foot"><button class="api-entry" id="apiEntry" type="button" aria-haspopup="dialog"><span class="api-key"><svg class="ic"><use href="#i-key"></use></svg></span><span class="api-copy"><b>API 连接</b><small id="apiEntryText">DeepSeek / OpenAI 已就绪</small></span><span class="dot" id="apiDot"></span></button><div class="foot-hints"><span><kbd>Alt ↑↓</kbd> 切群</span><span><kbd>Ctrl K</kbd> API</span></div></div>
+  </aside>
+
+  <main class="chat" aria-label="当前项目群聊">
+    <header class="chat-head">
+      <div class="ident"><div class="composite head-av" id="headAv"></div><div class="head-copy"><div class="title-line"><h1 id="groupName">额度面板</h1><span class="demo-badge">DEMO</span></div><div class="subline" id="subline"></div></div></div>
+      <div class="head-actions"><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>流程</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
+    </header>
+    <div class="context" id="context"></div>
+    <div class="stream" id="stream" aria-live="polite"></div>
+    <div class="composer-wrap">
+      <div class="reply-bar" id="replyBar" hidden><span>引用 <b id="replyName"></b></span><span id="replyText"></span><button id="replyClose" type="button" aria-label="取消引用"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+      <div class="mention-pop" id="mention" hidden></div>
+      <form class="composer" id="composer">
+        <div class="composer-top"><button class="at" id="at" type="button" title="指定 Agent" aria-label="指定 Agent">@</button><span class="hint" id="composerHint">发送给本群团队</span></div>
+        <textarea id="input" rows="1" placeholder="输入任务或消息… Enter 发送，Shift+Enter 换行" aria-label="输入任务或消息"></textarea>
+        <div class="composer-bottom"><button class="task-mode active" id="taskMode" type="button"><svg class="ic"><use href="#i-flow"></use></svg>作为任务</button><span class="draft" id="draft"></span><button class="send" id="send" type="submit" disabled>发送<svg class="ic"><use href="#i-send"></use></svg></button></div>
+      </form>
+    </div>
+  </main>
+
+  <aside class="inspector" id="inspector" aria-label="交付进度与交接">
+    <div class="insp-top"><div class="insp-title"><svg class="ic"><use href="#i-doc"></use></svg>交付轨道</div><button class="icon-btn" id="inspClose" type="button" aria-label="关闭流程面板"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+    <div class="kicker">五步交付 · DEMO LIVE</div>
+    <div class="step-card"><div class="step-top"><span class="pill" id="stepNo">第 4 / 5 步</span><span id="stepState">测试验证</span><span class="state" id="stepBadge">阻塞</span></div><h2 id="stepTitle">测试验证</h2><p id="stepSub">测试 Agent · DeepSeek V3.2</p><div class="bar"><i id="stepBar" style="width:60%"></i></div></div>
+    <div class="steps" id="steps"></div>
+    <div id="blocked"></div>
+    <div class="section"><div class="section-head"><b>Agent 交接</b><button id="replay" type="button"><svg class="ic"><use href="#i-replay"></use></svg>重播</button></div><div class="handoff"><div class="handoff-top"><b id="handoffTitle">审查 Agent → 测试 Agent</b><span id="handoffStatus">已接收</span></div><div class="transfer" id="transfer"><div class="endpoint" id="from"></div><div class="track"><svg class="plane"><use href="#i-send"></use></svg><span class="head">›</span><span class="flight">paper plane</span></div><div class="endpoint" id="to"></div></div><div class="handoff-meta"><span id="handoffNote"></span><b id="handoffTime"></b></div><div class="event" id="handoffEvent"></div></div></div>
+    <div class="section"><div class="section-head"><b>本群模型</b><span id="modelCount"></span></div><div class="models" id="models"></div></div>
+    <div class="section"><div class="section-head"><b>Agent 成员</b><span>实际模型</span></div><div id="members"></div></div>
+    <div class="section"><div class="section-head"><b>历史交接</b><span>运行事件</span></div><div class="history" id="history"></div></div>
+    <div class="insp-foot"><span>演示数据 · 不写回项目</span><button class="reduce" id="reduce" type="button">减少动效</button></div>
+  </aside>
+</div>
+
+<dialog id="apiDialog"><div class="dialog"><div class="dialog-head"><div><h2>API 连接</h2><p>密钥由现有后端安全保存并做预算保护的真实调用验证；前端不保存密钥。</p></div><button class="x" data-close="apiDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div class="api-summary"><span class="api-icon"><svg class="ic"><use href="#i-key"></use></svg></span><div><b id="apiTitle">演示已连接</b><small id="apiSummary">DeepSeek / OpenAI 可用 · 最后验证 17:01</small></div><span class="state" id="apiState">已连通</span></div><div id="providers"></div><div class="demo-control"><b>演示状态</b><button class="seg active" id="apiOn" type="button">已连接</button><button class="seg" id="apiOff" type="button">未连接</button><span style="font-size:8px;color:#9b886b">仅验收未连通流程，不模拟真实密钥验证</span></div><p class="note">生产接入：<code>PATCH /api/settings/providers/:id</code> 保存密钥，<code>POST /api/settings/providers/:id/test</code> 小额度验证，发送任务前由后端检查 API 和预算。</p><div class="dialog-actions"><button class="btn" data-close="apiDialog" type="button">关闭</button><button class="btn primary" id="apiHelp" type="button">生产接入说明</button></div></div></dialog>
+<dialog id="newDialog"><div class="dialog"><div class="dialog-head"><div><h2>新建项目群</h2><p>按当前已接通模型自动生成默认角色组合。</p></div><button class="x" data-close="newDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><label class="label" for="newName">群名</label><input class="field" id="newName" placeholder="例如：设置页重构" autocomplete="off"><label class="label" for="newProject">项目</label><select class="field" id="newProject"><option>额度面板</option><option>设备监控</option><option>发布工具</option><option>+ 新建项目目录</option></select><label class="label" for="newMode">模型组合</label><select class="field" id="newMode"><option value="auto">自动：使用已接通模型组合</option><option value="deepseek">只用 DeepSeek（同一模型承担多角色）</option></select><div class="roles" id="rolePreview"></div><div class="error" id="newError"></div><div class="dialog-actions"><button class="btn" data-close="newDialog" type="button">取消</button><button class="btn primary" id="create" type="button">创建群聊</button></div></div></dialog>
+<dialog id="detail"><div class="dialog"><div class="dialog-head"><div><h2 id="detailTitle">任务详情</h2><p id="detailSub">演示任务</p></div><button class="x" data-close="detail" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div class="tabs"><button class="tab active" data-tab="changes" type="button">改动</button><button class="tab" data-tab="tests" type="button">测试结果</button></div><div id="detailBody"></div><div class="dialog-actions"><button class="btn" data-close="detail" type="button">关闭</button></div></div></dialog>
+<dialog id="infoDialog"><div class="dialog"><div class="dialog-head"><div><h2>群信息</h2><p>角色、实际模型和本群 API 状态。</p></div><button class="x" data-close="infoDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="infoBody"></div><div class="dialog-actions"><button class="btn" data-close="infoDialog" type="button">关闭</button></div></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const ROLES=[['plan','方案制定','方案','spark'],['build','代码实现','开发','code'],['review','代码审查','审查','check'],['test','测试验证','测试','test'],['deliver','交付结果','交付','send']];
+const COLORS=['violet','blue','green','orange','red'];
+const PROVIDERS=[
+  {name:'DeepSeek',model:'DeepSeek V3.2',connected:true,note:'Windows 保存 · 17:01 验证 · 预算保护中'},
+  {name:'OpenAI',model:'GPT-5.2',connected:true,note:'Windows 保存 · 16:58 验证 · 预算保护中'},
+  {name:'Anthropic',model:'Claude Sonnet 4.5',connected:false,note:'未配置密钥 · 不参与自动组合'},
+  {name:'Qwen',model:'Qwen3-Max',connected:false,note:'价格未知 · 预算保护阻断验证'}
+];
+let apiConnected=true,reduceMotion=false,mentionIndex=-1,taskMode=true,activeId='quota',query='',detailTaskId=null,detailTab='changes';
+const $=s=>document.querySelector(s);
+const IC=n=>'<svg class="ic"><use href="#i-'+n+'"></use></svg>';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=t=>esc(t).replace(/@([^\s@，。；、]{1,16})/g,'<span class="mention">@$1</span>');
+const time=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+const member=(g,id)=>g.members.find(m=>m.id===id)||g.members[0];
+const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
+const av=(m,extra='')=>m?.logoClass?`<span class="av brand ${m.logoClass} ${extra}" title="${esc(m?.name||'')}"></span>`:m?.logo?`<span class="av brand ${extra}" title="${esc(m?.name||'')}"><img src="${esc(m.logo)}" alt=""></span>`:`<span class="av ${m?.color||'green'} ${extra}" title="${esc(m?.name||'')}">${IC(m?.icon||'spark')}</span>`;
+const composite=(g,cls='')=>`<span class="composite ${cls} ${g.members.length===1?'one':''}">${g.members.slice(0,4).map(m=>av(m)).join('')}${g.members.length>4?'<span class="more">+'+ (g.members.length-4)+'</span>':''}</span>`;
+const uid=p=>p+'_'+Math.random().toString(36).slice(2,8);
+const clone=x=>JSON.parse(JSON.stringify(x));
+function makeTask(title,status,step,percent,extra){
+  return Object.assign({id:uid('task'),title,status,step,percent,note:'演示任务 · 不写入项目',
+    changes:[{file:'src/window-toolbar.tsx',adds:18,dels:2,summary:'新增工具栏按钮'},{file:'src/styles/toolbar.css',adds:7,dels:1,summary:'按钮与焦点状态'}],
+    tests:[{name:'toolbar.contract.test.ts',status:'pass',duration:'42ms'},{name:'window-restore.integration.test.ts',status:'pending',duration:'等待环境'}]},extra||{});
+}
+function stepsFor(current,currentState='current'){
+  return ROLES.map((r,i)=>({number:i+1,key:r[0],label:r[1],status:i+1<current?'done':i+1===current?currentState:'todo',note:i+1<current?'已完成':i+1===current?(currentState==='done'?'已完成':'进行中'):'等待上一步'}));
+}
+const MEMBERS={
+  quota:[
+    {id:'qp',name:'林策',role:'plan',provider:'DeepSeek',model:'DeepSeek V3.2',color:'violet',icon:'spark'},
+    {id:'qb',name:'周行',role:'build',provider:'DeepSeek',model:'DeepSeek V3.2',color:'blue',icon:'code'},
+    {id:'qr',name:'顾南',role:'review',provider:'DeepSeek',model:'DeepSeek V3.2',color:'green',icon:'check'},
+    {id:'qt',name:'叶青',role:'test',provider:'DeepSeek',model:'DeepSeek V3.2',color:'orange',icon:'test'},
+    {id:'qd',name:'苏禾',role:'deliver',provider:'DeepSeek',model:'DeepSeek V3.2',color:'red',icon:'send'}
+  ],
+  monitor:[
+    {id:'mp',name:'Mira',role:'plan',provider:'Anthropic',model:'Claude Sonnet 4.5',color:'violet',icon:'spark'},
+    {id:'mb',name:'Evan',role:'build',provider:'OpenAI',model:'GPT-5.2',color:'blue',icon:'code'},
+    {id:'mr',name:'Kai',role:'review',provider:'DeepSeek',model:'DeepSeek V3.2',color:'green',icon:'check'},
+    {id:'mt',name:'Iris',role:'test',provider:'Qwen',model:'Qwen3-Max',color:'orange',icon:'test'},
+    {id:'md',name:'Noah',role:'deliver',provider:'OpenAI',model:'GPT-5.2',color:'red',icon:'send'}
+  ]
+};
+const BASE=clone([
+  {id:'quota',name:'额度面板',project:'额度面板',when:'17:12',members:MEMBERS.quota,steps:(()=>{const s=stepsFor(4);s[3].note='阻塞：等待 Windows 签名环境';return s})(),currentTask:'tq',taskBlocked:'测试环境缺少 Windows 签名证书，窗口最小化/恢复无法完成验收。',currentHandoff:'hq2',handoffList:[
+    {id:'hq2',from:'qr',to:'qt',fromModel:'DeepSeek V3.2',toModel:'DeepSeek V3.2',at:'17:06',note:'审查通过，转交测试验证',status:'received'},
+    {id:'hq1',from:'qb',to:'qr',fromModel:'DeepSeek V3.2',toModel:'DeepSeek V3.2',at:'17:05',note:'实现完成，转交代码审查',status:'received'}
+  ],tasks:{tq:makeTask('给额度面板加一个最小化按钮，窗口恢复后状态不能丢','blocked',4,60,{id:'tq',reason:'测试环境缺少 Windows 签名证书，窗口最小化/恢复无法完成验收。',next:'连接签名测试环境后重试。',changes:[{file:'src/window-toolbar.tsx',adds:31,dels:4,summary:'新增最小化按钮、恢复状态和无障碍标签'},{file:'src/styles/toolbar.css',adds:12,dels:3,summary:'按钮布局与 focus-visible 状态'},{file:'src/window-state.ts',adds:8,dels:1,summary:'恢复窗口尺寸与位置'}],tests:[{name:'window-toolbar.contract.test.ts',status:'pass',duration:'42ms'},{name:'window-state.unit.test.ts',status:'pass',duration:'18ms'},{name:'window-restore.integration.test.ts',status:'pending',duration:'等待签名环境'}]})},messages:[
+    {id:'qm1',kind:'user',text:'给额度面板加一个最小化按钮，窗口恢复后状态不能丢。',at:'17:02'},
+    {id:'qm2',kind:'agent',memberId:'qp',text:'我拆成三个小步：工具栏按钮、窗口状态持久化、恢复行为测试。@周行 先实现前两步，@顾南 关注窗口 API 兼容性。',at:'17:02'},
+    {id:'qm3',kind:'agent',memberId:'qb',text:'最小化按钮已加上，窗口状态通过 session 保存并在恢复时回填。改动 3 个文件，交给审查。',at:'17:05'},
+    {id:'qm4',kind:'agent',memberId:'qr',text:'代码审查通过：没有阻塞性问题，边界条件已覆盖。@叶青 请验证最小化和恢复。',at:'17:06',quote:{name:'周行',text:'改动 3 个文件，交给审查。'}},
+    {id:'qm5',kind:'task',taskId:'tq',at:'17:06'}
+  ],draft:'',reply:null},
+  {id:'monitor',name:'设备监控',project:'设备监控',when:'16:41',members:MEMBERS.monitor,steps:stepsFor(2),currentTask:'tm',taskBlocked:'',currentHandoff:'hm1',handoffList:[
+    {id:'hm1',from:'mp',to:'mb',fromModel:'Claude Sonnet 4.5',toModel:'GPT-5.2',at:'16:25',note:'方案确认，转交开发实现',status:'received'}
+  ],tasks:{tm:makeTask('给设备监控增加告警严重级别筛选器','running',2,35,{id:'tm',changes:[{file:'src/alerts/AlertFilter.tsx',adds:46,dels:2,summary:'新增严重级别筛选器和空状态'},{file:'src/alerts/filters.ts',adds:19,dels:0,summary:'筛选条件与 URL 参数同步'}],tests:[{name:'alert-filter.contract.test.ts',status:'pending',duration:'等待实现'},{name:'alert-filter.integration.test.ts',status:'pending',duration:'未开始'}]})},messages:[
+    {id:'mm1',kind:'user',text:'给设备监控增加一个告警筛选器，支持按严重级别过滤，筛选条件要保留在 URL。',at:'16:25'},
+    {id:'mm2',kind:'agent',memberId:'mp',text:'方案：用 URL query 保存 severity，新增一个筛选条和空状态；@Evan 负责实现，@Kai 重点看边界条件。',at:'16:25'},
+    {id:'mm3',kind:'agent',memberId:'mb',text:'筛选器和 URL 同步已经接上，正在补空状态和测试。先同步一下当前改动。',at:'16:38'},
+    {id:'mm4',kind:'task',taskId:'tm',at:'16:39'}
+  ],draft:'',reply:null}
+]);
+let groups=clone(BASE);
+
+function active(){return groups.find(g=>g.id===activeId)||groups[0]}
+function hOf(g,id){return g.handoffList.find(h=>h.id===id)||g.handoffList[0]}
+function taskOf(g){return g.currentTask?g.tasks[g.currentTask]:null}
+function stepOf(g){return g.steps.find(s=>s.status==='current')||g.steps[0]}
+function renderSidebar(){
+  const q=query.trim().toLowerCase();
+  const list=groups.filter(g=>!q||(g.name+' '+g.project+' '+g.members.map(m=>m.name+m.model).join(' ')).toLowerCase().includes(q));
+  $('#groups').innerHTML=list.length?list.map(g=>{
+    const is=g.id===activeId;const last=[...g.messages].reverse().find(m=>m.kind==='user'||m.kind==='agent');
+    const lastText=last?((last.kind==='user'?'你：':member(g,last.memberId).name+'：')+last.text.replace(/@\S+/g,'@…')).slice(0,34):'还没有消息';
+    const models=[...new Set(g.members.map(m=>m.model))].join(' · ');
+    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}<span class="mini-count">${g.members.length} Agents</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
+  }).join(''):'<div class="empty">没有匹配的项目群聊。<br>清空搜索或新建一个群。</div>';
+  $('#apiEntryText').textContent=apiConnected?'DeepSeek / OpenAI 已就绪':'演示未连接 · 发送前会拦截';
+  $('#apiDot').classList.toggle('off',!apiConnected);
+}
+function renderHead(){
+  const g=active();$('#headAv').innerHTML=composite(g);$('#groupName').textContent=g.name;
+  const models=[...new Set(g.members.map(m=>m.model))];
+  $('#subline').innerHTML=`<span>${esc(g.project)}</span><span class="sep"></span><span>${g.members.length} 位 Agent</span><span class="sep"></span><span class="hide-narrow">${esc(models.slice(0,2).join(' + ')+(models.length>2?' +'+(models.length-2):''))}</span><span class="sep"></span><span style="color:#668e78">${apiConnected?'演示连接正常':'演示 API 未连接'}</span>`;
+  const t=taskOf(g);
+  $('#context').innerHTML=t?`${IC('flow')}<b>当前任务</b><span>${esc(t.title)}</span><span class="ctx-state">${t.status==='blocked'?'已暂停':t.status==='running'?'执行中':t.status==='done'?'已交付':'排队'} · ${t.step}/5</span>`:`${IC('flow')}<b>当前任务</b><span>还没有任务，输入一句话开始</span><span class="ctx-state">待创建</span>`;
+}
+function messageHTML(g,m){
+  if(m.kind==='user'){
+    return `<article class="msg mine"><div class="msg-body"><div class="meta"><b>你</b><span>·</span><span>${esc(m.at)}</span></div>${m.quote?`<div class="quote"><b>引用 ${esc(m.quote.name)}</b>${esc(m.quote.text)}</div>`:''}<div class="bubble">${link(m.text)}</div><div class="msg-actions"><button class="mini" data-quote="${m.id}" type="button">${IC('quote')}引用</button></div></div>${av({name:'你',color:'user',icon:'people'})}</article>`;
+  }
+  if(m.kind==='agent'){
+    const mm=member(g,m.memberId),r=role(mm);
+    return `<article class="msg">${av(mm)}<div class="msg-body"><div class="meta"><b>${esc(mm.name)}</b><span class="role-tag">${esc(r[2])} Agent</span><span class="model-tag">${esc(mm.model)}</span><span>·</span><span>${esc(m.at)}</span></div>${m.quote?`<div class="quote"><b>引用 ${esc(m.quote.name)}</b>${esc(m.quote.text)}</div>`:''}<div class="bubble">${link(m.text)}</div><div class="msg-actions"><button class="mini" data-quote="${m.id}" type="button">${IC('quote')}引用</button></div></div></article>`;
+  }
+  if(m.kind==='task'){
+    const t=g.tasks[m.taskId];if(!t)return '';
+    const label=t.status==='blocked'?'测试阻塞':t.status==='running'?'执行中':t.status==='done'?'已完成':'排队';
+    const pass=t.tests.filter(x=>x.status==='pass').length;
+    return `<article class="task-card"><div class="task-top"><span class="task-icon">${IC('doc')}</span><b class="task-name">${esc(t.title)}</b><span class="badge ${t.status}">${label}</span></div><div class="task-meta"><span>改动 ${t.changes.length} 个文件</span><span class="sp"></span><span>${pass}/${t.tests.length} 测试通过</span><span class="sp"></span><span>${esc(t.note)}</span></div><div class="task-bar"><i style="width:${t.percent}%"></i></div><div class="task-actions"><button class="task-btn" data-changes="${t.id}" type="button">${IC('code')}查看改动</button><button class="task-btn" data-tests="${t.id}" type="button">${IC('test')}测试结果</button><span class="task-note">${t.status==='blocked'?'等待环境':t.status==='running'?'运行中':t.real?'真实任务':'演示数据'}</span></div></article>`;
+  }
+  if(m.kind==='noapi')return `<div class="noapi">${IC('alert')}<span><b>还没有连接模型。</b> 任务未启动，输入已保留；连接 API 后可以继续。</span><button data-api="1" type="button">去连接</button></div>`;
+  if(m.kind==='sys')return `<div class="sys">${IC('alert')}<span>${esc(m.text)}${m.api?` <button data-api="1" type="button">打开 API 连接</button>`:''}</span></div>`;
+  return '';
+}
+function renderMessages(){
+  const g=active();
+  $('#stream').innerHTML='<div class="day"><span>今天 · '+(g.demo?'演示会话':'项目会话')+'</span></div>'+g.messages.map(m=>messageHTML(g,m)).join('');
+  requestAnimationFrame(()=>{const s=$('#stream');s.scrollTop=s.scrollHeight});
+}
+function renderProgress(){
+  const g=active(),t=taskOf(g),cur=stepOf(g),idx=g.steps.findIndex(s=>s.status==='current');
+  const n=idx>=0?idx+1:0;const assignee=g.members.find(m=>m.role===cur.key)||g.members[0];
+  $('#stepNo').textContent='第 '+(n||1)+' / 5 步';$('#stepState').textContent=cur.label;
+  $('#stepBadge').textContent=t&&t.status==='blocked'?'阻塞':t&&t.status==='done'?'已完成':t&&t.status==='running'?'进行中':'待开始';
+  $('#stepBadge').className='state '+(t&&t.status==='running'?'running':t&&t.status==='done'?'done':'');
+  $('#stepTitle').textContent=t&&t.status==='blocked'?'已暂停：'+cur.label:cur.label;
+  $('#stepSub').textContent=(assignee?role(assignee)[2]+' Agent · '+assignee.model:'等待任务');
+  $('#stepBar').style.width=(t?t.percent:0)+'%';
+  $('#steps').innerHTML=g.steps.map((s,i)=>`<div class="step ${s.status==='done'?'done':s.status==='current'?'current':''}" aria-current="${s.status==='current'?'step':'false'}"><span class="step-num">${s.status==='done'?IC('check'):s.number}</span><span class="step-copy"><b>${esc(s.label)}</b><small>${esc(s.note)}</small></span><span class="step-state">${s.status==='done'?'完成':s.status==='current'?(t&&t.status==='blocked'?'阻塞':'当前'):''}</span></div>`).join('');
+  $('#blocked').innerHTML=t&&t.status==='blocked'?`<div class="blocked">${IC('alert')}<div><b>卡在第 ${t.step} 步 · ${esc(cur.label)}</b>${esc(t.reason)}<br><span style="color:#9a6c49">下一步：${esc(t.next||'处理阻塞后重试')}</span></div></div>`:'';
+}
+function renderHandoff(){
+  const g=active(),h=hOf(g,g.currentHandoff);$('#transfer').classList.remove('play');
+  if(!h){$('#from').innerHTML='';$('#to').innerHTML='';$('#handoffTitle').textContent='暂无交接';$('#handoffStatus').textContent='—';$('#handoffNote').textContent='等待运行事件';$('#handoffTime').textContent='';$('#handoffEvent').textContent='生产版只在真实交接事件时自动播放';return}
+  const f=member(g,h.from),t=member(g,h.to);
+  $('#from').innerHTML=`${av(f)}<span class="role">${esc(role(f)[2])} Agent</span><span class="model">${esc(h.fromModel)}</span>`;
+  $('#to').innerHTML=`${av(t,'receiver')}<span class="role">${esc(role(t)[2])} Agent</span><span class="model">${esc(h.toModel)}</span>`;
+  $('#handoffTitle').textContent=role(f)[2]+' Agent → '+role(t)[2]+' Agent';$('#handoffStatus').textContent=h.status==='received'?'已接收':'交接中';
+  $('#handoffNote').textContent=h.note;$('#handoffTime').textContent=h.at;$('#handoffEvent').textContent='事件 '+h.id+' · 读取当时模型';
+}
+function renderModels(){
+  const g=active();const uniq=[];for(const m of g.members)if(!uniq.some(x=>x.model===m.model&&x.provider===m.provider))uniq.push(m);
+  $('#models').innerHTML=uniq.map(m=>`<span class="model-chip" style="--c:${m.color==='violet'?'#7b63d6':m.color==='blue'?'#4d83b6':m.color==='green'?'#4a9771':m.color==='orange'?'#bd8244':'#bf6b60'}"><i></i>${esc(m.model)}<span>${esc(m.provider)}</span></span>`).join('');
+  $('#modelCount').textContent=g.members.length+' 位 Agent · '+uniq.length+' 个模型';
+  $('#members').innerHTML=g.members.map(m=>`<div class="member-line">${av(m)}<span class="name">${esc(m.name)} · ${esc(role(m)[2])}</span><span class="model">${esc(m.model)}</span></div>`).join('');
+  $('#history').innerHTML=g.handoffList.length?g.handoffList.map(h=>{const f=member(g,h.from),t=member(g,h.to);return `<button data-history="${h.id}" type="button">${IC('send')}<span>${esc(role(f)[2])} → ${esc(role(t)[2])}</span><span class="when">${esc(h.at)}</span></button>`}).join(''):'<div class="empty" style="padding:7px">暂无历史交接</div>';
+}
+function renderComposer(){
+  const g=active();
+  $('#input').value=g.draft||'';$('#input').style.height='auto';$('#input').style.height=Math.min(110,$('#input').scrollHeight)+'px';
+  $('#send').disabled=!$('#input').value.trim();$('#draft').textContent=g.draft?'草稿已保留':'';
+  $('#composerHint').textContent='发送给 '+g.members.slice(0,2).map(m=>role(m)[2]+' Agent').join(' / ')+(g.members.length>2?' 等':'');
+  $('#taskMode').classList.toggle('active',taskMode);
+  if(g.reply){$('#replyBar').hidden=false;$('#replyName').textContent=g.reply.name;$('#replyText').textContent=g.reply.text.slice(0,80)}else $('#replyBar').hidden=true;
+}
+function render(){renderSidebar();renderHead();renderMessages();renderProgress();renderHandoff();renderModels();renderComposer()}
+function switchGroup(id){
+  if(id===activeId)return;active().draft=$('#input').value;activeId=id;const g=active();g.reply=null;hideMention();
+  render();$('#input').value=g.draft||'';$('#input').focus({preventScroll:true});
+  if(window.innerWidth<=940)$('#inspector').classList.remove('open');
+}
+function replyTo(id){
+  const g=active(),m=g.messages.find(x=>x.id===id);if(!m)return;
+  g.reply={name:m.kind==='user'?'你':member(g,m.memberId).name,text:m.text};renderComposer();$('#input').focus();
+}
+function clearReply(){active().reply=null;renderComposer()}
+function startTask(text){
+  const g=active();const t=makeTask(text,'running',1,8,{changes:[{file:'src/task.md',adds:1,dels:0,summary:'任务记录'}],tests:[{name:'pending.test.ts',status:'pending',duration:'未开始'}],note:'演示运行 · 不写入项目'});t.id=uid('task');g.currentTask=t.id;g.tasks[t.id]=t;g.steps=stepsFor(1);g.currentHandoff='';g.taskBlocked='';g.messages.push({id:uid('m'),kind:'task',taskId:t.id,at:time()});
+  render();
+  [ [2,1200],[3,2400],[4,3700],[5,5200] ].forEach(([n,d])=>setTimeout(()=>{
+    if(g.currentTask!==t.id)return;
+    t.step=n;t.percent=n===1?12:n===2?38:n===3?62:n===4?84:100;g.steps=stepsFor(n,n===5?'done':'current');
+    if(n===2){const f=g.members.find(m=>m.role==='plan'),to=g.members.find(m=>m.role==='build');if(f&&to){const h={id:uid('evt'),from:f.id,to:to.id,fromModel:f.model,toModel:to.model,at:time(),note:'方案完成，转交代码实现',status:'received'};g.handoffList.unshift(h);g.currentHandoff=h.id;if(g.id===activeId)setTimeout(playHandoff,250)}}
+    if(n===4){const f=g.members.find(m=>m.role==='review'),to=g.members.find(m=>m.role==='test');if(f&&to){const h={id:uid('evt'),from:f.id,to:to.id,fromModel:f.model,toModel:to.model,at:time(),note:'审查通过，转交测试验证',status:'received'};g.handoffList.unshift(h);g.currentHandoff=h.id}}
+    if(n===5){t.status='done';t.note='演示完成 · 真实运行以事件为准';t.tests=t.tests.map(x=>({...x,status:'pass',duration:'演示'}));const d=g.members.find(m=>m.role==='deliver');g.messages.push({id:uid('m'),kind:'agent',memberId:d.id,text:'演示交付完成：任务卡、改动入口和测试结果均可在群内查看。真实执行仍由后台事件驱动。',at:time()})}
+    if(g.id===activeId)render();
+  },d));
+}
+function send(){
+  const g=active(),text=$('#input').value.trim();if(!text)return;
+  if(!apiConnected){g.draft=$('#input').value;g.messages.push({id:uid('m'),kind:'noapi',at:time()});render();toast('API 未连接：输入已保留，连接后可继续');return}
+  const quote=g.reply;g.reply=null;
+  g.messages.push({id:uid('m'),kind:'user',text,quote:quote?{name:quote.name,text:quote.text}:undefined,at:time()});
+  g.draft='';$('#input').value='';
+  if(taskMode)startTask(text);else render();
+  $('#input').focus();
+}
+function playHandoff(){
+  const g=active(),h=hOf(g,g.currentHandoff);if(!h){toast('当前群没有交接事件');return}
+  $('#transfer').classList.remove('play');void $('#transfer').offsetWidth;$('#handoffStatus').textContent='纸飞机飞行中…';$('#transfer').classList.add('play');
+  if(reduceMotion){$('#handoffStatus').textContent='已接收';toast('已重播（减少动效）');return}
+  setTimeout(()=>$('#handoffStatus').textContent='已接收',950);toast('演示：重播交接 '+h.id);
+}
+function openApi(){renderProviders();$('#apiDialog').showModal()}
+function renderProviders(){
+  $('#providers').innerHTML=PROVIDERS.map(p=>`<div class="provider"><span class="p-mark">${esc(p.name.slice(0,2).toUpperCase())}</span><div><b>${esc(p.name)} · ${esc(p.model)}</b><small>${esc(p.note)}</small></div><span class="p-state ${p.connected&&apiConnected?'':'off'}">${p.connected&&apiConnected?'已连接':p.connected?'演示未连接':'未配置'}</span></div>`).join('');
+  $('#apiTitle').textContent=apiConnected?'演示已连接':'演示未连接';$('#apiSummary').textContent=apiConnected?'DeepSeek / OpenAI 可用 · 最后验证 17:01':'任务启动前会检查并保留草稿';$('#apiState').textContent=apiConnected?'已连通':'未连通';$('#apiState').className='state '+(apiConnected?'':'off');$('#apiOn').classList.toggle('active',apiConnected);$('#apiOff').classList.toggle('active',!apiConnected);
+}
+function setApi(on){apiConnected=on;renderProviders();render();toast(on?'演示状态：API 已连接':'演示状态：API 未连接；发送会被拦截并保留草稿')}
+function rolePreview(){
+  const only=$('#newMode').value==='deepseek';const pool=apiConnected?(only?[PROVIDERS[0]]:PROVIDERS.filter(p=>p.connected)):[];
+  if(!pool.length){$('#rolePreview').innerHTML='<div class="empty" style="padding:6px">没有已接通的模型，先连接 API。</div>';return}
+  $('#rolePreview').innerHTML=ROLES.map((r,i)=>{const p=pool[i%pool.length];return `<div class="role-row">${av({color:COLORS[i],icon:r[3],name:p.name})}<b>${r[1]}</b><span>${r[2]} Agent</span><span class="rm">${esc(p.model)}</span></div>`}).join('');
+}
+function openNew(){$('#newName').value='';$('#newMode').value='auto';$('#newError').classList.remove('show');rolePreview();$('#newDialog').showModal();setTimeout(()=>$('#newName').focus(),40)}
+function createGroup(){
+  const name=$('#newName').value.trim();const err=$('#newError');
+  if(!name){err.textContent='请先给项目群起一个名字。';err.classList.add('show');return}
+  if(!apiConnected){err.textContent='API 未连接：群没有创建，群名和选择已保留。请先连接 API。';err.classList.add('show');return}
+  const only=$('#newMode').value==='deepseek';const pool=only?[PROVIDERS[0]]:PROVIDERS.filter(p=>p.connected);
+  if(!pool.length){err.textContent='没有已接通的模型，无法生成默认角色组合。';err.classList.add('show');return}
+  const base='new-'+Date.now();
+  const members=ROLES.map((r,i)=>{const p=pool[i%pool.length];return{id:base+'-'+r[0],name:r[2]+' Agent',role:r[0],provider:p.name,model:p.model,color:COLORS[i],icon:r[3]}});
+  const g={id:uid('group'),name,project:$('#newProject').value,when:'刚刚',members,steps:stepsFor(1),currentTask:'',tasks:{},currentHandoff:'',handoffList:[],messages:[{id:uid('m'),kind:'sys',text:'演示群聊已创建；角色组合由当前已接通模型自动生成。',at:time()}],draft:'',reply:null,taskBlocked:''};
+  groups.unshift(g);activeId=g.id;$('#newDialog').close();render();toast('已创建演示群聊 · 默认角色组合已生成');
+}
+function openDetail(taskId,tab){
+  const g=active(),t=g.tasks[taskId];if(!t)return;detailTaskId=taskId;detailTab=tab||'changes';
+  $('#detailTitle').textContent=t.title;$('#detailSub').textContent='任务卡 · '+g.name+' · '+(g.demo?'演示数据':'真实任务');
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===detailTab));renderDetail();$('#detail').showModal();
+}
+function renderDetail(){
+  const g=active(),t=g.tasks[detailTaskId];if(!t)return;
+  if(detailTab==='changes'){
+    $('#detailBody').innerHTML='<div class="list">'+t.changes.map(c=>`<div class="change">${IC('code')}<span class="file">${esc(c.file)}</span><span class="stat"><span class="add">+${c.adds}</span> <span class="del">-${c.dels}</span></span></div><div style="font-size:8px;color:#92a398;padding:0 6px 2px">${esc(c.summary)}</div>`).join('')+'</div><p class="note">演示改动摘要；生产版从任务工作区读取真实 diff 和文件列表。</p>';
+  }else{
+    $('#detailBody').innerHTML='<div class="list">'+t.tests.map(x=>`<div class="test"><span class="mark ${x.status==='fail'?'fail':x.status==='pending'?'pending':''}">${x.status==='pass'?'✓':x.status==='fail'?'!':'·'}</span><span class="name">${esc(x.name)}</span><span class="dur">${esc(x.duration)}</span></div>`).join('')+'</div><p class="note">演示测试记录；生产版从测试事件读取命令、退出码、stdout/stderr 和耗时。</p>';
+  }
+}
+function openInfo(){
+  const g=active();
+  $('#infoBody').innerHTML=`<div style="display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid #edf4ef">${composite(g)}<div><b style="font-size:13px">${esc(g.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(g.project)} · ${g.members.length} 位 Agent · 演示</div></div><span class="demo-badge" style="margin-left:auto">DEMO</span></div><div style="margin-top:10px">${g.members.map(m=>`<div class="member-line">${av(m)}<span class="name"><b>${esc(m.name)}</b> · ${esc(role(m)[2])} Agent</span><span class="model">${esc(m.model)}</span></div>`).join('')}</div><p class="note">切换群聊时，模型、聊天、五步进度和交接同时切换；每个群使用独立的模型组合。</p>`;
+  $('#infoDialog').showModal();
+}
+function hideMention(){$('#mention').hidden=true;mentionIndex=-1}
+function openMention(filter=''){
+  const g=active(),q=filter.toLowerCase();const list=g.members.filter(m=>!q||m.name.toLowerCase().includes(q)||role(m)[2].includes(q));
+  mentionIndex=list.length?0:-1;$('#mention').hidden=false;
+  $('#mention').innerHTML='<div class="mention-title">指定 Agent · 输入 @ 选择</div>'+(list.length?list.map((m,i)=>`<button class="mention-item ${i===0?'active':''}" data-mention="${m.id}" type="button">${av(m)}<span class="name">${esc(m.name)}</span><span class="role">${esc(role(m)[2])} Agent</span><span class="model">${esc(m.model)}</span></button>`).join(''):'<div class="empty" style="padding:7px">没有匹配的 Agent</div>');
+}
+function insertMention(id){
+  const g=active(),m=member(g,id),input=$('#input');const pos=input.selectionStart||input.value.length;const before=input.value.slice(0,pos),after=input.value.slice(input.selectionEnd||pos);const at=before.lastIndexOf('@');const prefix=at>=0?before.slice(0,at):before;
+  input.value=prefix+'@'+m.name+' '+after;const p=(prefix+'@'+m.name+' ').length;input.setSelectionRange(p,p);input.focus();hideMention();g.draft=input.value;$('#draft').textContent='草稿已保留';$('#send').disabled=!input.value.trim();
+}
+function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* events */
+$('#groups').addEventListener('click',e=>{const b=e.target.closest('[data-group]');if(b)switchGroup(b.dataset.group)});
+$('#search').addEventListener('input',e=>{query=e.target.value;renderSidebar()});
+$('#newGroup').addEventListener('click',openNew);$('#apiSide').addEventListener('click',openApi);$('#apiEntry').addEventListener('click',openApi);
+$('#apiOn').addEventListener('click',()=>setApi(true));$('#apiOff').addEventListener('click',()=>setApi(false));$('#apiHelp').addEventListener('click',()=>{toast('生产接口已列在交付回复中');$('#apiDialog').close()});
+$('#newMode').addEventListener('change',rolePreview);$('#create').addEventListener('click',createGroup);
+$('#infoBtn').addEventListener('click',openInfo);$('#flowToggle').addEventListener('click',()=>$('#inspector').classList.toggle('open'));$('#inspClose').addEventListener('click',()=>$('#inspector').classList.remove('open'));
+$('#reduce').addEventListener('click',()=>{reduceMotion=!reduceMotion;document.documentElement.classList.toggle('reduce-motion',reduceMotion);$('#reduce').textContent=reduceMotion?'恢复动效':'减少动效';toast(reduceMotion?'已减少动效':'已恢复动效')});
+$('#replay').addEventListener('click',playHandoff);
+$('#history').addEventListener('click',e=>{const b=e.target.closest('[data-history]');if(b){const g=active();g.currentHandoff=b.dataset.history;renderHandoff();playHandoff()}});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.close).close()));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{detailTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderDetail()}));
+$('#stream').addEventListener('click',e=>{
+  const q=e.target.closest('[data-quote]');if(q){replyTo(q.dataset.quote);return}
+  const c=e.target.closest('[data-changes]');if(c){openDetail(c.dataset.changes,'changes');return}
+  const t=e.target.closest('[data-tests]');if(t){openDetail(t.dataset.tests,'tests');return}
+  const a=e.target.closest('[data-api]');if(a){openApi();return}
+});
+$('#composer').addEventListener('submit',e=>{e.preventDefault();send()});
+$('#send').addEventListener('click',e=>{e.preventDefault();send()});
+$('#input').addEventListener('input',e=>{
+  const g=active();g.draft=e.target.value;$('#send').disabled=!e.target.value.trim();$('#draft').textContent=g.draft?'草稿已保留':'';e.target.style.height='auto';e.target.style.height=Math.min(110,e.target.scrollHeight)+'px';
+  const pos=e.target.selectionStart||0, before=e.target.value.slice(0,pos),m=/(?:^|\s)@([^\s@]*)$/.exec(before);if(m)openMention(m[1]);else hideMention();
+});
+$('#input').addEventListener('keydown',e=>{
+  if(!$('#mention').hidden){
+    const items=[...$('#mention').querySelectorAll('[data-mention]')];
+    if(e.key==='ArrowDown'){e.preventDefault();mentionIndex=Math.min(items.length-1,mentionIndex+1);items.forEach((x,i)=>x.classList.toggle('active',i===mentionIndex));return}
+    if(e.key==='ArrowUp'){e.preventDefault();mentionIndex=Math.max(0,mentionIndex-1);items.forEach((x,i)=>x.classList.toggle('active',i===mentionIndex));return}
+    if(e.key==='Enter'&&mentionIndex>=0){e.preventDefault();insertMention(items[mentionIndex].dataset.mention);return}
+    if(e.key==='Escape'){e.preventDefault();hideMention();return}
+  }
+  if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();send()}
+  else if(e.key==='Escape'&&!$('#replyBar').hidden)clearReply();
+});
+$('#mention').addEventListener('click',e=>{const b=e.target.closest('[data-mention]');if(b)insertMention(b.dataset.mention)});
+$('#at').addEventListener('click',()=>{const input=$('#input'),pos=input.selectionStart||input.value.length;input.value=input.value.slice(0,pos)+'@'+input.value.slice(input.selectionEnd||pos);input.setSelectionRange(pos+1,pos+1);input.focus();openMention('')});
+$('#replyClose').addEventListener('click',clearReply);
+$('#taskMode').addEventListener('click',()=>{taskMode=!taskMode;$('#taskMode').classList.toggle('active',taskMode);toast(taskMode?'下一条作为任务执行':'下一条作为普通消息发送')});
+document.addEventListener('keydown',e=>{
+  const open=[...document.querySelectorAll('dialog[open]')];
+  if(e.key==='Escape'){if(open.length){open.forEach(d=>d.close());e.preventDefault();return}if(!$('#mention').hidden){hideMention();e.preventDefault();return}}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openApi();return}
+  if(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const visible=groups.filter(g=>!query||(g.name+g.project).toLowerCase().includes(query.toLowerCase()));if(!visible.length)return;const i=Math.max(0,visible.findIndex(g=>g.id===activeId));const n=(i+(e.key==='ArrowDown'?1:-1)+visible.length)%visible.length;switchGroup(visible[n].id);return}
+  if(e.altKey&&e.key.toLowerCase()==='r'){e.preventDefault();playHandoff();return}
+  if(e.altKey&&/^[1-9]$/.test(e.key)){const g=groups[Number(e.key)-1];if(g)switchGroup(g.id)}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#mention')&&!e.target.closest('#at')&&!e.target.closest('#input'))hideMention()});
+
+window.__chatBridge = {
+  get groups(){ return groups; },
+  set groups(value){ groups = value; },
+  get activeId(){ return activeId; },
+  set activeId(value){ activeId = value; },
+  get apiConnected(){ return apiConnected; },
+  set apiConnected(value){ apiConnected = value; },
+  render,
+  openDetail,
+  toast
+};
+render();
+$('#input').focus();
+</script>
+<script src="group-chat.js"></script>
+</body>
+</html>

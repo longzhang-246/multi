@@ -33,7 +33,7 @@ export function hashWorkingFiles(worktreePath: string, files: string[]): Record<
 
 export function hashGitFiles(worktreePath: string, commit: string, files: string[]): Record<string, string> {
   const result: Record<string, string> = {};
-  for (const file of files) result[file] = sha256Buffer(execFileSync('git', ['show', `${commit}:${file}`], { cwd: worktreePath }));
+  for (const file of files) result[file] = sha256Buffer(execFileSync('git', ['show', `${commit}:${file}`], { cwd: worktreePath, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }));
   return result;
 }
 
@@ -81,7 +81,7 @@ export class LogConsistencyGuard {
 
     let actualCommit = '';
     if (input.expectedCommit && input.worktreePath) {
-      try { actualCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: input.worktreePath, encoding: 'utf8' }).trim(); }
+      try { actualCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: input.worktreePath, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
       catch (error) { evidence.push(`gitError=${(error as Error).message}`); }
       evidence.push(`actualCommit=${actualCommit || 'unknown'}`);
     }
