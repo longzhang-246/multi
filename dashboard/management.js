@@ -295,8 +295,10 @@
       const agent = agents.get(member.agentId);
       const provider = providers.get(agent?.providerId);
       const model = provider?.models?.find((item) => item.id === agent?.modelId);
-      const live = (progress.tasks || []).some((row) => row.status === 'running' || row.status === 'reviewing' || row.status === 'testing');
-      return `<article class="management-preview-node" data-state="${live ? 'running' : 'idle'}"><h3>${escapeHtml(agent?.name || member.agentId)}</h3><p>${escapeHtml(member.projectRole)}${member.isLead ? ' · 负责人' : ''}</p><p>${escapeHtml(provider?.name || 'Provider 未绑定')} / ${escapeHtml(model?.name || agent?.modelId || '模型未绑定')}</p><p>${live ? '项目有运行中任务' : '空闲或等待事件'}</p></article>`;
+      const agentTask = (progress.tasks || []).find((row) => row.agentProfileId === member.agentId
+        && ['running', 'reviewing', 'testing'].includes(row.status));
+      const live = Boolean(agentTask);
+      return `<article class="management-preview-node" data-state="${live ? 'running' : 'idle'}"><h3>${escapeHtml(agent?.name || member.agentId)}</h3><p>${escapeHtml(member.projectRole)}${member.isLead ? ' · 负责人' : ''}</p><p>${escapeHtml(provider?.name || 'Provider 未绑定')} / ${escapeHtml(model?.name || agent?.modelId || '模型未绑定')}</p><p>${agentTask ? `${escapeHtml(agentTask.stageLabel)} · ${escapeHtml(agentTask.taskId)}` : '空闲或等待事件'}</p></article>`;
     }).join('') || '<div class="management-empty">当前项目团队没有启用的 Agent。</div>';
     find('#managementPreviewEvents').innerHTML = (activity.events || []).slice().reverse().map((event) => `<li>${escapeHtml(new Date(event.at).toLocaleTimeString())} · ${escapeHtml(event.type)}${event.taskId ? ' · ' + escapeHtml(event.taskId) : ''}</li>`).join('') || '<li>暂无真实项目事件</li>';
     previewDialog.showModal();

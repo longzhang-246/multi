@@ -13,6 +13,8 @@ export interface TaskProgressView {
   status: 'pending' | 'running' | 'waiting' | 'reviewing' | 'testing' | 'paused' | 'blocked' | 'failed' | 'completed';
   completedSubtasks: number;
   totalSubtasks: number;
+  agentProfileId?: string;
+  agentName?: string;
   updatedAt: string;
 }
 
@@ -82,6 +84,8 @@ export function taskProgress(store: StateStore, taskId: string): TaskProgressVie
     status: statusFromTask(task),
     completedSubtasks,
     totalSubtasks,
+    agentProfileId: task.agentProfileId,
+    agentName: task.agentName,
     updatedAt: task.updatedAt,
   };
 }
