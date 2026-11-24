@@ -76,3 +76,6 @@
 
 - 全备用不可用：Handoff 生成后 Task 明确 Blocked，写 takeover_exhausted_paused 事件并保留 checkpoint；完整回归 306/306。
 
+
+- Schema v2 迁移/回滚：migrateStateV2/rollbackStateV2 + scripts/migrate-v2.js，先备份、只加字段/ID、保留 Usage/Task/Run；完整回归 307/307。正式用户迁移仍需确认。
+

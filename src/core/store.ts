@@ -82,7 +82,7 @@ export class StateStore extends EventEmitter {
       const raw = fs.readFileSync(this.statePath, 'utf8');
       try {
         const parsed = JSON.parse(raw) as StoreData;
-        if (!parsed || parsed.version !== 1) throw new Error('不支持的 state 版本');
+        if (!parsed || (parsed.version !== 1 && parsed.version !== 2)) throw new Error('不支持的 state 版本');
         this.data = { ...emptyState(), ...parsed };
       } catch (error) {
         const backup = `${this.statePath}.bak`;
