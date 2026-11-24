@@ -94,3 +94,6 @@
 
 - 合并 Codex 1.0.8 价格/Provider 验证修复（fix/1.0.8-软件问题 4fc6f10）；解决 budget-manager/server 冲突，完整回归 312/312。
 
+
+- Provider UI：设置页补齐 Claude/豆包/自定义选项；doubao/custom 走 OpenAI 兼容执行；Claude 运行时明确拒绝而非错误协议静默调用。
+

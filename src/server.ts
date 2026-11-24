@@ -223,6 +223,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const executionProvider = (kind: ProviderKind, model?: string, providerId?: string) => {
     if (kind === 'scripted') return new ScriptedProvider();
     if (kind === 'codex') return new CodexProvider();
+    if (kind === 'claude') throw new Error('Claude 运行时 Adapter 尚未完成；当前仅支持配置/连接探测，禁止按 OpenAI 协议静默调用');
     const candidates = settingsCenter.listProviders().filter((provider) => provider.kind === kind && provider.enabled);
     const provider = (providerId ? candidates.find((item) => item.id === providerId) : undefined)
       || candidates.find((item) => model && item.models.some((entry) => entry.modelId === model && entry.enabled))

@@ -3,7 +3,7 @@
 (() => {
   const byId = (id) => document.getElementById(id);
   const text = (id, value) => { byId(id).textContent = value; };
-  const providerNames = { deepseek: 'DeepSeek', openai: 'OpenAI / GPT', qwen: 'Qwen', codex: 'Codex CLI', scripted: 'Scripted' };
+  const providerNames = { deepseek: 'DeepSeek', openai: 'OpenAI / GPT', qwen: 'Qwen', claude: 'Claude', doubao: '豆包', custom: '自定义 API', codex: 'Codex CLI', scripted: 'Scripted' };
   const stages = {
     queue: 'queue', provider: 'dispatch', planner: 'planner', develop: 'develop',
     review: 'review', final_review: 'review', integrate: 'integrate',

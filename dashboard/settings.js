@@ -256,7 +256,7 @@
 
   const onboardingSteps = [
     { title: '欢迎使用 Multi-AI Studio', body: '你不需要写代码。先认识你的 AI 开发团队：规划、开发、审查、修复、测试和集成。' },
-    { title: '配置 AI Provider', body: 'Provider 是模型服务商（DeepSeek、OpenAI、Qwen、Codex CLI）。可以稍后配置真实 Key；Scripted 演示不需要 Key。', extra: '<p class="st-hint">提示：API Key 使用 Windows DPAPI 加密，不会明文保存或返回前端。</p>' },
+    { title: '配置 AI Provider', body: 'Provider 是模型服务商（DeepSeek、OpenAI、Qwen、Claude、豆包、OpenAI 兼容/自定义 API、Codex CLI）。可以稍后配置真实 Key；Scripted 演示不需要 Key。', extra: '<p class="st-hint">提示：API Key 使用 Windows DPAPI 加密，不会明文保存或返回前端。</p>' },
     { title: '选择默认模型', body: '每个 Provider 可以有多个模型。默认模型用于新任务；Agent 可以指定自己的模型。' },
     { title: '选择开发模式', body: '自动开发适合放手让 AI 完成；人工协作让你选择 Agent、暂停任务并批准高风险操作。', extra: '<div class="st-mode-grid"><button type="button" class="st-mode" data-st-mode="auto"><b>自动开发</b><span>AI 自动分工</span></button><button type="button" class="st-mode" data-st-mode="manual"><b>人工协作</b><span>由你掌控</span></button></div>' },
     { title: '设置预算和安全权限', body: '单任务和每日预算由后端强制；文件修改、终端和网络权限遵循最小权限，高风险动作继续人工审批。' },
