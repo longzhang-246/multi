@@ -588,9 +588,7 @@
       const logo = model.logoClass ? `<span class="av brand ${model.logoClass}" style="width:20px;height:20px"></span>` : `<span class="av brand" style="width:20px;height:20px">${ic('key')}</span>`;
       return `<label style="display:flex;align-items:center;gap:5px;border:1px solid #e1ece5;border-radius:6px;padding:5px;background:#fbfdfb;font-size:9px;color:#587664;cursor:pointer"><input type="checkbox" data-model-pick value="${esc(model.providerId)}|${esc(model.modelId)}" checked>${logo}<span style="min-width:0"><b style="display:block;font-size:9px;color:#42614f">${esc(model.providerName)}</b><small style="display:block;font-size:8px;color:#90a297;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:95px">${esc(model.modelName)}</small></span></label>`;
     }).join('');
-    preview.innerHTML = `<div style="font-size:9px;color:#668170;margin:2px 0 5px">已连接的模型（${models.length} 个）· 勾选要加入本群的模型，系统自动分配角色</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:7px">${cards}</div><div id="roleAuto"></div>`;
-    preview.querySelectorAll('[data-model-pick]').forEach((input) => input.addEventListener('change', renderAutoRoles));
-    renderAutoRoles();
+    preview.innerHTML = `<div style="font-size:9px;color:#668170;margin:2px 0 5px">已连接的模型（${models.length} 个）· 勾选要加入本群的模型；角色稍后在群设置里分配</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${cards}</div>`;
   }
   function renderAutoRoles() {
     const target = document.querySelector('#roleAuto');
