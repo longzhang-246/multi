@@ -501,7 +501,6 @@ export class AgentRuntime {
         };
       }
 
-      this.permission(task, agent, runId, 'git', `commit ${task.id}`, workspace.path);
       const commit = this.workspaces.commit(workspace, `feat(${task.taskKey}): ${task.title}`);
       this.store.updateRun(runId, {
         status: 'completed',
@@ -835,7 +834,6 @@ export class AgentRuntime {
             task.id, workspace as Workspace, runId, this.store, this.workspaces, artifactDir, abortSignal, task.acceptance,
           ),
           commit: () => {
-            this.permission(task, agent, runId, 'git', `commit ${task.id}`, workspace!.path);
             return this.workspaces.commit(workspace as Workspace, `feat(${task.taskKey}): ${task.title}`);
           },
           log,

@@ -1420,6 +1420,20 @@ export class AutonomousOrchestrator {
         }
       }
       try {
+        execFileSync('git', ['-C', project.rootPath, 'merge', '--ff-only', integrationWorkspace.branch], {
+          encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
+        });
+      } catch {
+        try {
+          execFileSync('git', ['-C', project.rootPath, 'merge', '--no-ff', integrationWorkspace.branch, '-m', `integrate: ${plan.summary}`], {
+            encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
+          });
+        } catch (mergeError) {
+          audit.consistency?.markIntegrationUnknown(integrationKey, `merge to project root failed: ${(mergeError as Error).message}`);
+          return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: '集成提交成功，但无法合并回项目主干: ' + (mergeError as Error).message };
+        }
+      }
+      try {
         audit.consistency?.persistCritical(integrationTask.id, { type: "task.completed", status: "Completed", taskId: integrationTask.id, data: { commit, fileHashes: workHashes } });
       } catch (error) {
         audit.consistency?.markIntegrationUnknown(integrationKey, `audit failed after commit: ${(error as Error).message}`);

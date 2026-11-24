@@ -161,7 +161,11 @@ export class ReviewGate {
     if (!test) issues.push('缺少测试结果');
     else if (!test.passed) issues.push(`测试失败: ${test.command} (exit ${test.exitCode})`);
     for (const file of changedFiles) {
-      if (task.fileClaims.length && !task.fileClaims.some((claim) => file === claim || file.startsWith(`${claim}/`))) {
+      const normalizedFile = file.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+/g, '/');
+      if (task.fileClaims.length && !task.fileClaims.some((claim) => {
+        const normalizedClaim = claim.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+/g, '/');
+        return normalizedFile === normalizedClaim || normalizedFile.startsWith(`${normalizedClaim}/`);
+      })) {
         issues.push(`修改了未声明文件: ${file}`);
       }
     }

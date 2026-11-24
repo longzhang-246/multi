@@ -288,9 +288,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const selectedModel = model
       || provider?.models.find((entry) => entry.enabled && entry.default)?.modelId
       || provider?.models.find((entry) => entry.enabled)?.modelId;
-    if (kind === 'deepseek') return new DeepSeekProvider({ apiKey, baseUrl: provider?.baseUrl, model: selectedModel });
-    if (kind === 'qwen') return new QwenProvider({ apiKey, baseUrl: provider?.baseUrl, model: selectedModel });
-    return new OpenAiProvider({ apiKey, baseUrl: provider?.baseUrl, model: selectedModel });
+    if (kind === 'deepseek') return new DeepSeekProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel });
+    if (kind === 'qwen') return new QwenProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel });
+    return new OpenAiProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel });
   };
 
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。
@@ -1892,7 +1892,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;
           const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value: unknown): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : (requestedProvider ? [] : undefined);
           const client = new DeepSeekPlanningClient();
-          const qwenCommander = qwen.available ? new QwenCommander(new QwenProvider()) : undefined;
+          const qwenProvider = executionProvider('qwen') as QwenProvider;
+          const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
           const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
           const codexReviewer = codex.available && (process.env.MDC_CROSS_REVIEW === '1' || process.env.MDC_REVIEWER_PROVIDER === 'codex')
             ? new CodexReviewer()
@@ -2079,7 +2080,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
         const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
         const client = new DeepSeekPlanningClient();
-        const qwenCommander = qwen.available ? new QwenCommander(new QwenProvider()) : undefined;
+        const qwenProvider = executionProvider('qwen') as QwenProvider;
+        const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
         const commanderProvider = process.env.MDC_COMMANDER_PROVIDER || 'qwen';
         const planner = commanderProvider === 'qwen' ? qwenCommander : (client.available ? new DeepSeekPlanner(client) : undefined);
         const orchestrator = new AutonomousOrchestrator(store, {

@@ -158,7 +158,7 @@ export class QwenProvider implements Provider {
 
   constructor(options: QwenOptions = {}) {
     this.apiKey = options.apiKey ?? process.env.DASHSCOPE_API_KEY ?? '';
-    this.baseUrl = (options.baseUrl ?? process.env.QWEN_BASE_URL ?? 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, '');
+    this.baseUrl = (options.baseUrl?.trim() || process.env.QWEN_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, '');
     this.model = options.model ?? process.env.QWEN_MODEL ?? 'qwen-max';
     this.timeoutMs = options.timeoutMs ?? 300000;
     this.fetchImpl = options.fetchImpl

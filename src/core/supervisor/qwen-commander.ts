@@ -93,9 +93,27 @@ export class QwenCommander implements Commander {
     const keys = new Set(parsed.tasks.map((task) => task.key).filter(Boolean));
     const tasks: PlannedTask[] = parsed.tasks.map((task, index) => {
       const key = String(task.key || `work-${index + 1}`);
-      const rawClaims = task.fileClaims as unknown;
+      let rawClaims = task.fileClaims as unknown;
+      if (typeof rawClaims === 'string') {
+        const text = rawClaims.trim();
+        if (text.startsWith('[')) {
+          try { const parsed = JSON.parse(text); if (Array.isArray(parsed)) rawClaims = parsed; } catch { /* keep raw string */ }
+        }
+      }
+      const projectRoot = String(input.project.rootPath || '').replace(/\\/g, '/').replace(/\/+$/, '');
       const claims = (Array.isArray(rawClaims) ? rawClaims : typeof rawClaims === 'string' ? [rawClaims] : [])
-        .filter((claim) => typeof claim === 'string' && claim && !claim.includes('..'));
+        .filter((claim): claim is string => typeof claim === 'string' && Boolean(claim) && !claim.includes('..'))
+        .map((claim) => {
+          let normalized = claim.replace(/\\/g, '/').replace(/^\.\/+/, '');
+          if (projectRoot && normalized.startsWith(`${projectRoot}/`)) normalized = normalized.slice(projectRoot.length + 1);
+          return normalized;
+        });
+      if (!claims.length) {
+        const text = `${task.title || ''} ${task.description || ''} ${input.goal}`;
+        const inferred = [...text.matchAll(/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:md|txt|js|ts|tsx|jsx|json|css|html|yml|yaml|py|go|rs|java|c|cpp|h|sql|sh)\b/g)]
+          .map((match) => match[0].replace(/^\.\//, ''));
+        if (inferred.length) claims.push(...inferred);
+      }
       if (!claims.length) throw new Error(`Qwen Commander 任务 ${key} 缺少 fileClaims`);
       const acceptance = (() => {
         const claimBases = claims
