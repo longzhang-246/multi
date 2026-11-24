@@ -237,7 +237,8 @@
         }).join('');
       }
       if (feed && blocked.length) feed.insertAdjacentHTML('afterbegin', blocked.slice(-4).reverse().map((b) => `<div class="feed-item blocked"><i></i><b>BLOCKED</b><span>${String(b.provider || b.reason || 'takeover blocked').slice(0, 64)}</span></div>`).join(''));
-      if (lastFallbackCount >= 0 && attempts.length > lastFallbackCount) {
+      if (lastFallbackCount >= 0 && attempts.length > lastFallbackCount
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         deck.classList.add('fallback-flash');
         setTimeout(() => deck.classList.remove('fallback-flash'), 1600);
       }
