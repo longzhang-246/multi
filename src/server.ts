@@ -549,7 +549,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
           /^\/api\/projects\/[^/]+\/(?:activity|progress)$/.test(pathname) ||
-          /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname) ||
+          /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/(?:messages|summary))?$/.test(pathname) ||
           /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname) || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
         const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
@@ -748,6 +748,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         }
         const body = await readBody(req);
         return writeJson(res, 201, { conversation: collaboration.createConversation(projectId, String(body.title || '项目协作')) });
+      }
+      const conversationSummaryMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/summary$/.exec(pathname);
+      if (conversationSummaryMatch && req.method === 'GET') {
+        const projectId = decodeURIComponent(conversationSummaryMatch[1]);
+        const conversationId = decodeURIComponent(conversationSummaryMatch[2]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        try { return writeJson(res, 200, { summary: collaboration.summarize(projectId, conversationId) }); }
+        catch (error) { return writeJson(res, 404, { error: (error as Error).message }); }
       }
       const conversationMessagesMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/messages$/.exec(pathname);
       if (conversationMessagesMatch && (req.method === 'GET' || req.method === 'POST')) {

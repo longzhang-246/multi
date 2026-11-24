@@ -106,3 +106,6 @@
 
 - Connector 架构：统一 ExternalConnector/ConnectorRegistry + /api/connectors；Codex 健康检查复用，Lobster/WorkBuddy 明确 not_configured；完整回归 314/314。
 
+
+- 聊天上下文摘要：确定性 summary API/UI（消息数、参与者、最近用户/Agent）；完整回归 315/315。
+

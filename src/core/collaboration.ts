@@ -118,4 +118,29 @@ export class CollaborationStore {
     }
     return messages.slice(-Math.max(1, Math.min(2000, limit)));
   }
+
+  /** Deterministic summary for long-chat context; never invents an AI-authored summary. */
+  summarize(projectId: string, conversationId: string): {
+    conversationId: string;
+    messageCount: number;
+    participants: string[];
+    lastUserMessage?: string;
+    lastAgentMessage?: string;
+    updatedAt: string;
+  } {
+    const conversation = this.listConversations(projectId).find((item) => item.id === conversationId);
+    if (!conversation) throw new Error('会话不存在');
+    const messages = this.listMessages(projectId, conversationId, 2000);
+    const participants = [...new Set(messages.map((message) => message.senderAgentId || 'user'))];
+    const lastUser = [...messages].reverse().find((message) => !message.senderAgentId);
+    const lastAgent = [...messages].reverse().find((message) => Boolean(message.senderAgentId));
+    return {
+      conversationId,
+      messageCount: messages.length,
+      participants,
+      lastUserMessage: lastUser?.content.slice(0, 500),
+      lastAgentMessage: lastAgent?.content.slice(0, 500),
+      updatedAt: conversation.updatedAt,
+    };
+  }
 }

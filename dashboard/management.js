@@ -400,6 +400,13 @@
   find('#managementNew').addEventListener('click', openCreate);
   find('#managementCancel').addEventListener('click', () => dialog.close());
   find('#managementChatClose').addEventListener('click', () => chatDialog.close());
+  find('#managementChatSummary').addEventListener('click', async () => {
+    if (!chatProjectId || !chatConversationId) return;
+    try {
+      const { summary } = await request(`projects/${encodeURIComponent(chatProjectId)}/conversations/${encodeURIComponent(chatConversationId)}/summary`);
+      chatError.textContent = `消息 ${summary.messageCount} 条 · 参与者 ${summary.participants.join(', ')} · 最近用户：${summary.lastUserMessage || '无'} · 最近 Agent：${summary.lastAgentMessage || '无'}`;
+    } catch (error) { chatError.textContent = error.message; }
+  });
   find('#managementPreviewClose').addEventListener('click', () => previewDialog.close());
   find('#managementChatForm').addEventListener('submit', async (event) => {
     event.preventDefault();
