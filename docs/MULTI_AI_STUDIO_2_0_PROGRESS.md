@@ -103,3 +103,6 @@
 
 - Task 团队快照：teamId/teamSnapshot（成员、主备链、负责人、捕获时间）在任务分配时锁定，后续团队变更不影响运行任务。
 
+
+- Connector 架构：统一 ExternalConnector/ConnectorRegistry + /api/connectors；Codex 健康检查复用，Lobster/WorkBuddy 明确 not_configured；完整回归 314/314。
+

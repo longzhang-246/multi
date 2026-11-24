@@ -99,6 +99,7 @@ export class AuthService {
       if (pathname === '/api/gpt/status') return true;
       if (pathname === '/api/qwen/status') return true;
       if (pathname === '/api/models') return true;
+      if (pathname === '/api/connectors' && method === 'GET') return true;
       if (pathname === '/api/queue') return true;
       if (pathname === '/api/queue/tick') return true;
       if (pathname === '/api/agents/health') return true;

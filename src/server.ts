@@ -15,6 +15,7 @@ import { DeepSeekProvider } from './core/providers/deepseek';
 import { QwenProvider } from './core/providers/qwen-provider';
 import { OpenAiProvider } from './core/providers/openai';
 import { ClaudeProvider } from './core/providers/claude';
+import { ConnectorRegistry } from './core/connectors/registry';
 import { ScriptedProvider } from './core/providers/scripted';
 import { ProviderHealth, ProviderKind } from './core/types';
 import { modelFor } from './core/model-config';
@@ -215,6 +216,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const settingsCenter = new SettingsCenter(dataDir);
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   const collaboration = new CollaborationStore(baseDir);
+  const connectors = new ConnectorRegistry();
 
   /**
    * Resolve execution adapters from saved Provider settings first; fall back to
@@ -543,7 +545,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
-          /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) ||
+          /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) || pathname === '/api/connectors' ||
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
           /^\/api\/projects\/[^/]+\/(?:activity|progress)$/.test(pathname) ||
@@ -1142,6 +1144,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (req.method === 'GET' && pathname === '/api/models') {
         const policy = new CostPolicy(loadCostPolicyConfig(baseDir));
         return writeJson(res, 200, { models: modelRegistry.list().map((model) => ({ ...model, price: policy.price(model.provider, model.model) })) });
+      }
+      if (req.method === 'GET' && pathname === '/api/connectors') {
+        return writeJson(res, 200, { connectors: await connectors.snapshot() });
       }
 
       if (pathname === '/api/manual' || pathname.startsWith('/api/manual/')) {
