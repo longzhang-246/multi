@@ -64,3 +64,6 @@
 
 - Provider 预算：BudgetManager 读取 cost-policy.providers 限额，调用前按 Provider 日调用/费用阻断。完整回归 304/304。
 
+
+- 项目级角色顺序：项目团队成员的 Provider 顺序注入 takeoverPreference，故障接管优先使用项目团队；完整回归 304/304。
+

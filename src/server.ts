@@ -306,6 +306,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : preferredId);
   };
 
+  const projectTeamTakeoverPreference = (projectId: string): ProviderKind[] => {
+    const project = store.getProject(projectId);
+    const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+    const kinds = team.members
+      .filter((member) => member.enabled)
+      .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority)
+      .map((member) => settingsCenter.listAgents().find((agent) => agent.id === member.agentId))
+      .map((agent) => settingsCenter.listProviders().find((provider) => provider.id === agent?.providerId))
+      .map((provider) => provider?.kind)
+      .filter((kind): kind is ProviderKind => Boolean(kind));
+    return [...new Set(kinds)];
+  };
   function revisionTasks(run: import('./core/types').OrchestrationRun, old: ManualTask[], next: ManualTask[]) {
     const original = new Map(old.map((task) => [task.key, task]));
     if (old.length !== next.length || next.some((task) => !original.has(task.key))) {
@@ -935,7 +947,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         }
         const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex', 'scripted'].includes(body.provider) ? body.provider : 'scripted';
         const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : (body.provider ? [] : undefined);
-        const run = orchestrationService.create({ projectId, goal, options: { concurrency: Math.max(1, Math.min(4, Number(body.concurrency || 2))), workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: requestedProvider, takeoverPreference: fallbackOrder, maxTakeovers: Number(body.maxTakeovers ?? 2), providerLocked: body.providerLocked === true, finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
+        const run = orchestrationService.create({ projectId, goal, options: { concurrency: Math.max(1, Math.min(4, Number(body.concurrency || 2))), workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', requireRealProvider: false, allowScriptedForTests: true, providerOverride: requestedProvider, takeoverPreference: fallbackOrder?.length ? fallbackOrder : projectTeamTakeoverPreference(projectId), maxTakeovers: Number(body.maxTakeovers ?? 2), providerLocked: body.providerLocked === true, finalReview: false, maxRepairCycles: 0, maxDurationMs: 15 * 60 * 1000, payloads } as Record<string, unknown> });
         return writeJson(res, 202, { runId: run.id, status: run.status, message: 'Worker run created through orchestration service' });
       }
 
@@ -1501,7 +1513,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   requireRealProvider: !testMode,
                   allowScriptedForTests: testMode,
                   providerOverride: testMode ? 'scripted' : requestedProvider,
-                  takeoverPreference: fallbackOrder,
+                  takeoverPreference: fallbackOrder?.length ? fallbackOrder : projectTeamTakeoverPreference(projectId),
                   maxTakeovers: Number(body.maxTakeovers ?? 2),
                   providerLocked: body.providerLocked === true,
                   maxRepairCycles: Number(body.maxRepairCycles ?? 2),
@@ -1526,7 +1538,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   requireRealProvider: !testMode,
                   allowScriptedForTests: testMode,
                   providerOverride: testMode ? 'scripted' : requestedProvider,
-                  takeoverPreference: fallbackOrder,
+                  takeoverPreference: fallbackOrder?.length ? fallbackOrder : projectTeamTakeoverPreference(projectId),
                   maxTakeovers: Number(body.maxTakeovers ?? 2),
                   providerLocked: body.providerLocked === true,
                   maxRepairCycles: Number(body.maxRepairCycles ?? 2),
