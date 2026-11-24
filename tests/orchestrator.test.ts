@@ -82,7 +82,7 @@ test('Autonomous Orchestrator：并行开发 → 独立 Review 发现错误 → 
   const tests = store.state.testResults.filter((result) => result.passed);
   assert.ok(tests.length >= 3, `expected worker + fixer + integration tests, got ${tests.length}`);
   const branches = git(projectRoot, ['branch', '--list']);
-  assert.match(branches, /agent\//);
+  assert.match(branches, /agent\/|task\//);
   assert.ok(git(projectRoot, ['log', '--oneline', '-1']).length > 0);
   const projectLog = path.join(dir, 'runs', 'projects', project.id, 'events.jsonl');
   assert.ok(fs.existsSync(projectLog), 'project unified log missing');

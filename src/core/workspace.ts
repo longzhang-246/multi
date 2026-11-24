@@ -57,12 +57,22 @@ export class WorkspaceManager {
   /**
    * 为一个任务创建独立 worktree。重复调用会复用已有的 active 工作区。
    */
+  private taskBranchName(task: Task): string {
+    const key = String(task.taskKey || task.id)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'task';
+    return `task/${key}-${task.id.slice(-6)}`;
+  }
+
   createTaskWorktree(project: Project, task: Task): Workspace {
     this.assertGitRepo(project.rootPath);
     const taskWorkspaceDir = path.join(this.workspacesDir, project.id);
     fs.mkdirSync(taskWorkspaceDir, { recursive: true });
     const workspacePath = path.join(taskWorkspaceDir, task.id);
-    const branch = `agent/${task.id}`;
+    const legacyBranch = `agent/${task.id}`;
+    const branch = this.branchExists(project.rootPath, legacyBranch) ? legacyBranch : this.taskBranchName(task);
     const baseCommit = this.baseCommit(project.rootPath, project.baseBranch);
 
     const existing = this.readExistingWorkspace(project, task, workspacePath, branch, baseCommit);
@@ -73,6 +83,10 @@ export class WorkspaceManager {
       throw new WorkspaceError(`工作区目录已存在但不是有效 worktree: ${workspacePath}`);
     }
 
+    const dirty = git(project.rootPath, ['status', '--porcelain']);
+    if (dirty) {
+      throw new WorkspaceError(`项目有未提交修改，已拒绝自动创建任务工作区；请先保护/提交用户修改:\n${dirty}`);
+    }
     const args = this.branchExists(project.rootPath, branch)
       ? ['worktree', 'add', workspacePath, branch]
       : ['worktree', 'add', '-b', branch, workspacePath, project.baseBranch];
