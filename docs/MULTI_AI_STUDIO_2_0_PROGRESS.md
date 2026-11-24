@@ -51,3 +51,7 @@
 
 - 完整回归：301/301 PASS（ad4eaf5，含任务分支/脏工作区保护）。
 
+
+- 项目预算：Usage 记录 projectId，BudgetGuard 增加 projectUsage/preflightProject；未知成本阻断。完整回归 302/302。
+- 任务分支：语义化 task/*、旧 agent/* 兼容、未提交修改保护；相关专项与完整回归通过。
+

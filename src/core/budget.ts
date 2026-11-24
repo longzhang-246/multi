@@ -108,6 +108,32 @@ export class BudgetGuard {
     return { calls, costUsd };
   }
 
+  projectUsage(projectId: string): { calls: number; costUsd: number; unknownCalls: number } {
+    let calls = 0;
+    let costUsd = 0;
+    let unknownCalls = 0;
+    for (const usage of this.store.state.usage) {
+      const project = usage.projectId || (usage.taskId ? this.store.getTask(usage.taskId)?.projectId : undefined);
+      if (project !== projectId) continue;
+      calls += usage.calls || 1;
+      if (typeof usage.costUsd === 'number') costUsd += usage.costUsd;
+      else unknownCalls += 1;
+    }
+    return { calls, costUsd, unknownCalls };
+  }
+
+  /** Project-level hard budget. Unknown cost is never treated as zero. */
+  preflightProject(projectId: string, limitUsd?: number): void {
+    if (!this.config.enabled || !limitUsd || limitUsd <= 0) return;
+    const usage = this.projectUsage(projectId);
+    if (usage.costUsd >= limitUsd) {
+      throw new BudgetExceededError(`项目 ${projectId} 费用已达上限 $${limitUsd}`);
+    }
+    if (usage.unknownCalls > 0) {
+      throw new BudgetExceededError(`项目 ${projectId} 存在未知成本调用，已阻断后续付费调用`);
+    }
+  }
+
   preflight(provider: ProviderKind, taskId: string): void {
     if (!this.config.enabled) return;
     const daily = this.usageToday(provider);

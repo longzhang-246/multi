@@ -6,6 +6,7 @@ import { CostPolicy, loadCostPolicyConfig } from './cost-policy';
 export interface ModelCallRecord {
   provider: ProviderKind;
   model?: string;
+  projectId?: string;
   taskId?: string;
   runId?: string;
   orchestrationId?: string;
@@ -166,6 +167,7 @@ export class BudgetManager extends BudgetGuard {
       id: newId('use'),
       provider: input.provider,
       model: input.model,
+      projectId: input.projectId,
       taskId: input.taskId,
       runId: input.runId,
       orchestrationId: input.orchestrationId,

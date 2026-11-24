@@ -47,6 +47,12 @@ export class AgentRuntime {
     this.workerMode = options.workerMode ?? process.env.MDC_WORKER_MODE === 'worker';
   }
 
+  private preflightTaskBudget(task: Task): void {
+    this.budget.preflight(task.provider, task.id);
+    const project = this.store.getProject(task.projectId);
+    if (project?.budgetUsd !== undefined) this.budget.preflightProject(task.projectId, project.budgetUsd);
+  }
+
   private recordUsage(input: {
     provider: Task['provider'];
     model?: string;
@@ -62,7 +68,8 @@ export class AgentRuntime {
   }): void {
     const resolvedModel = modelFor(input.provider, input.model || (input.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL : input.provider === 'openai' ? process.env.OPENAI_MODEL : input.provider === 'qwen' ? process.env.QWEN_MODEL : undefined));
     if (this.budget instanceof BudgetManager) {
-      this.budget.record({ ...input, model: resolvedModel, orchestrationId: input.orchestrationId, requestId: input.requestId, attemptId: input.attemptId, usage: input.usage });
+      const projectId = this.store.getTask(input.taskId)?.projectId;
+      this.budget.record({ ...input, projectId, model: resolvedModel, orchestrationId: input.orchestrationId, requestId: input.requestId, attemptId: input.attemptId, usage: input.usage });
       return;
     }
     if (!input.usage) return;
@@ -191,7 +198,7 @@ export class AgentRuntime {
     this.appendLog(logPath, { type: 'run.started', runId, taskId: task.id, workspace: workspace.path });
     if (task.provider !== 'scripted') {
       try {
-        this.budget.preflight(task.provider, task.id);
+        this.preflightTaskBudget(task);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'budget', errorMessage: message });
@@ -257,7 +264,7 @@ export class AgentRuntime {
       if (task.provider !== 'scripted') {
         try {
           if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
-          this.budget.preflight(task.provider, task.id);
+          this.preflightTaskBudget(task);
         } catch (error) {
           const message = error instanceof BudgetExceededError ? error.message : String(error);
           this.store.updateRun(runId, {
@@ -551,7 +558,7 @@ export class AgentRuntime {
     try {
       if (task.provider !== 'scripted') {
         if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
-        this.budget.preflight(task.provider, task.id);
+        this.preflightTaskBudget(task);
       }
     } catch (error) {
       this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'budget', errorMessage: (error as Error).message });
@@ -723,7 +730,7 @@ export class AgentRuntime {
     this.store.updateRun(runId, { status: 'running', heartbeatAt: nowIso() });
     if (task.provider !== 'scripted') {
       try {
-        this.budget.preflight(task.provider, task.id);
+        this.preflightTaskBudget(task);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.store.updateRun(runId, { status: 'failed', endedAt: nowIso(), errorCode: 'budget', errorMessage: message });
@@ -776,7 +783,7 @@ export class AgentRuntime {
             this.permission(task, agent, runId, 'project.read', workspace!.path, workspace!.path);
             if (task.provider === 'scripted') return;
             if (this.budget instanceof BudgetManager) this.budget.preflightRun(runId);
-            this.budget.preflight(task.provider, task.id);
+            this.preflightTaskBudget(task);
           },
           head: () => this.workspaces.head(workspace!.path),
           writeFile: async (relativePath, content) => {

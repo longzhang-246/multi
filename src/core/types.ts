@@ -255,6 +255,7 @@ export interface ProviderUsage {
   id: string;
   provider: ProviderKind;
   model?: string;
+  projectId?: string;
   taskId?: string;
   runId?: string;
   orchestrationId?: string;
