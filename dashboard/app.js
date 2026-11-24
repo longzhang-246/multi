@@ -94,7 +94,7 @@ function render() {
   const projectSelect = $('#homeProject');
   if (projectSelect) {
     const current = projectSelect.value;
-    projectSelect.innerHTML = '<option value="">选择项目</option>' + (state.data.projects || []).map((project) => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name || project.id)}</option>`).join('');
+    projectSelect.innerHTML = '<option value="">选择项目</option>' + (state.data.projects || []).map((project) => `<option data-i18n-raw value="${escapeHtml(project.id)}">${escapeHtml(project.name || project.id)}</option>`).join('');
     projectSelect.value = current || state.data.projects?.[0]?.id || '';
   }
   renderProviders();

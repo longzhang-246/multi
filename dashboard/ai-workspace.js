@@ -50,7 +50,11 @@
   }
 
   function options(element, items, placeholder, value) {
-    element.replaceChildren(new Option(placeholder, ''), ...items.map((item) => new Option(item.title, item.id)));
+    element.replaceChildren(new Option(placeholder, ''), ...items.map((item) => {
+      const option = new Option(item.title, item.id);
+      option.dataset.i18nRaw = '';
+      return option;
+    }));
     element.value = value || '';
   }
 

@@ -13,13 +13,13 @@
     queued: '等待调度', running: '执行中', paused: '已暂停', completed: '已完成',
     failed: '失败', blocked: '已阻断', cancelled: '已取消', budget_blocked: '预算阻断',
   };
-  const integer = (value) => Number.isFinite(value) ? value.toLocaleString('zh-CN') : '—';
+  const integer = (value) => Number.isFinite(value) ? value.toLocaleString(window.studioLocale.formatLocale()) : '—';
   const dollars = (value) => Number.isFinite(value) ? 'USD ' + value.toFixed(6) : '—';
   const ledger = (bucket) => {
     if (!bucket) return '—';
     if (!bucket.calls) return '无记录';
     if (bucket.unknownCalls) {
-      const count = bucket.unknownCalls + ' 笔未知';
+      const count = window.studioLocale.phrase(bucket.unknownCalls + ' 笔未知', bucket.unknownCalls + ' unknown calls');
       return bucket.knownCostUsd > 0 ? dollars(bucket.knownCostUsd) + ' · ' + count : count;
     }
     return dollars(bucket.knownCostUsd);
@@ -110,9 +110,9 @@
         : worker ? '已暂停' : !workerRows ? '状态不可用' : h?.available ? '待命' : '未运行');
       const metrics = model?.metrics;
       set('tokens', metrics && Number.isFinite(metrics.inputTokens) && Number.isFinite(metrics.outputTokens)
-        ? integer(metrics.inputTokens + metrics.outputTokens) + ' Token' : 'Token 未知');
+        ? integer(metrics.inputTokens + metrics.outputTokens) + window.studioLocale.phrase(' 词元', ' tokens') : 'Token 未知');
       const bucket = costs && (costs.providers[provider] || { calls: 0 });
-      set('cost', '今日 · ' + ledger(bucket));
+      set('cost', window.studioLocale.phrase('今日', 'Today') + ' · ' + window.studioLocale.translate(ledger(bucket)));
     });
 
     renderFlow(runs?.runs, workerRows, taskRows);
@@ -124,13 +124,13 @@
       ? integer(availableModels.reduce((total, model) => total + model.metrics.inputTokens + model.metrics.outputTokens, 0)) : '未知');
     text('u6-remaining', settings?.budget?.config?.enabled === false ? '预算未启用' : costs?.budget?.unknownCalls ? '未知 · 有未计价调用' : dollars(costs?.budget?.remainingCostUsd));
     const entries = Object.entries(costs?.models || {});
-    list('u6-model-costs', entries.map(([model, bucket]) => model + ' · ' + ledger(bucket)), costs ? '今日暂无模型费用记录' : '模型费用不可用');
+    list('u6-model-costs', entries.map(([model, bucket]) => model + ' · ' + window.studioLocale.translate(ledger(bucket))), costs ? '今日暂无模型费用记录' : '模型费用不可用');
     list('u6-tests', (state?.tests || []).slice(0, 3).map((result) => {
       const status = result.exitCode === 0 ? '通过' : Number.isInteger(result.exitCode) ? '失败 · 退出码 ' + result.exitCode : '退出码未知';
-      return (labels.get(result.taskId) || result.taskId || '测试') + ' · ' + status;
+      return (labels.get(result.taskId) || result.taskId || '测试') + ' · ' + window.studioLocale.translate(status);
     }), state ? '暂无测试结果' : '测试结果不可用');
     const recent = runs?.runs || state?.runs || [];
-    list('u6-runs', recent.slice(0, 3).map((run) => (run.goal || labels.get(run.taskId) || run.id) + ' · ' + (statuses[run.status] || run.status)),
+    list('u6-runs', recent.slice(0, 3).map((run) => (run.goal || labels.get(run.taskId) || run.id) + ' · ' + window.studioLocale.translate(statuses[run.status] || run.status)),
       runs || state ? '暂无执行记录' : '执行记录不可用');
   }
 

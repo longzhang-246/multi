@@ -11,7 +11,7 @@
   const labels = { Pending: '等待处理', Ready: '等待开始', Running: '正在开发', Retrying: '正在重试', Review: '等待检查', Blocked: '受阻', Completed: '已完成', Failed: '失败', Cancelled: '已取消' };
   const groups = { '': '全部任务', active: '正在开发', waiting: '等待处理', completed: '已完成', failed: '失败任务' };
   const pages = { 'my-projects': '我的项目', 'development-tasks': '开发任务' };
-  const date = (value) => value ? new Date(value).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : '暂无记录';
+  const date = (value) => value ? new Date(value).toLocaleString(window.studioLocale.formatLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '暂无记录';
   const text = escapeHtml;
   const pill = (status) => `<span class="management-pill" data-state="${text(status)}">${text(labels[status] || status)}</span>`;
   const button = (action, title, id = '') => `<button type="button" data-action="${action}" data-id="${text(id)}">${title}</button>`;
@@ -46,7 +46,11 @@
         if (page >= response.pages) break;
         page += 1;
       }
-      for (const project of list) select.add(new Option(project.name, project.id));
+      for (const project of list) {
+        const option = new Option(project.name, project.id);
+        option.dataset.i18nRaw = '';
+        select.add(option);
+      }
       select.value = current.projectId || '';
     } catch {
       if (view === current) select.options[0].text = '项目列表读取失败';
@@ -56,9 +60,9 @@
   function renderProjects(items) {
     return `<div class="management-grid">${items.map((project) => `<article class="management-card">
       <span class="management-card-mark" aria-hidden="true">${text([...project.name][0])}</span>
-      <div><h3>${text(project.name)}</h3><span class="management-pill">${project.archived ? '已归档' : '正常'}</span></div>
-      <p>${text(project.description || '暂无项目描述')}</p>
-      <span class="management-meta">最近更新 ${date(project.updatedAt)}</span>
+      <div><h3 data-i18n-raw>${text(project.name)}</h3><span class="management-pill">${project.archived ? '已归档' : '正常'}</span></div>
+      <p ${project.description ? 'data-i18n-raw' : ''}>${text(project.description || '暂无项目描述')}</p>
+      <span class="management-meta"><span>最近更新</span> ${date(project.updatedAt)}</span>
       <div><span class="management-meta">最近开发任务</span><p>${text(project.latestTask?.title || '暂无开发任务')}</p>${project.latestTask ? pill(project.latestTask.status) : ''}</div>
       <div class="management-actions">${view.id === project.id ? '' : button('project', '项目详情', project.id)}${button('workspace', '打开项目', project.id)}</div>
     </article>`).join('')}</div>`;
@@ -66,7 +70,7 @@
 
   function renderTasks(items) {
     return `<div class="management-table">${items.map((task) => `<article class="management-row">
-      <div><h3>${text(task.title)}</h3><p>${text(task.projectName || '未知项目')}</p></div>
+      <div><h3 data-i18n-raw>${text(task.title)}</h3><p>${text(task.projectName || '未知项目')}</p></div>
       <div>${task.pendingApproval ? '<span class="management-pill">等待审批</span>' : pill(task.status)}</div><div class="management-actions">${button('task', '任务详情', task.id)}</div>
     </article>`).join('')}</div>`;
   }

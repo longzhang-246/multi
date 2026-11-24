@@ -123,7 +123,7 @@
     const settings = data.settings || {};
     if (settings.theme === 'dark' || settings.theme === 'light') document.body.dataset.theme = settings.theme;
     $('#stTheme').value = settings.theme || 'system';
-    $('#stLanguage').value = settings.language || 'zh-CN';
+    $('#stLanguage').value = document.documentElement.lang;
     $('#stProjectDir').value = settings.defaultProjectDir || '';
     $('#stLogDir').value = settings.logDir || '';
     $('#stLaunch').checked = Boolean(settings.launchAtStartup);
@@ -323,7 +323,7 @@
   });
   $('#stSoftwareForm').addEventListener('submit', async (event) => {
     event.preventDefault();
-    try { await saveSettings({ theme: $('#stTheme').value, language: $('#stLanguage').value, defaultProjectDir: $('#stProjectDir').value.trim(), logDir: $('#stLogDir').value.trim(), launchAtStartup: $('#stLaunch').checked }); renderSoftware(); notice('软件设置已保存'); } catch (error) { notice(error.message, true); }
+    try { await saveSettings({ theme: $('#stTheme').value, language: $('#stLanguage').value, defaultProjectDir: $('#stProjectDir').value.trim(), logDir: $('#stLogDir').value.trim(), launchAtStartup: $('#stLaunch').checked }); window.studioLocale.setPreference($('#stLanguage').value); renderSoftware(); notice('软件设置已保存'); } catch (error) { notice(error.message, true); }
   });
   $('#stCheckUpdate').addEventListener('click', async () => {
     try { const result = await request('/api/settings/update-check'); const box = $('#stUpdateResult'); box.hidden = false; box.innerHTML = `<b>${result.available ? '发现新版本' : '已是最新检查结果'}</b><br>当前 v${esc(result.currentVersion)} · ${result.available ? `最新 v${esc(result.latestVersion)}` : '本地更新清单未配置新版本'}<br>${esc(result.note)}`; } catch (error) { notice(error.message, true); }

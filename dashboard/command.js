@@ -9,7 +9,6 @@
   const MODELS = ['deepseek', 'openai', 'codex', 'qwen'];
   const COLORS = { deepseek: '#60a5fa', openai: '#5eead4', codex: '#cbd5e1', qwen: '#a78bfa' };
   const modeKey = 'mdc.v12.mode';
-  const langKey = 'mdc.v12.language';
   const charts = { cpu: [], rss: [], workers: [] };
   let timer = 0;
   let lastFallbackCount = -1;
@@ -17,7 +16,6 @@
   let pendingPlan = null;
   let openedProject = null;
   let uiMode = localStorage.getItem(modeKey) || 'command';
-  let language = localStorage.getItem(langKey) || 'zh';
   const themeKey = 'mdc.v12.theme';
   let theme = localStorage.getItem(themeKey) || 'system';
   function applyTheme() {
@@ -29,22 +27,6 @@
   }
   function cycleTheme() { theme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'; applyTheme(); }
 
-  const translations = {
-    '开发控制台': 'Dev Console', '任务拆分 · 并行隔离 · 真实测试 · 可恢复执行': 'Task split · isolated parallelism · real tests · recoverable execution',
-    '总览': 'Overview', '任务板': 'Tasks', '证据': 'Evidence', '日志': 'Logs', '刷新': 'Refresh',
-    '高效果': 'High', '平衡': 'Balanced', '低功耗': 'Low power', '指挥中心': 'Command center', '开发运维': 'DevOps',
-    'Worker 管理': 'Worker management', '任务板': 'Task board', '验收证据': 'Acceptance evidence', 'Agent 工位': 'Agent workstations'
-  };
-  function applyLanguage() {
-    document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
-    document.body.dataset.language = language;
-    document.querySelectorAll('#languageToggle').forEach((b) => { b.textContent = language === 'en' ? '中' : 'EN'; });
-    document.querySelectorAll('.nav .u6-nav-label, .head h1, .head .sub, .actions button, .panel h2, .panel-head p, .notice b, .notice span').forEach((el) => {
-      if (!el.dataset.zh) el.dataset.zh = el.textContent.trim();
-      if (language === 'en') el.textContent = translations[el.dataset.zh] || el.dataset.zh;
-      else el.textContent = el.dataset.zh;
-    });
-  }
   function applyMode() {
     document.body.dataset.uiMode = uiMode;
     document.querySelectorAll('#modeSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.mode === uiMode));
@@ -126,7 +108,7 @@
     ];
     root.innerHTML = groups.map(([id, title, states]) => {
       const rows = tasks.filter((task) => states.includes(task.status));
-      return `<div class="task-lane" data-lane="${id}"><div class="task-lane-head"><b>${title}</b><span>${rows.length}</span></div>${rows.slice(0, 5).map((task) => `<div class="task-row"><b>${escape(String(task.title || task.id).slice(0, 42))}</b><span>${escape(task.provider || '—')} · ${escape(task.status)}</span><em>${task.attempts || 0} attempts</em></div>`).join('') || '<div class="empty">暂无</div>'}</div>`;
+      return `<div class="task-lane" data-lane="${id}"><div class="task-lane-head"><b>${title}</b><span>${rows.length}</span></div>${rows.slice(0, 5).map((task) => `<div class="task-row"><b>${escape(String(task.title || task.id).slice(0, 42))}</b><span>${escape(window.studioLocale.translate(task.provider || '—'))} · ${escape(window.studioLocale.translate(task.status))}</span><em>${task.attempts || 0} attempts</em></div>`).join('') || '<div class="empty">暂无</div>'}</div>`;
     }).join('');
     const stateEl = $('#commandTaskState'); if (stateEl) stateEl.textContent = `${tasks.length} tasks`;
   }
@@ -218,7 +200,7 @@
       const healthEl = $('#commandHealth');
       if (healthEl) {
         const online = MODELS.filter((m) => (providerHealth[m] || {}).available).length;
-        healthEl.textContent = `${online}/4 providers · ${running} workers · ${activeRuns} runs`;
+        healthEl.textContent = `${window.studioLocale.phrase(online + '/4 个服务商 · ' + running + ' 个执行进程 · ' + activeRuns + ' 个活动运行', online + '/4 providers · ' + running + ' workers · ' + activeRuns + ' runs')}`;
         healthEl.classList.toggle('warn', online === 0);
       }
 
@@ -307,7 +289,6 @@
     select.value = openedProject.id;
     renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem);
   });
-  $('#languageToggle')?.addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; localStorage.setItem(langKey, language); applyLanguage(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else refresh(); });
   function applyLinkedMode() {
     const routes = { '#overview': 'command', '#devopsWorkspace': 'devops', '#evidence': 'devops' };
@@ -321,9 +302,9 @@
   applyLinkedMode();
   applyMode();
   applyTheme();
+  window.addEventListener('studio:language', refresh);
   document.getElementById('themeToggle')?.addEventListener('click', cycleTheme);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (theme === 'system') applyTheme(); });
-  applyLanguage();
   refresh();
   window.setInterval(() => { const c = $('#commandClock'); if (c) c.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); }, 1000);
 })();
