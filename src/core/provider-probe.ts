@@ -161,3 +161,75 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
     clearTimeout(timeout);
   }
 }
+export interface ProviderChatResult {
+  ok: boolean;
+  content?: string;
+  endpoint: string;
+  model: string;
+  httpStatus?: number;
+  latencyMs: number;
+  requestId: string;
+  reason?: string;
+  usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
+}
+
+/** Minimal OpenAI-compatible project-chat call using the saved credential. */
+export async function chatWithProvider(input: ProviderProbeInput & {
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+  maxOutputTokens?: number;
+}): Promise<ProviderChatResult> {
+  const endpoint = endpointFor(input.baseUrl, input.kind);
+  const requestId = `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const started = Date.now();
+  const tokenField = input.kind === 'openai' && /^(gpt-6|gpt-5|o\d)/i.test(input.model)
+    ? 'max_completion_tokens'
+    : 'max_tokens';
+  const body = {
+    model: input.model,
+    messages: input.messages,
+    stream: false,
+    [tokenField]: Math.max(64, Math.min(2048, input.maxOutputTokens || 512)),
+  };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 60000);
+  const fetchImpl = input.fetchImpl
+    ?? ((url, init) => globalThis.fetch(url, init as RequestInit) as unknown as Promise<{ ok: boolean; status: number; text: () => Promise<string> }>);
+  try {
+    const response = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${input.apiKey}` },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const raw = await response.text();
+    let parsed: any;
+    try { parsed = JSON.parse(raw); } catch { parsed = undefined; }
+    if (!response.ok) {
+      return {
+        ok: false, endpoint, model: input.model, httpStatus: response.status,
+        latencyMs: Date.now() - started, requestId,
+        reason: redact(`HTTP ${response.status} · ${errorMessage(parsed, `HTTP ${response.status}`)}`, input.apiKey).slice(0, 800),
+      };
+    }
+    const content = parsed?.choices?.[0]?.message?.content;
+    if (typeof content !== 'string' || !content.trim()) {
+      return { ok: false, endpoint, model: input.model, httpStatus: response.status, latencyMs: Date.now() - started,
+        requestId, reason: '模型响应没有有效内容' };
+    }
+    return {
+      ok: true, content: redact(content, input.apiKey), endpoint, model: input.model, httpStatus: response.status,
+      latencyMs: Date.now() - started, requestId,
+      usage: {
+        inputTokens: finite(parsed?.usage?.prompt_tokens),
+        outputTokens: finite(parsed?.usage?.completion_tokens),
+        totalTokens: finite(parsed?.usage?.total_tokens),
+      },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, endpoint, model: input.model, latencyMs: Date.now() - started, requestId,
+      reason: redact(message.includes('aborted') ? '请求超时' : message, input.apiKey).slice(0, 800) };
+  } finally {
+    clearTimeout(timeout);
+  }
+}

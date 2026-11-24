@@ -409,7 +409,7 @@
     try {
       await request(`projects/${encodeURIComponent(chatProjectId)}/conversations/${encodeURIComponent(chatConversationId)}/messages`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ content: input.value, messageType: 'user_message' }),
+        body: JSON.stringify({ content: input.value, messageType: 'user_message', respond: true }),
       });
       input.value = '';
       await openProjectChat(chatProjectId);

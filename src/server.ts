@@ -45,6 +45,7 @@ import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter, ProviderVerification } from './core/settings-center';
 import { CollaborationStore } from './core/collaboration';
+import { chatWithProvider } from './core/provider-probe';
 import { projectProgress } from './core/task-progress';
 import { probeProviderModel } from './core/provider-probe';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
@@ -751,7 +752,55 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           content: String(body.content || ''),
           messageType: typeof body.messageType === 'string' ? body.messageType as any : undefined,
         });
-        return writeJson(res, 201, { message });
+        if (body.respond !== true || senderAgentId) return writeJson(res, 201, { message });
+        const leadId = team.members.find((member) => member.isLead)?.agentId
+          || team.assignments?.planner?.primaryAgentId;
+        const lead = settingsCenter.listAgents().find((agent) => agent.id === leadId);
+        const provider = settingsCenter.listProviders().find((item) => item.id === lead?.providerId && item.enabled);
+        const model = provider?.models.find((item) => item.id === lead?.modelId && item.enabled)
+          || provider?.models.find((item) => item.enabled);
+        if (!lead || !provider || !model) return writeJson(res, 409, { error: '项目负责人没有可用的 Provider/Model，消息已保存' });
+        if (provider.kind === 'codex' || provider.kind === 'scripted') {
+          return writeJson(res, 409, { error: '项目负责人当前不是可直接对话的 API 模型，消息已保存' });
+        }
+        const resolved = settingsCenter.providerSecret(provider.id);
+        if (resolved.storage !== 'readable' || !resolved.apiKey) {
+          return writeJson(res, 409, { error: '项目负责人 Provider 凭据不可用，消息已保存' });
+        }
+        const budgetManager = BudgetManager.fromStore(store, baseDir);
+        try {
+          budgetManager.preflightCall({ provider: provider.kind, model: model.modelId });
+          if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
+          budgetManager.preflightAgent(lead.id, lead.budgetUsd);
+        } catch (error) {
+          return writeJson(res, 409, { error: `${(error as Error).message}；消息已保存` });
+        }
+        const history = collaboration.listMessages(projectId, conversationId, 20)
+          .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
+          .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content }));
+        const reply = await chatWithProvider({
+          kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+          apiKey: resolved.apiKey,
+          model: model.modelId,
+          baseUrl: provider.baseUrl,
+          messages: [
+            { role: 'system', content: lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。` },
+            ...history,
+          ],
+        });
+        if (!reply.ok) {
+          return writeJson(res, 502, { error: `${reply.reason || '模型调用失败'}；消息已保存`, httpStatus: reply.httpStatus });
+        }
+        budgetManager.record({
+          provider: provider.kind, model: model.modelId, projectId, agentId: lead.id,
+          purpose: 'project_chat', requestId: reply.requestId, usage: reply.usage,
+        });
+        const agentMessage = collaboration.appendMessage(projectId, conversationId, {
+          senderAgentId: lead.id,
+          messageType: 'agent_message',
+          content: reply.content || '',
+        });
+        return writeJson(res, 201, { message, reply: agentMessage, httpStatus: reply.httpStatus });
       }
       const projectActivityMatch = /^\/api\/projects\/([^/]+)\/activity$/.exec(pathname);
       if (projectActivityMatch && req.method === 'GET') {

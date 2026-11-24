@@ -41,7 +41,7 @@ export class BudgetManager extends BudgetGuard {
     return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens), policy.config.providers);
   }
 
-  preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>): void {
+  preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model' | 'projectId'>): void {
     if (input.model && this.config.blockUnknownPrice !== false) {
       const estimated = this.priceResolver(input.provider, input.model, 0, 0);
       if (estimated === undefined) throw new BudgetExceededError(`模型 ${input.model} 价格未知，禁止启动付费任务`);

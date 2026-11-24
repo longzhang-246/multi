@@ -79,3 +79,6 @@
 
 - Schema v2 迁移/回滚：migrateStateV2/rollbackStateV2 + scripts/migrate-v2.js，先备份、只加字段/ID、保留 Usage/Task/Run；完整回归 307/307。正式用户迁移仍需确认。
 
+
+- 项目聊天 AI 回复：用户消息可触发负责人真实模型调用，带项目/Agent/模型预算、Usage、消息落库；本地 HTTP 测试通过。
+
