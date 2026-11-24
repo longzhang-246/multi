@@ -209,7 +209,9 @@
     if (agent) { $('#stAgentProvider').value = agent.providerId; populateAgentModels(); $('#stAgentModel').value = agent.modelId; }
     const permissions = new Set(agent?.permissions || ['project.read', 'file.read']);
     $$('#stAgentForm .st-perms input').forEach((input) => { input.checked = permissions.has(input.value); });
-    dialog.showModal();
+    // Non-modal on purpose: a stuck native modal was making the whole settings
+    // page inert after repeated agent edits.
+    if (typeof dialog.show === 'function') dialog.show(); else dialog.showModal();
     // Native dialogs do not reliably restore focus after repeated opens.
     // Put the caret in the first field every time, including the third+ agent.
     setTimeout(() => {

@@ -120,3 +120,5 @@ body[data-settings-page] #settingsCenter {
 .st-budget-row { display:grid; grid-template-columns:1.2fr .8fr .8fr 1.4fr; gap:8px; padding:8px 2px; border-bottom:1px solid var(--line); font-size:9px; color:var(--muted); }
 .st-budget-row b { color:var(--text); font-size:10px; }
 .st-budget-row:last-child { border-bottom:0; }
+
+#stAgentDialog[open] { position:fixed; inset:0; margin:auto; z-index:1000; box-shadow:0 24px 80px rgba(0,0,0,.28); }

@@ -1,6 +1,6 @@
 {
   "name": "multi-ai-dev-console",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "productName": "Multi-AI Studio",
   "private": true,
   "description": "Multi-AI Dev Console — 可恢复、可审计、并行隔离的多 Agent 自动开发控制台",
