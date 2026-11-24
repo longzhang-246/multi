@@ -910,14 +910,7 @@
   }
   function openSettingsPage(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
-    try {
-      if (window.mdcDesktop?.openSettings) {
-        const result = window.mdcDesktop.openSettings();
-        if (result?.catch) result.catch((error) => window.alert('设置窗口打开失败：' + (error?.message || error)));
-        return;
-      }
-    } catch (error) { window.alert('设置窗口打开失败：' + (error?.message || error)); return; }
-    window.open('/settings.html', 'mdc-settings', 'width=1080,height=820');
+    window.location.href = '/settings.html';
   }
   async function openRules(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -1037,8 +1030,7 @@
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
     if (apiEntry && !document.querySelector('#rulesEntry')) {
-      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="settingsEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">设置 · 服务商 / 模型 / 职务权限</button><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
-      document.querySelector('#settingsEntry')?.addEventListener('click', openSettingsPage, true);
+      apiEntry.insertAdjacentHTML('afterend', '<a class="rules-entry" id="settingsEntry" href="/settings.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">设置 · 服务商 / 模型 / 职务权限</a><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
       document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
       document.querySelector('#archiveEntry')?.addEventListener('click', openArchiveBin, true);
     }

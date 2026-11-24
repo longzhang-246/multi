@@ -102,21 +102,24 @@ function modelsFor(providerId) {
   return (provider?.models || []).map((model) => `<option value="${esc(model.id)}">${esc(model.modelId)}</option>`).join('');
 }
 
-function showPriceForm() {
-  const first = (settings.providers || [])[0];
-  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>服务商<select id="priceProvider">${providerOptions(first?.id)}</select></label><label>模型<select id="priceModel">${modelsFor(first?.id)}</select></label><label>输入单价 USD / 1M<input id="inputPrice" type="number" step="0.000001" placeholder="0.345"></label><label>输出单价 USD / 1M<input id="outputPrice" type="number" step="0.000001" placeholder="1.377"></label><label>缓存输入单价（可选）<input id="cachedPrice" type="number" step="0.000001"></label><label>币种<select id="priceCurrency"><option value="USD">USD</option><option value="CNY">CNY</option></select></label><label class="full">官方价格来源 https://...<input id="priceSource" placeholder="https://www.alibabacloud.com/help/zh/model-studio/qwen-max"></label><label>生效日期<input id="priceEffective" type="date"></label><label>非 USD 换算率<input id="priceFx" type="number" step="0.000001"></label><div class="full row"><button class="primary" id="savePrice" type="button">保存价格</button><span id="formStatus" class="status"></span></div></div>`;
-  $('#priceEffective').value = new Date().toISOString().slice(0, 10);
-  $('#priceProvider').addEventListener('change', () => { $('#priceModel').innerHTML = modelsFor($('#priceProvider').value); });
-  $('#savePrice').addEventListener('click', async () => {
-    const body = {
-      inputPerMillion: Number($('#inputPrice').value), outputPerMillion: Number($('#outputPrice').value),
-      cachedInputPerMillion: Number($('#cachedPrice').value) || undefined,
-      currency: $('#priceCurrency').value, usdPerCurrencyUnit: Number($('#priceFx').value) || undefined,
-      source: $('#priceSource').value.trim(), effectiveAt: new Date($('#priceEffective').value || Date.now()).toISOString(),
-    };
+function showDiscoverForm() {
+  const providers = settings.providers || [];
+  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>从服务商目录获取<select id="discoverProvider">${providerOptions(providers[0]?.id)}</select></label><div class="full row"><button class="primary" id="runDiscover" type="button">获取模型列表</button><span id="formStatus" class="status"></span></div><div id="discoverResult" class="full" style="font-size:10px"></div></div>`;
+  $('#runDiscover').addEventListener('click', async () => {
+    const providerId = $('#discoverProvider').value;
+    $('#formStatus').textContent = '正在请求服务商模型目录…';
     try {
-      await api(`/api/settings/providers/${encodeURIComponent($('#priceProvider').value)}/models/${encodeURIComponent($('#priceModel').value)}/price`, { method: 'PUT', body: JSON.stringify(body) });
-      toast('价格已保存');
+      const result = await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/discover`, { method: 'POST', body: '{}' });
+      const existing = new Set(((settings.providers || []).find((item) => item.id === providerId)?.models || []).map((item) => item.modelId));
+      $('#discoverResult').innerHTML = `<div class="row" style="margin:5px 0">${result.models.map((id) => `<label style="display:flex;align-items:center;gap:3px;font-weight:400;font-size:10px"><input type="checkbox" data-discovered="${esc(id)}" ${existing.has(id) ? 'disabled' : ''}> ${esc(id)}${existing.has(id) ? '（已有）' : ''}</label>`).join('') || '<span class="muted">服务商没有返回模型</span>'}</div><button class="primary" id="addDiscovered" type="button">添加选中模型</button>`;
+      $('#formStatus').textContent = `发现 ${result.models.length} 个模型`;
+      $('#addDiscovered')?.addEventListener('click', async () => {
+        const ids = [...document.querySelectorAll('[data-discovered]:checked')].map((input) => input.dataset.discovered);
+        if (!ids.length) return;
+        for (const modelId of ids) await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, { method: 'POST', body: JSON.stringify({ modelId, name: modelId }) });
+        await load();
+        toast(`已添加 ${ids.length} 个模型`);
+      });
     } catch (error) { $('#formStatus').textContent = '失败：' + error.message; }
   });
 }
@@ -241,10 +244,11 @@ async function boot() {
   $('#showProvider').addEventListener('click', showProviderForm);
   $('#showModel').addEventListener('click', showModelForm);
   $('#showPrice')?.addEventListener('click', showPriceForm);
+  $('#discoverModels').addEventListener('click', showDiscoverForm);
   $('#saveRoles').addEventListener('click', saveRoles);
   $('#saveBudget')?.addEventListener('click', saveBudget);
   $('#saveRule').addEventListener('click', saveRule);
-  $('#closeBtn').addEventListener('click', () => window.close());
+  $('#closeBtn').addEventListener('click', () => { window.location.href = '/group-chat.html'; });
 }
 
 boot().catch((error) => { toast('设置加载失败：' + error.message); });

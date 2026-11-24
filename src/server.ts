@@ -1669,6 +1669,27 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const body = await readBody(req);
             return writeJson(res, 201, { model: settingsCenter.addModel(decodeURIComponent(modelsMatch[1]), body as any) });
           }
+          const discoverMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/discover$/.exec(pathname);
+          if (discoverMatch && req.method === 'POST') {
+            const providerId = decodeURIComponent(discoverMatch[1]);
+            const provider = settingsCenter.listProviders().find((item) => item.id === providerId);
+            if (!provider) return writeJson(res, 404, { error: 'Provider 不存在' });
+            if (provider.kind === 'codex' || provider.kind === 'scripted') return writeJson(res, 400, { error: '该服务商不支持模型目录发现' });
+            const resolved = settingsCenter.providerSecret(providerId);
+            if (!resolved.apiKey) return writeJson(res, 400, { error: 'Provider 未配置 API Key' });
+            try {
+              const endpoint = probeEndpoint(provider.baseUrl, provider.kind);
+              const response = await fetch(`${endpoint}/models`, {
+                headers: { authorization: `Bearer ${resolved.apiKey}` }, signal: AbortSignal.timeout(15000),
+              });
+              const text = await response.text();
+              if (!response.ok) return writeJson(res, 400, { error: `模型目录请求失败：HTTP ${response.status}` });
+              let parsed: any; try { parsed = JSON.parse(text); } catch { parsed = {}; }
+              const list = Array.isArray(parsed.data) ? parsed.data : Array.isArray(parsed.models) ? parsed.models : [];
+              const ids = [...new Set(list.map((item: any) => String(item.id || item.model || '').trim()).filter(Boolean))].sort();
+              return writeJson(res, 200, { models: ids });
+            } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+          }
           const modelMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)$/.exec(pathname);
           const priceMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)\/price$/.exec(pathname);
           if (priceMatch && req.method === 'PUT') {

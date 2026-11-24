@@ -21,7 +21,7 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
 </style>
 </head>
 <body>
-<header><div><h1>设置</h1><p>API 与模型 · 职务权限模板 · 规则经验</p></div><div class="spacer"></div><button id="closeBtn" type="button">关闭窗口</button></header>
+<header><div><h1>设置</h1><p>API 与模型 · 职务权限模板 · 规则经验</p></div><div class="spacer"></div><button id="closeBtn" type="button">返回群聊</button></header>
 <main>
   <section>
     <h2>API 服务商</h2><p class="sub">密钥只提交给本机 Supervisor，页面不回显。先选服务商保存 Key，再添加模型。</p>
@@ -32,7 +32,7 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
       <label class="full">API Key<input id="apiKey" type="password" autocomplete="new-password" placeholder="留空保持现有密钥"></label>
       <div class="full row"><button class="primary" id="saveProvider" type="button">保存并验证</button><span id="apiStatus" class="status"></span></div>
     </div>
-    <div class="row" style="margin-top:10px"><button id="showProvider" type="button">+ 新增服务商</button><button id="showModel" type="button">+ 新增模型</button></div>
+    <div class="row" style="margin-top:10px"><button id="showProvider" type="button">+ 新增服务商</button><button id="showModel" type="button">+ 新增模型</button><button id="discoverModels" type="button">获取服务商模型</button></div>
     <div id="adminForm" style="margin-top:9px"></div>
   </section>
 
