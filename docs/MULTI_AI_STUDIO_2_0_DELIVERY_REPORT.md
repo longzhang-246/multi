@@ -137,3 +137,10 @@ RC3 是**功能基本齐备、316/316 离线回归通过的候选版**。
 - Electron single-instance lock caused the candidate to exit with code 9.
 - The running 1.0.8 was not closed and no overwrite install was performed.
 - RC3 GUI launch acceptance remains pending: close 1.0.8 or approve isolated launch.
+
+## 8. Isolated 2.0 source GUI capture
+
+- Launched 2.0 source with an isolated MDC_DESKTOP_PROFILE.
+- A real dashboard screenshot was produced (1424x881); saved to outputs/Provider-status/rc3-dev-capture.png.
+- Process exited with code 1 after capture; stderr was not captured reliably, so this is partial GUI evidence, not full acceptance.
+- Existing 1.0.8 process and real user data were not touched.
