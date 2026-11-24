@@ -303,6 +303,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
     const project = store.getProject(projectId);
     const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+    if (task && !task.teamSnapshot) {
+      task.teamId = team.id;
+      task.teamSnapshot = {
+        teamId: team.id,
+        name: team.name,
+        leadAgentId: team.members.find((member) => member.isLead)?.agentId,
+        members: team.members.map((member) => ({ ...member })),
+        assignments: team.assignments ? JSON.parse(JSON.stringify(team.assignments)) : undefined,
+        capturedAt: new Date().toISOString(),
+      };
+    }
     const members = team.members
       .filter((member) => member.enabled)
       .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority);

@@ -55,6 +55,15 @@ export interface TeamRoleAssignment {
   fallbackAgentIds: string[];
 }
 
+export interface TeamSnapshot {
+  teamId: string;
+  name: string;
+  leadAgentId?: string;
+  members: TeamMember[];
+  assignments?: Record<string, TeamRoleAssignment>;
+  capturedAt: string;
+}
+
 export interface Team {
   id: string;
   name: string;
@@ -144,6 +153,8 @@ export interface Task {
   acceptance: AcceptanceSpec;
   provider: ProviderKind;
   providerId?: string;
+  teamId?: string;
+  teamSnapshot?: TeamSnapshot;
   model?: string;
   /** Commander 明确分配后锁定 Provider；ExecutionRouter 不再静默改写。 */
   providerLocked?: boolean;

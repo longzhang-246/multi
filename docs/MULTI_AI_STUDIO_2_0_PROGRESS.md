@@ -100,3 +100,6 @@
 
 - Claude 原生 Messages Adapter + ModelRegistry 动态注册（claude/doubao/custom）；完整回归 313/313。
 
+
+- Task 团队快照：teamId/teamSnapshot（成员、主备链、负责人、捕获时间）在任务分配时锁定，后续团队变更不影响运行任务。
+
