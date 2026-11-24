@@ -192,6 +192,8 @@
   }
 
   function openAgent(agent) {
+    const dialog = $('#stAgentDialog');
+    if (dialog.open) dialog.close();
     editingAgent = agent || null;
     $('#stAgentDialogTitle').textContent = agent ? '编辑 AI 智能体' : '添加 AI 智能体';
     $('#stAgentName').value = agent?.name || '';
@@ -207,7 +209,7 @@
     if (agent) { $('#stAgentProvider').value = agent.providerId; populateAgentModels(); $('#stAgentModel').value = agent.modelId; }
     const permissions = new Set(agent?.permissions || ['project.read', 'file.read']);
     $$('#stAgentForm .st-perms input').forEach((input) => { input.checked = permissions.has(input.value); });
-    $('#stAgentDialog').showModal();
+    dialog.showModal();
     // Native dialogs do not reliably restore focus after repeated opens.
     // Put the caret in the first field every time, including the third+ agent.
     setTimeout(() => {
