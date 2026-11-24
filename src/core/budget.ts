@@ -30,7 +30,7 @@ export class BudgetExceededError extends Error {
 
 export function loadBudgetConfig(baseDir: string): BudgetConfig {
   const defaults: BudgetConfig = {
-    enabled: true,
+    enabled: process.env.MDC_NO_BUDGET_LIMITS === '1' ? false : true,
     dailyCalls: Number(process.env.MDC_DAILY_CALLS || 100),
     dailyCostUsd: Number(process.env.MDC_DAILY_COST_USD || 5),
     maxCallsPerTask: Number(process.env.MDC_TASK_CALLS || 20),
@@ -42,13 +42,15 @@ export function loadBudgetConfig(baseDir: string): BudgetConfig {
     warningPercent: process.env.MDC_BUDGET_WARNING_PERCENT ? Number(process.env.MDC_BUDGET_WARNING_PERCENT) : 80,
     maxInputTokens: Number(process.env.MDC_MAX_INPUT_TOKENS || 32_000),
     maxOutputTokens: Number(process.env.MDC_MAX_OUTPUT_TOKENS || 1_024),
-    blockUnknownPrice: process.env.MDC_BLOCK_UNKNOWN_PRICE !== '0',
+    blockUnknownPrice: process.env.MDC_NO_BUDGET_LIMITS === '1' ? false : process.env.MDC_BLOCK_UNKNOWN_PRICE !== '0',
   };
   const file = path.join(baseDir, 'config', 'budget.json');
   if (fs.existsSync(file)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<BudgetConfig>;
-      return { ...defaults, ...parsed };
+      const merged = { ...defaults, ...parsed };
+      if (process.env.MDC_NO_BUDGET_LIMITS === '1') { merged.enabled = false; merged.blockUnknownPrice = false; }
+      return merged;
     } catch {
       /* use defaults */
     }

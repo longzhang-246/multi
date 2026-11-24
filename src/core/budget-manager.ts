@@ -52,6 +52,7 @@ export class BudgetManager extends BudgetGuard {
   }
 
   preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model' | 'projectId'>, probe?: { inputTokens: number; outputTokens: number }): void {
+    if (!this.config.enabled) return;
     if (probe && (probe.inputTokens > (this.config.maxInputTokens ?? Infinity) ||
       probe.outputTokens > (this.config.maxOutputTokens ?? Infinity))) {
       throw new BudgetExceededError('验证的 Token 预留超过预算上限');

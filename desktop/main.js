@@ -38,6 +38,13 @@ ipcMain.handle('mdc:open-settings', async () => {
     },
   });
   windowTokens.set(String(settingsWindow.id), dashboardToken);
+  settingsWindow.setMenuBarVisibility(false);
+  settingsWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  settingsWindow.webContents.on('did-fail-load', (_event, code, description, failedUrl) => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<h2>设置窗口加载失败</h2><p>${code} ${description}</p><p>${failedUrl}</p><p>请关闭窗口后重试。</p>`)}`);
+    }
+  });
   await settingsWindow.loadURL(`${serverUrl}/settings.html`);
   settingsWindow.show();
   settingsWindow.on('closed', () => {
@@ -126,6 +133,7 @@ async function ensureSupervisor() {
   const env = {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1',
+    MDC_NO_BUDGET_LIMITS: '1',
     MDC_DASHBOARD_DIR: path.join(root, 'dashboard'),
     ...(process.env.MDC_DATA_DIR ? { MDC_SUPERVISOR_DATA_DIR: process.env.MDC_DATA_DIR } : {}),
   };

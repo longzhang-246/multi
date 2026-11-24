@@ -7,7 +7,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import http from 'node:http';
 import path from 'node:path';
 import { URL } from 'node:url';
-import { StateStore, nowIso } from './core/store';
+import { StateStore, nowIso, newId } from './core/store';
 import { runDemo } from './core/demo';
 import { CodexProvider } from './core/providers/codex';
 import { providerConnection } from './core/provider-connection-status';
@@ -204,6 +204,44 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
+  const planChangesPath = path.join(dataDir, 'plan-changes.json');
+  const roleTemplatesPath = path.join(dataDir, 'config', 'role-templates.json');
+  const defaultRoleTemplates: Record<string, string[]> = {
+    plan: ['project.read', 'file.read', 'task.create'],
+    build: ['project.read', 'file.read', 'file.write', 'terminal'],
+    review: ['project.read', 'file.read'],
+    test: ['project.read', 'file.read', 'terminal'],
+    deliver: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
+  };
+  const readRoleTemplates = (): Record<string, string[]> => {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(roleTemplatesPath, 'utf8'));
+      const result: Record<string, string[]> = {};
+      for (const key of Object.keys(defaultRoleTemplates)) result[key] = Array.isArray(parsed[key]) && parsed[key].length ? parsed[key] : defaultRoleTemplates[key];
+      return result;
+    } catch { return { ...defaultRoleTemplates }; }
+  };
+  const writeRoleTemplates = (value: Record<string, unknown>) => {
+    const result: Record<string, string[]> = {};
+    for (const key of Object.keys(defaultRoleTemplates)) {
+      const permissions = Array.isArray(value[key]) ? value[key].map(String) : defaultRoleTemplates[key];
+      result[key] = permissions.length ? permissions : defaultRoleTemplates[key];
+    }
+    fs.mkdirSync(path.dirname(roleTemplatesPath), { recursive: true });
+    const temporary = roleTemplatesPath + '.' + process.pid + '.tmp';
+    fs.writeFileSync(temporary, JSON.stringify(result, null, 2));
+    fs.renameSync(temporary, roleTemplatesPath);
+    return result;
+  };
+  const readPlanChanges = (): Array<Record<string, any>> => {
+    try { const parsed = JSON.parse(fs.readFileSync(planChangesPath, 'utf8')); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+  };
+  const writePlanChanges = (items: Array<Record<string, any>>) => {
+    fs.mkdirSync(dataDir, { recursive: true });
+    const temporary = planChangesPath + '.' + process.pid + '.tmp';
+    fs.writeFileSync(temporary, JSON.stringify(items.slice(-500), null, 2));
+    fs.renameSync(temporary, planChangesPath);
+  };
   if (scriptedOnly && (!options.baseDir || (fs.existsSync(dataDir) && !fs.existsSync(path.join(dataDir, '.scripted-only'))))) {
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
@@ -738,6 +776,67 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (pathname === '/api/projects' && req.method === 'GET') {
         return writeJson(res, 200, pageRows(projectRows(store, url.searchParams), url.searchParams));
       }
+      const planChangeListMatch = /^\/api\/projects\/([^/]+)\/plan-changes$/.exec(pathname);
+      if (planChangeListMatch && req.method === 'GET') {
+        const projectId = decodeURIComponent(planChangeListMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        return writeJson(res, 200, { requests: readPlanChanges().filter((item) => item.projectId === projectId) });
+      }
+      if (planChangeListMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(planChangeListMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        const body = await readBody(req);
+        const title = String(body.title || '').trim();
+        const description = String(body.description || '').trim();
+        if (!title || !description) return writeJson(res, 400, { error: '小项标题和说明必填' });
+        const request = {
+          id: newId('pcr'), projectId, title: title.slice(0, 160), description: description.slice(0, 1600),
+          reason: String(body.reason || '').trim().slice(0, 800),
+          fileClaims: Array.isArray(body.fileClaims) ? body.fileClaims.map(String).slice(0, 20) : [],
+          status: 'pending', createdAt: nowIso(), approvedAt: '', approvedBy: '', taskId: '',
+        };
+        writePlanChanges([...readPlanChanges(), request]);
+        return writeJson(res, 201, { request });
+      }
+      const planChangeDecisionMatch = /^\/api\/projects\/([^/]+)\/plan-changes\/([^/]+)\/(approve|reject)$/.exec(pathname);
+      if (planChangeDecisionMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(planChangeDecisionMatch[1]);
+        const requestId = decodeURIComponent(planChangeDecisionMatch[2]);
+        const decision = planChangeDecisionMatch[3];
+        const body = await readBody(req);
+        if (body.confirmed !== true) return writeJson(res, 400, { error: '需要明确确认规划审批' });
+        const requests = readPlanChanges();
+        const request = requests.find((item) => item.id === requestId && item.projectId === projectId);
+        if (!request) return writeJson(res, 404, { error: '变更申请不存在' });
+        if (request.status !== 'pending') return writeJson(res, 409, { error: '该申请已经处理' });
+        if (decision === 'reject') {
+          request.status = 'rejected'; request.approvedAt = nowIso(); request.approvedBy = String(body.approver || 'planner');
+          writePlanChanges(requests);
+          return writeJson(res, 200, { request });
+        }
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const tasks = store.listTasks(projectId);
+        const parent = [...tasks].reverse().find((task) => task.status === 'Completed') || tasks[tasks.length - 1];
+        if (!parent) return writeJson(res, 409, { error: '还没有已执行的任务，不能生成子项' });
+        const agent = settingsCenter.selectAgentExecution('worker');
+        if (!agent) return writeJson(res, 409, { error: '没有可用的开发 Agent' });
+        const task = store.createTask({
+          ...parent, id: newId('task'), taskKey: `${parent.taskKey}:change:${requestId}`, inputHash: requestId,
+          title: request.title, description: request.description, role: 'worker', status: 'Pending',
+          priority: parent.priority, dependsOn: [], fileClaims: request.fileClaims.length ? request.fileClaims : parent.fileClaims,
+          acceptance: { ...parent.acceptance, expectedFiles: request.fileClaims.length ? request.fileClaims : parent.acceptance.expectedFiles },
+          provider: agent.provider, providerId: agent.providerId, model: agent.model,
+          agentProfileId: agent.agentId, agentName: agent.name, agentPermissions: agent.permissions,
+          attempts: 0, repairCycles: 0, parentTaskId: parent.id, orchestrationId: undefined,
+          createdAt: nowIso(), updatedAt: nowIso(), startedAt: undefined, completedAt: undefined,
+          blockedReason: undefined, lastError: undefined,
+        });
+        request.status = 'approved'; request.approvedAt = nowIso(); request.approvedBy = String(body.approver || 'planner');
+        request.taskId = task.id;
+        writePlanChanges(requests);
+        return writeJson(res, 201, { request, task });
+      }
       const conversationListMatch = /^\/api\/projects\/([^/]+)\/conversations$/.exec(pathname);
       if (conversationListMatch && (req.method === 'GET' || req.method === 'POST')) {
         const projectId = decodeURIComponent(conversationListMatch[1]);
@@ -935,21 +1034,27 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (!project) return writeJson(res, 404, { error: '项目不存在' });
           const deleteSource = url.searchParams.get('deleteSource') === '1' || url.searchParams.get('deleteSource') === 'true';
           let sourceDeleted = false;
+          let backupPath = '';
           if (deleteSource) {
             const source = path.resolve(project.rootPath || '');
             const root = path.parse(source).root;
             if (!project.rootPath || source === root || source === path.resolve(baseDir)) {
               return writeJson(res, 400, { error: '源码目录不安全，拒绝删除；请先检查项目根目录' });
             }
-            fs.rmSync(source, { recursive: true, force: true, maxRetries: 2 });
-            sourceDeleted = true;
+            if (fs.existsSync(source)) {
+              backupPath = path.join(baseDir, 'backups', 'purge', `${id}-${Date.now()}`);
+              fs.mkdirSync(path.dirname(backupPath), { recursive: true });
+              fs.cpSync(source, backupPath, { recursive: true, errorOnExist: true, force: false });
+              fs.rmSync(source, { recursive: true, force: true, maxRetries: 2 });
+              sourceDeleted = true;
+            }
           }
           const result = store.purgeProject(id);
           collaboration.deleteProject(id);
           return writeJson(res, 200, {
-            ok: true, purged: true, projectId: id, sourceDeleted,
+            ok: true, purged: true, projectId: id, sourceDeleted, backupPath,
             removed: { tasks: result.removedTasks, runs: result.removedRuns, workspaces: result.removedWorkspaces },
-            note: sourceDeleted ? '项目记录和源码目录已删除。' : '项目记录已删除；源码目录保留。',
+            note: sourceDeleted ? '项目记录和源码目录已删除；源码已先备份到 backups/purge。' : '项目记录已删除；源码目录不存在或保留。',
           });
         }
         const project = store.archiveProject(id);
@@ -1186,6 +1291,24 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit') || 100)));
         return writeJson(res, 200, { usage: store.state.usage.slice(-limit).reverse() });
       }
+      if (req.method === 'GET' && pathname === '/api/usage/summary') {
+        const day = new Date().toLocaleDateString('en-CA');
+        const totalCostUsd = store.state.usage.reduce((sum, item) => sum + (item.costUsd || 0), 0);
+        const byModelToday: Record<string, { provider: string; model: string; calls: number; costUsd: number }> = {};
+        const byProject: Record<string, { calls: number; costUsd: number }> = {};
+        for (const item of store.state.usage) {
+          if (item.projectId) {
+            const current = byProject[item.projectId] || { calls: 0, costUsd: 0 };
+            current.calls += item.calls || 1; current.costUsd += item.costUsd || 0; byProject[item.projectId] = current;
+          }
+          if (String(item.createdAt || '').slice(0, 10) === day) {
+            const key = `${item.provider}:${item.model || 'unknown'}`;
+            const current = byModelToday[key] || { provider: item.provider, model: item.model || 'unknown', calls: 0, costUsd: 0 };
+            current.calls += item.calls || 1; current.costUsd += item.costUsd || 0; byModelToday[key] = current;
+          }
+        }
+        return writeJson(res, 200, { day, totalCostUsd, totalCalls: store.state.usage.reduce((sum, item) => sum + (item.calls || 1), 0), byModelToday: Object.values(byModelToday), byProject });
+      }
 
       if (req.method === 'GET' && pathname === '/api/cost-prices/history') {
         return writeJson(res, 200, { history: readPriceHistory(baseDir) });
@@ -1379,6 +1502,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 return [kind, withStorageCheck(displayConnection(kind, saved.length > 0, verification), saved.every((item) => item.storageUnreadable))];
               })),
               agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
+              roleTemplates: readRoleTemplates(),
               permissionAudits: store.listPermissionAudits(50),
               budget: {
                 config: budgetConfig,
@@ -1583,6 +1707,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (modelMatch && req.method === 'DELETE') {
             settingsCenter.deleteModel(decodeURIComponent(modelMatch[1]), decodeURIComponent(modelMatch[2]));
             return writeJson(res, 200, { ok: true });
+          }
+          if (req.method === 'GET' && pathname === '/api/settings/role-templates') {
+            return writeJson(res, 200, { templates: readRoleTemplates() });
+          }
+          if (req.method === 'PATCH' && pathname === '/api/settings/role-templates') {
+            const body = await readBody(req);
+            return writeJson(res, 200, { templates: writeRoleTemplates(body) });
           }
           if (req.method === 'GET' && pathname === '/api/settings/agents') {
             return writeJson(res, 200, { agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents() });

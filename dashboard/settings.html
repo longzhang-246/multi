@@ -21,10 +21,10 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
 </style>
 </head>
 <body>
-<header><div><h1>设置</h1><p>API 与模型 · 价格与限额 · 职务权限模板 · 规则经验</p></div><div class="spacer"></div><button id="closeBtn" type="button">关闭窗口</button></header>
+<header><div><h1>设置</h1><p>API 与模型 · 职务权限模板 · 规则经验</p></div><div class="spacer"></div><button id="closeBtn" type="button">关闭窗口</button></header>
 <main>
   <section>
-    <h2>API 服务商</h2><p class="sub">密钥只提交给本机 Supervisor，页面不回显。先选服务商保存 Key，再添加模型和价格。</p>
+    <h2>API 服务商</h2><p class="sub">密钥只提交给本机 Supervisor，页面不回显。先选服务商保存 Key，再添加模型。</p>
     <div id="providerList"></div>
     <div class="grid" style="margin-top:10px">
       <label>选择已配置服务商<select id="providerSelect"></select></label>
@@ -32,7 +32,7 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
       <label class="full">API Key<input id="apiKey" type="password" autocomplete="new-password" placeholder="留空保持现有密钥"></label>
       <div class="full row"><button class="primary" id="saveProvider" type="button">保存并验证</button><span id="apiStatus" class="status"></span></div>
     </div>
-    <div class="row" style="margin-top:10px"><button id="showProvider" type="button">+ 新增服务商</button><button id="showModel" type="button">+ 新增模型</button><button id="showPrice" type="button">设置价格</button></div>
+    <div class="row" style="margin-top:10px"><button id="showProvider" type="button">+ 新增服务商</button><button id="showModel" type="button">+ 新增模型</button></div>
     <div id="adminForm" style="margin-top:9px"></div>
   </section>
 
@@ -40,18 +40,6 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
     <h2>职务权限模板</h2><p class="sub">建群时按职务自动套用这些权限；修改后保存，后续新建群生效。</p>
     <div class="roles" id="roles"></div>
     <div class="row" style="margin-top:10px"><button class="primary" id="saveRoles" type="button">保存权限模板</button><span id="roleStatus" class="status"></span></div>
-  </section>
-
-  <section>
-    <h2>费用限额</h2><p class="sub">每日和单任务上限由本机预算服务执行；修改原因会写入预算审计。</p>
-    <div class="grid">
-      <label>每日费用上限 USD<input id="budgetDaily" type="number" min="0.01" step="0.01"></label>
-      <label>单任务费用上限 USD<input id="budgetTask" type="number" min="0.01" step="0.01"></label>
-      <label>每日调用上限<input id="budgetDailyCalls" type="number" min="1" step="1"></label>
-      <label>单任务调用上限<input id="budgetTaskCalls" type="number" min="1" step="1"></label>
-      <label class="full">修改原因<input id="budgetReason" placeholder="必填，例如：提高 Qwen 任务额度"></label>
-      <div class="full row"><button class="primary" id="saveBudget" type="button">保存限额</button><span id="budgetStatus" class="status"></span></div>
-    </div>
   </section>
 
   <section>

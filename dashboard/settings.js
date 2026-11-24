@@ -56,7 +56,7 @@ function renderProviders() {
     const connection = settings.providerConnections?.[provider.kind] || {};
     const verified = provider.verification?.status === 'verified' || connection.verification === 'model_call';
     const state = verified ? 'connected' : (connection.state || 'not_configured');
-    const labels = { connected: '已连接', price_blocked: '价格未配置', auth_failed: '认证失败', not_configured: '未连接' };
+    const labels = { connected: '已连接', price_blocked: '待验证', auth_failed: '认证失败', not_configured: '未连接' };
     const models = (provider.models || []).filter((model) => model.enabled).map((model) => model.modelId).join(' / ');
     return `<div class="provider"><img src="${esc(logo(provider.name || provider.kind))}" alt=""><div class="grow"><b>${esc(provider.name || provider.kind)}</b><small>${esc(models || '没有启用模型')} · ${esc(provider.keyHint || '未配置 Key')}</small></div><span class="state ${state === 'connected' ? '' : 'off'}">${labels[state] || state}</span></div>`;
   }).join('');
@@ -92,7 +92,6 @@ function showModelForm() {
     try {
       await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, { method: 'POST', body: JSON.stringify({ modelId, name: $('#modelName').value.trim() || modelId, contextLimit: Number($('#modelContext').value) || undefined }) });
       await load();
-      showPriceForm();
       toast('模型已添加');
     } catch (error) { $('#formStatus').textContent = '失败：' + error.message; }
   });
@@ -140,12 +139,20 @@ async function saveRoles() {
     next[role.key] = permissions;
   }
   roleTemplates = next;
+  try {
+    const saved = await api('/api/settings/role-templates', { method: 'PATCH', body: JSON.stringify(next) });
+    roleTemplates = saved.templates || next;
+  } catch (error) {
+    $('#roleStatus').textContent = '保存失败：' + error.message;
+    return;
+  }
   localStorage.setItem('mdcRoleTemplates', JSON.stringify(next));
-  $('#roleStatus').textContent = '已保存到本机，后续新建群生效';
+  $('#roleStatus').textContent = '已保存到后端，后续新建群生效';
   toast('职务权限模板已保存');
 }
 
 function renderBudget() {
+  if (!$('#budgetDaily')) return;
   const config = settings.budget?.config || {};
   $('#budgetDaily').value = config.dailyCostUsd ?? 2;
   $('#budgetTask').value = config.maxCostPerTask ?? 1;
@@ -205,6 +212,10 @@ async function load() {
 async function boot() {
   try { token = await window.mdcAuth.getToken(); } catch { token = ''; }
   try { roleTemplates = JSON.parse(localStorage.getItem('mdcRoleTemplates') || 'null') || {}; } catch { roleTemplates = {}; }
+  try {
+    const templates = await api('/api/settings/role-templates');
+    if (templates.templates && Object.keys(templates.templates).length) roleTemplates = templates.templates;
+  } catch { /* keep local fallback */ }
   renderRoles();
   await load();
   await renderRules();
@@ -229,9 +240,9 @@ async function boot() {
   });
   $('#showProvider').addEventListener('click', showProviderForm);
   $('#showModel').addEventListener('click', showModelForm);
-  $('#showPrice').addEventListener('click', showPriceForm);
+  $('#showPrice')?.addEventListener('click', showPriceForm);
   $('#saveRoles').addEventListener('click', saveRoles);
-  $('#saveBudget').addEventListener('click', saveBudget);
+  $('#saveBudget')?.addEventListener('click', saveBudget);
   $('#saveRule').addEventListener('click', saveRule);
   $('#closeBtn').addEventListener('click', () => window.close());
 }

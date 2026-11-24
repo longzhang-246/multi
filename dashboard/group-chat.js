@@ -165,11 +165,14 @@
     const agent = (settings.agents || []).find((item) => item.id === task.agentProfileId) ||
       (settings.agents || []).find((item) => item.id === task.agentId) ||
       (settings.agents || []).find((item) => item.name === task.agentName);
+    const legacy = !agent && (!task.agentProfileId && !task.agentId || task.provider === 'scripted');
+    if (legacy) return { name: '历史任务（未记录 Agent）', model: task.provider === 'scripted' ? '历史脚本执行' : (task.model || '未记录模型'), role: task.role || 'worker', legacy: true };
     const model = agent ? modelFor(agent) : { provider: task.provider || '', model: task.model || '' };
     return {
       name: agent?.name || task.agentName || (task.provider ? `${task.provider} Agent` : '未分配'),
       model: model.model || task.model || '未记录模型',
       role: agent?.role || task.role || 'worker',
+      legacy: false,
     };
   }
   function taskStatus(raw) {
@@ -276,8 +279,26 @@
     try { progress = await api(`/api/projects/${encodeURIComponent(p.id)}/progress`); } catch { /* no tasks */ }
     const tasks = await projectTaskDetails(p.id, progress);
     const activity = await api(`/api/projects/${encodeURIComponent(p.id)}/activity?limit=120`).catch(() => ({ events: [] }));
+    const usageSummary = await api('/api/usage/summary').catch(() => ({ totalCostUsd: 0, byProject: {} }));
+    const usageRows = await api('/api/usage?limit=500').then((response) => response.usage || []).catch(() => []);
     const handoffs = handoffsFor({ members }, activity);
     const taskMap = Object.fromEntries(tasks.map((task) => [task.id, task]));
+    const groupUsage = usageSummary.byProject?.[p.id] || { calls: 0, costUsd: 0 };
+    const day = usageSummary.day || new Date().toLocaleDateString('en-CA');
+    const modelMap = {};
+    for (const usage of usageRows) {
+      if (String(usage.createdAt || '').slice(0, 10) !== day) continue;
+      if (usage.projectId !== p.id && !(usage.taskId && taskMap[usage.taskId])) continue;
+      const key = `${usage.provider || 'unknown'} / ${usage.model || 'unknown'}`;
+      modelMap[key] = (modelMap[key] || 0) + (usage.costUsd || 0);
+    }
+    const usageStats = {
+      groupTotal: groupUsage.costUsd || 0,
+      groupCalls: groupUsage.calls || 0,
+      modelsToday: Object.entries(modelMap).sort((a, b) => b[1] - a[1]).slice(0, 8),
+      globalTotal: usageSummary.totalCostUsd || 0,
+      day,
+    };
     const open = tasks.find((task) => task.status === 'running' || task.status === 'blocked') || tasks[tasks.length - 1] || null;
     if (open) open.step = stepsForTask(open).find((s) => s.status === 'current')?.number || 1;
     const steps = stepsForTask(open);
@@ -310,6 +331,7 @@
       planTaskCount: tasks.length,
       currentTask: open?.id || '',
       tasks: taskMap,
+      usageStats,
       handoffList: handoffs,
       currentHandoff: handoffs[0]?.id || '',
       messages: msgs,
@@ -325,7 +347,7 @@
         id: 'unconfigured-' + role[0], name: '未配置 Agent', role: role[0], roleLabel: role[2] + ' Agent',
         provider: '未配置 Provider', model: '未配置模型', color: COLORS[index], icon: ICONS[index],
       })),
-      steps: stepsForTask(null), currentTask: '', tasks: {}, handoffList: [], currentHandoff: '',
+      steps: stepsForTask(null), currentTask: '', tasks: {}, usageStats: { groupTotal: 0, groupCalls: 0, modelsToday: [], globalTotal: 0 }, handoffList: [], currentHandoff: '',
       messages: [{ id: 'empty', kind: 'sys', text: '还没有项目。用左侧“建群”创建第一个项目群；API 状态可在左下角查看。', at: '' }],
       draft: '', reply: null, demo: false,
     };
@@ -391,7 +413,7 @@
       const state = provider.verification?.status === 'verified' || connection.verification === 'model_call'
         ? 'connected'
         : (connection.state || 'not_configured');
-      const stateLabel = state === 'connected' ? '已连接' : state === 'price_blocked' ? '价格未配置' : state === 'auth_failed' ? '认证失败' : '未连接';
+      const stateLabel = state === 'connected' ? '已连接' : state === 'auth_failed' ? '认证失败' : '待验证';
       const models = (provider.models || []).filter((m) => m.enabled).map((m) => m.modelId).join(' / ');
       const brand = providerLogo(provider.name || provider.kind);
       return `<div class="provider"><span class="p-mark" style="background:#fff;padding:4px">${brand ? `<img src="${esc(brand)}" alt="" style="width:100%;height:100%;object-fit:contain">` : esc((provider.name || provider.kind || '?').slice(0, 2).toUpperCase())}</span><div><b>${esc(provider.name || provider.kind)}</b><small>${esc(models || '没有启用模型')} · ${esc(provider.kind)}</small></div><span class="p-state ${state === 'connected' ? '' : 'off'}">${stateLabel}</span></div>`;
@@ -422,11 +444,9 @@
   function ensureAdminUi() {
     if (document.querySelector('#apiAdmin')) return;
     const actions = document.querySelector('#apiDialog .dialog-actions');
-    actions?.insertAdjacentHTML('beforebegin', `<div id="apiAdmin" style="border-top:1px solid #e7efe9;margin-top:10px;padding-top:9px"><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn" id="addProviderBtn" type="button" style="font-size:9px">+ 新增服务商</button><button class="btn" id="addModelBtn" type="button" style="font-size:9px">+ 新增模型</button><button class="btn" id="setPriceBtn" type="button" style="font-size:9px">设置价格</button><button class="btn" id="budgetBtn" type="button" style="font-size:9px">费用限额</button></div><div id="adminForm" style="margin-top:7px"></div></div>`);
+    actions?.insertAdjacentHTML('beforebegin', `<div id="apiAdmin" style="border-top:1px solid #e7efe9;margin-top:10px;padding-top:9px"><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn" id="addProviderBtn" type="button" style="font-size:9px">+ 新增服务商</button><button class="btn" id="addModelBtn" type="button" style="font-size:9px">+ 新增模型</button></div><div id="adminForm" style="margin-top:7px"></div></div>`);
     document.querySelector('#addProviderBtn')?.addEventListener('click', () => showProviderForm(), true);
     document.querySelector('#addModelBtn')?.addEventListener('click', () => showModelForm(), true);
-    document.querySelector('#setPriceBtn')?.addEventListener('click', () => showPriceForm(), true);
-    document.querySelector('#budgetBtn')?.addEventListener('click', () => showBudgetForm(), true);
   }
   function providerOptions(selected) {
     return (settings?.providers || []).map((provider) => `<option value="${esc(provider.id)}" ${provider.id === selected ? 'selected' : ''}>${esc(provider.name || provider.kind)}</option>`).join('');
@@ -726,14 +746,14 @@
     const source = group.rootPath || '（未记录源码目录）';
     const first = window.confirm(`彻底删除“${group.name}”？\n\n将删除应用内项目、任务、Run、检查点、交接、聊天和 workspace 记录，并删除源码目录：\n${source}\n\n此操作不可恢复。`);
     if (!first) return;
-    const second = window.confirm(`最后确认：同时删除源码目录？\n\n${source}\n\n源码和历史都会消失。\n如果只是项目做完、以后可能继续改，请取消并改用“归档群聊”。`);
+    const second = window.confirm(`最后确认：同时删除源码目录？\n\n${source}\n\n删除前会自动备份到应用数据目录；源码和历史仍会消失。\n如果只是项目做完、以后可能继续改，请取消并改用“归档群聊”。`);
     if (!second) return;
-    B.toast('正在删除项目记录和源码…');
+    B.toast('正在备份并删除项目记录和源码…');
     try {
-      await api(`/api/projects/${encodeURIComponent(group.projectId)}?purge=1&deleteSource=1`, { method: 'DELETE' });
+      const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}?purge=1&deleteSource=1`, { method: 'DELETE' });
       document.querySelector('#infoDialog').close();
       await loadAll();
-      B.toast('项目记录和源码目录已彻底删除');
+      B.toast(result.backupPath ? '项目已彻底删除；源码备份在 ' + result.backupPath : '项目记录和源码目录已彻底删除');
     } catch (error) {
       window.alert('彻底删除失败：' + error.message);
       B.toast('彻底删除失败：' + error.message);
@@ -748,6 +768,8 @@
   };
   function roleDefaults(key) {
     try {
+      const fromBackend = settings?.roleTemplates?.[key];
+      if (Array.isArray(fromBackend) && fromBackend.length) return fromBackend;
       const saved = JSON.parse(localStorage.getItem('mdcRoleTemplates') || '{}');
       if (Array.isArray(saved[key]) && saved[key].length) return saved[key];
     } catch { /* ignore malformed template */ }
@@ -958,12 +980,64 @@
       }, true));
     } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>归档读取失败：${esc(error.message)}</div></div>`; }
   }
+  async function openPlanChangeDialog(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    let dialog = document.querySelector('#planChangeDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'planChangeDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(620px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>计划变更申请</h2><p>主计划已锁定。只能申请加“小项”，需规划明确同意后才会生成子任务。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="planChangeBody"></div><div class="dialog-actions"><button class="btn" id="planChangeClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#planChangeClose').addEventListener('click', () => dialog.close());
+    }
+    if (!dialog.open) dialog.showModal();
+    const body = dialog.querySelector('#planChangeBody');
+    body.innerHTML = '<div class="empty" style="padding:12px">正在读取变更申请…</div>';
+    try {
+      const data = await api(`/api/projects/${encodeURIComponent(group.projectId)}/plan-changes`);
+      const pending = (data.requests || []).filter((item) => item.status === 'pending');
+      const approved = (data.requests || []).filter((item) => item.status === 'approved');
+      body.innerHTML = `<div class="note">申请加一个小项</div><div style="display:grid;gap:5px;margin-top:5px"><input id="pcTitle" class="field" style="margin:0" placeholder="小项标题"><textarea id="pcDesc" class="field" style="margin:0;min-height:52px" placeholder="具体要做什么"></textarea><input id="pcReason" class="field" style="margin:0" placeholder="为什么必须现在加？"></div><div class="row" style="margin-top:7px"><button class="btn primary" id="pcSubmit" type="button" style="font-size:9px">提交规划审批</button><span id="pcStatus" class="status" style="font-size:9px"></span></div><div class="note" style="margin-top:11px">待审批</div><div style="display:grid;gap:4px;margin-top:4px">${pending.length ? pending.map((item) => `<div class="test" style="align-items:center"><span class="mark" style="color:#b58b42">?</span><span class="name"><b>${esc(item.title)}</b><small style="display:block;color:#91a397;font-size:8px">${esc(item.description)}</small></span><button class="btn" data-plan-approve="${esc(item.id)}" type="button" style="font-size:8px;padding:3px 5px">规划同意</button><button class="btn" data-plan-reject="${esc(item.id)}" type="button" style="font-size:8px;padding:3px 5px;color:#a15348">拒绝</button></div>`).join('') : '<div class="empty" style="padding:5px">没有待审批申请。</div>'}</div>${approved.length ? `<div class="note" style="margin-top:9px">已批准子项</div><div style="display:grid;gap:4px;margin-top:4px">${approved.map((item) => `<div class="test"><span class="mark">✓</span><span class="name">${esc(item.title)}<small style="display:block;color:#91a397;font-size:8px">已生成子项</small></span></div>`).join('')}</div>` : ''}`;
+      document.querySelector('#pcSubmit')?.addEventListener('click', async (click) => {
+        click.preventDefault(); click.stopImmediatePropagation();
+        const title = document.querySelector('#pcTitle').value.trim();
+        const description = document.querySelector('#pcDesc').value.trim();
+        const reason = document.querySelector('#pcReason').value.trim();
+        if (!title || !description) { document.querySelector('#pcStatus').textContent = '标题和说明必填'; return; }
+        try {
+          await api(`/api/projects/${encodeURIComponent(group.projectId)}/plan-changes`, { method: 'POST', body: JSON.stringify({ title, description, reason }) });
+          B.toast('已提交，等待规划审批');
+          await openPlanChangeDialog();
+        } catch (error) { document.querySelector('#pcStatus').textContent = '失败：' + error.message; }
+      }, true);
+      body.querySelectorAll('[data-plan-approve]').forEach((button) => button.addEventListener('click', async (click) => {
+        click.preventDefault(); click.stopImmediatePropagation();
+        try {
+          await api(`/api/projects/${encodeURIComponent(group.projectId)}/plan-changes/${encodeURIComponent(button.dataset.planApprove)}/approve`, { method: 'POST', body: JSON.stringify({ confirmed: true, approver: 'planner' }) });
+          dialog.close();
+          await loadAll();
+          B.toast('规划已同意，子项已生成');
+        } catch (error) { B.toast('审批失败：' + error.message); }
+      }, true));
+      body.querySelectorAll('[data-plan-reject]').forEach((button) => button.addEventListener('click', async (click) => {
+        click.preventDefault(); click.stopImmediatePropagation();
+        try {
+          await api(`/api/projects/${encodeURIComponent(group.projectId)}/plan-changes/${encodeURIComponent(button.dataset.planReject)}/reject`, { method: 'POST', body: JSON.stringify({ confirmed: true, approver: 'planner' }) });
+          B.toast('申请已拒绝');
+          await openPlanChangeDialog();
+        } catch (error) { B.toast('拒绝失败：' + error.message); }
+      }, true));
+    } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>变更申请读取失败：${esc(error.message)}</div></div>`; }
+  }
   function hardenUi() {
     const infoButton = document.querySelector('#infoBtn');
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
     if (apiEntry && !document.querySelector('#rulesEntry')) {
-      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="settingsEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">设置 · 服务商 / 模型 / 价格 / 职务权限</button><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
+      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="settingsEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">设置 · 服务商 / 模型 / 职务权限</button><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
       document.querySelector('#settingsEntry')?.addEventListener('click', openSettingsPage, true);
       document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
       document.querySelector('#archiveEntry')?.addEventListener('click', openArchiveBin, true);
@@ -1006,6 +1080,9 @@
         B.toast('改动读取失败：' + error.message);
       }
       B.openDetail(task.id, 'changes');
+    }, true);
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('#planChangeBtn')) openPlanChangeDialog(event);
     }, true);
     document.addEventListener('keydown', (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
