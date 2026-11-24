@@ -219,11 +219,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
    * environment variables only when no saved credential is available. This keeps
    * legacy environment deployments working while making saved Keys real.
    */
-  const executionProvider = (kind: ProviderKind, model?: string) => {
+  const executionProvider = (kind: ProviderKind, model?: string, providerId?: string) => {
     if (kind === 'scripted') return new ScriptedProvider();
     if (kind === 'codex') return new CodexProvider();
     const candidates = settingsCenter.listProviders().filter((provider) => provider.kind === kind && provider.enabled);
-    const provider = candidates.find((item) => model && item.models.some((entry) => entry.modelId === model && entry.enabled)) || candidates[0];
+    const provider = (providerId ? candidates.find((item) => item.id === providerId) : undefined)
+      || candidates.find((item) => model && item.models.some((entry) => entry.modelId === model && entry.enabled))
+      || candidates[0];
     let apiKey: string | undefined;
     if (provider) {
       try {
@@ -288,7 +290,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
    * the default team; if a team has no usable member for the role we still fall
    * back to the previous global selector so 1.0.8 behavior is preserved.
    */
-  const selectProjectAgent = (projectId: string, role: string, preferredId?: string) => {
+  const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
     const project = store.getProject(projectId);
     const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
     const members = team.members
@@ -299,11 +301,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       : members.filter((member) => member.projectRole === role);
     for (const member of roleMembers) {
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
-      if (selected) return selected;
+      if (selected) {
+        if (task) task.providerId = selected.providerId;
+        return selected;
+      }
     }
     const currentSettings = settingsCenter.settings();
-    return settingsCenter.selectAgentExecution(role,
+    const fallbackSelected = settingsCenter.selectAgentExecution(role,
       currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : preferredId);
+    if (fallbackSelected && task) task.providerId = fallbackSelected.providerId;
+    return fallbackSelected;
   };
 
   const projectTeamTakeoverPreference = (projectId: string): ProviderKind[] => {
@@ -1697,7 +1704,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
           providerFactory: executionProvider,
-          agentSelector: (role, task) => selectProjectAgent(task.projectId, role),
+          agentSelector: (role, task) => selectProjectAgent(task.projectId, role, undefined, task),
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         });
         const report = await orchestrator.run(projectId, goal);

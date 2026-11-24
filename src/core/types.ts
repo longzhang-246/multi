@@ -136,6 +136,7 @@ export interface Task {
   fileClaims: string[];
   acceptance: AcceptanceSpec;
   provider: ProviderKind;
+  providerId?: string;
   model?: string;
   /** Commander 明确分配后锁定 Provider；ExecutionRouter 不再静默改写。 */
   providerLocked?: boolean;

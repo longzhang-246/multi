@@ -67,3 +67,6 @@
 
 - 项目级角色顺序：项目团队成员的 Provider 顺序注入 takeoverPreference，故障接管优先使用项目团队；完整回归 304/304。
 
+
+- Provider 实例身份：Task 增加 providerId，Agent 选择结果携带具体 Provider 实例，AgentRuntime 工厂按 providerId 选配置；完整回归 305/305。
+

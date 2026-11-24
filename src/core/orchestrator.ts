@@ -119,7 +119,7 @@ export interface OrchestratorOptions {
   manualReviewRepairApproval?: boolean;
   manualIntegrator?: DevelopmentPlan['tasks'][number];
   selectManualIntegrator?: (task: Task) => ReturnType<NonNullable<OrchestratorOptions['agentSelector']>>;
-  agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; model?: string; agentId?: string; permissions?: string[]; lifecycle?: string } | undefined;
+  agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; providerId?: string; model?: string; agentId?: string; permissions?: string[]; lifecycle?: string } | undefined;
   agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
   agentBudgetResolver?: (agentProfileId: string) => number | undefined;
 }
