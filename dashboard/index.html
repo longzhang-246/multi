@@ -79,6 +79,7 @@
             <div class="management-form-row"><label>项目类型<select name="projectType"><option value="software">软件开发</option><option value="automation">自动化</option><option value="data">数据应用</option><option value="other">其他</option></select></label><label>项目预算 USD <small>可选</small><input name="budgetUsd" type="number" min="0" step="0.01" placeholder="留空使用全局预算"></label></div>
             <label>源码目录 <small>可选；留空自动创建项目目录</small><input name="rootPath" placeholder="选择已有 Git 仓库目录"></label>
             <div class="management-form-row"><label>项目团队<select name="teamId" id="managementTeam"></select></label><label>项目负责人<select name="leadAgentId" id="managementLead"></select></label></div>
+            <div class="management-team-builder"><span>自定义团队</span><div id="managementTeamAgents" class="management-team-agents"></div><button type="button" id="managementSaveTeam">保存为新团队并选用</button></div>
             <p class="management-hint">项目只能使用已绑定团队的 Agent；运行中任务会保留创建时的团队快照。</p>
             <p id="managementCreateError" role="alert"></p>
             <div class="management-actions"><button id="managementCancel" type="button">取消</button><button class="management-primary" type="submit">创建项目</button></div>

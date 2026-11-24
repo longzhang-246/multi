@@ -134,3 +134,10 @@ body[data-management][data-theme="dark"] .nav a.active { color: var(--management
 .management-preview-events { border-top:1px solid #263354; padding-top:12px; max-height:32vh; overflow:auto; }
 .management-preview-events ol { margin:0; padding-left:20px; color:#9fb1da; font-size:12px; line-height:1.8; }
 
+
+.management-team-builder { border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:8px 0; }
+.management-team-builder > span { color:var(--muted); font-size:11px; }
+.management-team-agents { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:4px 10px; margin:6px 0; }
+.management-team-agents label { flex-direction:row !important; align-items:center; gap:6px; margin:0 !important; font-size:11px; }
+.management-team-agents input { width:auto; }
+

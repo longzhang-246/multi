@@ -234,9 +234,27 @@
         const agent = agents.get(member.agentId);
         return `<option value="${escapeHtml(member.agentId)}" ${member.isLead ? 'selected' : ''}>${escapeHtml(agent?.name || member.agentId)} · ${escapeHtml(member.projectRole)}</option>`;
       }).join('');
+      const checkboxes = find('#managementTeamAgents');
+      checkboxes.innerHTML = [...agents.values()].map((agent) => `<label><input type="checkbox" data-team-agent value="${escapeHtml(agent.id)}" ${members.some((member) => member.agentId === agent.id) ? 'checked' : ''}>${escapeHtml(agent.name)} · ${escapeHtml(agent.role)}</label>`).join('');
     };
     teamSelect.onchange = fillLeads;
     fillLeads();
+    find('#managementSaveTeam').onclick = async () => {
+      const selected = [...find('#managementTeamAgents').querySelectorAll('[data-team-agent]:checked')].map((input) => input.value);
+      if (!selected.length) throw new Error('自定义团队至少选择一个 Agent');
+      const lead = selected.includes(leadSelect.value) ? leadSelect.value : selected[0];
+      const name = (form.querySelector('[name="name"]').value || '项目').trim() + ' 团队';
+      const created = await request('settings/teams', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name, members: selected.map((agentId) => ({
+          agentId, projectRole: agents.get(agentId)?.role || 'worker', isLead: agentId === lead, enabled: true, priority: 50,
+        })) }),
+      });
+      await fillProjectTeams();
+      teamSelect.value = created.team.id;
+      fillLeads();
+      toast('已创建并选用项目团队');
+    };
   }
 
   async function openProjectChat(projectId) {
