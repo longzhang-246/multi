@@ -160,3 +160,32 @@ RC3 是**功能基本齐备、316/316 离线回归通过的候选版**。
 ### Upgrade issue found
 
 The 1.0.8 Supervisor is detached and survived GUI shutdown. It later wrote its in-memory v1 state over the migrated v2 state (4/6), which initially made RC3 load old data. Stopping the old Supervisor and re-migrating fixed it. This must be handled by the upgrade process/final installer; otherwise upgrades can regress migrated state.
+
+## 10. Final acceptance closure (2026-11-24)
+
+- Final installed build: 2.0.0 RC4.
+- Final MSI:
+  - Multi-AI-Studio-2.0.0-win-x64.msi
+  - 225,779,952 bytes
+  - SHA-256: 0b0d365274fa6075eba02ef80a8469aeef6a4bcc7381af33599037fee57d26bb
+  - NotSigned
+- Final source HEAD: 4f88149.
+- Full offline regression: 316/316 PASS.
+- Legacy supervisor fix: /api/health now returns supervisorProtocol=2; desktop rejects and replaces a legacy supervisor before attaching.
+- Formal upgrade:
+  - 1.0.8 -> 2.0.0 installed.
+  - Formal data migrated v1 -> v2: 4 projects / 6 tasks / 3 usage (latest v1 backup 4/6/3).
+  - Installed app running with schema 2, teams 1, 4 projects / 6 tasks / 3 usage, supervisorProtocol 2.
+- Rollback test:
+  - RC4 uninstalled.
+  - 1.0.8 MSI installed; v1 data 4/6/3 launched successfully.
+  - RC4 reinstalled; v1 data migrated again; 2.0.0 launched with v2 data preserved.
+- Real Provider verification (authorized, minimal):
+  - DeepSeek HTTP 200 verified, 37 input / 11 output tokens, USD 0.00001215.
+  - OpenAI HTTP 200 verified, 13 input / 4 output tokens, USD 0.000066.
+- Claude/Doubao real calls remain unverified because no credentials are configured.
+- LobsterAI/WorkBuddy are not part of this objective's delivered core; their connectors remain explicitly not_configured.
+
+### Final state
+
+2.0.0 is installed and running on this machine. 1.0.8 installation was replaced by the authorized upgrade; the 1.0.8 source/MSI and pre-upgrade backups remain. Formal user data was migrated with backups; rollback path was exercised.

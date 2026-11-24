@@ -139,3 +139,6 @@
 
 - 修复升级覆盖：/api/health 增加 supervisorProtocol=2；desktop 启动识别旧 1.0.8 Supervisor，停止后重启，避免 v1 覆盖 v2。
 
+
+- 最终验收：2.0.0 RC4 安装运行；正式数据 v2 4/6/3；1.0.8 回滚启动成功；真实 DeepSeek/OpenAI 验证 200；完整回归 316/316。
+
