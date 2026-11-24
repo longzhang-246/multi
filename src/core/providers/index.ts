@@ -4,6 +4,7 @@ import { DeepSeekProvider } from './deepseek';
 import { ScriptedProvider } from './scripted';
 import { QwenProvider } from './qwen-provider';
 import { OpenAiProvider } from './openai';
+import { ClaudeProvider } from './claude';
 
 export function createProvider(kind: ProviderKind): Provider {
   switch (kind) {
@@ -15,6 +16,11 @@ export function createProvider(kind: ProviderKind): Provider {
       return new QwenProvider();
     case 'openai':
       return new OpenAiProvider();
+    case 'claude':
+      return new ClaudeProvider();
+    case 'doubao':
+    case 'custom':
+      return new OpenAiProvider();
     case 'scripted':
       return new ScriptedProvider();
     default:
@@ -22,4 +28,4 @@ export function createProvider(kind: ProviderKind): Provider {
   }
 }
 
-export { CodexProvider, DeepSeekProvider, ScriptedProvider, QwenProvider, OpenAiProvider };
+export { CodexProvider, DeepSeekProvider, ScriptedProvider, QwenProvider, OpenAiProvider, ClaudeProvider };

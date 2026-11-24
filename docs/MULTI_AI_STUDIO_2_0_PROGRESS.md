@@ -97,3 +97,6 @@
 
 - Provider UI：设置页补齐 Claude/豆包/自定义选项；doubao/custom 走 OpenAI 兼容执行；Claude 运行时明确拒绝而非错误协议静默调用。
 
+
+- Claude 原生 Messages Adapter + ModelRegistry 动态注册（claude/doubao/custom）；完整回归 313/313。
+

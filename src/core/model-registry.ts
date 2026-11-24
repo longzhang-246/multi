@@ -53,7 +53,7 @@ export interface ModelProviderState {
 
 const ALL_ROLES: ModelRole[] = ['planner', 'developer', 'reviewer', 'fixer', 'tester', 'integrator'];
 
-export const DEFAULT_MODEL_CAPABILITIES: Record<'deepseek' | 'codex' | 'openai' | 'qwen', ModelCapabilities> = {
+export const DEFAULT_MODEL_CAPABILITIES: Record<Exclude<ProviderKind, 'scripted'>, ModelCapabilities> = {
   deepseek: {
     roles: ALL_ROLES,
     streaming: true,
@@ -87,6 +87,30 @@ export const DEFAULT_MODEL_CAPABILITIES: Record<'deepseek' | 'codex' | 'openai' 
     contextLimitTokens: 32768,
     languages: ['javascript', 'typescript', 'python', 'rust', 'go', 'csharp', 'java'],
   },
+  claude: {
+    roles: ALL_ROLES,
+    streaming: true,
+    tools: true,
+    structuredOutput: true,
+    contextLimitTokens: 200000,
+    languages: ['javascript', 'typescript', 'python', 'rust', 'go', 'csharp', 'java'],
+  },
+  doubao: {
+    roles: ALL_ROLES,
+    streaming: true,
+    tools: true,
+    structuredOutput: true,
+    contextLimitTokens: 128000,
+    languages: ['javascript', 'typescript', 'python', 'rust', 'go'],
+  },
+  custom: {
+    roles: ALL_ROLES,
+    streaming: true,
+    tools: true,
+    structuredOutput: true,
+    contextLimitTokens: 128000,
+    languages: ['javascript', 'typescript', 'python', 'rust', 'go'],
+  },
 };
 
 /**
@@ -100,10 +124,12 @@ export class ModelRegistry {
     private readonly store: StateStore,
     providers: Partial<Record<ProviderKind, ModelProviderState>> = {},
   ) {
-    for (const kind of ['deepseek', 'codex', 'openai', 'qwen'] as const) {
+    const kinds: ProviderKind[] = ['deepseek', 'codex', 'openai', 'qwen',
+      ...(Object.keys(providers) as ProviderKind[]).filter((kind) => !['deepseek', 'codex', 'openai', 'qwen', 'scripted'].includes(kind))];
+    for (const kind of [...new Set(kinds)]) {
       const state = providers[kind];
       if (!state) {
-        this.records.set(kind, this.recordFromHealth(kind, undefined));
+        if (['deepseek', 'codex', 'openai', 'qwen'].includes(kind)) this.records.set(kind, this.recordFromHealth(kind, undefined));
         continue;
       }
       this.records.set(kind, this.recordFromHealth(kind, state));
@@ -185,7 +211,7 @@ export class ModelRegistry {
   }
 
   refresh(providers: Partial<Record<ProviderKind, ModelProviderState>>): void {
-    for (const kind of ['deepseek', 'codex', 'openai', 'qwen'] as const) {
+    for (const kind of Object.keys(providers) as ProviderKind[]) {
       const state = providers[kind];
       if (state) this.records.set(kind, this.recordFromHealth(kind, state));
     }
