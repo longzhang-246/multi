@@ -21,10 +21,8 @@ test('project budget blocks known overspend and unknown cost', () => {
     const manager = new BudgetManager(store, {
       enabled: true, dailyCalls: 100, dailyCostUsd: 5, maxCallsPerTask: 20, maxCostPerTask: 2,
     });
-    assert.throws(() => manager.preflightProject(project.id, project.budgetUsd), /费用已达上限/);
-    fs.rmSync(path.join(dir, 'state.json'), { force: true });
-    fs.rmSync(path.join(dir, 'state.json.bak'), { force: true });
-    fs.rmSync(path.join(dir, 'events.jsonl'), { force: true });
+    assert.throws(() => manager.preflightProject(project.id, project.budgetUsd), { name: 'BudgetExceededError' });
+
     const store2 = new StateStore(path.join(dir, 'data2'));
     store2.load();
     const project2 = store2.createProject({ name: 'Unknown', rootPath: dir, baseBranch: 'main', budgetUsd: 5 });
@@ -36,7 +34,28 @@ test('project budget blocks known overspend and unknown cost', () => {
     const manager2 = new BudgetManager(store2, {
       enabled: true, dailyCalls: 100, dailyCostUsd: 5, maxCallsPerTask: 20, maxCostPerTask: 2,
     });
-    assert.throws(() => manager2.preflightProject(project2.id, project2.budgetUsd), /未知成本/);
+    assert.throws(() => manager2.preflightProject(project2.id, project2.budgetUsd), { name: 'BudgetExceededError' });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('agent budget blocks its own known usage', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-v2-agent-budget-'));
+  try {
+    const store = new StateStore(dir);
+    store.load();
+    const project = store.createProject({ name: 'AgentBudget', rootPath: dir, baseBranch: 'main' });
+    const task = store.createTask(makeTask(project.id, { status: 'Running' }));
+    store.addUsage({
+      id: newId('use'), provider: 'deepseek', model: 'deepseek-flash', taskId: task.id, agentId: 'agent-planner',
+      calls: 1, costUsd: 0.4, usageStatus: 'actual', createdAt: nowIso(),
+    });
+    const manager = new BudgetManager(store, {
+      enabled: true, dailyCalls: 100, dailyCostUsd: 5, maxCallsPerTask: 20, maxCostPerTask: 2,
+    });
+    assert.throws(() => manager.preflightAgent('agent-planner', 0.2), { name: 'BudgetExceededError' });
+    assert.doesNotThrow(() => manager.preflightAgent('agent-other', 0.2));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

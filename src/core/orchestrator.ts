@@ -121,6 +121,7 @@ export interface OrchestratorOptions {
   selectManualIntegrator?: (task: Task) => ReturnType<NonNullable<OrchestratorOptions['agentSelector']>>;
   agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; model?: string; agentId?: string; permissions?: string[]; lifecycle?: string } | undefined;
   agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
+  agentBudgetResolver?: (agentProfileId: string) => number | undefined;
 }
 
 export interface OrchestrationReport {
@@ -431,6 +432,7 @@ export class AutonomousOrchestrator {
       workspacesDir: this.workspacesDir,
       budget: this.budget,
       providerFactory: this.options.providerFactory,
+      agentBudgetResolver: this.options.agentBudgetResolver,
       contextManager: this.context,
       workerMode: this.options.workerMode,
       agentLifecycleResolver: this.options.agentLifecycleResolver,

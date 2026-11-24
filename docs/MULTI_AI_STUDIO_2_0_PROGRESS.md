@@ -55,3 +55,6 @@
 - 项目预算：Usage 记录 projectId，BudgetGuard 增加 projectUsage/preflightProject；未知成本阻断。完整回归 302/302。
 - 任务分支：语义化 task/*、旧 agent/* 兼容、未提交修改保护；相关专项与完整回归通过。
 
+
+- Agent 预算：AgentRuntime 读取 AgentProfile.budgetUsd，按 agentId 累计 Usage 阻断；项目/Agent 预算专项测试通过。
+

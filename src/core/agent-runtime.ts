@@ -21,6 +21,8 @@ export interface AgentRuntimeOptions {
   budget?: BudgetGuard | BudgetManager;
   /** 测试/扩展可注入 Provider；生产默认 createProvider。 */
   providerFactory?: (kind: Task['provider'], model?: string) => Provider;
+  /** Resolve the configured AgentProfile budget without leaking provider secrets. */
+  agentBudgetResolver?: (agentProfileId: string) => number | undefined;
   contextManager?: import('./context-manager').ContextManager;
   /** 默认 legacy，显式 extracted 才使用新 TaskExecutor；便于随时回滚。 */
   taskExecutorMode?: 'legacy' | 'extracted';
@@ -51,6 +53,10 @@ export class AgentRuntime {
     this.budget.preflight(task.provider, task.id);
     const project = this.store.getProject(task.projectId);
     if (project?.budgetUsd !== undefined) this.budget.preflightProject(task.projectId, project.budgetUsd);
+    if (task.agentProfileId && this.options.agentBudgetResolver) {
+      const agentBudget = this.options.agentBudgetResolver(task.agentProfileId);
+      if (agentBudget !== undefined) this.budget.preflightAgent(task.agentProfileId, agentBudget);
+    }
   }
 
   private recordUsage(input: {
