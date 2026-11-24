@@ -31,12 +31,23 @@ const DEFAULT_BASE_URL: Record<ProviderProbeInput['kind'], string> = {
   openai: 'https://api.openai.com/v1',
   deepseek: 'https://api.deepseek.com',
   qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  claude: 'https://api.anthropic.com/v1',
+  doubao: 'https://ark.cn-beijing.volces.com/api/v3',
+  custom: '',
 };
 
 export function probeEndpoint(baseUrl?: string, kind?: ProviderProbeInput['kind']): string {
   const fallback = kind ? DEFAULT_BASE_URL[kind] : 'https://api.openai.com/v1';
-  const base = (baseUrl || fallback).trim().replace(/\/+$/, '');
-  return /\/chat\/completions$/i.test(base) ? base : `${base}/chat/completions`;
+  const base = (baseUrl?.trim() || fallback).replace(/\/+$/, '');
+  const suffix = kind === 'claude' ? '/messages' : '/chat/completions';
+  let url: URL;
+  try { url = new URL(base); } catch { throw new Error('Provider API 地址无效，请填写 HTTPS 地址'); }
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+  if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error('Provider API 地址无效，请填写 HTTPS 地址');
+  }
+  return base.endsWith(suffix) ? base : base + suffix;
 }
 
 function redact(value: string, key: string): string {
@@ -84,10 +95,13 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${input.apiKey}`,
+        ...(input.kind === 'claude'
+          ? { 'x-api-key': input.apiKey, 'anthropic-version': '2023-06-01' }
+          : { authorization: `Bearer ${input.apiKey}` }),
       },
       body: JSON.stringify(body),
       signal: controller.signal,
+      redirect: 'error',
     });
     const raw = await response.text();
     let parsed: unknown;
@@ -106,6 +120,20 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
         latencyMs: Date.now() - started,
         requestId,
         reason: redact(`HTTP ${response.status} · ${reason}`, input.apiKey).slice(0, 800),
+      };
+    }
+    if (input.kind === 'claude' && parsed && typeof parsed === 'object') {
+      const message = parsed as { content?: Array<{ type: string; text?: string }>; usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } };
+      const usage = message.usage;
+      const text = Array.isArray(message.content) ? message.content.filter((part) => part.type === 'text').map((part) => part.text).join('') : '';
+      parsed = {
+        choices: [{ message: { content: text } }],
+        usage: usage && {
+          prompt_tokens: typeof usage.input_tokens === 'number'
+            ? usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) : undefined,
+          completion_tokens: usage.output_tokens,
+          prompt_cache_hit_tokens: usage.cache_read_input_tokens,
+        },
       };
     }
     const payload = parsed as {

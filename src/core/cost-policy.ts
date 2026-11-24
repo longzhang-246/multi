@@ -38,7 +38,7 @@ const QWEN_MAX_PRICES: ModelPrice[] = [
 }));
 
 export function priceEndpoint(value: string): string {
-  return value.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  return value.trim().replace(/\/+$/, '').replace(/\/(?:chat\/completions|messages)$/, '');
 }
 
 export function modelPriceKey(price: Pick<ModelPrice, 'provider' | 'model' | 'baseUrl'>): string {
@@ -55,6 +55,7 @@ export function validModelPrice(price: ModelPrice): boolean {
   if (native && (!/^[A-Z]{3}$/.test(price.currency || '') || (price.currency !== 'USD' && !validRate(price.usdPerCurrencyUnit)))) {
     return false;
   }
+  if (native && [price.inputPerMillionUsdPeak, price.outputPerMillionUsdPeak, price.cachedInputPerMillionUsdPeak].some((rate) => rate !== undefined)) return false;
   if (!native && price.currency !== undefined && price.currency !== 'USD') return false;
   const input = native ? price.inputPerMillion : price.inputPerMillionUsd;
   const output = native ? price.outputPerMillion : price.outputPerMillionUsd;
@@ -122,7 +123,7 @@ export interface CostRouteDecision {
   warnings: CostWarning[];
 }
 
-const PROVIDERS: ProviderKind[] = ['deepseek', 'openai', 'codex', 'qwen'];
+const PROVIDERS: ProviderKind[] = ['deepseek', 'openai', 'codex', 'qwen', 'claude', 'doubao', 'custom'];
 
 /** DeepSeek peak windows are UTC 01:00-04:00 and 06:00-10:00 on weekdays. */
 export function isDeepSeekPeakUtc(date: Date): boolean {
@@ -158,7 +159,7 @@ export function loadCostPolicyConfig(baseDir: string): CostPolicyConfig {
       models: { ...defaults.models, ...(parsed.models || {}) },
       routing: { ...defaults.routing, ...(parsed.routing || {}) },
       warningPercent: parsed.warningPercent?.length ? parsed.warningPercent : defaults.warningPercent,
-      prices: Array.isArray(parsed.prices) ? parsed.prices.filter((price) => price && typeof price.model === 'string') : [],
+      prices: Array.isArray(parsed.prices) ? parsed.prices.filter((price) => price && typeof price.model === 'string' && (price.baseUrl === undefined || typeof price.baseUrl === 'string')) : [],
     };
   } catch {
     return defaultCostPolicyConfig();
@@ -196,7 +197,7 @@ function addBucket(map: Record<string, { calls: number; knownCostUsd: number; un
   const bucket = map[key] || (map[key] = { calls: 0, knownCostUsd: 0, unknownCalls: 0 });
   bucket.calls += usage.calls || 1;
   if (typeof usage.costUsd === 'number') bucket.knownCostUsd += usage.costUsd;
-  else bucket.unknownCalls += 1;
+  else bucket.unknownCalls += usage.calls || 1;
 }
 
 function percent(used: number, limit?: number): number | undefined {
@@ -246,7 +247,7 @@ export class CostPolicy {
       addBucket(models, `${usage.provider}:${usage.model || 'unknown'}`, usage);
       totalCalls += usage.calls || 1;
       if (typeof usage.costUsd === 'number') knownCostUsd += usage.costUsd;
-      else unknownCalls += 1;
+      else unknownCalls += usage.calls || 1;
     }
     const warnings: CostWarning[] = [];
     this.warn('daily', 'daily', totalCalls, knownCostUsd, this.config.daily, warnings, unknownCalls);
@@ -269,7 +270,7 @@ export class CostPolicy {
       bucket.budget = limit;
       bucket.percent = limit?.costUsd ? percent(bucket.knownCostUsd, limit.costUsd) : percent(bucket.calls, limit?.calls);
     }
-    return { day, totalCalls, knownCostUsd: Number(knownCostUsd.toFixed(6)), unknownCalls, providers, models, warnings, prices: this.config.prices };
+    return { day, totalCalls, knownCostUsd, unknownCalls, providers, models, warnings, prices: this.config.prices };
   }
 
   private warn(scope: CostWarning['scope'], key: string, calls: number, cost: number, limit: BudgetLimit | undefined, out: CostWarning[], unknownCalls: number): void {

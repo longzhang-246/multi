@@ -211,7 +211,7 @@ export class SettingsCenter {
 
   createProvider(input: Partial<ProviderConfig> & Pick<ProviderConfig, 'kind' | 'name'>, apiKey?: string) {
     if (!input.name?.trim()) throw new Error('Provider 名称必填');
-    if (!['deepseek', 'openai', 'qwen', 'codex', 'scripted'].includes(input.kind)) throw new Error('不支持的 Provider 类型');
+    if (!['deepseek', 'openai', 'qwen', 'claude', 'doubao', 'custom', 'codex', 'scripted'].includes(input.kind)) throw new Error('不支持的 Provider 类型');
     if (this.data.providers.some((p) => p.name === input.name.trim())) throw new Error('Provider 名称已存在');
     const at = now();
     const provider: ProviderConfig = { id: id('provider'), kind: input.kind, name: input.name.trim(), baseUrl: input.baseUrl, enabled: input.enabled !== false, models: input.models || this.defaultModels(input.kind, id('provider'), at), createdAt: at, updatedAt: at };
@@ -261,6 +261,7 @@ export class SettingsCenter {
     if (provider.models.length <= 1) throw new Error('每个 Provider 至少保留一个 Model');
     provider.models = provider.models.filter((m) => m.id !== modelId);
     if (!provider.models.some((m) => m.default)) provider.models[0].default = true;
+    provider.verification = undefined;
     provider.updatedAt = now(); this.save();
   }
 

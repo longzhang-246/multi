@@ -85,9 +85,9 @@ export function buildCostReport(
   }
   const b = report.budget;
   b.usedCalls = report.totals.calls;
-  b.usedCostUsd = Number(report.totals.knownCostUsd.toFixed(6));
+  b.usedCostUsd = report.totals.knownCostUsd;
   b.remainingCalls = Math.max(0, config.dailyCalls - b.usedCalls);
-  b.remainingCostUsd = Number(Math.max(0, config.dailyCostUsd - b.usedCostUsd).toFixed(6));
+  b.remainingCostUsd = Math.max(0, config.dailyCostUsd - b.usedCostUsd);
   b.callsPercent = percent(b.usedCalls, config.dailyCalls);
   b.costPercent = percent(b.usedCostUsd, config.dailyCostUsd);
   b.unknownCalls = report.totals.unknownCalls;
@@ -153,8 +153,8 @@ export function buildCostHistory(
     monthlyBudget: {
       configured,
       limitUsd: configured ? monthlyCostUsd : undefined,
-      usedUsd: Number(monthTotals.knownCostUsd.toFixed(6)),
-      remainingUsd: configured ? Number(Math.max(0, monthlyCostUsd! - monthTotals.knownCostUsd).toFixed(6)) : undefined,
+      usedUsd: monthTotals.knownCostUsd,
+      remainingUsd: configured ? Math.max(0, monthlyCostUsd! - monthTotals.knownCostUsd) : undefined,
       percent: configured ? Number(((monthTotals.knownCostUsd / monthlyCostUsd!) * 100).toFixed(1)) : undefined,
       unknownCalls: monthTotals.unknownCalls,
     },

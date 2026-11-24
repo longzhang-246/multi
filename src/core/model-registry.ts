@@ -53,7 +53,7 @@ export interface ModelProviderState {
 
 const ALL_ROLES: ModelRole[] = ['planner', 'developer', 'reviewer', 'fixer', 'tester', 'integrator'];
 
-export const DEFAULT_MODEL_CAPABILITIES: Record<Exclude<ProviderKind, 'scripted'>, ModelCapabilities> = {
+export const DEFAULT_MODEL_CAPABILITIES: Record<'deepseek' | 'codex' | 'openai' | 'qwen', ModelCapabilities> = {
   deepseek: {
     roles: ALL_ROLES,
     streaming: true,
@@ -135,7 +135,7 @@ export class ModelRegistry {
       status,
       quota: state?.quota || (provider === 'codex' ? 'unknown' : 'ok'),
       authenticated: Boolean(health?.authenticated),
-      capabilities: state?.capabilities || DEFAULT_MODEL_CAPABILITIES[provider as Exclude<ProviderKind, 'scripted'>],
+      capabilities: state?.capabilities || DEFAULT_MODEL_CAPABILITIES[provider as keyof typeof DEFAULT_MODEL_CAPABILITIES],
       metrics: {
         calls: 0,
         inputTokens: 0,

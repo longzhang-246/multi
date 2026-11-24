@@ -1,7 +1,7 @@
-import { BudgetConfig, BudgetGuard, BudgetExceededError, loadBudgetConfig } from './budget';
+import { BudgetConfig, BudgetGuard, BudgetExceededError, loadBudgetConfig, localDateKey } from './budget';
 import { StateStore, newId, nowIso } from './store';
 import { ProviderKind, ProviderUsage, ProviderUsageInput } from './types';
-import { CostPolicy, loadCostPolicyConfig } from './cost-policy';
+import { BudgetLimit, CostPolicy, loadCostPolicyConfig } from './cost-policy';
 
 export class UnknownModelPriceError extends BudgetExceededError {}
 
@@ -31,14 +31,16 @@ export class BudgetManager extends BudgetGuard {
     config: BudgetConfig,
     clock: () => Date = () => new Date(),
     priceResolver: (provider: ProviderKind, model: string, inputTokens?: number, outputTokens?: number, cachedInputTokens?: number) => number | undefined = () => undefined,
+    private readonly probePolicy?: CostPolicy,
   ) {
     super(usageStore, config, clock);
     this.priceResolver = priceResolver;
   }
 
   static fromStore(store: StateStore, baseDir: string, baseUrl?: string): BudgetManager {
-    const policy = new CostPolicy(loadCostPolicyConfig(baseDir));
-    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens, baseUrl));
+    const snapshot = baseUrl ? new CostPolicy(loadCostPolicyConfig(baseDir)) : undefined;
+    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) =>
+      (snapshot ?? new CostPolicy(loadCostPolicyConfig(baseDir))).estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens, baseUrl), snapshot);
   }
 
   preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>, probe?: { inputTokens: number; outputTokens: number }): void {
@@ -50,6 +52,7 @@ export class BudgetManager extends BudgetGuard {
       const maxCost = this.priceResolver(input.provider, input.model,
         probe?.inputTokens ?? this.config.maxInputTokens ?? 0, probe?.outputTokens ?? this.config.maxOutputTokens ?? 0);
       if (maxCost === undefined) throw new UnknownModelPriceError(`模型 ${input.model} 价格未知，请在模型设置中配置价格`);
+      if (probe) this.preflightProbeLimits(input.provider, input.model, maxCost);
       const daily = this.usageToday(input.provider);
       if (daily.costUsd + maxCost >= this.config.dailyCostUsd) throw new BudgetExceededError(`每日 ${input.provider} 预估费用超过上限`);
       if (input.taskId) {
@@ -58,12 +61,40 @@ export class BudgetManager extends BudgetGuard {
       }
     }
     if (input.runId) this.preflightRun(input.runId);
-    if (input.model) this.preflightModel(input.model);
+    if (input.model && !probe) this.preflightModel(input.model);
     if (!input.taskId) {
       this.preflightDaily(input.provider);
       return;
     }
     super.preflight(input.provider, input.taskId);
+  }
+
+  private preflightProbeLimits(provider: ProviderKind, model: string, maxCost: number): void {
+    const day = localDateKey(new Date());
+    const month = day.slice(0, 7);
+    const monthlyUsage = this.usageStore.state.usage.filter((usage) => {
+      const date = new Date(usage.createdAt);
+      return Number.isFinite(date.getTime()) && localDateKey(date).startsWith(month);
+    });
+    const dailyUsage = monthlyUsage.filter((usage) => localDateKey(new Date(usage.createdAt)) === day);
+    const config = this.probePolicy?.config;
+    const check = (label: string, limit: BudgetLimit | undefined, usages: ProviderUsage[]) => {
+      if (!limit) return;
+      const calls = usages.reduce((total, usage) => total + (usage.calls || 1), 0);
+      const cost = usages.reduce((total, usage) => total + (usage.costUsd ?? 0), 0);
+      if ((limit.calls !== undefined && calls + 1 > limit.calls) ||
+          (limit.costUsd !== undefined && cost + maxCost > limit.costUsd)) {
+        throw new BudgetExceededError(label + '预算不足');
+      }
+    };
+    check('每日', { calls: this.config.dailyCalls, costUsd: this.config.dailyCostUsd }, dailyUsage);
+    check('模型', { calls: this.config.maxModelCalls, costUsd: this.config.maxModelCostUsd },
+      this.usageStore.state.usage.filter((usage) => usage.provider === provider && usage.model === model));
+    if (!config?.enabled) return;
+    check('每日', config.daily, dailyUsage);
+    check('每月', config.monthly, monthlyUsage);
+    check('服务商', config.providers[provider], dailyUsage.filter((usage) => usage.provider === provider));
+    check('模型每日', config.models[provider + ':' + model], dailyUsage.filter((usage) => usage.provider === provider && usage.model === model));
   }
 
   /** 单 Run 预算；未配置 maxRun* 时不限制。 */
@@ -181,6 +212,7 @@ export class BudgetManager extends BudgetGuard {
       // unknown 时保持 undefined，不写 0 冒充真实 token/cost。
       inputTokens: actual ? usage?.inputTokens : undefined,
       outputTokens: actual ? usage?.outputTokens : undefined,
+      cachedInputTokens: actual ? usage?.cachedInputTokens : undefined,
       totalTokens: actual && (usage?.inputTokens !== undefined || usage?.outputTokens !== undefined)
         ? (usage?.inputTokens || 0) + (usage?.outputTokens || 0)
         : undefined,

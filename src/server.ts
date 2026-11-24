@@ -38,7 +38,7 @@ import { RunQueue } from './core/run-queue';
 import { AgentHealthMonitor } from './core/agent-health';
 import { buildCostHistory, buildCostReport } from './core/cost-report';
 import { loadBudgetConfig } from './core/budget';
-import { CostPolicy, loadCostPolicyConfig, readPriceHistory, saveCostPolicyConfig } from './core/cost-policy';
+import { CostPolicy, loadCostPolicyConfig, modelPriceKey, priceEndpoint, readPriceHistory, saveCostPolicyConfig, validModelPrice, type ModelPrice } from './core/cost-policy';
 import { BudgetManager, UnknownModelPriceError } from './core/budget-manager';
 import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
@@ -337,6 +337,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       qwen: Boolean(process.env.DASHSCOPE_API_KEY),
       codex: false,
       scripted: false,
+      claude: false,
+      doubao: false,
+      custom: false,
     };
     return providerConnection(kind, {
       savedKey, environmentConfigured: flags[kind], isolated: Boolean(scriptedOnly),
@@ -868,7 +871,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const body = await readBody(req);
         if (!body || typeof body !== 'object' || Array.isArray(body)) return writeJson(res, 400, { error: 'invalid config' });
         if (body.prices && !Array.isArray(body.prices)) return writeJson(res, 400, { error: 'prices must be an array' });
-        saveCostPolicyConfig(baseDir, body as never);
+        if (Array.isArray(body.prices) && body.prices.some((price) => !validModelPrice(price as ModelPrice))) {
+          return writeJson(res, 400, { error: '模型价格无效：输入和输出价格必须是正数' });
+        }
+        saveCostPolicyConfig(baseDir, { ...loadCostPolicyConfig(baseDir), ...body } as never);
         return writeJson(res, 200, { saved: true });
       }
 
@@ -889,7 +895,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'GET' && pathname === '/api/models') {
-        return writeJson(res, 200, { models: modelRegistry.list() });
+        const policy = new CostPolicy(loadCostPolicyConfig(baseDir));
+        return writeJson(res, 200, { models: modelRegistry.list().map((model) => ({ ...model, price: policy.price(model.provider, model.model) })) });
       }
 
       if (pathname === '/api/manual' || pathname.startsWith('/api/manual/')) {
@@ -1003,8 +1010,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               if (usage.agentId) agentCosts[usage.agentId] = (agentCosts[usage.agentId] || 0) + (usage.costUsd || 0);
             }
             const profileConnections = settingProviders();
+            const pricePolicy = new CostPolicy(loadCostPolicyConfig(baseDir));
+            const models = settingsCenter.listModels().map((model) => {
+              const provider = profileConnections.find((item) => item.id === model.providerId);
+              if (!provider || provider.kind === 'codex' || provider.kind === 'scripted') return { ...model, pricingApplicable: false };
+              try {
+                const endpoint = probeEndpoint(provider.baseUrl, provider.kind);
+                return { ...model, pricingApplicable: true, price: pricePolicy.price(provider.kind, model.modelId, endpoint) };
+              } catch {
+                return { ...model, pricingApplicable: false };
+              }
+            });
             return writeJson(res, 200, {
-              version: appVersion, settings: settingsCenter.settings(), providers: profileConnections, models: settingsCenter.listModels(),
+              version: appVersion, settings: settingsCenter.settings(), providers: profileConnections, models,
               providerConnections: Object.fromEntries((['deepseek', 'openai', 'qwen', 'codex'] as const).map((kind) => {
                 const matching = profileConnections.filter((provider) => provider.kind === kind);
                 const saved = matching.filter((provider) => provider.hasKey);
@@ -1017,8 +1035,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 config: budgetConfig,
                 maxCostPerTask: budgetConfig.maxCostPerTask, dailyCostUsd: budgetConfig.dailyCostUsd,
                 maxCallsPerTask: budgetConfig.maxCallsPerTask, dailyCalls: budgetConfig.dailyCalls,
-                spentTodayUsd: Number(today.costUsd.toFixed(4)), callsToday: today.calls,
-                remainingDailyUsd: Number(Math.max(0, budgetConfig.dailyCostUsd - today.costUsd).toFixed(4)),
+                spentTodayUsd: today.costUsd, callsToday: today.calls,
+                remainingDailyUsd: Math.max(0, budgetConfig.dailyCostUsd - today.costUsd),
                 maxCostPerTaskRemaining: Number(Math.max(0, budgetConfig.maxCostPerTask - today.costUsd).toFixed(4)),
                 warnings: budgetManager.warnings(),
                 canStart: budgetManager.canStartNewRun(),
@@ -1105,7 +1123,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               } });
             }
             if (probeInProgress) return writeJson(res, 409, { error: '已有模型验证正在运行' });
-            const endpoint = probeEndpoint(provider.baseUrl, provider.kind);
+            let endpoint: string;
+            try { endpoint = probeEndpoint(provider.baseUrl, provider.kind); }
+            catch (error) {
+              const reason = (error as Error).message;
+              const verification: ProviderVerification = { status: 'configuration_failed', at: nowIso(), model: model.modelId, reason };
+              settingsCenter.recordProviderVerification(id, verification);
+              return writeJson(res, 200, { result: { providerId: id, storage: resolved.storage, paidCall: false, ok: false,
+                error: reason, verification: verification.status, connection: displayConnection(provider.kind, true, verification) } });
+            }
             const budgetManager = BudgetManager.fromStore(store, baseDir, endpoint);
             try {
               budgetManager.preflightCall({ provider: provider.kind, model: model.modelId }, {
@@ -1155,6 +1181,36 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             return writeJson(res, 201, { model: settingsCenter.addModel(decodeURIComponent(modelsMatch[1]), body as any) });
           }
           const modelMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)$/.exec(pathname);
+          const priceMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)\/price$/.exec(pathname);
+          if (priceMatch && req.method === 'PUT') {
+            const body = await readBody(req);
+            const provider = settingsCenter.listProviders().find((item) => item.id === decodeURIComponent(priceMatch[1]));
+            const model = provider?.models.find((item) => item.id === decodeURIComponent(priceMatch[2]));
+            if (!provider || !model || provider.kind === 'codex' || provider.kind === 'scripted') {
+              return writeJson(res, 400, { error: '此模型无法配置 API 价格' });
+            }
+            const baseUrl = priceEndpoint(probeEndpoint(provider.baseUrl, provider.kind));
+            const source = typeof body.source === 'string' ? body.source.trim() : '';
+            const effectiveAt = typeof body.effectiveAt === 'string' ? body.effectiveAt : '';
+            let officialUrl: URL | undefined;
+            try { officialUrl = new URL(source); } catch { /* validate below */ }
+            const price: ModelPrice = {
+              provider: provider.kind, model: model.modelId, baseUrl, unit: 'per_million_tokens',
+              currency: typeof body.currency === 'string' ? body.currency : undefined,
+              inputPerMillion: body.inputPerMillion as number, outputPerMillion: body.outputPerMillion as number,
+              cachedInputPerMillion: body.cachedInputPerMillion as number | undefined,
+              usdPerCurrencyUnit: body.usdPerCurrencyUnit as number | undefined,
+              source, effectiveAt, updatedAt: nowIso(),
+            };
+            if (!validModelPrice(price) || officialUrl?.protocol !== 'https:' || !Number.isFinite(Date.parse(effectiveAt))) {
+              return writeJson(res, 400, { error: '价格无效：请填写正数单价、币种、官方 HTTPS 来源和生效日期。非 USD 币种还需填写 USD 换算率。' });
+            }
+            const config = loadCostPolicyConfig(baseDir);
+            config.prices = config.prices.filter((item) => modelPriceKey(item) !== modelPriceKey(price));
+            config.prices.push(price);
+            saveCostPolicyConfig(baseDir, config);
+            return writeJson(res, 200, { price });
+          }
           if (modelMatch && req.method === 'PATCH') {
             const body = await readBody(req);
             return writeJson(res, 200, { model: settingsCenter.updateModel(decodeURIComponent(modelMatch[1]), decodeURIComponent(modelMatch[2]), body as any) });
