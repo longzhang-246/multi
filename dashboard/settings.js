@@ -208,6 +208,13 @@
     const permissions = new Set(agent?.permissions || ['project.read', 'file.read']);
     $$('#stAgentForm .st-perms input').forEach((input) => { input.checked = permissions.has(input.value); });
     $('#stAgentDialog').showModal();
+    // Native dialogs do not reliably restore focus after repeated opens.
+    // Put the caret in the first field every time, including the third+ agent.
+    setTimeout(() => {
+      const name = $('#stAgentName');
+      name.focus();
+      if (typeof name.select === 'function') name.select();
+    }, 0);
   }
 
   function openModel(providerId) {
@@ -344,6 +351,7 @@
       $('#stModelDialog').close(); await refresh(); notice('模型已添加');
     } catch (error) { notice(error.message, true); }
   });
+  $('#stAgentDialog').addEventListener('close', () => { editingAgent = null; });
   $('#stAgentForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {

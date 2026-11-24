@@ -73,6 +73,12 @@ body[data-settings-page] #settingsCenter {
 .st-dialog form { display:flex; flex-direction:column; gap:9px; max-height:78vh; overflow:auto; }
 .st-dialog header { display:flex; justify-content:space-between; align-items:center; }
 .st-dialog header button { border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:10px; }
+.st-dialog-x {
+  width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
+  font:300 22px/1 'Segoe UI',sans-serif !important; color:var(--muted) !important;
+  border:1px solid var(--line) !important; background:transparent;
+}
+.st-dialog-x:hover { color:var(--text) !important; background:var(--panel); }
 .st-perms { border:1px solid var(--line); border-radius:12px; padding:8px 10px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
 .st-perms legend { color:var(--muted); font-size:9px; padding:0 4px; }
 .st-perms label { flex-direction:row; align-items:center; gap:6px; }

@@ -608,7 +608,7 @@
           <p class="st-hint">保存后立即写入 config/budget.json，并由 BudgetManager 在下一次调用生效。单任务预算不能高于每日预算。</p>
           <button class="st-btn st-btn-primary" type="submit">确认修改并生效</button>
         </form></dialog>
-        <dialog id="stAgentDialog" class="st-dialog"><form id="stAgentForm"><header><h3 id="stAgentDialogTitle">添加 AI 智能体</h3><button type="button" data-st-close="stAgentDialog">关闭</button></header>
+        <dialog id="stAgentDialog" class="st-dialog"><form id="stAgentForm"><header><h3 id="stAgentDialogTitle">添加 AI 智能体</h3><button type="button" class="st-dialog-x" data-st-close="stAgentDialog" aria-label="关闭">×</button></header>
           <div class="st-form-row"><label>名称<input id="stAgentName" required maxlength="60"></label><label>角色<select id="stAgentRole"><option value="worker">开发 Worker</option><option value="reviewer">审查 Reviewer</option><option value="planner">规划 Planner</option><option value="fixer">修复 Fixer</option><option value="tester">测试 Tester</option><option value="integrator">集成 Integrator</option></select></label></div>
           <label>职责描述<textarea id="stAgentDesc" rows="2"></textarea></label>
           <div class="st-form-row"><label>Provider<select id="stAgentProvider"></select></label><label>Model<select id="stAgentModel"></select></label></div>
