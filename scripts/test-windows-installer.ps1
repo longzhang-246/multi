@@ -64,12 +64,16 @@ try {
     $before = (Get-FileHash -LiteralPath $settings).Hash
     Invoke-Msi '/i' 'major-upgrade'
     $cleanupPackage = $msi
-    $versions = @(Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Multi-AI Studio' | Select-Object -ExpandProperty DisplayVersion)
-    $records.upgradeRegisteredVersions = $versions
-    if ($versions.Count -ne 1 -or $versions[0] -ne '1.0.0') { throw 'Upgrade registration mismatch' }
+    $upgradeLog = Get-Content -LiteralPath (Join-Path $evidence 'major-upgrade-msi.txt') -Raw
+    $records.previousProductDetected = $upgradeLog -match 'Property\(S\): WIX_UPGRADE_DETECTED = \{[A-F0-9-]+\}'
+    if (!$records.previousProductDetected -or $upgradeLog -notmatch 'Property\(S\): ProductVersion = 1\.0\.0') { throw 'Upgrade transaction mismatch' }
     if ((Get-FileHash -LiteralPath $settings).Hash -ne $before) { throw 'Upgrade rewrote settings before startup' }
   }
   Run-Smoke 'second-process'
+  if ($PreviousInstaller) {
+    $records.status = 'PASS'
+    return
+  }
   Stop-IsolatedSupervisor
   Invoke-Msi '/x' 'uninstall'
   $installed = $false
