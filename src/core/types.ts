@@ -50,11 +50,18 @@ export interface TeamMember {
   priority: number;
 }
 
+export interface TeamRoleAssignment {
+  primaryAgentId?: string;
+  fallbackAgentIds: string[];
+}
+
 export interface Team {
   id: string;
   name: string;
   description: string;
   members: TeamMember[];
+  /** Optional explicit primary/fallback chain per project role. */
+  assignments?: Record<string, TeamRoleAssignment>;
   createdAt: string;
   updatedAt: string;
 }

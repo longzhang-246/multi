@@ -296,9 +296,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const members = team.members
       .filter((member) => member.enabled)
       .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority);
-    const roleMembers = role === 'planner'
-      ? members.filter((member) => member.isLead || member.projectRole === role)
-      : members.filter((member) => member.projectRole === role);
+    const assignment = team.assignments?.[role];
+    const assignmentIds = assignment
+      ? [assignment.primaryAgentId, ...assignment.fallbackAgentIds].filter((id): id is string => Boolean(id))
+      : [];
+    const roleMembers = assignmentIds.length
+      ? assignmentIds.map((agentId) => members.find((member) => member.agentId === agentId)).filter((member): member is typeof members[number] => Boolean(member))
+      : role === 'planner'
+        ? members.filter((member) => member.isLead || member.projectRole === role)
+        : members.filter((member) => member.projectRole === role);
     for (const member of roleMembers) {
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
       if (selected) {

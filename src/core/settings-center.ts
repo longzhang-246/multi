@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ProviderKind, Team, TeamMember } from './types';
+import { ProviderKind, Team, TeamMember, TeamRoleAssignment } from './types';
 import { modelFor } from './model-config';
 
 export type AgentLifecycle = 'DRAFT' | 'VALIDATING' | 'READY' | 'ENABLED' | 'DISABLED';
@@ -167,8 +167,21 @@ export class SettingsCenter {
     if (!members.some((member) => member.isLead) && members.length) members[0].isLead = true;
     return {
       id: 'team-default', name: '默认团队', description: '新项目预填的默认 AI 团队',
-      members, createdAt: at, updatedAt: at,
+      members, assignments: this.buildRoleAssignments(members), createdAt: at, updatedAt: at,
     };
+  }
+
+  private buildRoleAssignments(members: TeamMember[]): Record<string, TeamRoleAssignment> {
+    const roles = [...new Set(members.filter((member) => member.enabled).map((member) => member.projectRole))];
+    const result: Record<string, TeamRoleAssignment> = {};
+    for (const role of roles) {
+      const candidates = members
+        .filter((member) => member.enabled && member.projectRole === role)
+        .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority);
+      if (!candidates.length) continue;
+      result[role] = { primaryAgentId: candidates[0].agentId, fallbackAgentIds: candidates.slice(1).map((member) => member.agentId) };
+    }
+    return result;
   }
 
   private defaultModels(kind: ProviderKind, providerId: string, at: string): ModelConfig[] {
@@ -248,21 +261,22 @@ export class SettingsCenter {
     return this.getTeam(this.data.defaultTeamId) || this.data.teams[0];
   }
 
-  createTeam(input: { name?: string; description?: string; members?: TeamMember[]; defaultTeamId?: string }): Team {
+  createTeam(input: { name?: string; description?: string; members?: TeamMember[]; assignments?: Record<string, TeamRoleAssignment>; defaultTeamId?: string }): Team {
     const name = String(input.name || '').trim();
     if (!name) throw new Error('团队名称必填');
     if (name.length > 80) throw new Error('团队名称最多 80 字');
     if (this.data.teams.some((team) => team.name === name)) throw new Error('团队名称已存在');
     const at = now();
     const members = this.normalizeTeamMembers(input.members || []);
-    const team: Team = { id: id('team'), name, description: String(input.description || '').trim().slice(0, 500), members, createdAt: at, updatedAt: at };
+    const team: Team = { id: id('team'), name, description: String(input.description || '').trim().slice(0, 500), members,
+      assignments: input.assignments || this.buildRoleAssignments(members), createdAt: at, updatedAt: at };
     this.data.teams.push(team);
     if (!this.data.defaultTeamId) this.data.defaultTeamId = team.id;
     this.save();
     return team;
   }
 
-  updateTeam(teamId: string, patch: { name?: string; description?: string; members?: TeamMember[]; makeDefault?: boolean }): Team {
+  updateTeam(teamId: string, patch: { name?: string; description?: string; members?: TeamMember[]; assignments?: Record<string, TeamRoleAssignment>; makeDefault?: boolean }): Team {
     const team = this.data.teams.find((item) => item.id === teamId);
     if (!team) throw new Error('团队不存在');
     if (patch.name !== undefined) {
@@ -272,7 +286,11 @@ export class SettingsCenter {
       team.name = name;
     }
     if (patch.description !== undefined) team.description = String(patch.description).trim().slice(0, 500);
-    if (patch.members !== undefined) team.members = this.normalizeTeamMembers(patch.members);
+    if (patch.members !== undefined) {
+      team.members = this.normalizeTeamMembers(patch.members);
+      team.assignments = this.buildRoleAssignments(team.members);
+    }
+    if (patch.assignments !== undefined) team.assignments = patch.assignments;
     if (patch.makeDefault) this.data.defaultTeamId = team.id;
     team.updatedAt = now(); this.save();
     return team;

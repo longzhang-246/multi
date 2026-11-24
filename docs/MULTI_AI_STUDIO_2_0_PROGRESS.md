@@ -70,3 +70,6 @@
 
 - Provider 实例身份：Task 增加 providerId，Agent 选择结果携带具体 Provider 实例，AgentRuntime 工厂按 providerId 选配置；完整回归 305/305。
 
+
+- 角色主备链：Team.assignments 持久化 primary/fallback，项目调度按链选择；完整回归 306/306。
+
