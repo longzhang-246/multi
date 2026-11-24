@@ -339,12 +339,24 @@
     B.apiConnected = Object.values(settings?.providerConnections || {}).some((state) => state?.state === 'connected');
     applyRealLabels();
   }
-  function openRealApi() {
+  async function openRealApi() {
+    try {
+      const fresh = await api('/api/settings');
+      settings = {
+        ...fresh,
+        ...(fresh.settings || {}),
+        providers: fresh.providers || fresh.settings?.providers || [],
+        agents: fresh.agents || fresh.settings?.agents || [],
+        providerConnections: fresh.providerConnections || {},
+      };
+    } catch { /* keep cached state if supervisor is briefly unavailable */ }
     const dialog = document.querySelector('#apiDialog');
     const providers = document.querySelector('#providers');
     const rows = (settings?.providers || []).map((provider) => {
       const connection = settings.providerConnections?.[provider.kind] || {};
-      const state = connection.state || 'not_configured';
+      const state = provider.verification?.status === 'verified' || connection.verification === 'model_call'
+        ? 'connected'
+        : (connection.state || 'not_configured');
       const stateLabel = state === 'connected' ? '已连接' : state === 'price_blocked' ? '价格未配置' : state === 'auth_failed' ? '认证失败' : '未连接';
       const models = (provider.models || []).filter((m) => m.enabled).map((m) => m.modelId).join(' / ');
       const brand = providerLogo(provider.name || provider.kind);
@@ -693,13 +705,20 @@
       B.toast('彻底删除失败：' + error.message);
     }
   }
-  const ROLE_DEFAULTS = {
+  const BASE_ROLE_DEFAULTS = {
     plan: ['project.read', 'file.read', 'task.create'],
     build: ['project.read', 'file.read', 'file.write', 'terminal'],
     review: ['project.read', 'file.read'],
     test: ['project.read', 'file.read', 'terminal'],
     deliver: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
   };
+  function roleDefaults(key) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mdcRoleTemplates') || '{}');
+      if (Array.isArray(saved[key]) && saved[key].length) return saved[key];
+    } catch { /* ignore malformed template */ }
+    return BASE_ROLE_DEFAULTS[key] || ['project.read'];
+  }
   const PERM_LABELS = { 'project.read': '读项目', 'file.read': '读文件', 'file.write': '写文件', terminal: '终端', git: 'Git', 'task.integrate': '集成' };
   function configuredModels() {
     const models = [];
@@ -736,7 +755,7 @@
     if (!selected.length) { target.innerHTML = '<div class="empty" style="padding:6px">至少选择一个已连接模型。</div>'; return; }
     target.innerHTML = ROLES.map((role, index) => {
       const model = selected[index % selected.length];
-      const template = (ROLE_DEFAULTS[role[0]] || []).map((permission) => PERM_LABELS[permission] || permission).join(' · ');
+      const template = roleDefaults(role[0]).map((permission) => PERM_LABELS[permission] || permission).join(' · ');
       const logo = model.logoClass ? `<span class="av brand ${model.logoClass}" style="width:18px;height:18px"></span>` : `<span class="av brand" style="width:18px;height:18px">${ic('key')}</span>`;
       return `<div class="role-config" data-role="${role[0]}" style="border:1px solid #e3eee7;border-radius:7px;padding:6px;margin-bottom:5px;background:#fff"><div style="display:flex;align-items:center;gap:6px"><span class="av ${COLORS[index]}" style="width:15px;height:15px;border-radius:4px">${ic(ICONS[index])}</span><b style="font-size:10px;color:#476854">${role[1]}</b><span style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:9px;color:#5d7868">${logo}${esc(model.providerName)} · ${esc(model.modelName)}</span></div><div style="font-size:8px;color:#82988a;display:flex;align-items:center;gap:4px;margin-top:4px"><span style="color:#5b826c;background:#eef7f1;border:1px solid #dcebe2;border-radius:3px;padding:1px 4px;font-weight:700">权限模板</span>${esc(template)}</div></div>`;
     }).join('');
@@ -751,7 +770,7 @@
     const project = document.querySelector('#newProject');
     if (project) { project.style.display = 'none'; const label = document.querySelector('label[for="newProject"]'); if (label) label.style.display = 'none'; }
     if (!document.querySelector('#newRoot')) {
-      project?.insertAdjacentHTML('afterend', `<label class="label" for="newRoot">项目文件夹 <span style="font-weight:400;color:#96a79b">（可选；选择已有 Git 仓库，空白则创建托管目录）</span></label><div style="display:flex;gap:5px"><input class="field" id="newRoot" placeholder="C:\\work\\my-project" style="margin-top:4px"><button class="btn" id="browseFolder" type="button" style="margin-top:4px;flex:none">选择文件夹</button></div>`);
+      project?.insertAdjacentHTML('afterend', `<label class="label" for="newRoot">项目文件夹 <span style="font-weight:400;color:#96a79b">（可选；任意盘符的绝对路径，空白则创建托管目录）</span></label><div style="display:flex;gap:5px"><input class="field" id="newRoot" placeholder="D:\\work\\my-project" style="margin-top:4px"><button class="btn" id="browseFolder" type="button" style="margin-top:4px;flex:none">选择文件夹</button></div><label style="display:flex;align-items:center;gap:4px;font-size:8px;color:#879a8e;margin-top:5px"><input id="initGit" type="checkbox" style="width:auto"> 如果所选文件夹还不是 Git 仓库，自动初始化（创建 .git 并提交现有文件，不覆盖源码）</label>`);
       document.querySelector('#browseFolder')?.addEventListener('click', async (click) => {
         click.preventDefault(); click.stopImmediatePropagation();
         try {
@@ -762,6 +781,8 @@
     }
     const root = document.querySelector('#newRoot');
     if (root) root.value = '';
+    const initGit = document.querySelector('#initGit');
+    if (initGit) initGit.checked = false;
     document.querySelector('#newError').classList.remove('show');
     renderConfiguredRoles();
     const dialog = document.querySelector('#newDialog');
@@ -807,10 +828,11 @@
     if (button) { button.disabled = true; button.textContent = '创建中…'; }
     try {
       const rootPath = document.querySelector('#newRoot')?.value.trim() || '';
+      const initGit = document.querySelector('#initGit')?.checked === true;
       const roleAgents = [];
       for (let index = 0; index < ROLES.length; index += 1) {
         const modelValue = models[index % models.length];
-        const permissions = [...ROLE_DEFAULTS[ROLES[index][0]]];
+        const permissions = [...roleDefaults(ROLES[index][0])];
         const agent = await ensureRoleAgent(ROLES[index], modelValue, permissions, name);
         roleAgents.push(agent);
       }
@@ -818,7 +840,7 @@
       const members = roleAgents.map((agent, index) => ({ agentId: agent.id, projectRole: backendRole(ROLES[index][0]), isLead: index === 0, enabled: true, priority: 100 - index }));
       const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: `${name} · 群团队`, description: '项目群聊自动生成', members }) });
       const team = teamResponse.team;
-      const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: roleAgents[0].id, ...(rootPath ? { rootPath } : {}) }) });
+      const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: roleAgents[0].id, ...(rootPath ? { rootPath, initGit } : {}) }) });
       document.querySelector('#newDialog').close();
       settings = await api('/api/settings');
       await loadAll();
@@ -829,6 +851,17 @@
     } finally {
       if (button) { button.disabled = false; button.textContent = '创建群聊'; }
     }
+  }
+  function openSettingsPage(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    try {
+      if (window.mdcDesktop?.openSettings) {
+        const result = window.mdcDesktop.openSettings();
+        if (result?.catch) result.catch((error) => window.alert('设置窗口打开失败：' + (error?.message || error)));
+        return;
+      }
+    } catch (error) { window.alert('设置窗口打开失败：' + (error?.message || error)); return; }
+    window.open('/settings.html', 'mdc-settings', 'width=1080,height=820');
   }
   async function openRules(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -896,7 +929,8 @@
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
     if (apiEntry && !document.querySelector('#rulesEntry')) {
-      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
+      apiEntry.insertAdjacentHTML('afterend', '<button class="rules-entry" id="settingsEntry" type="button" style="width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">设置 · 服务商 / 模型 / 价格 / 职务权限</button><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
+      document.querySelector('#settingsEntry')?.addEventListener('click', openSettingsPage, true);
       document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
       document.querySelector('#archiveEntry')?.addEventListener('click', openArchiveBin, true);
     }
@@ -907,7 +941,7 @@
     document.querySelector('#apiHelp')?.remove();
     document.addEventListener('click', (event) => {
       if (event.target.closest('#apiSide') || event.target.closest('#apiEntry')) {
-        event.preventDefault(); event.stopImmediatePropagation(); openRealApi();
+        event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();
       }
       if (event.target.closest('#infoBtn')) {
         event.preventDefault(); event.stopImmediatePropagation(); openRealInfo(event);
@@ -942,6 +976,9 @@
     document.addEventListener('keydown', (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault(); event.stopImmediatePropagation(); openRealApi();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+        event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();
       }
     }, true);
     document.querySelector('#groups')?.addEventListener('contextmenu', (event) => {

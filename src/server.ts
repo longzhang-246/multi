@@ -725,6 +725,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             projectType: typeof body.projectType === 'string' ? body.projectType.trim().slice(0, 80) : undefined,
             rootPath: typeof body.rootPath === 'string' ? body.rootPath.trim() : undefined,
             baseBranch: typeof body.baseBranch === 'string' ? body.baseBranch.trim() : undefined,
+            initGit: body.initGit === true,
             teamId,
             leadAgentId: requestedLead,
             budgetUsd: body.budgetUsd === undefined ? undefined : Number(body.budgetUsd),

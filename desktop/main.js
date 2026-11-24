@@ -13,6 +13,38 @@ ipcMain.handle('mdc:choose-folder', async () => {
   });
   return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
 });
+
+ipcMain.handle('mdc:open-settings', async () => {
+  if (!serverUrl) throw new Error('Supervisor 尚未启动');
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.show();
+    settingsWindow.focus();
+    return;
+  }
+  settingsWindow = new BrowserWindow({
+    width: 1080,
+    height: 820,
+    minWidth: 860,
+    minHeight: 640,
+    title: 'Multi-AI Studio · 设置',
+    backgroundColor: '#f3f7f4',
+    parent: mainWindow || undefined,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  windowTokens.set(String(settingsWindow.id), dashboardToken);
+  await settingsWindow.loadURL(`${serverUrl}/settings.html`);
+  settingsWindow.show();
+  settingsWindow.on('closed', () => {
+    windowTokens.delete(String(settingsWindow.id));
+    settingsWindow = null;
+  });
+});
 if (app.isPackaged && process.env.MDC_DESKTOP_PROFILE) app.setPath('userData', path.resolve(process.env.MDC_DESKTOP_PROFILE));
 const releaseHome = app.isPackaged ? path.join(app.getPath('userData'), 'studio') : null;
 const releaseData = releaseHome ? path.join(releaseHome, 'data') : null;
@@ -30,6 +62,7 @@ let serverUrl = null;
 let supervisorToken = '';
 let dashboardToken = '';
 let mainWindow = null;
+let settingsWindow = null;
 let visualWindows = null;
 let supervisorChild = null;
 let supervisorOwned = false;
