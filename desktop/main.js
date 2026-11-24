@@ -42,13 +42,40 @@ async function healthy(url) {
   }
 }
 
+async function supervisorInfo(url) {
+  try {
+    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1500) });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+async function stopStaleSupervisor(pid) {
+  if (!pid) return;
+  try {
+    spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  } catch {
+    /* best effort */
+  }
+}
+
 async function ensureSupervisor() {
   const statePath = supervisorStatePath();
   try {
     const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     if (state.url && state.token && (await healthy(state.url))) {
-      console.log(`using supervisor pid=${state.pid} ${state.url}`);
-      return state;
+      const info = await supervisorInfo(state.url);
+      if (info && info.supervisorProtocol === 2) {
+        console.log(`using supervisor pid=${state.pid} ${state.url}`);
+        return state;
+      }
+      // 1.0.8 left a detached supervisor behind. It still writes v1 state and can
+      // overwrite a migrated v2 state, so never attach to an incompatible supervisor.
+      await stopStaleSupervisor(state.pid);
+      try { fs.rmSync(statePath, { force: true }); } catch { /* ignore */ }
     }
   } catch {
     /* no existing supervisor */

@@ -136,3 +136,6 @@
 
 - RC3 解包验收通过；候选交付报告 docs/MULTI_AI_STUDIO_2_0_DELIVERY_REPORT.md。
 
+
+- 修复升级覆盖：/api/health 增加 supervisorProtocol=2；desktop 启动识别旧 1.0.8 Supervisor，停止后重启，避免 v1 覆盖 v2。
+

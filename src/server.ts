@@ -1028,7 +1028,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
-        return writeJson(res, 200, { providers, at: nowIso() });
+        return writeJson(res, 200, { providers, at: nowIso(), supervisorProtocol: 2, appVersion: '2.0.0' });
       }
 
       if (req.method === 'GET' && pathname === '/api/system') {
