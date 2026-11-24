@@ -73,3 +73,6 @@
 
 - 角色主备链：Team.assignments 持久化 primary/fallback，项目调度按链选择；完整回归 306/306。
 
+
+- 全备用不可用：Handoff 生成后 Task 明确 Blocked，写 takeover_exhausted_paused 事件并保留 checkpoint；完整回归 306/306。
+

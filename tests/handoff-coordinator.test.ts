@@ -112,6 +112,9 @@ test('额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功',
     });
     assert.equal(result.recovered, false);
     assert.equal(result.mode, 'none');
+    assert.equal(result.paused, true);
+    assert.equal(store.getTask(task.id)?.status, 'Blocked');
+    assert.ok(store.readEvents().some((event) => event.type === 'takeover_exhausted_paused'));
     assert.notEqual(store.getTask(task.id)?.status, 'Ready');
     assert.ok(result.handoff, 'Even when blocked, the failure handoff should be recorded');
   } finally {

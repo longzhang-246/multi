@@ -7,6 +7,7 @@ import { BudgetManager } from './budget-manager';
 
 export interface TakeoverResult {
   recovered: boolean;
+  paused?: boolean;
   mode: 'cross_model' | 'same_model_retry' | 'none';
   reason: string;
   handoff?: Handoff;
@@ -193,12 +194,24 @@ export class AgentHandoffCoordinator {
     });
 
     if (!fallback) {
+      const reason = `所有备用 Agent 均不可用: ${classification.reason}`;
+      this.store.updateTask(task.id, {
+        blockedReason: reason,
+        lastError: reason,
+        takeoverCount: count + 1,
+      });
+      try { this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: reason, lastError: reason }); } catch { /* terminal state wins */ }
+      this.store.appendEvent('takeover_exhausted_paused', {
+        taskId: task.id,
+        projectId: task.projectId,
+        data: { reason, classification, handoffId: handoff.id, checkpointId: checkpoint.id },
+      });
       this.store.appendEvent('model_takeover_blocked', {
         taskId: task.id,
         projectId: task.projectId,
         data: { reason: classification.reason, handoffId: handoff.id },
       });
-      return { recovered: false, mode: 'none', reason: `没有可用接管模型: ${classification.reason}`, handoff, checkpoint };
+      return { recovered: false, paused: true, mode: 'none', reason, handoff, checkpoint };
     }
 
     const failedProvider = task.provider;
