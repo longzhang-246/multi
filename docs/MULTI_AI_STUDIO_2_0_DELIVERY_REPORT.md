@@ -144,3 +144,19 @@ RC3 是**功能基本齐备、316/316 离线回归通过的候选版**。
 - A real dashboard screenshot was produced (1424x881); saved to outputs/Provider-status/rc3-dev-capture.png.
 - Process exited with code 1 after capture; stderr was not captured reliably, so this is partial GUI evidence, not full acceptance.
 - Existing 1.0.8 process and real user data were not touched.
+
+## 9. Formal upgrade acceptance (2026-11-24)
+
+- Backed up formal AppData before upgrade.
+- Stopped 1.0.8 GUI and its detached Supervisor.
+- Migrated latest formal state: v2, 4 projects / 6 tasks / 3 usage, all projects team-default.
+- Installed RC3 over 1.0.8: installed version 2.0.0.
+- RC3 launched successfully; API reports schema 2, teams 1, 4 projects / 6 tasks / 3 usage.
+- Real minimal Provider verification:
+  - DeepSeek: HTTP 200, verified, 37 input / 11 output tokens, USD 0.00001215.
+  - OpenAI: HTTP 200, verified, 13 input / 4 output tokens, USD 0.000066.
+- No Claude/Doubao credentials are configured, so those real calls remain unverified.
+
+### Upgrade issue found
+
+The 1.0.8 Supervisor is detached and survived GUI shutdown. It later wrote its in-memory v1 state over the migrated v2 state (4/6), which initially made RC3 load old data. Stopping the old Supervisor and re-migrating fixed it. This must be handled by the upgrade process/final installer; otherwise upgrades can regress migrated state.
