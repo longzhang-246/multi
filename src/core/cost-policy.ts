@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { localDateKey } from './budget';
-import { ModelRecord, ModelRegistry, ModelRole } from './model-registry';
+import type { ModelRecord, ModelRegistry, ModelRole } from './model-registry';
 import { ProviderKind, ProviderUsage } from './types';
 
 export interface ModelPrice {
@@ -14,8 +14,53 @@ export interface ModelPrice {
   outputPerMillionUsdPeak?: number;
   cachedInputPerMillionUsdPeak?: number;
   priceVersion?: string;
+  baseUrl?: string;
+  unit?: 'per_million_tokens';
+  currency?: string;
+  inputPerMillion?: number;
+  outputPerMillion?: number;
+  cachedInputPerMillion?: number;
+  usdPerCurrencyUnit?: number;
+  updatedAt?: string;
   source: string;
   effectiveAt: string;
+}
+
+const QWEN_DEFAULT_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+const QWEN_MAX_SOURCE = 'https://www.alibabacloud.com/help/en/model-studio/qwen-max';
+
+const QWEN_MAX_PRICES: ModelPrice[] = [
+  { baseUrl: QWEN_DEFAULT_URL, inputPerMillionUsd: 0.345, outputPerMillionUsd: 1.377, cachedInputPerMillionUsd: 0.072 },
+  { baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', inputPerMillionUsd: 1.6, outputPerMillionUsd: 6.4, cachedInputPerMillionUsd: 0.32 },
+].map((rates) => ({
+  ...rates, provider: 'qwen', model: 'qwen-max', currency: 'USD', unit: 'per_million_tokens',
+  source: QWEN_MAX_SOURCE, effectiveAt: '2026-11-24', updatedAt: '2026-11-24',
+}));
+
+export function priceEndpoint(value: string): string {
+  return value.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+}
+
+export function modelPriceKey(price: Pick<ModelPrice, 'provider' | 'model' | 'baseUrl'>): string {
+  return JSON.stringify([price.provider, price.model, price.baseUrl ? priceEndpoint(price.baseUrl) : '']);
+}
+
+function validRate(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+export function validModelPrice(price: ModelPrice): boolean {
+  if (!price || (price.unit !== undefined && price.unit !== 'per_million_tokens')) return false;
+  const native = price.inputPerMillion !== undefined || price.outputPerMillion !== undefined || price.cachedInputPerMillion !== undefined;
+  if (native && (!/^[A-Z]{3}$/.test(price.currency || '') || (price.currency !== 'USD' && !validRate(price.usdPerCurrencyUnit)))) {
+    return false;
+  }
+  if (!native && price.currency !== undefined && price.currency !== 'USD') return false;
+  const input = native ? price.inputPerMillion : price.inputPerMillionUsd;
+  const output = native ? price.outputPerMillion : price.outputPerMillionUsd;
+  return validRate(input) && validRate(output) &&
+    [price.cachedInputPerMillion, price.cachedInputPerMillionUsd, price.inputPerMillionUsdPeak,
+      price.outputPerMillionUsdPeak, price.cachedInputPerMillionUsdPeak].every((rate) => rate === undefined || validRate(rate));
 }
 
 export interface BudgetLimit {
@@ -113,7 +158,7 @@ export function loadCostPolicyConfig(baseDir: string): CostPolicyConfig {
       models: { ...defaults.models, ...(parsed.models || {}) },
       routing: { ...defaults.routing, ...(parsed.routing || {}) },
       warningPercent: parsed.warningPercent?.length ? parsed.warningPercent : defaults.warningPercent,
-      prices: parsed.prices || [],
+      prices: Array.isArray(parsed.prices) ? parsed.prices.filter((price) => price && typeof price.model === 'string') : [],
     };
   } catch {
     return defaultCostPolicyConfig();
@@ -123,13 +168,12 @@ export function loadCostPolicyConfig(baseDir: string): CostPolicyConfig {
 export function saveCostPolicyConfig(baseDir: string, config: CostPolicyConfig): void {
   const dir = path.join(baseDir, 'config');
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'cost-policy.json'), JSON.stringify(config, null, 2), 'utf8');
+  const file = path.join(dir, 'cost-policy.json');
+  const temporary = file + '.' + process.pid + '.tmp';
+  fs.writeFileSync(temporary, JSON.stringify(config, null, 2), 'utf8');
+  fs.renameSync(temporary, file);
   const auditFile = path.join(dir, 'cost-price-history.jsonl');
-  const fingerprint = JSON.stringify(config.prices.map((price) => ({
-    provider: price.provider, model: price.model,
-    input: price.inputPerMillionUsd, output: price.outputPerMillionUsd,
-    source: price.source, effectiveAt: price.effectiveAt,
-  })));
+  const fingerprint = JSON.stringify(config.prices);
   let previous = '';
   try {
     const lines = fs.readFileSync(auditFile, 'utf8').trim().split('\n').filter(Boolean);
@@ -163,24 +207,29 @@ function percent(used: number, limit?: number): number | undefined {
 export class CostPolicy {
   constructor(readonly config: CostPolicyConfig) {}
 
-  price(provider: ProviderKind, model: string): ModelPrice | undefined {
-    return this.config.prices.find((item) => item.provider === provider && item.model === model);
+  price(provider: ProviderKind, model: string, baseUrl?: string): ModelPrice | undefined {
+    const endpoint = baseUrl ?? (provider === 'qwen' ? process.env.QWEN_BASE_URL || QWEN_DEFAULT_URL : '');
+    const matching = this.config.prices.filter((item) => item.provider === provider && item.model === model);
+    const scoped = matching.find((item) => item.baseUrl && priceEndpoint(item.baseUrl) === priceEndpoint(endpoint));
+    const catalog = QWEN_MAX_PRICES.find((item) =>
+      item.provider === provider && item.model === model && priceEndpoint(item.baseUrl!) === priceEndpoint(endpoint));
+    // Unscoped Qwen Max entries cannot identify the region behind a custom endpoint.
+    const legacy = provider === 'qwen' && model === 'qwen-max' ? undefined : matching.find((item) => !item.baseUrl);
+    const price = scoped ?? legacy ?? catalog;
+    if (!price || !validModelPrice(price)) return undefined;
+    return { ...price, unit: price.unit ?? 'per_million_tokens', currency: price.currency ?? 'USD', updatedAt: price.updatedAt ?? price.effectiveAt };
   }
 
-  estimateCost(provider: ProviderKind, model: string, inputTokens = 0, outputTokens = 0, cachedInputTokens = 0): number | undefined {
-    const price = this.price(provider, model);
-    if (!price) return undefined;
+  estimateCost(provider: ProviderKind, model: string, inputTokens = 0, outputTokens = 0, cachedInputTokens = 0, baseUrl?: string): number | undefined {
+    const price = this.price(provider, model, baseUrl);
+    if (!price || ![inputTokens, outputTokens, cachedInputTokens].every((value) => Number.isSafeInteger(value) && value >= 0) ||
+      cachedInputTokens > inputTokens) return undefined;
     const peak = provider === 'deepseek' && isDeepSeekPeakUtc(new Date());
-    const inputRate = peak ? price.inputPerMillionUsdPeak ?? price.inputPerMillionUsd : price.inputPerMillionUsd;
-    const outputRate = peak ? price.outputPerMillionUsdPeak ?? price.outputPerMillionUsd : price.outputPerMillionUsd;
-    if (inputRate === undefined && outputRate === undefined) return undefined;
-    const cachedRate = peak
-      ? price.cachedInputPerMillionUsdPeak ?? price.cachedInputPerMillionUsd ?? inputRate
-      : price.cachedInputPerMillionUsd ?? inputRate;
-    const uncachedTokens = Math.max(0, inputTokens - cachedInputTokens);
-    const input = inputRate === undefined ? 0 : (uncachedTokens / 1_000_000) * inputRate + (cachedInputTokens / 1_000_000) * (cachedRate || 0);
-    const output = outputRate === undefined ? 0 : (outputTokens / 1_000_000) * outputRate;
-    return Number((input + output).toFixed(6));
+    const inputRate = (peak ? price.inputPerMillionUsdPeak : undefined) ?? price.inputPerMillion ?? price.inputPerMillionUsd!;
+    const outputRate = (peak ? price.outputPerMillionUsdPeak : undefined) ?? price.outputPerMillion ?? price.outputPerMillionUsd!;
+    const cachedRate = (peak ? price.cachedInputPerMillionUsdPeak : undefined) ?? price.cachedInputPerMillion ?? price.cachedInputPerMillionUsd ?? inputRate;
+    const usd = price.currency === 'USD' ? 1 : price.usdPerCurrencyUnit!;
+    return ((inputTokens - cachedInputTokens) * inputRate + cachedInputTokens * cachedRate + outputTokens * outputRate) * usd / 1_000_000;
   }
 
   report(usages: readonly ProviderUsage[], now: Date = new Date()): CostPolicyReport {
