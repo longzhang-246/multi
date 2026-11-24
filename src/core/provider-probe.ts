@@ -68,7 +68,7 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
     model: input.model,
     messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
     stream: false,
-    [tokenField]: 1,
+    // 1 token is not enough for some reasoning models; 32 is still a tiny probe.\n    [tokenField]: 32,
   };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 20000);
