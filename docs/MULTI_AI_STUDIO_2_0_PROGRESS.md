@@ -112,3 +112,6 @@
 
 - 项目聊天 @Agent：按团队 Agent 名称解析 @，由被 @ 的 Agent 产生真实回复并记录其 Usage/预算。
 
+
+- 主 Agent 恢复执行：switch_back 支持显式 resume，无活动 Run 且 Blocked 时回到 Ready；全量回归 315/315。
+

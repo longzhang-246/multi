@@ -23,6 +23,11 @@ test('primary recovery records a choice and refuses switch-back during an active
     assert.equal(stayed.provider, 'codex');
     assert.equal(stayed.task.primaryRecoveryAction, 'stay_fallback');
     assert.ok(store.readEvents().some((event) => event.type === 'primary_agent_recovered'));
+    const switched = recordPrimaryRecovery(store, task.id, 'switch_back', () => 'provider-deepseek', { resume: true });
+    assert.equal(switched.provider, 'deepseek');
+    assert.equal(switched.resumed, true);
+    assert.equal(store.getTask(task.id)?.status, 'Ready');
+    store.setTaskStatus(task.id, 'Running');
     store.createRun({
       id: newId('run'), taskId: task.id, agentId: 'agent-x', provider: 'codex', model: 'codex-cli',
       status: 'running', runToken: newId('token'), workspacePath: dir, startedAt: nowIso(),

@@ -9,6 +9,7 @@ export interface PrimaryRecoveryResult {
   action: 'stay_fallback' | 'switch_back';
   provider: ProviderKind;
   model?: string;
+  resumed: boolean;
 }
 
 /**
@@ -20,6 +21,7 @@ export function recordPrimaryRecovery(
   taskId: string,
   action: 'stay_fallback' | 'switch_back',
   providerIdForKind: (kind: ProviderKind) => string | undefined,
+  options: { resume?: boolean } = {},
 ): PrimaryRecoveryResult {
   const task = store.getTask(taskId);
   if (!task) throw new Error('任务不存在');
@@ -41,6 +43,11 @@ export function recordPrimaryRecovery(
     } : {}),
   };
   const updated = store.updateTask(taskId, patch);
+  let resumed = false;
+  if (action === 'switch_back' && options.resume && updated.status === 'Blocked') {
+    store.setTaskStatus(taskId, 'Ready', { blockedReason: undefined, lastError: undefined });
+    resumed = true;
+  }
   store.appendEvent('primary_agent_recovered', {
     taskId,
     projectId: task.projectId,
@@ -51,7 +58,8 @@ export function recordPrimaryRecovery(
       failedModel: handoff.failedModel,
       activeProvider: updated.provider,
       automaticallyResumed: false,
+      resumed,
     },
   });
-  return { task: updated, handoffId: handoff.id, action, provider: updated.provider, model: updated.model };
+  return { task: updated, handoffId: handoff.id, action, provider: updated.provider, model: updated.model, resumed };
 }

@@ -1876,7 +1876,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const action = body.action === 'switch_back' ? 'switch_back' : 'stay_fallback';
         try {
           const result = recordPrimaryRecovery(store, decodeURIComponent(recoveryMatch[1]), action, (kind) =>
-            settingsCenter.listProviders().find((provider) => provider.kind === kind && provider.enabled)?.id);
+            settingsCenter.listProviders().find((provider) => provider.kind === kind && provider.enabled)?.id,
+            { resume: body.resume === true });
           return writeJson(res, 200, { result });
         } catch (error) {
           return writeJson(res, 400, { error: (error as Error).message });
