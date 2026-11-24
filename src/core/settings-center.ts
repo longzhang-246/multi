@@ -17,6 +17,19 @@ export interface ModelConfig {
   contextLimit: number;
 }
 
+export type ProviderVerificationStatus = 'verified' | 'auth_failed' | 'connection_failed' | 'blocked';
+
+/** Non-secret result of a real Provider model probe. Never store an API Key here. */
+export interface ProviderVerification {
+  status: ProviderVerificationStatus;
+  at: string;
+  model?: string;
+  httpStatus?: number;
+  reason?: string;
+  latencyMs?: number;
+  requestId?: string;
+}
+
 export interface ProviderConfig {
   id: string;
   kind: ProviderKind;
@@ -26,6 +39,8 @@ export interface ProviderConfig {
   apiKeyCipher?: string;
   keyHint?: string;
   models: ModelConfig[];
+  /** Last real model-call verification. Optional for backward compatibility. */
+  verification?: ProviderVerification;
   createdAt: string;
   updatedAt: string;
 }
@@ -211,6 +226,7 @@ export class SettingsCenter {
     const allowed = ['name', 'baseUrl', 'enabled', 'models'] as const;
     for (const key of allowed) if (patch[key] !== undefined) (provider as any)[key] = patch[key];
     if (apiKey && cipher) { provider.apiKeyCipher = cipher; provider.keyHint = `••••${apiKey.slice(-4)}`; }
+    if (apiKey || patch.baseUrl !== undefined || patch.models !== undefined) provider.verification = undefined;
     provider.updatedAt = now(); this.save(); return this.sanitize(provider);
   }
 
@@ -228,7 +244,7 @@ export class SettingsCenter {
     const model: ModelConfig = { id: id('model'), name: input.name?.trim() || input.modelId, modelId: input.modelId.trim(), roles: input.roles?.length ? input.roles : roles, enabled: input.enabled !== false, default: Boolean(input.default), contextLimit: Number(input.contextLimit || 64000) };
     if (model.default) provider.models.forEach((item) => { item.default = false; });
     else if (!provider.models.some((item) => item.default)) model.default = true;
-    provider.models.push(model); provider.updatedAt = now(); this.save(); return model;
+    provider.models.push(model); provider.verification = undefined; provider.updatedAt = now(); this.save(); return model;
   }
 
   updateModel(providerId: string, modelId: string, patch: Partial<ModelConfig>) {
@@ -236,7 +252,7 @@ export class SettingsCenter {
     const model = provider?.models.find((m) => m.id === modelId);
     if (!model) throw new Error('Model 不存在');
     if (patch.default) provider!.models.forEach((item) => { item.default = false; });
-    Object.assign(model, patch, { default: patch.default ?? model.default }); provider!.updatedAt = now(); this.save(); return model;
+    Object.assign(model, patch, { default: patch.default ?? model.default }); provider!.verification = undefined; provider!.updatedAt = now(); this.save(); return model;
   }
 
   deleteModel(providerId: string, modelId: string) {
@@ -248,23 +264,43 @@ export class SettingsCenter {
     provider.updatedAt = now(); this.save();
   }
 
-  testProvider(providerId: string) {
+  /**
+   * Resolve the DPAPI-protected credential for a real backend probe.
+   * This method is intentionally server-only; the API must never serialize apiKey.
+   */
+  providerSecret(providerId: string): { provider: ProviderConfig; apiKey?: string; storage: 'not_saved' | 'readable' | 'unreadable' | 'not_applicable' } {
     const provider = this.data.providers.find((p) => p.id === providerId);
     if (!provider) throw new Error('Provider 不存在');
-    const check = (storage: 'not_saved' | 'readable' | 'unreadable' | 'not_applicable') =>
-      ({ providerId, storage, testedAt: now(), paidCall: false as const });
-    if (provider.kind === 'codex' || provider.kind === 'scripted') return check('not_applicable');
+    if (provider.kind === 'codex' || provider.kind === 'scripted') {
+      return { provider, storage: 'not_applicable' };
+    }
+    const cipher = provider.apiKeyCipher;
+    if (!cipher) return { provider, storage: 'not_saved' };
     try {
-      const cipher = provider.apiKeyCipher;
-      if (!cipher) return check('not_saved');
       const persisted = JSON.parse(fs.readFileSync(this.file, 'utf8')) as AppSettings;
       const stored = persisted.providers.find((item) => item.id === providerId)?.apiKeyCipher;
-      if (stored !== cipher) return check('unreadable');
-      unprotectSecret(stored);
-      return check('readable');
+      if (stored !== cipher) return { provider, storage: 'unreadable' };
+      return { provider, apiKey: unprotectSecret(stored), storage: 'readable' };
     } catch {
-      return check('unreadable');
+      return { provider, storage: 'unreadable' };
     }
+  }
+
+  recordProviderVerification(providerId: string, verification: ProviderVerification): ProviderConfig {
+    const provider = this.data.providers.find((p) => p.id === providerId);
+    if (!provider) throw new Error('Provider 不存在');
+    provider.verification = verification;
+    provider.updatedAt = now();
+    this.save();
+    return this.sanitize(provider) as ProviderConfig;
+  }
+
+  testProvider(providerId: string) {
+    const resolved = this.providerSecret(providerId);
+    const check = (storage: 'not_saved' | 'readable' | 'unreadable' | 'not_applicable') =>
+      ({ providerId, storage, testedAt: now(), paidCall: false as const });
+    if (resolved.storage === 'not_applicable') return check('not_applicable');
+    return check(resolved.storage);
   }
 
   createAgent(input: Partial<AgentProfile>) {

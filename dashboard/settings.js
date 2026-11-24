@@ -301,8 +301,17 @@
         const { result } = await request(`/api/settings/providers/${encodeURIComponent(id)}/test`, { method: 'POST' });
         await refresh();
         const message = window.studioProviderStatus.label(result.connection);
+        if (!result.ok) {
+          const detail = [
+            result.httpStatus ? `HTTP ${result.httpStatus}` : '',
+            result.error || result.reason || '',
+          ].filter(Boolean).join(' · ');
+          notice(message + (detail ? ' · ' + detail : ''), true);
+          return;
+        }
         if (result.storage === 'unreadable') notice(message + ' · ' + window.studioLocale.phrase(
           'Windows 安全存储读取失败', 'Could not read the Windows credential'), true);
+        else if (result.storage === 'readable' && result.paidCall) notice(message + ' · 真实模型请求已收到有效响应');
         else if (result.storage === 'readable') notice(message + ' · ' + window.studioLocale.phrase(
           'Windows 安全存储已确认可读', 'Windows credential is readable'));
         else notice(message);

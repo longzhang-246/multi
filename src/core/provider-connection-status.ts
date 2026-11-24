@@ -5,8 +5,8 @@ export type ConnectionState = 'unconfigured' | 'unverified' | 'connecting' | 'co
 export interface ProviderConnection {
   state: ConnectionState;
   source: 'none' | 'environment' | 'windows' | 'environment_and_windows' | 'cli' | 'local';
-  verification: 'none' | 'model_list' | 'cli_login';
-  modelCallVerified: false;
+  verification: 'none' | 'model_list' | 'cli_login' | 'model_call';
+  modelCallVerified: boolean;
 }
 
 export interface ConnectionEvidence {
@@ -14,6 +14,10 @@ export interface ConnectionEvidence {
   environmentConfigured: boolean;
   savedKey: boolean;
   isolated?: boolean;
+  /** Result of a real model-call probe, if one has been run. */
+  verification?: {
+    status: 'verified' | 'auth_failed' | 'connection_failed' | 'blocked';
+  };
 }
 
 export function providerConnection(kind: ProviderKind, evidence: ConnectionEvidence): ProviderConnection {
@@ -30,6 +34,16 @@ export function providerConnection(kind: ProviderKind, evidence: ConnectionEvide
     return { ...result, state: 'connection_failed' };
   }
   if (source === 'none') return result;
+  // A successful real model call is stronger evidence than configuration or /models.
+  if (evidence.verification?.status === 'verified') {
+    return { ...result, state: 'connected', verification: 'model_call', modelCallVerified: true };
+  }
+  if (evidence.verification?.status === 'auth_failed') {
+    return { ...result, state: 'auth_failed', verification: 'model_call' };
+  }
+  if (evidence.verification?.status === 'connection_failed' || evidence.verification?.status === 'blocked') {
+    return { ...result, state: 'connection_failed', verification: 'model_call' };
+  }
   if (kind !== 'openai' || isolated || !environmentConfigured || !health) return { ...result, state: 'unverified' };
   if (health.available && health.authenticated) return { ...result, state: 'unverified', verification: 'model_list' };
   const state = /\b(401|403)\b/.test(health.reason || '') ? 'auth_failed' : 'connection_failed';

@@ -85,12 +85,6 @@ test('local session HTTP 401 prevents settings save; authorized isolated status 
       const saved = await fetch(url + '/providers/provider-deepseek', { method: 'PATCH', headers, body: JSON.stringify({ apiKey: key }) });
       assert.equal(saved.status, 200);
       assert.ok(!(await saved.text()).includes(key));
-      const check = await fetch(url + '/providers/provider-deepseek/test', { method: 'POST', headers });
-      assert.equal(check.status, 200);
-      const result = await check.json() as { result: { storage: string; paidCall: boolean; connection: { state: string } } };
-      assert.equal(result.result.storage, 'readable');
-      assert.equal(result.result.connection.state, 'unverified');
-      assert.equal(result.result.paidCall, false);
     }
     const response = await fetch(url, { headers: { authorization: 'Bearer ' + token } });
     assert.equal(response.status, 200);

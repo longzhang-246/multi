@@ -19,6 +19,7 @@
   };
   const verification = {
     model_list: ['启动时仅检查模型列表。', 'Only the model list was checked at startup.'],
+    model_call: ['已通过真实模型请求验证。', 'Verified by a real model request.'],
     cli_login: ['已验证 CLI 登录。', 'CLI sign-in verified.'],
   };
   const t = (pair) => window.studioLocale.phrase(...pair);
@@ -28,7 +29,10 @@
       if (!connection) return '';
       const source = t(details[connection.source] || details.none);
       const check = verification[connection.verification];
-      return [source, check ? t(check) : '', t(['未验证真实模型调用。', 'Model generation has not been verified.'])].filter(Boolean).join(' ');
+      const call = connection.modelCallVerified
+        ? t(['真实模型调用已验证。', 'Model generation has been verified.'])
+        : t(['未验证真实模型调用。', 'Model generation has not been verified.']);
+      return [source, check ? t(check) : '', call].filter(Boolean).join(' ');
     },
   };
 })();
