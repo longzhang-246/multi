@@ -44,10 +44,11 @@ interface QwenUsage {
 }
 
 function qwenUsage(usage?: QwenUsage): NonNullable<QwenChatResult['usage']> {
+  const cachedInputTokens = usage?.prompt_tokens_details?.cached_tokens;
   return {
     inputTokens: usage?.prompt_tokens,
     outputTokens: usage?.completion_tokens,
-    cachedInputTokens: usage?.prompt_tokens_details?.cached_tokens,
+    ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
     calls: 1,
   };
 }
