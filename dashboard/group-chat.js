@@ -267,6 +267,8 @@
       projectId: p.id,
       conversationId: conversation?.id || '',
       rootPath: p.rootPath || '',
+      teamId: team.id || p.teamId || '',
+      teamMembers: (team.members || []).map((member) => ({ ...member })),
       name: p.name,
       project: p.name,
       when: when || '—',
@@ -497,14 +499,37 @@
     if (!group) return;
     const body = document.querySelector('#infoBody');
     if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${group.members.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${group.members.length} 位 Agent · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div style="margin-top:10px">${group.members.map((m) => `<div class="member-line">${m.logo ? `<span class="av brand" style="width:20px;height:20px"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}" style="width:20px;height:20px">${ic(m.icon)}</span>`}<span class="name"><b>${esc(m.name)}</b> · ${esc(m.roleLabel)}</span><span class="model">${esc(m.model)}</span></div>`).join('')}</div><p class="note">群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。</p>`;
+    if (body && group.teamMembers?.length) {
+      body.insertAdjacentHTML('beforeend', `<div class="note" style="margin-top:10px">分配角色（选择后点“保存角色”）</div><div id="teamRoleEditor" style="display:grid;gap:5px;margin-top:5px">${group.teamMembers.map((member) => {
+        const agent = group.members.find((m) => m.id === member.agentId) || {};
+        return `<label style="display:flex;align-items:center;gap:7px;font-size:10px;color:#587362"><span style="min-width:94px"><b>${esc(agent.name || member.agentId)}</b></span><select data-team-role="${esc(member.agentId)}" class="field" style="margin:0;flex:1;padding:4px;font-size:9px"><option value="planner" ${member.projectRole === 'planner' ? 'selected' : ''}>方案 / 负责人</option><option value="worker" ${member.projectRole === 'worker' ? 'selected' : ''}>开发 / 测试</option><option value="reviewer" ${member.projectRole === 'reviewer' ? 'selected' : ''}>审查</option><option value="integrator" ${member.projectRole === 'integrator' ? 'selected' : ''}>集成 / 交付</option></select></label>`;
+      }).join('')}</div>`);
+    }
     const actions = document.querySelector('#infoDialog .dialog-actions');
     if (actions) {
-      actions.innerHTML = '<button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn primary" data-close="infoDialog" type="button">关闭</button>';
+      actions.innerHTML = '<button class="btn" id="saveRoles" type="button">保存角色</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn primary" data-close="infoDialog" type="button">关闭</button>';
+      document.querySelector('#saveRoles')?.addEventListener('click', saveTeamRoles, true);
       document.querySelector('#renameGroup')?.addEventListener('click', renameRealGroup, true);
       document.querySelector('#deleteGroup')?.addEventListener('click', deleteRealGroup, true);
       actions.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => document.querySelector('#infoDialog').close()));
     }
     if (!document.querySelector('#infoDialog').open) document.querySelector('#infoDialog').showModal();
+  }
+  async function saveTeamRoles(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    try {
+      const detail = await api(`/api/projects/${encodeURIComponent(group.projectId)}`);
+      const team = detail.project?.team;
+      if (!team) { B.toast('这个群没有可编辑团队'); return; }
+      const chosen = new Map([...document.querySelectorAll('#teamRoleEditor [data-team-role]')].map((select) => [select.dataset.teamRole, select.value]));
+      const members = (team.members || []).map((member) => ({ ...member, projectRole: chosen.get(member.agentId) || member.projectRole }));
+      await api(`/api/settings/teams/${encodeURIComponent(team.id)}`, { method: 'PATCH', body: JSON.stringify({ members }) });
+      document.querySelector('#infoDialog').close();
+      await loadAll();
+      B.toast('角色分配已保存');
+    } catch (error) { B.toast('保存角色失败：' + error.message); }
   }
   async function renameRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -559,13 +584,26 @@
       preview.innerHTML = '<div class="empty" style="padding:7px">没有已连接且已启用模型的 Provider。请先在 API 连接中保存 Key。</div>';
       return;
     }
-    preview.innerHTML = ROLES.map((role, index) => {
-      const selected = models[index % models.length];
-      const permissions = ROLE_DEFAULTS[role[0]] || ['project.read'];
-      const options = models.map((model) => `<option value="${esc(model.providerId)}|${esc(model.modelId)}" ${model === selected ? 'selected' : ''}>${esc(model.providerName)} · ${esc(model.modelName)}</option>`).join('');
-      const template = permissions.map((permission) => PERM_LABELS[permission] || permission).join(' · ');
-      const roleAvatar = selected.logoClass ? `<span class="av brand ${selected.logoClass}" style="width:19px;height:19px"></span>` : selected.logo ? `<span class="av brand" style="width:19px;height:19px"><img src="${esc(selected.logo)}" alt=""></span>` : `<span class="av ${COLORS[index]}" style="width:19px;height:19px;border-radius:4px">${ic(ICONS[index])}</span>`;
-      return `<div class="role-config" data-role="${role[0]}" style="border:1px solid #e3eee7;border-radius:7px;padding:6px;margin-bottom:5px;background:#fff"><div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">${roleAvatar}<b style="font-size:10px;color:#476854">${role[1]}</b><select class="role-model" style="margin-left:auto;max-width:235px;font-size:9px;padding:3px;border:1px solid #dce8df;border-radius:4px;background:#fbfdfb">${options}</select></div><div style="font-size:8px;color:#82988a;display:flex;align-items:center;gap:4px"><span style="color:#5b826c;background:#eef7f1;border:1px solid #dcebe2;border-radius:3px;padding:1px 4px;font-weight:700">权限模板</span>${esc(template)}</div></div>`;
+    const cards = models.map((model) => {
+      const logo = model.logoClass ? `<span class="av brand ${model.logoClass}" style="width:20px;height:20px"></span>` : `<span class="av brand" style="width:20px;height:20px">${ic('key')}</span>`;
+      return `<label style="display:flex;align-items:center;gap:5px;border:1px solid #e1ece5;border-radius:6px;padding:5px;background:#fbfdfb;font-size:9px;color:#587664;cursor:pointer"><input type="checkbox" data-model-pick value="${esc(model.providerId)}|${esc(model.modelId)}" checked>${logo}<span style="min-width:0"><b style="display:block;font-size:9px;color:#42614f">${esc(model.providerName)}</b><small style="display:block;font-size:8px;color:#90a297;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:95px">${esc(model.modelName)}</small></span></label>`;
+    }).join('');
+    preview.innerHTML = `<div style="font-size:9px;color:#668170;margin:2px 0 5px">已连接的模型（${models.length} 个）· 勾选要加入本群的模型，系统自动分配角色</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:7px">${cards}</div><div id="roleAuto"></div>`;
+    preview.querySelectorAll('[data-model-pick]').forEach((input) => input.addEventListener('change', renderAutoRoles));
+    renderAutoRoles();
+  }
+  function renderAutoRoles() {
+    const target = document.querySelector('#roleAuto');
+    if (!target) return;
+    const models = configuredModels();
+    const selected = [...document.querySelectorAll('#rolePreview [data-model-pick]:checked')]
+      .map((input) => models.find((model) => `${model.providerId}|${model.modelId}` === input.value)).filter(Boolean);
+    if (!selected.length) { target.innerHTML = '<div class="empty" style="padding:6px">至少选择一个已连接模型。</div>'; return; }
+    target.innerHTML = ROLES.map((role, index) => {
+      const model = selected[index % selected.length];
+      const template = (ROLE_DEFAULTS[role[0]] || []).map((permission) => PERM_LABELS[permission] || permission).join(' · ');
+      const logo = model.logoClass ? `<span class="av brand ${model.logoClass}" style="width:18px;height:18px"></span>` : `<span class="av brand" style="width:18px;height:18px">${ic('key')}</span>`;
+      return `<div class="role-config" data-role="${role[0]}" style="border:1px solid #e3eee7;border-radius:7px;padding:6px;margin-bottom:5px;background:#fff"><div style="display:flex;align-items:center;gap:6px"><span class="av ${COLORS[index]}" style="width:15px;height:15px;border-radius:4px">${ic(ICONS[index])}</span><b style="font-size:10px;color:#476854">${role[1]}</b><span style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:9px;color:#5d7868">${logo}${esc(model.providerName)} · ${esc(model.modelName)}</span></div><div style="font-size:8px;color:#82988a;display:flex;align-items:center;gap:4px;margin-top:4px"><span style="color:#5b826c;background:#eef7f1;border:1px solid #dcebe2;border-radius:3px;padding:1px 4px;font-weight:700">权限模板</span>${esc(template)}</div></div>`;
     }).join('');
   }
   function openConfiguredNew(event) {
@@ -629,17 +667,16 @@
     const error = document.querySelector('#newError');
     const button = document.querySelector('#create');
     if (!name) { error.textContent = '请先给项目群起一个名字。'; error.classList.add('show'); return; }
-    const models = [...document.querySelectorAll('#rolePreview [data-role]')];
-    if (!models.length) { error.textContent = '没有可用模型，请先配置 API。'; error.classList.add('show'); return; }
+    const models = [...document.querySelectorAll('#rolePreview [data-model-pick]:checked')].map((input) => input.value);
+    if (!models.length) { error.textContent = '至少选择一个已连接模型。'; error.classList.add('show'); return; }
     if (button) { button.disabled = true; button.textContent = '创建中…'; }
     try {
       const rootPath = document.querySelector('#newRoot')?.value.trim() || '';
       const roleAgents = [];
       for (let index = 0; index < ROLES.length; index += 1) {
-        const row = models.find((item) => item.dataset.role === ROLES[index][0]);
-        if (!row) continue;
+        const modelValue = models[index % models.length];
         const permissions = [...ROLE_DEFAULTS[ROLES[index][0]]];
-        const agent = await ensureRoleAgent(ROLES[index], row.querySelector('.role-model').value, permissions, name);
+        const agent = await ensureRoleAgent(ROLES[index], modelValue, permissions, name);
         roleAgents.push(agent);
       }
       if (roleAgents.length < ROLES.length) throw new Error('角色组合不完整');
