@@ -39,11 +39,11 @@ import { AgentHealthMonitor } from './core/agent-health';
 import { buildCostHistory, buildCostReport } from './core/cost-report';
 import { loadBudgetConfig } from './core/budget';
 import { CostPolicy, loadCostPolicyConfig, readPriceHistory, saveCostPolicyConfig } from './core/cost-policy';
-import { BudgetManager } from './core/budget-manager';
+import { BudgetManager, UnknownModelPriceError } from './core/budget-manager';
 import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter, ProviderVerification } from './core/settings-center';
-import { probeProviderModel } from './core/provider-probe';
+import { probeEndpoint, probeProviderModel, PROBE_INPUT_TOKEN_BUDGET, PROBE_OUTPUT_TOKEN_LIMIT } from './core/provider-probe';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
 import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
 
@@ -330,7 +330,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     reason: gptHealth.reason,
   };
   let codexConnectionHealth = codex;
-  const displayConnection = (kind: ProviderKind, savedKey: boolean, verification?: { status: 'verified' | 'auth_failed' | 'connection_failed' | 'blocked' }) => {
+  const displayConnection = (kind: ProviderKind, savedKey: boolean, verification?: ProviderVerification) => {
     const flags = {
       openai: Boolean(process.env.OPENAI_API_KEY || process.env.GPT_API_KEY),
       deepseek: Boolean(process.env.DEEPSEEK_API_KEY),
@@ -344,6 +344,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       verification,
     });
   };
+  let probeInProgress = false;
   const unreadableStorage = new Map<string, string>();
   const withStorageCheck = (connection: ReturnType<typeof displayConnection>, unreadable: boolean) =>
     unreadable && connection.source === 'windows' ? { ...connection, state: 'connection_failed' as const } : connection;
@@ -998,8 +999,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const providerCosts: Record<string, number> = {};
             const agentCosts: Record<string, number> = {};
             for (const usage of store.state.usage) {
-              providerCosts[usage.provider] = Number(((providerCosts[usage.provider] || 0) + (usage.costUsd || 0)).toFixed(4));
-              if (usage.agentId) agentCosts[usage.agentId] = Number(((agentCosts[usage.agentId] || 0) + (usage.costUsd || 0)).toFixed(4));
+              providerCosts[usage.provider] = (providerCosts[usage.provider] || 0) + (usage.costUsd || 0);
+              if (usage.agentId) agentCosts[usage.agentId] = (agentCosts[usage.agentId] || 0) + (usage.costUsd || 0);
             }
             const profileConnections = settingProviders();
             return writeJson(res, 200, {
@@ -1085,7 +1086,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             }
             if (resolved.storage !== 'readable' || !resolved.apiKey) {
               const reason = resolved.storage === 'not_saved' ? '未保存 API Key' : 'Windows 安全存储读取失败';
-              const verification: ProviderVerification = { status: 'connection_failed', at: nowIso(), reason };
+              const verification: ProviderVerification = { status: 'configuration_failed', at: nowIso(), reason };
               settingsCenter.recordProviderVerification(id, verification);
               return writeJson(res, 200, { result: {
                 providerId: id, storage: resolved.storage, paidCall: false, ok: false, error: reason,
@@ -1093,51 +1094,57 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               } });
             }
             const model = provider.models.find((item) => item.enabled && item.default)
-              || provider.models.find((item) => item.enabled)
-              || provider.models[0];
+              || provider.models.find((item) => item.enabled);
             if (!model) {
               const reason = 'Provider 没有可用的模型';
-              const verification: ProviderVerification = { status: 'connection_failed', at: nowIso(), reason };
+              const verification: ProviderVerification = { status: 'configuration_failed', at: nowIso(), reason };
               settingsCenter.recordProviderVerification(id, verification);
               return writeJson(res, 200, { result: {
                 providerId: id, storage: resolved.storage, paidCall: false, ok: false, error: reason,
                 verification: verification.status, connection: displayConnection(provider.kind, Boolean(provider.apiKeyCipher), verification),
               } });
             }
-            const budgetManager = BudgetManager.fromStore(store, baseDir);
+            if (probeInProgress) return writeJson(res, 409, { error: '已有模型验证正在运行' });
+            const endpoint = probeEndpoint(provider.baseUrl, provider.kind);
+            const budgetManager = BudgetManager.fromStore(store, baseDir, endpoint);
             try {
-              budgetManager.preflightCall({ provider: provider.kind, model: model.modelId });
+              budgetManager.preflightCall({ provider: provider.kind, model: model.modelId }, {
+                inputTokens: PROBE_INPUT_TOKEN_BUDGET, outputTokens: PROBE_OUTPUT_TOKEN_LIMIT,
+              });
             } catch (error) {
               const reason = `预算/价格检查阻止验证请求: ${(error as Error).message}`;
-              const verification: ProviderVerification = { status: 'blocked', at: nowIso(), model: model.modelId, reason };
+              const verification: ProviderVerification = { status: error instanceof UnknownModelPriceError ? 'price_blocked' : 'blocked', at: nowIso(), model: model.modelId, reason };
               settingsCenter.recordProviderVerification(id, verification);
               return writeJson(res, 200, { result: {
                 providerId: id, storage: resolved.storage, paidCall: false, ok: false, model: model.modelId, error: reason,
                 verification: verification.status, connection: displayConnection(provider.kind, Boolean(provider.apiKeyCipher), verification),
               } });
             }
+            probeInProgress = true;
+            const snapshot = provider.updatedAt;
             const probe = await probeProviderModel({
-              kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+              kind: provider.kind,
               apiKey: resolved.apiKey,
               model: model.modelId,
-              baseUrl: provider.baseUrl,
-            });
+              baseUrl: endpoint,
+            }).finally(() => { probeInProgress = false; });
             const verification: ProviderVerification = {
-              status: probe.ok ? 'verified' : (/\b(401|403)\b/.test(probe.reason || '') ? 'auth_failed' : 'connection_failed'),
+              status: probe.ok ? 'verified' : (probe.httpStatus === 401 || probe.httpStatus === 403 ? 'auth_failed' : 'connection_failed'),
               at: nowIso(), model: model.modelId, httpStatus: probe.httpStatus,
               reason: probe.reason, latencyMs: probe.latencyMs, requestId: probe.requestId,
             };
-            if (probe.ok) {
-              budgetManager.record({
-                provider: provider.kind, model: model.modelId, purpose: 'provider_verification',
-                requestId: probe.requestId, usage: probe.usage,
-              });
+            const usage = budgetManager.record({
+              provider: provider.kind, model: model.modelId, purpose: 'provider_verification',
+              requestId: probe.requestId, usage: probe.usage,
+            });
+            if (settingsCenter.listProviders().find((item) => item.id === id)?.updatedAt !== snapshot) {
+              return writeJson(res, 409, { error: '验证期间 Provider 配置已改变，请重新验证' });
             }
             settingsCenter.recordProviderVerification(id, verification);
             return writeJson(res, 200, { result: {
               providerId: id, storage: resolved.storage, paidCall: true, ok: probe.ok,
               endpoint: probe.endpoint, model: probe.model, httpStatus: probe.httpStatus,
-              latencyMs: probe.latencyMs, requestId: probe.requestId, error: probe.reason,
+              latencyMs: probe.latencyMs, requestId: probe.requestId, error: probe.reason, usage,
               verification: verification.status,
               connection: displayConnection(provider.kind, Boolean(provider.apiKeyCipher), verification),
             } });

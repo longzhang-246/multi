@@ -1,5 +1,8 @@
 import { ProviderKind } from './types';
 
+export const PROBE_INPUT_TOKEN_BUDGET = 128;
+export const PROBE_OUTPUT_TOKEN_LIMIT = 32;
+
 export interface ProviderProbeInput {
   kind: Exclude<ProviderKind, 'codex' | 'scripted'>;
   apiKey: string;
@@ -21,7 +24,7 @@ export interface ProviderProbeResult {
   latencyMs: number;
   requestId: string;
   reason?: string;
-  usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
+  usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number; cachedInputTokens?: number };
 }
 
 const DEFAULT_BASE_URL: Record<ProviderProbeInput['kind'], string> = {
@@ -30,7 +33,7 @@ const DEFAULT_BASE_URL: Record<ProviderProbeInput['kind'], string> = {
   qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
 };
 
-function endpointFor(baseUrl?: string, kind?: ProviderProbeInput['kind']): string {
+export function probeEndpoint(baseUrl?: string, kind?: ProviderProbeInput['kind']): string {
   const fallback = kind ? DEFAULT_BASE_URL[kind] : 'https://api.openai.com/v1';
   const base = (baseUrl || fallback).trim().replace(/\/+$/, '');
   return /\/chat\/completions$/i.test(base) ? base : `${base}/chat/completions`;
@@ -49,7 +52,7 @@ function errorMessage(body: unknown, fallback: string): string {
 }
 
 function finite(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
 /**
@@ -58,7 +61,7 @@ function finite(value: unknown): number | undefined {
  * a generated completion choice before the Provider is marked verified.
  */
 export async function probeProviderModel(input: ProviderProbeInput): Promise<ProviderProbeResult> {
-  const endpoint = endpointFor(input.baseUrl, input.kind);
+  const endpoint = probeEndpoint(input.baseUrl, input.kind);
   const requestId = `probe_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const started = Date.now();
   const tokenField = input.kind === 'openai' && /^(gpt-6|gpt-5|o\d)/i.test(input.model)
@@ -68,7 +71,7 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
     model: input.model,
     messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
     stream: false,
-    // 1 token is not enough for some reasoning models; 32 is still a tiny probe.\n    [tokenField]: 32,
+    [tokenField]: PROBE_OUTPUT_TOKEN_LIMIT,
   };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 20000);
@@ -107,7 +110,7 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
     }
     const payload = parsed as {
       choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>;
-      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; prompt_tokens_details?: { cached_tokens?: number }; prompt_cache_hit_tokens?: number };
       error?: unknown;
     } | undefined;
     const choices = payload?.choices;
@@ -123,19 +126,10 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
       };
     }
     const choice = choices[0];
-    if (typeof choice?.message?.content !== 'string' && !choice?.finish_reason) {
-      return {
-        ok: false,
-        endpoint,
-        model: input.model,
-        httpStatus: response.status,
-        latencyMs: Date.now() - started,
-        requestId,
-        reason: '响应中没有有效生成内容',
-      };
-    }
+    const generated = typeof choice?.message?.content === 'string' && Boolean(choice.message.content.trim());
     return {
-      ok: true,
+      ok: generated,
+      reason: generated ? undefined : '响应中没有有效生成内容',
       endpoint,
       model: input.model,
       httpStatus: response.status,
@@ -145,6 +139,7 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
         inputTokens: finite(payload?.usage?.prompt_tokens),
         outputTokens: finite(payload?.usage?.completion_tokens),
         totalTokens: finite(payload?.usage?.total_tokens),
+        cachedInputTokens: finite(payload?.usage?.prompt_tokens_details?.cached_tokens ?? payload?.usage?.prompt_cache_hit_tokens),
       },
     };
   } catch (error) {

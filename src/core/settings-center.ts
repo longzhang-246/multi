@@ -17,7 +17,7 @@ export interface ModelConfig {
   contextLimit: number;
 }
 
-export type ProviderVerificationStatus = 'verified' | 'auth_failed' | 'connection_failed' | 'blocked';
+export type ProviderVerificationStatus = 'verified' | 'auth_failed' | 'connection_failed' | 'blocked' | 'price_blocked' | 'configuration_failed';
 
 /** Non-secret result of a real Provider model probe. Never store an API Key here. */
 export interface ProviderVerification {

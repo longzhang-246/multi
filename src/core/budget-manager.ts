@@ -3,6 +3,8 @@ import { StateStore, newId, nowIso } from './store';
 import { ProviderKind, ProviderUsage, ProviderUsageInput } from './types';
 import { CostPolicy, loadCostPolicyConfig } from './cost-policy';
 
+export class UnknownModelPriceError extends BudgetExceededError {}
+
 export interface ModelCallRecord {
   provider: ProviderKind;
   model?: string;
@@ -34,16 +36,20 @@ export class BudgetManager extends BudgetGuard {
     this.priceResolver = priceResolver;
   }
 
-  static fromStore(store: StateStore, baseDir: string): BudgetManager {
+  static fromStore(store: StateStore, baseDir: string, baseUrl?: string): BudgetManager {
     const policy = new CostPolicy(loadCostPolicyConfig(baseDir));
-    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens));
+    return new BudgetManager(store, loadBudgetConfig(baseDir), () => new Date(), (provider, model, inputTokens, outputTokens, cachedInputTokens) => policy.estimateCost(provider, model, inputTokens, outputTokens, cachedInputTokens, baseUrl));
   }
 
-  preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>): void {
-    if (input.model && this.config.blockUnknownPrice !== false) {
-      const estimated = this.priceResolver(input.provider, input.model, 0, 0);
-      if (estimated === undefined) throw new BudgetExceededError(`模型 ${input.model} 价格未知，禁止启动付费任务`);
-      const maxCost = this.priceResolver(input.provider, input.model, this.config.maxInputTokens || 0, this.config.maxOutputTokens || 0) || 0;
+  preflightCall(input: Pick<ModelCallRecord, 'provider' | 'taskId' | 'runId' | 'model'>, probe?: { inputTokens: number; outputTokens: number }): void {
+    if (probe && (probe.inputTokens > (this.config.maxInputTokens ?? Infinity) ||
+      probe.outputTokens > (this.config.maxOutputTokens ?? Infinity))) {
+      throw new BudgetExceededError('验证的 Token 预留超过预算上限');
+    }
+    if (input.model && (probe || this.config.blockUnknownPrice !== false)) {
+      const maxCost = this.priceResolver(input.provider, input.model,
+        probe?.inputTokens ?? this.config.maxInputTokens ?? 0, probe?.outputTokens ?? this.config.maxOutputTokens ?? 0);
+      if (maxCost === undefined) throw new UnknownModelPriceError(`模型 ${input.model} 价格未知，请在模型设置中配置价格`);
       const daily = this.usageToday(input.provider);
       if (daily.costUsd + maxCost >= this.config.dailyCostUsd) throw new BudgetExceededError(`每日 ${input.provider} 预估费用超过上限`);
       if (input.taskId) {
@@ -159,7 +165,7 @@ export class BudgetManager extends BudgetGuard {
           typeof usage.outputTokens === 'number' ||
           typeof usage.costUsd === 'number'),
     );
-    const estimatedCost = usage?.costUsd === undefined && usage && (usage.inputTokens !== undefined || usage.outputTokens !== undefined)
+    const estimatedCost = usage?.costUsd === undefined && usage && (usage.inputTokens !== undefined && usage.outputTokens !== undefined)
       ? this.priceResolver(input.provider, input.model || '', usage.inputTokens, usage.outputTokens, usage.cachedInputTokens)
       : undefined;
     const record: ProviderUsage = {
