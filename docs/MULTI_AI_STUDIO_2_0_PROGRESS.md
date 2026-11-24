@@ -115,3 +115,6 @@
 
 - 主 Agent 恢复执行：switch_back 支持显式 resume，无活动 Run 且 Blocked 时回到 Ready；全量回归 315/315。
 
+
+- 迁移演练：真实用户数据副本 v1→v2→回滚成功，项目3/Task4/Usage3 保持；正式数据未迁移。
+
