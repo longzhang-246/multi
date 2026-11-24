@@ -58,3 +58,6 @@
 
 - Agent 预算：AgentRuntime 读取 AgentProfile.budgetUsd，按 agentId 累计 Usage 阻断；项目/Agent 预算专项测试通过。
 
+
+- 完整回归：303/303 PASS（122d5d8，含项目/Agent 预算）。
+
