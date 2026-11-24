@@ -11,7 +11,7 @@ export type TaskStatus =
 
 export type AgentRole = 'orchestrator' | 'planner' | 'worker' | 'fixer' | 'tester' | 'reviewer' | 'integrator';
 export type AgentStatus = 'idle' | 'assigned' | 'running' | 'offline' | 'error';
-export type ProviderKind = 'codex' | 'deepseek' | 'scripted' | 'openai' | 'qwen';
+export type ProviderKind = 'codex' | 'deepseek' | 'scripted' | 'openai' | 'qwen' | 'claude' | 'doubao' | 'custom';
 export type RunStatus =
   | 'starting'
   | 'running'
@@ -275,6 +275,7 @@ export interface ProviderUsage {
   inputTokens?: number;
   outputTokens?: number;
   totalTokens?: number;
+  cachedInputTokens?: number;
   requestId?: string;
   attemptId?: string;
   costUsd?: number;

@@ -91,3 +91,6 @@
 
 - 主 Agent 恢复：新增 primary-recovery API/记录，活动 Run 时拒绝切回；完整回归 308/308（改动前），专项通过。
 
+
+- 合并 Codex 1.0.8 价格/Provider 验证修复（fix/1.0.8-软件问题 4fc6f10）；解决 budget-manager/server 冲突，完整回归 312/312。
+

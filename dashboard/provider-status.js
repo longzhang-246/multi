@@ -7,7 +7,10 @@
     connecting: ['正在连接', 'Connecting'],
     connected: ['连接成功', 'Connected'],
     auth_failed: ['认证失败', 'Authentication failed'],
-    connection_failed: ['连接失败', 'Connection failed'],
+    price_blocked: ['价格未配置，验证已拦截', 'Price missing; verification blocked'],
+    budget_blocked: ['预算不足，验证已拦截', 'Budget blocked verification'],
+    configuration_failed: ['验证配置不可用', 'Verification configuration unavailable'],
+    connection_failed: ['API 请求失败', 'API request failed'],
   };
   const details = {
     none: ['', ''],
@@ -19,7 +22,7 @@
   };
   const verification = {
     model_list: ['启动时仅检查模型列表。', 'Only the model list was checked at startup.'],
-    model_call: ['已通过真实模型请求验证。', 'Verified by a real model request.'],
+    model_call: ['已尝试真实模型请求。', 'A model request was attempted.'],
     cli_login: ['已验证 CLI 登录。', 'CLI sign-in verified.'],
   };
   const t = (pair) => window.studioLocale.phrase(...pair);

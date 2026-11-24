@@ -53,7 +53,7 @@ test('provider budget blocks the configured provider daily cost', () => {
     });
     const manager = new BudgetManager(store, {
       enabled: true, dailyCalls: 100, dailyCostUsd: 5, maxCallsPerTask: 20, maxCostPerTask: 2,
-    }, () => new Date(), () => 0, { deepseek: { costUsd: 0.2 } });
+    }, () => new Date(), () => 0, undefined, { deepseek: { costUsd: 0.2 } });
     assert.throws(() => manager.preflight('deepseek', task.id), { name: 'BudgetExceededError' });
     assert.doesNotThrow(() => manager.preflight('openai', task.id));
   } finally {

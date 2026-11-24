@@ -47,7 +47,7 @@
         <p>${esc(status.detail(provider.connection))}</p>
         ${provider.storageUnreadable ? '<p class="st-hint">Windows 安全存储读取失败</p>' : ''}
         <p>${providerModels(provider).length} 个模型 · ${esc(provider.baseUrl || '官方默认地址')}</p>
-        <div class="st-actions"><button data-st-provider-edit="${esc(provider.id)}">编辑</button><button data-st-provider-test="${esc(provider.id)}" ${pendingConnections.has(provider.id) ? 'disabled' : ''}>检查配置</button><button data-st-model-add="${esc(provider.id)}">添加模型</button><button data-st-provider-delete="${esc(provider.id)}">删除</button></div>
+        <div class="st-actions"><button data-st-provider-edit="${esc(provider.id)}">编辑</button><button data-st-provider-test="${esc(provider.id)}" ${pendingConnections.has(provider.id) ? 'disabled' : ''}>验证模型</button><button data-st-model-add="${esc(provider.id)}">添加模型</button><button data-st-provider-delete="${esc(provider.id)}">删除</button></div>
       </article>`).join('') : '<div class="st-empty">还没有 Provider</div>';
     const filter = $('#stModelProvider');
     const current = filter.value;
@@ -59,7 +59,7 @@
   function renderModels() {
     const providerId = $('#stModelProvider').value;
     const models = (data.models || []).filter((model) => !providerId || model.providerId === providerId);
-    $('#stModels').innerHTML = models.length ? models.map((model) => `<div class="st-model-row"><div><b>${esc(model.name)}</b><br><span>${esc(model.providerName)}</span></div><span>${esc(model.modelId)}</span><span>${esc((model.roles || []).join(' / '))}</span><div class="st-quick"><button data-st-model-default="${esc(model.providerId)}:${esc(model.id)}">${model.default ? '默认模型' : '设为默认'}</button><button data-st-model-toggle="${esc(model.providerId)}:${esc(model.id)}">${model.enabled ? '停用' : '启用'}</button><button data-st-model-delete="${esc(model.providerId)}:${esc(model.id)}">删除</button></div></div>`).join('') : '<div class="st-empty">暂无模型</div>';
+    $('#stModels').innerHTML = models.length ? models.map((model) => `<div class="st-model-row"><div><b>${esc(model.name)}</b><br><span>${esc(model.providerName)}</span></div><span>${esc(model.modelId)}${model.pricingApplicable && !model.price ? '<br>价格未配置' : ''}</span><span>${esc((model.roles || []).join(' / '))}</span><div class="st-quick"><button data-st-model-default="${esc(model.providerId)}:${esc(model.id)}">${model.default ? '默认模型' : '设为默认'}</button>${model.pricingApplicable ? `<button data-st-model-price="${esc(model.providerId)}:${esc(model.id)}">价格</button>` : ''}<button data-st-model-toggle="${esc(model.providerId)}:${esc(model.id)}">${model.enabled ? '停用' : '启用'}</button><button data-st-model-delete="${esc(model.providerId)}:${esc(model.id)}">删除</button></div></div>`).join('') : '<div class="st-empty">暂无模型</div>';
   }
 
   function renderAgents() {
@@ -311,7 +311,10 @@
         }
         if (result.storage === 'unreadable') notice(message + ' · ' + window.studioLocale.phrase(
           'Windows 安全存储读取失败', 'Could not read the Windows credential'), true);
-        else if (result.storage === 'readable' && result.paidCall) notice(message + ' · 真实模型请求已收到有效响应');
+        else if (result.storage === 'readable' && result.paidCall) {
+          const cost = result.usage?.costUsd;
+          notice(message + (typeof cost === 'number' ? ' · 费用 USD ' + cost.toPrecision(6) : ' · 费用未知'));
+        }
         else if (result.storage === 'readable') notice(message + ' · ' + window.studioLocale.phrase(
           'Windows 安全存储已确认可读', 'Windows credential is readable'));
         else notice(message);
@@ -320,6 +323,26 @@
       return;
     }
     if (target.dataset.stProviderDelete) { if (!window.confirm('删除 Provider？已配置的密钥会一并丢失。')) return; try { await request(`/api/settings/providers/${encodeURIComponent(target.dataset.stProviderDelete)}`, { method: 'DELETE' }); await refresh(); notice('Provider 已删除'); } catch (error) { notice(error.message, true); } return; }
+    if (target.dataset.stModelPrice) {
+      const [providerId, modelId] = target.dataset.stModelPrice.split(':');
+      const model = (data.models || []).find((item) => item.providerId === providerId && item.id === modelId);
+      if (!model) return;
+      const form = $('#stPriceForm');
+      const price = model.price || {};
+      form.dataset.providerId = providerId;
+      form.dataset.modelId = modelId;
+      $('#stPriceTitle').textContent = model.modelId + ' · 模型价格';
+      form.elements.input.value = price.inputPerMillion ?? price.inputPerMillionUsd ?? '';
+      form.elements.output.value = price.outputPerMillion ?? price.outputPerMillionUsd ?? '';
+      form.elements.cached.value = price.cachedInputPerMillion ?? price.cachedInputPerMillionUsd ?? '';
+      form.elements.currency.value = price.currency || 'USD';
+      form.elements.fx.value = price.usdPerCurrencyUnit ?? '';
+      form.elements.source.value = price.source || '';
+      form.elements.effectiveAt.value = (price.effectiveAt || '').slice(0, 10);
+      $('#stPriceUpdated').textContent = price.updatedAt ? '更新于 ' + time(price.updatedAt) : '';
+      $('#stPriceDialog').showModal();
+      return;
+    }
     if (target.dataset.stModelAdd) { openModel(target.dataset.stModelAdd); return; }
     if (target.dataset.stModelDefault) { const [providerId, modelId] = target.dataset.stModelDefault.split(':'); try { await request(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ default: true }) }); await refresh(); notice('默认模型已切换'); } catch (error) { notice(error.message, true); } return; }
     if (target.dataset.stModelToggle) { const [providerId, modelId] = target.dataset.stModelToggle.split(':'); const model = (data.models || []).find((item) => item.id === modelId); try { await request(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: !model?.enabled }) }); await refresh(); } catch (error) { notice(error.message, true); } return; }
@@ -355,6 +378,28 @@
       if (editingProvider) await request(`/api/settings/providers/${encodeURIComponent(editingProvider.id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       else await request('/api/settings/providers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       $('#stProviderDialog').close(); editingProvider = null; await refresh(); notice('Provider 已保存'); $('#stProviderForm').reset(); $('#stProviderKind').disabled = false;
+    } catch (error) { notice(error.message, true); }
+  });
+  $('#stPriceForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = form.elements;
+    const body = {
+      inputPerMillion: fields.input.valueAsNumber,
+      outputPerMillion: fields.output.valueAsNumber,
+      cachedInputPerMillion: fields.cached.value ? fields.cached.valueAsNumber : undefined,
+      currency: fields.currency.value,
+      usdPerCurrencyUnit: fields.fx.value ? fields.fx.valueAsNumber : undefined,
+      source: fields.source.value,
+      effectiveAt: fields.effectiveAt.value,
+    };
+    try {
+      const route = '/api/settings/providers/' + encodeURIComponent(form.dataset.providerId) +
+        '/models/' + encodeURIComponent(form.dataset.modelId) + '/price';
+      await request(route, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      $('#stPriceDialog').close();
+      await refresh();
+      notice('模型价格已保存');
     } catch (error) { notice(error.message, true); }
   });
   $('#stModelForm').addEventListener('submit', async (event) => {

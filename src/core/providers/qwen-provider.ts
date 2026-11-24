@@ -28,13 +28,29 @@ export interface QwenChatMessage {
 export interface QwenChatResult {
   content: string;
   toolCalls?: unknown[];
-  usage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+  usage?: { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; calls?: number };
 }
 
 interface QwenResponse {
   choices?: Array<{ message?: { content?: string; tool_calls?: QwenToolCall[] } }>;
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  usage?: QwenUsage;
   error?: { message?: string; type?: string };
+}
+
+interface QwenUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  prompt_tokens_details?: { cached_tokens?: number };
+}
+
+function qwenUsage(usage?: QwenUsage): NonNullable<QwenChatResult['usage']> {
+  const cachedInputTokens = usage?.prompt_tokens_details?.cached_tokens;
+  return {
+    inputTokens: usage?.prompt_tokens,
+    outputTokens: usage?.completion_tokens,
+    ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
+    calls: 1,
+  };
 }
 
 interface QwenToolCall {
@@ -229,11 +245,11 @@ export class QwenProvider implements Provider {
           try {
             const chunk = JSON.parse(data) as {
               choices?: Array<{ delta?: { content?: string } }>;
-              usage?: { prompt_tokens?: number; completion_tokens?: number };
+              usage?: QwenUsage;
             };
             const delta = chunk.choices?.[0]?.delta?.content || '';
             if (delta) { content += delta; options.onDelta?.(delta); }
-            if (chunk.usage) usage = { inputTokens: chunk.usage.prompt_tokens, outputTokens: chunk.usage.completion_tokens, calls: 1 };
+            if (chunk.usage) usage = qwenUsage(chunk.usage);
           } catch { /* ignore malformed keepalive */ }
         }
         return { content, usage };
@@ -249,11 +265,7 @@ export class QwenProvider implements Provider {
       return {
         content,
         toolCalls: parsed.choices?.[0]?.message?.tool_calls,
-        usage: {
-          inputTokens: parsed.usage?.prompt_tokens,
-          outputTokens: parsed.usage?.completion_tokens,
-          calls: 1,
-        },
+        usage: qwenUsage(parsed.usage),
       };
     } finally {
       clearTimeout(timer);
@@ -337,11 +349,7 @@ export class QwenProvider implements Provider {
       }
       const content = parsed.choices?.[0]?.message?.content;
       const toolCalls = parsed.choices?.[0]?.message?.tool_calls;
-      const usage = {
-        inputTokens: parsed.usage?.prompt_tokens,
-        outputTokens: parsed.usage?.completion_tokens,
-        calls: 1,
-      };
+      const usage = qwenUsage(parsed.usage);
       ctx.reportUsage?.(usage);
       let edit: { summary?: string; files?: Array<{ path?: string; content?: string }> } | null = null;
       if (toolCalls?.length) {

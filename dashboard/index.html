@@ -252,7 +252,7 @@
         <div class="devops-toolbar">
           <label>项目 <select id="devopsProjectSelect"></select></label>
           <input id="devopsGoal" class="devops-goal" type="text" placeholder="输入开发需求，例如：修改 app.js 返回值并补充测试">
-          <label>模型 <select id="devopsProvider"><option value="auto">自动（真实）</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI / GPT</option><option value="qwen">Qwen</option><option value="codex">Codex CLI</option></select></label>
+          <label>模型 <select id="devopsProvider"><option value="auto">自动（真实）</option><option value="deepseek">DeepSeek</option><option value="openai">OpenAI / GPT</option><option value="qwen">Qwen</option><option value="claude">Claude</option><option value="doubao">豆包</option><option value="custom">自定义（OpenAI 兼容）</option><option value="codex">Codex CLI</option></select></label>
           <label class="devops-confirm"><input id="devopsConfirm" type="checkbox"> 确认执行</label>
           <button class="btn tiny ghost" id="devopsRefresh">刷新工作区</button>
           <button class="btn tiny ghost" id="devopsPlan">生成任务计划</button>
@@ -611,6 +611,23 @@
           <button class="st-btn st-btn-primary" type="submit">保存 Provider</button>
         </form></dialog>
 
+        <dialog id="stPriceDialog" class="st-dialog"><form id="stPriceForm">
+          <header><h3 id="stPriceTitle">模型价格</h3><button type="button" data-st-close="stPriceDialog">关闭</button></header>
+          <p class="st-hint">单价按每百万 Token 填写。请以该 API 端点对应的官方计费标准为准。</p>
+          <div class="st-form-row">
+            <label>输入单价<input name="input" type="number" min="0" step="any" required></label>
+            <label>输出单价<input name="output" type="number" min="0" step="any" required></label>
+          </div>
+          <div class="st-form-row">
+            <label>缓存命中输入单价<input name="cached" type="number" min="0" step="any"></label>
+            <label>货币代码<input name="currency" value="USD" pattern="[A-Z]{3}" maxlength="3" required></label>
+          </div>
+          <label>每单位计价货币折合 USD（非 USD 必填）<input name="fx" type="number" min="0" step="any"></label>
+          <label>官方价格来源<input name="source" type="url" required></label>
+          <label>生效日期<input name="effectiveAt" type="date" required></label>
+          <p class="st-hint" id="stPriceUpdated"></p>
+          <footer><button type="submit">保存价格</button></footer>
+        </form></dialog>
         <dialog id="stModelDialog" class="st-dialog"><form id="stModelForm"><header><h3>添加模型</h3><button type="button" data-st-close="stModelDialog">关闭</button></header>
           <div class="st-form-row"><label>Model 名称<input id="stModelName" required placeholder="例如 deepseek-reasoner"></label><label>Model ID<input id="stModelId" required placeholder="provider 使用的 model id"></label></div>
           <label>能力角色（逗号分隔）<input id="stModelRoles" value="planner,worker,reviewer,fixer,tester,integrator"></label>

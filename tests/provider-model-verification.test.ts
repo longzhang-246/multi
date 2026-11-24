@@ -5,6 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { probeProviderModel } from '../src/core/provider-probe';
+import { CostPolicy, defaultCostPolicyConfig } from '../src/core/cost-policy';
 import { startServer } from '../src/server';
 
 function listen(server: http.Server): Promise<number> {
@@ -184,5 +185,128 @@ test('provider test route performs a real request, persists verified state, and 
     await app.close();
     await close(providerServer);
     fs.rmSync(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('Qwen Max pricing selects official rates by endpoint and rejects unpriced relays', () => {
+  const policy = new CostPolicy(defaultCostPolicyConfig());
+  const beijing = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+  const singapore = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions';
+  assert.equal(policy.price('qwen', 'qwen-max', beijing)?.currency, 'USD');
+  assert.equal(policy.price('qwen', 'qwen-max', beijing)?.unit, 'per_million_tokens');
+  assert.equal(policy.price('qwen', 'qwen-max', beijing)?.cachedInputPerMillionUsd, 0.072);
+  assert.equal(policy.estimateCost('qwen', 'qwen-max', 1_000_000, 1_000_000, 0, singapore), 8);
+  assert.equal(policy.price('qwen', 'qwen-max', 'https://relay.example/v1'), undefined);
+  assert.equal(policy.price('openai', 'qwen-max', beijing), undefined);
+});
+
+test('settings prices survive restart; an unknown price and budget limits block before fetch', { skip: process.platform !== 'win32' }, async () => {
+  const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-price-regression-'));
+  let requests = 0;
+  let mode = 'success';
+  const providerServer = http.createServer(async (req, res) => {
+    requests += 1;
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    assert.equal(body.max_tokens, 32);
+    assert.deepEqual(body.messages, [{ role: 'user', content: 'Reply with the single word OK.' }]);
+    assert.equal(body.model, 'qwen-max');
+    res.writeHead(mode === 'success' ? 200 : 500, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(mode === 'success' ? {
+      choices: [{ message: { content: 'OK' } }],
+      usage: { prompt_tokens: 15, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 5 } },
+    } : { error: { message: 'upstream request 4012; provider error' } }));
+  });
+  const port = await listen(providerServer);
+  const token = 'test-model-price-regression-admin-token';
+  const configDir = path.join(baseDir, 'config');
+  const headers = { authorization: 'Bearer ' + token, 'content-type': 'application/json' };
+  let app = await startServer({ port: 0, baseDir, authToken: token, scriptedOnly: { payloads: {} } });
+  const providerPath = '/api/settings/providers/provider-qwen';
+  const pricePath = providerPath + '/models/qwen-default/price';
+  const fetchRoute = (route: string, method = 'GET', body?: unknown) =>
+    fetch(app.url + route, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const verify = async () => {
+    const response = await fetchRoute(providerPath + '/test', 'POST');
+    assert.equal(response.status, 200);
+    return (await response.json() as any).result;
+  };
+  try {
+    assert.equal((await verify()).connection.state, 'unconfigured');
+    assert.equal((await fetchRoute(providerPath, 'PATCH', { baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: 'fixture-qwen-key' })).status, 200);
+    let settings = await (await fetchRoute('/api/settings')).json() as any;
+    assert.equal(settings.providers.find((p: any) => p.id === 'provider-qwen').connection.state, 'unverified');
+    const blocked = await verify();
+    assert.equal(blocked.connection.state, 'price_blocked');
+    assert.equal(blocked.connection.verification, 'none');
+    assert.equal(blocked.paidCall, false);
+    assert.equal(requests, 0);
+    assert.equal(app.store.state.usage.length, 0);
+
+    const price = { currency: 'CNY', inputPerMillion: 2, outputPerMillion: 8,
+      cachedInputPerMillion: 1, usdPerCurrencyUnit: 0.125,
+      source: 'https://example.invalid/fixture', effectiveAt: '2026-01-01' };
+    assert.equal((await fetchRoute(pricePath, 'PUT', { ...price, outputPerMillion: 0 })).status, 400);
+    assert.equal((await fetchRoute(pricePath, 'PUT', price)).status, 200);
+    fs.writeFileSync(path.join(configDir, 'budget.json'), JSON.stringify({ dailyCostUsd: 0.000001 }));
+    assert.equal((await verify()).connection.state, 'budget_blocked');
+    assert.equal(requests, 0);
+    fs.writeFileSync(path.join(configDir, 'budget.json'), JSON.stringify({ dailyCostUsd: 0.001 }));
+
+    app.server.closeAllConnections();
+    await app.close();
+    app = await startServer({ port: 0, baseDir, authToken: token, scriptedOnly: { payloads: {} } });
+    settings = await (await fetchRoute('/api/settings')).json() as any;
+    const storedPrice = settings.models.find((m: any) => m.providerId === 'provider-qwen').price;
+    assert.equal(storedPrice.currency, 'CNY');
+    assert.equal(storedPrice.cachedInputPerMillion, 1);
+    assert.equal(typeof storedPrice.updatedAt, 'string');
+    const verified = await verify();
+    assert.equal(verified.connection.state, 'connected');
+    assert.equal(verified.usage.cachedInputTokens, 5);
+    assert.equal(verified.usage.costUsd, 0.000005125);
+    assert.equal(requests, 1);
+    settings = await (await fetchRoute('/api/settings')).json() as any;
+    assert.equal(settings.budget.spentTodayUsd, verified.usage.costUsd);
+    mode = 'failed';
+    const failed = await verify();
+    assert.equal(failed.connection.state, 'connection_failed');
+    assert.equal(failed.usage.usageStatus, 'unknown');
+    assert.equal(failed.usage.costUsd, undefined);
+    assert.equal(requests, 2);
+  } finally {
+    app.server.closeAllConnections();
+    await app.close();
+    await close(providerServer);
+    fs.rmSync(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('Claude, Doubao and custom probes use their expected API protocol and explicit token limits', async () => {
+  for (const kind of ['claude', 'doubao', 'custom'] as const) {
+    const result = await probeProviderModel({
+      kind, model: 'fixture-model', apiKey: 'fixture-key', baseUrl: 'https://example.invalid/v1',
+      fetchImpl: async (endpoint, init) => {
+        assert.equal(endpoint, 'https://example.invalid/v1/' + (kind === 'claude' ? 'messages' : 'chat/completions'));
+        const headers = init?.headers as Record<string, string>;
+        assert.equal(kind === 'claude' ? headers['x-api-key'] : headers.authorization,
+          kind === 'claude' ? 'fixture-key' : 'Bearer fixture-key');
+        const body = JSON.parse(init?.body as string);
+        assert.equal(body.max_tokens, 32);
+        return {
+          ok: true, status: 200,
+          text: async () => JSON.stringify(kind === 'claude' ? {
+            content: [{ type: 'text', text: 'OK' }], usage: { input_tokens: 4, output_tokens: 1, cache_read_input_tokens: 2 },
+          } : {
+            choices: [{ message: { content: 'OK' } }], usage: { prompt_tokens: 6, completion_tokens: 1 },
+          }),
+        };
+      },
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.usage?.inputTokens, 6);
+    assert.equal(result.usage?.outputTokens, 1);
+    assert.equal(result.usage?.cachedInputTokens, kind === 'claude' ? 2 : undefined);
   }
 });

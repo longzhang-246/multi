@@ -1,6 +1,7 @@
+import type { ProviderVerification } from './settings-center';
 import { ProviderHealth, ProviderKind } from './types';
 
-export type ConnectionState = 'unconfigured' | 'unverified' | 'connecting' | 'connected' | 'auth_failed' | 'connection_failed';
+export type ConnectionState = 'unconfigured' | 'unverified' | 'connecting' | 'connected' | 'auth_failed' | 'connection_failed' | 'price_blocked' | 'budget_blocked' | 'configuration_failed';
 
 export interface ProviderConnection {
   state: ConnectionState;
@@ -15,9 +16,7 @@ export interface ConnectionEvidence {
   savedKey: boolean;
   isolated?: boolean;
   /** Result of a real model-call probe, if one has been run. */
-  verification?: {
-    status: 'verified' | 'auth_failed' | 'connection_failed' | 'blocked';
-  };
+  verification?: Pick<ProviderVerification, 'status' | 'reason'>;
 }
 
 export function providerConnection(kind: ProviderKind, evidence: ConnectionEvidence): ProviderConnection {
@@ -41,7 +40,13 @@ export function providerConnection(kind: ProviderKind, evidence: ConnectionEvide
   if (evidence.verification?.status === 'auth_failed') {
     return { ...result, state: 'auth_failed', verification: 'model_call' };
   }
-  if (evidence.verification?.status === 'connection_failed' || evidence.verification?.status === 'blocked') {
+  const status = evidence.verification?.status;
+  if (status === 'price_blocked' || (status === 'blocked' && evidence.verification?.reason?.includes('价格未知'))) {
+    return { ...result, state: 'price_blocked' };
+  }
+  if (status === 'blocked') return { ...result, state: 'budget_blocked' };
+  if (status === 'configuration_failed') return { ...result, state: 'configuration_failed' };
+  if (status === 'connection_failed') {
     return { ...result, state: 'connection_failed', verification: 'model_call' };
   }
   if (kind !== 'openai' || isolated || !environmentConfigured || !health) return { ...result, state: 'unverified' };
