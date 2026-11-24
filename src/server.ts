@@ -790,7 +790,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (body.respond !== true || senderAgentId) return writeJson(res, 201, { message });
         const leadId = team.members.find((member) => member.isLead)?.agentId
           || team.assignments?.planner?.primaryAgentId;
-        const lead = settingsCenter.listAgents().find((agent) => agent.id === leadId);
+        const allAgents = settingsCenter.listAgents();
+        const mentioned = team.members
+          .filter((member) => member.enabled)
+          .map((member) => allAgents.find((agent) => agent.id === member.agentId))
+          .filter((agent): agent is NonNullable<typeof agent> => Boolean(agent))
+          .filter((agent) => message.content.includes('@' + agent.name))
+          .sort((a, b) => b.name.length - a.name.length)[0];
+        const lead = mentioned || allAgents.find((agent) => agent.id === leadId);
         const provider = settingsCenter.listProviders().find((item) => item.id === lead?.providerId && item.enabled);
         const model = provider?.models.find((item) => item.id === lead?.modelId && item.enabled)
           || provider?.models.find((item) => item.enabled);
