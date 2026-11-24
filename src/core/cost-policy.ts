@@ -209,7 +209,7 @@ export class CostPolicy {
   constructor(readonly config: CostPolicyConfig) {}
 
   price(provider: ProviderKind, model: string, baseUrl?: string): ModelPrice | undefined {
-    const endpoint = baseUrl ?? (provider === 'qwen' ? process.env.QWEN_BASE_URL || QWEN_DEFAULT_URL : '');
+    const endpoint = (baseUrl && baseUrl.trim()) || (provider === 'qwen' ? process.env.QWEN_BASE_URL || QWEN_DEFAULT_URL : '');
     const matching = this.config.prices.filter((item) => item.provider === provider && item.model === model);
     const scoped = matching.find((item) => item.baseUrl && priceEndpoint(item.baseUrl) === priceEndpoint(endpoint));
     const catalog = QWEN_MAX_PRICES.find((item) =>

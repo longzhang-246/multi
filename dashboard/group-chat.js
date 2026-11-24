@@ -376,10 +376,11 @@
   function ensureAdminUi() {
     if (document.querySelector('#apiAdmin')) return;
     const actions = document.querySelector('#apiDialog .dialog-actions');
-    actions?.insertAdjacentHTML('beforebegin', `<div id="apiAdmin" style="border-top:1px solid #e7efe9;margin-top:10px;padding-top:9px"><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn" id="addProviderBtn" type="button" style="font-size:9px">+ 新增服务商</button><button class="btn" id="addModelBtn" type="button" style="font-size:9px">+ 新增模型</button><button class="btn" id="setPriceBtn" type="button" style="font-size:9px">设置价格</button></div><div id="adminForm" style="margin-top:7px"></div></div>`);
+    actions?.insertAdjacentHTML('beforebegin', `<div id="apiAdmin" style="border-top:1px solid #e7efe9;margin-top:10px;padding-top:9px"><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn" id="addProviderBtn" type="button" style="font-size:9px">+ 新增服务商</button><button class="btn" id="addModelBtn" type="button" style="font-size:9px">+ 新增模型</button><button class="btn" id="setPriceBtn" type="button" style="font-size:9px">设置价格</button><button class="btn" id="budgetBtn" type="button" style="font-size:9px">费用限额</button></div><div id="adminForm" style="margin-top:7px"></div></div>`);
     document.querySelector('#addProviderBtn')?.addEventListener('click', () => showProviderForm(), true);
     document.querySelector('#addModelBtn')?.addEventListener('click', () => showModelForm(), true);
     document.querySelector('#setPriceBtn')?.addEventListener('click', () => showPriceForm(), true);
+    document.querySelector('#budgetBtn')?.addEventListener('click', () => showBudgetForm(), true);
   }
   function providerOptions(selected) {
     return (settings?.providers || []).map((provider) => `<option value="${esc(provider.id)}" ${provider.id === selected ? 'selected' : ''}>${esc(provider.name || provider.kind)}</option>`).join('');
@@ -458,6 +459,32 @@
         await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}/price`, { method: 'PUT', body: JSON.stringify(body) });
         B.toast('价格已保存');
         openRealApi();
+      } catch (error) { if (status) status.textContent = '失败：' + error.message; }
+    }, true);
+  }
+  function showBudgetForm() {
+    const panel = document.querySelector('#adminForm');
+    if (!panel) return;
+    const config = settings?.budget?.config || {};
+    panel.innerHTML = `<div style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:8px"><div style="font-size:10px;font-weight:750;color:#42634f;margin-bottom:5px">费用限额（修改会写入预算审计）</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><label style="font-size:9px;color:#688170">每日费用上限 USD<input id="budgetDaily" class="field" style="margin-top:3px" type="number" step="0.01" min="0.01" value="${esc(config.dailyCostUsd ?? 2)}"></label><label style="font-size:9px;color:#688170">单任务费用上限 USD<input id="budgetTask" class="field" style="margin-top:3px" type="number" step="0.01" min="0.01" value="${esc(config.maxCostPerTask ?? 1)}"></label><label style="font-size:9px;color:#688170">每日调用上限<input id="budgetDailyCalls" class="field" style="margin-top:3px" type="number" step="1" min="1" value="${esc(config.dailyCalls ?? 100)}"></label><label style="font-size:9px;color:#688170">单任务调用上限<input id="budgetTaskCalls" class="field" style="margin-top:3px" type="number" step="1" min="1" value="${esc(config.maxCallsPerTask ?? 20)}"></label><input id="budgetReason" class="field" style="margin:0;grid-column:1 / -1" placeholder="修改原因（必填，便于审计）"><div style="grid-column:1 / -1;display:flex;align-items:center;gap:6px"><button class="btn primary" id="budgetSave" type="button" style="font-size:9px">保存限额</button><span id="budgetStatus" style="font-size:9px;color:#82998a"></span></div></div></div>`;
+    document.querySelector('#budgetSave')?.addEventListener('click', async (event) => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const status = document.querySelector('#budgetStatus');
+      const body = {
+        dailyCostUsd: Number(document.querySelector('#budgetDaily').value),
+        maxCostPerTask: Number(document.querySelector('#budgetTask').value),
+        dailyCalls: Number(document.querySelector('#budgetDailyCalls').value),
+        maxCallsPerTask: Number(document.querySelector('#budgetTaskCalls').value),
+        reason: document.querySelector('#budgetReason').value.trim(),
+      };
+      if (!body.reason) { if (status) status.textContent = '请填写修改原因'; return; }
+      try {
+        await api('/api/settings/budget', { method: 'PATCH', body: JSON.stringify(body) });
+        settings = await api('/api/settings');
+        B.toast('费用限额已保存');
+        openRealApi();
+        showBudgetForm();
+        const fresh = document.querySelector('#budgetStatus'); if (fresh) fresh.textContent = '已保存';
       } catch (error) { if (status) status.textContent = '失败：' + error.message; }
     }, true);
   }
