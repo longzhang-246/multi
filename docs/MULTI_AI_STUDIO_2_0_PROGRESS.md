@@ -133,3 +133,6 @@
 
 - AI 聊天摘要：POST summary 使用负责人真实模型、预算/Usage、消息落库；运行预览只有真实 running 节点脉冲动画；完整回归 316/316。
 
+
+- RC3 解包验收通过；候选交付报告 docs/MULTI_AI_STUDIO_2_0_DELIVERY_REPORT.md。
+

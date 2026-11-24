@@ -1,0 +1,130 @@
+# Multi-AI Studio 2.0.0 RC3 交付报告（候选）
+
+日期：2026-11-24
+分支：`feature/v2.0-development`
+HEAD：`e0559ba`（报告提交前）
+状态：**候选版，不是最终 2.0.0 声明**
+
+> 1.0.8 安装目录未覆盖；正式用户数据未迁移。本报告不把未验收项目说成完成。
+
+## 1. 交付物
+
+```text
+Multi-AI-Studio-2.0.0-win-x64.msi
+225,779,952 bytes
+SHA-256: 6dd1d8d6662fd3ceb75475c075a007701748a786114222de9f70d85127a49e9b
+签名: NotSigned
+```
+
+位置：
+
+```text
+C:\Users\user\Documents\Codex\2026-11-23\ni\outputs\Provider-status\release-2.0.0-rc3
+```
+
+MSI 已用管理安装解包验证：
+
+```text
+package.json version = 2.0.0
+productName = Multi-AI Studio
+main = desktop/main.js
+```
+
+未执行覆盖安装；解包目录：
+
+```text
+outputs/Provider-status/extract-2.0.0-rc3
+```
+
+## 2. 测试证据
+
+```text
+npm run build: PASS
+完整回归: 316/316 PASS
+日志: outputs/Provider-status/verification/v2-dev-full-23.txt
+```
+
+覆盖原有 1.0.8 回归、Codex 价格修复、2.0 团队/项目/聊天/进度/预算/迁移/接管/角色链等。
+
+## 3. 已完成能力
+
+### Provider / Model
+
+- DeepSeek、OpenAI、Qwen、Claude、豆包、自定义 OpenAI 兼容、Codex；
+- Claude 原生 Messages Adapter；
+- Provider 实例身份进入 Task/AgentRuntime；
+- 保存的 DPAPI 凭据用于真实执行；
+- 模型价格、未知价格阻断、Usage 账本。
+
+### 团队 / 项目
+
+- Schema v2 Team；
+- 项目团队、负责人、预算；
+- 项目内自由组建团队；
+- Task 团队快照；
+- 角色 primary/fallback 主备链。
+
+### 聊天 / 预览
+
+- 项目隔离会话；
+- 用户消息触发负责人真实模型回复；
+- @团队 Agent 路由；
+- AI 生成摘要 + 确定性摘要；
+- 项目级预览、真实事件、逐 Agent 当前任务阶段；
+- 只有真实 running 节点才动画。
+
+### 执行 / Git
+
+- 语义化 `task/{slug}-{id}` 分支；
+- 旧 `agent/{taskId}` 兼容；
+- 脏工作区保护；
+- 任务阶段/进度；
+- 自动审查/测试/修复/集成沿用并接入现有编排。
+
+### 可靠性 / 预算
+
+- Provider 故障接管；
+- 项目团队接管顺序；
+- 全备用不可用安全暂停；
+- 主 Agent 恢复记录与显式 resume；
+- 全局/Provider/Project/Task/Run/Model/Agent 预算；
+- 并发预算预留。
+
+### 迁移
+
+- State/Settings v2 迁移工具；
+- 迁移前自动备份；
+- dry-run；
+- rollback；
+- 用户数据副本演练成功：项目 3 / Task 4 / Usage 3 保持一致；
+- **正式用户数据未迁移**。
+
+### Connector
+
+- 统一 Connector 接口/注册表；
+- Codex 健康检查复用；
+- LobsterAI / WorkBuddy 明确 `not_configured`，不伪造连接。
+
+## 4. 未完成 / 发布阻断
+
+| 项目 | 状态 | 原因 |
+|---|---|---|
+| 豆包/Claude 真实账户验收 | 未验收 | 需要授权和预算，禁止未经授权付费调用 |
+| LobsterAI / WorkBuddy 真实接入 | 未接入 | 没有可验证的官方接入条件 |
+| 正式用户数据迁移 | 未执行 | 需要用户确认；副本演练已通过 |
+| 最终 2.0.0 安装包 | 仍为 RC3 | 上述验收未完成 |
+| 最终验收报告 | 本报告为候选版 | 不冒充最终完成 |
+
+说明：AI 摘要已接入，但“需求变更分类”和完整任务流动画仍需继续完善；RC3 不应被描述为 100% 完成。
+
+## 5. 升级与数据安全
+
+- 不要直接用 RC3 覆盖现有 1.0.8；
+- 不要未经备份迁移 `%APPDATA%\Multi-AI Studio`；
+- 迁移工具只应在确认数据目录和备份后执行；
+- 真实 Provider 调用必须经过显式授权和预算检查。
+
+## 6. 结论
+
+RC3 是**功能基本齐备、316/316 离线回归通过的候选版**。  
+最终 2.0.0 需要完成真实 Provider 验收、正式数据迁移确认和最终安装包重建后才能宣布完成。
