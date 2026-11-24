@@ -270,30 +270,6 @@ body[data-ui-mode="command"] .mode-devops { display: none !important; }
 .mesh-agent .agent-sub { font-size: 8.5px; }
 .mesh-agent .agent-core { filter: drop-shadow(0 0 6px rgba(94,234,212,.25)); }
 
-/* V1.2 BATCH-08 reference layout */
-body[data-ui-mode="command"] .command-deck {
-  display: grid !important;
-  grid-template-columns: 250px minmax(320px, 1fr) 250px 300px;
-  grid-template-areas:
-    "top top top top"
-    "error error error error"
-    "ds stage codex telemetry"
-    "gpt stage qwen telemetry"
-    "tasks tasks tasks tasks";
-  gap: 10px; align-items: stretch;
-}
-body[data-ui-mode="command"] .command-topline { grid-area: top; }
-body[data-ui-mode="command"] .command-error { grid-area: error; }
-body[data-ui-mode="command"] .model-matrix,
-body[data-ui-mode="command"] .command-grid { display: contents; }
-body[data-ui-mode="command"] .model-card[data-model="deepseek"] { grid-area: ds; }
-body[data-ui-mode="command"] .model-card[data-model="gpt"],
-body[data-ui-mode="command"] .model-card[data-model="openai"] { grid-area: gpt; }
-body[data-ui-mode="command"] .model-card[data-model="codex"] { grid-area: codex; }
-body[data-ui-mode="command"] .model-card[data-model="qwen"] { grid-area: qwen; }
-body[data-ui-mode="command"] .stage-panel { grid-area: stage; display: flex; flex-direction: column; padding: 12px; }
-body[data-ui-mode="command"] .telemetry-panel { grid-area: telemetry; }
-body[data-ui-mode="command"] .command-task-center { grid-area: tasks; }
 body[data-ui-mode="command"] .model-card { min-height: 148px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-start; }
 body[data-ui-mode="command"] .model-orb { width: 56px; height: 56px; margin: 0 0 10px; float: none; font-size: 11px; }
 body[data-ui-mode="command"] .model-meta b { font-size: 14px; }

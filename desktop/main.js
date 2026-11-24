@@ -286,7 +286,7 @@ async function createDashboard() {
   if (process.env.MDC_UI_TEST_MODE === '1') {
     await mainWindow.webContents.executeJavaScript('window.__MDC_UI_TEST_MODE = true;');
   }
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  if (!mainWindow.isDestroyed()) mainWindow.show();
   mainWindow.on('closed', () => {
     windowTokens.delete(String(mainWindow.id));
     mainWindow = null;

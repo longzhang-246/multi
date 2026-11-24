@@ -11,8 +11,9 @@
   <link rel="stylesheet" href="/engineering.css">
   <link rel="stylesheet" href="/settings.css">
   <link rel="stylesheet" href="/manual.css">
+  <link rel="stylesheet" href="/home-command.css">
 </head>
-<body>
+<body class="u6-shell">
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
@@ -23,14 +24,14 @@
         </div>
       </div>
       <nav class="nav">
-        <a href="#overview" class="active"><span>01</span>指挥中心</a>
-        <a href="#my-projects"><span>02</span>我的项目</a>
-        <a href="#development-tasks"><span>03</span>开发任务</a>
-        <a href="#devopsWorkspace"><span>04</span>开发工作区</a>
-        <a href="#evidence"><span>05</span>执行记录</a>
-        <a href="#engineeringCenter"><span>06</span>工程经验</a>
-        <a href="#settingsCenter"><span>07</span>设置</a>
-        <a href="#manualCenter"><span>08</span>人工协作</a>
+        <a href="#overview" class="active"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span class="u6-nav-label">指挥中心</span></a>
+        <a href="#my-projects"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z M3 7V5h7l2 2"/></svg><span class="u6-nav-label">我的项目</span></a>
+        <a href="#development-tasks"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12 M9 12h12 M9 18h12 M3 6h2 M3 12h2 M3 18h2"/></svg><span class="u6-nav-label">开发任务</span></a>
+        <a href="#devopsWorkspace"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 4l-4 16"/></svg><span class="u6-nav-label">开发工作区</span></a>
+        <a href="#evidence"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v6l4 2"/></svg><span class="u6-nav-label">执行记录</span></a>
+        <a href="#engineeringCenter"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h8a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H3z M14 8a3 3 0 0 1 3-3h4v13h-4a3 3 0 0 0-3 3"/></svg><span class="u6-nav-label">工程经验</span></a>
+        <a href="#settingsCenter"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span class="u6-nav-label">设置</span></a>
+        <a href="#manualCenter"><svg class="u6-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 5a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4 M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span class="u6-nav-label">人工协作</span></a>
       </nav>
       <div class="side-note">
         <b>真实状态</b>
@@ -81,26 +82,23 @@
       </section>
       <section class="studio-hero mode-command" aria-label="Multi-AI Studio 首页">
         <div class="hero-copy">
-          <span class="hero-kicker">AI AUTONOMOUS DEVELOPMENT STUDIO</span>
-          <h2>让想法变成现实。</h2>
-          <p>你的 AI 开发团队已经准备好了。</p>
+          <h2>告诉 AI 你想开发什么？</h2>
           <div class="hero-task-box">
-            <label for="homeGoal">你想让 AI 帮你做什么？</label>
+            <label class="u6-sr" for="homeGoal">开发目标</label>
             <textarea id="homeGoal" rows="3" placeholder="描述一个软件、功能或问题，AI 团队会为你制定计划并开始开发"></textarea>
-            <div class="hero-task-actions"><label class="hero-project">项目 <select id="homeProject" aria-label="选择项目"><option value="">选择项目</option></select></label><span>支持自然语言开发目标</span><button class="btn primary hero-start" id="homeStartTask" type="button">开始创建任务 <span>→</span></button></div>
+            <div class="hero-task-actions"><label class="hero-project">项目 <select id="homeProject" aria-label="选择项目"><option value="">选择项目</option></select></label><a class="u6-inline-link" href="#evidence">查看执行记录</a><button class="btn primary hero-start" id="homeStartTask" type="button">开始创建任务 <span>→</span></button></div>
           </div>
           <output id="homeRunStatus" role="status" hidden></output>
         </div>
-        <div class="hero-orb" aria-hidden="true"><div class="orb-core"></div><i></i><i></i><i></i><span>AI</span></div>
       </section>
 
       <section class="command-deck mode-command" id="commandDeck" aria-label="多 AI 动态指挥中心">
         <div class="command-topline">
           <div class="command-title">
             <span class="live-dot"></span>
-            <b>MULTI-AI COMMAND</b>
+            <h2>AI 协作指挥中心</h2>
             <span id="commandClock">--:--:--</span>
-            <span class="command-mode" id="commandMode">REAL STATE ONLY</span>
+
           </div>
           <div class="command-health" id="commandHealth">连接中</div>
         </div>
@@ -108,85 +106,89 @@
           <b>API 数据异常</b><span id="commandErrorText">等待重试</span><button class="btn tiny ghost" id="commandRetry">重试</button>
         </div>
         <div class="model-matrix" id="modelMatrix">
-          <article class="model-card deepseek" data-model="deepseek" data-state="offline">
-            <div class="model-orb"><i></i><i></i><span>DS</span></div>
-            <div class="model-meta"><b>DeepSeek</b><span class="model-role">推理 / 实现</span><em class="model-state">unknown</em></div>
-            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0</span></div>
-            <div class="model-beam"></div>
+          <article class="model-card deepseek" data-model="deepseek" data-state="unverified">
+            <div class="u6-agent-head"><span class="u6-agent-mark" aria-hidden="true">DS</span><h3>DeepSeek</h3><span class="model-state">读取中</span></div>
+            <p class="model-role">规划 · 需求分析 · 方案设计</p>
+            <dl class="u6-agent-fields">
+              <div><dt>模型</dt><dd data-field="model">—</dd></div>
+              <div><dt>当前任务</dt><dd data-field="task">—</dd></div>
+              <div><dt>运行状态</dt><dd data-field="runtime">—</dd></div>
+            </dl>
+            <div class="model-stats"><span data-field="tokens">— Token</span><span data-field="cost">—</span></div>
           </article>
-          <article class="model-card openai" data-model="openai" data-state="offline">
-            <div class="model-orb"><i></i><i></i><span>GPT</span></div>
-            <div class="model-meta"><b>OpenAI / GPT</b><span class="model-role">总指挥 / 验收</span><em class="model-state">unknown</em></div>
-            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0</span></div>
-            <div class="model-beam"></div>
+          <article class="model-card openai" data-model="openai" data-state="unverified">
+            <div class="u6-agent-head"><span class="u6-agent-mark" aria-hidden="true">GPT</span><h3>OpenAI / GPT</h3><span class="model-state">读取中</span></div>
+            <p class="model-role">总指挥 · 代码审查 · 质量验收</p>
+            <dl class="u6-agent-fields">
+              <div><dt>模型</dt><dd data-field="model">—</dd></div>
+              <div><dt>当前任务</dt><dd data-field="task">—</dd></div>
+              <div><dt>运行状态</dt><dd data-field="runtime">—</dd></div>
+            </dl>
+            <div class="model-stats"><span data-field="tokens">— Token</span><span data-field="cost">—</span></div>
           </article>
-          <article class="model-card codex" data-model="codex" data-state="offline">
-            <div class="model-orb"><i></i><i></i><span>CX</span></div>
-            <div class="model-meta"><b>Codex CLI</b><span class="model-role">进程 / 执行</span><em class="model-state">unknown</em></div>
-            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0</span></div>
-            <div class="model-beam"></div>
+          <article class="model-card qwen" data-model="qwen" data-state="unverified">
+            <div class="u6-agent-head"><span class="u6-agent-mark" aria-hidden="true">QW</span><h3>Qwen</h3><span class="model-state">读取中</span></div>
+            <p class="model-role">辅助分析 · 测试验证 · 结果检查</p>
+            <dl class="u6-agent-fields">
+              <div><dt>模型</dt><dd data-field="model">—</dd></div>
+              <div><dt>当前任务</dt><dd data-field="task">—</dd></div>
+              <div><dt>运行状态</dt><dd data-field="runtime">—</dd></div>
+            </dl>
+            <div class="model-stats"><span data-field="tokens">— Token</span><span data-field="cost">—</span></div>
           </article>
-          <article class="model-card qwen" data-model="qwen" data-state="offline">
-            <div class="model-orb"><i></i><i></i><span>QW</span></div>
-            <div class="model-meta"><b>Qwen</b><span class="model-role">接管 / 校验</span><em class="model-state">unknown</em></div>
-            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0</span></div>
-            <div class="model-beam"></div>
+          <article class="model-card codex" data-model="codex" data-state="unverified">
+            <div class="u6-agent-head"><span class="u6-agent-mark" aria-hidden="true">CX</span><h3>Codex CLI</h3><span class="model-state">读取中</span></div>
+            <p class="model-role">代码编写 · 项目修改 · 命令执行</p>
+            <dl class="u6-agent-fields">
+              <div><dt>模型</dt><dd data-field="model">—</dd></div>
+              <div><dt>当前任务</dt><dd data-field="task">—</dd></div>
+              <div><dt>运行状态</dt><dd data-field="runtime">—</dd></div>
+            </dl>
+            <div class="model-stats"><span data-field="tokens">— Token</span><span data-field="cost">—</span></div>
           </article>
         </div>
+        <section class="u6-flow" aria-labelledby="u6-flow-title">
+          <div class="u6-section-head"><h3 id="u6-flow-title">任务流转</h3><span id="u6-flow-status">读取运行记录</span></div>
+          <p id="u6-flow-goal" hidden></p>
+          <ol class="u6-flow-track">
+            <li class="u6-flow-node" data-step="queue"><i aria-hidden="true"></i><span>任务进入</span></li>
+            <li class="u6-flow-node" data-step="planner"><i aria-hidden="true"></i><span>任务规划</span></li>
+            <li class="u6-flow-node" data-step="dispatch"><i aria-hidden="true"></i><span>分配 Agent</span></li>
+            <li class="u6-flow-node" data-step="develop"><i aria-hidden="true"></i><span>执行开发</span></li>
+            <li class="u6-flow-node" data-step="review"><i aria-hidden="true"></i><span>代码审核</span></li>
+            <li class="u6-flow-node" data-step="test"><i aria-hidden="true"></i><span>测试验证</span></li>
+            <li class="u6-flow-node" data-step="fix"><i aria-hidden="true"></i><span>修复问题</span></li>
+            <li class="u6-flow-node" data-step="integrate"><i aria-hidden="true"></i><span>最终验收</span></li>
+          </ol>
+          <p id="u6-repair" hidden>↶ 正在返回开发修复</p>
+        </section>
+        <div class="command-task-center">
+          <div class="u6-section-head"><h3>实时任务</h3><span id="commandTaskState">—</span></div>
+          <div class="command-task-grid" id="commandTaskGrid"><div class="empty">读取任务中</div></div>
+          <div class="u6-activity"><section><h4>测试结果</h4><div id="u6-tests">读取中</div></section><section><h4>最近执行</h4><div id="u6-runs">读取中</div></section></div>
+        </div>
         <div class="command-grid">
-          <div class="stage-panel">
-            <div class="stage-head"><span>AGENT MESH</span><b id="stageActive">0 active</b></div>
-            <svg id="agentStage" viewBox="0 0 900 300" preserveAspectRatio="none" aria-label="Agent 任务连线">
-              <defs>
-                <linearGradient id="meshLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4" stop-opacity=".75"/><stop offset=".55" stop-color="#60a5fa" stop-opacity=".4"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".25"/></linearGradient>
-                <radialGradient id="meshCore"><stop offset="0" stop-color="#5eead4" stop-opacity=".22"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient>
-                <filter id="glow"><feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-              </defs>
-              <circle class="mesh-orbit orbit-a" cx="450" cy="150" r="118" />
-              <circle class="mesh-orbit orbit-b" cx="450" cy="150" r="174" />
-              <circle cx="450" cy="150" r="120" fill="url(#meshCore)" />
-              <path class="mesh-path" d="M110 212 C 220 70, 330 60, 450 150 S 650 245, 790 84" />
-              <path class="mesh-path alt" d="M110 84 C 240 230, 350 240, 450 150 S 670 40, 790 212" />
-              <path class="mesh-path faint" d="M250 78 C 310 130, 380 145, 450 150 S 590 180, 650 218" />
-              <g class="mesh-agent" data-agent="planner" transform="translate(110 212)">
-                <circle class="agent-halo" r="34"/><polygon class="agent-core" points="0,-13 11,-7 11,7 0,13 -11,7 -11,-7"/>
-                <text class="agent-label" y="52">PLANNER</text><text class="agent-sub" y="66">任务拆解</text>
-              </g>
-              <g class="mesh-agent" data-agent="orchestrator" transform="translate(450 150)">
-                <circle class="agent-halo" r="43"/><circle class="agent-ring" r="28"/><polygon class="agent-core" points="0,-16 14,-8 14,8 0,16 -14,8 -14,-8"/>
-                <text class="agent-label" y="62">ORCHESTRATOR</text><text class="agent-sub" y="76">调度中枢</text>
-              </g>
-              <g class="mesh-agent" data-agent="worker" transform="translate(650 218)">
-                <circle class="agent-halo" r="30"/><polygon class="agent-core" points="0,-11 10,-5 10,6 0,11 -10,5 -10,-6"/>
-                <text class="agent-label" y="48">WORKER</text><text class="agent-sub" y="62">真实进程</text>
-              </g>
-              <g class="mesh-agent" data-agent="integrator" transform="translate(790 84)">
-                <circle class="agent-halo" r="30"/><polygon class="agent-core" points="0,-11 10,-5 10,6 0,11 -10,5 -10,-6"/>
-                <text class="agent-label" y="48">INTEGRATOR</text><text class="agent-sub" y="62">验收合并</text>
-              </g>
-              <g class="mesh-agent minor" data-agent="reviewer" transform="translate(250 78)">
-                <circle class="agent-halo" r="20"/><circle class="agent-core" r="6"/>
-                <text class="agent-label" y="34">REVIEW</text>
-              </g>
-              <circle class="flow-dot dot-a" r="3.8" filter="url(#glow)"><animateMotion dur="4.2s" repeatCount="indefinite" path="M110 212 C 220 70, 330 60, 450 150 S 650 245, 790 84" /></circle>
-              <circle class="flow-dot dot-b" r="3.2" filter="url(#glow)"><animateMotion dur="5.4s" repeatCount="indefinite" path="M110 84 C 240 230, 350 240, 450 150 S 670 40, 790 212" /></circle>
-            </svg>
-            <div class="stage-legend"><span><i class="lg-mint"></i>Planner</span><span><i class="lg-violet"></i>Worker</span><span><i class="lg-amber"></i>Fallback</span></div>
-          </div>
+          <section class="u6-budget" aria-labelledby="u6-budget-title">
+            <div class="u6-section-head"><h3 id="u6-budget-title">费用与预算</h3><a class="u6-inline-link" href="#settingsCenter">预算设置</a></div>
+            <dl class="u6-budget-grid">
+              <div><dt>今日账本</dt><dd id="u6-today">—</dd></div>
+              <div><dt>本月账本</dt><dd id="u6-month">—</dd></div>
+              <div><dt>四模型总 Token</dt><dd id="u6-tokens">—</dd></div>
+              <div><dt>今日剩余预算</dt><dd id="u6-remaining">—</dd></div>
+            </dl>
+            <div id="u6-model-costs"></div>
+            <p class="u6-cost-note">账本金额可能来自用量计价，实际扣款以服务商账单为准。</p>
+          </section>
           <div class="telemetry-panel">
             <div class="telemetry-grid">
               <div class="telem"><span>CPU</span><b id="telemetryCpu">--</b><canvas id="cpuCanvas" width="220" height="34"></canvas></div>
-              <div class="telem"><span>RSS</span><b id="telemetryRss">--</b><canvas id="rssCanvas" width="220" height="34"></canvas></div>
+              <div class="telem"><span>内存 RSS</span><b id="telemetryRss">--</b><canvas id="rssCanvas" width="220" height="34"></canvas></div>
               <div class="telem"><span>HEAP</span><b id="telemetryHeap">--</b><em>Node heapUsed</em></div>
-              <div class="telem"><span>WORKERS</span><b id="telemetryWorkers">--</b><em id="telemetryRunning">0 running</em></div>
+              <div class="telem"><span>Worker 数量</span><b id="telemetryWorkers">--</b><em id="telemetryRunning">0 running</em></div>
               <div class="telem"><span>EVENT LOOP</span><b id="telemetryLoop">--</b><em>real /api/system</em></div><div class="telem"><span>RUNS</span><b id="telemetryRuns">--</b><em>active / total</em></div>
             </div>
-            <div class="fallback-feed"><div class="stage-head"><span>FALLBACK STREAM</span><b id="fallbackCount">0</b></div><div id="fallbackFeed" class="fallback-feed-list"><span class="feed-empty">暂无接管事件</span></div></div>
+            <div class="fallback-feed"><div class="stage-head"><span>接管记录</span><b id="fallbackCount">0</b></div><div id="fallbackFeed" class="fallback-feed-list"><span class="feed-empty">暂无接管事件</span></div></div>
           </div>
-        </div>
-        <div class="command-task-center">
-          <div class="panel-head"><div><h2>实时任务中心</h2><p>来自 Store 的队列、执行、完成、失败与接管状态</p></div><span class="mono" id="commandTaskState">—</span></div>
-          <div class="command-task-grid" id="commandTaskGrid"><div class="empty">读取任务中</div></div>
         </div>
       </section>
 
@@ -693,12 +695,6 @@
       </footer>
     </main>
   </div>
-  <div class="agent-cursors" aria-hidden="true">
-    <div class="agent-cursor cursor-deepseek" id="cursorDeepSeek"><i></i><span>DeepSeek</span></div>
-    <div class="agent-cursor cursor-openai" id="cursorOpenAI"><i></i><span>GPT</span></div>
-    <div class="agent-cursor cursor-codex" id="cursorCodex"><i></i><span>Codex</span></div>
-    <div class="agent-cursor cursor-qwen" id="cursorQwen"><i></i><span>Qwen</span></div>
-  </div>
   <div class="toast" id="toast" hidden></div>
   <div id="stOnboarding" class="st-onboarding" hidden aria-modal="true" role="dialog" aria-labelledby="stOnboardingTitle">
     <div class="st-onboarding-card">
@@ -712,6 +708,7 @@
     </div>
   </div>
   <script src="/app.js"></script>
+  <script src="/home-command.js"></script>
   <script src="/command.js"></script>
   <script src="/management.js"></script>
   <script src="/ai-workspace.js"></script>

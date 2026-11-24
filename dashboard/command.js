@@ -12,10 +12,7 @@
   const langKey = 'mdc.v12.language';
   const charts = { cpu: [], rss: [], workers: [] };
   let timer = 0;
-  let activeAgents = 0;
   let lastFallbackCount = -1;
-  let raf = 0;
-  let cursorPhase = 0;
   let workerPulse = 0;
   let pendingPlan = null;
   let openedProject = null;
@@ -42,7 +39,7 @@
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
     document.body.dataset.language = language;
     document.querySelectorAll('#languageToggle').forEach((b) => { b.textContent = language === 'en' ? '中' : 'EN'; });
-    document.querySelectorAll('.nav a, .head h1, .head .sub, .actions button, .panel h2, .panel-head p, .notice b, .notice span').forEach((el) => {
+    document.querySelectorAll('.nav .u6-nav-label, .head h1, .head .sub, .actions button, .panel h2, .panel-head p, .notice b, .notice span').forEach((el) => {
       if (!el.dataset.zh) el.dataset.zh = el.textContent.trim();
       if (language === 'en') el.textContent = translations[el.dataset.zh] || el.dataset.zh;
       else el.textContent = el.dataset.zh;
@@ -119,28 +116,17 @@
     ctx.fillStyle = g; ctx.fill();
   }
 
-  function setModel(model, info) {
-    const card = document.querySelector(`.model-card[data-model="${model}"]`);
-    if (!card) return;
-    const p = info.provider || {};
-    const state = info.state;
-    card.dataset.state = state;
-    const em = card.querySelector('.model-state');
-    if (em) em.textContent = state === 'active' ? '执行中' : state === 'online' ? (p.authenticated ? '已连接' : '可用') : state === 'budget' ? '预算限制' : state === 'error' ? '异常' : '未配置';
-    card.querySelectorAll('[data-field="tokens"]').forEach((el) => { el.textContent = `${info.tokens} tok`; });
-    card.querySelectorAll('[data-field="cost"]').forEach((el) => { el.textContent = info.costKnown ? `$${info.cost.toFixed(4)}` : 'unknown'; });
-  }
-
   function renderTaskCenter(tasks) {
     const root = $('#commandTaskGrid');
     if (!root) return;
+    const escape = (value) => String(value).replace(/[&<>"']/g, (char) => '&#' + char.charCodeAt(0) + ';');
     const groups = [
       ['queue', '待执行', ['Pending', 'Ready']], ['running', '执行中', ['Running', 'Retrying']],
       ['done', '已完成', ['Completed']], ['error', '失败 / 接管', ['Failed', 'Blocked', 'Cancelled']],
     ];
     root.innerHTML = groups.map(([id, title, states]) => {
       const rows = tasks.filter((task) => states.includes(task.status));
-      return `<div class="task-lane" data-lane="${id}"><div class="task-lane-head"><b>${title}</b><span>${rows.length}</span></div>${rows.slice(0, 5).map((task) => `<div class="task-row"><b>${String(task.title || task.id).slice(0, 42)}</b><span>${task.provider || '—'} · ${task.status}</span><em>${task.attempts || 0} attempts</em></div>`).join('') || '<div class="empty">暂无</div>'}</div>`;
+      return `<div class="task-lane" data-lane="${id}"><div class="task-lane-head"><b>${title}</b><span>${rows.length}</span></div>${rows.slice(0, 5).map((task) => `<div class="task-row"><b>${escape(String(task.title || task.id).slice(0, 42))}</b><span>${escape(task.provider || '—')} · ${escape(task.status)}</span><em>${task.attempts || 0} attempts</em></div>`).join('') || '<div class="empty">暂无</div>'}</div>`;
     }).join('');
     const stateEl = $('#commandTaskState'); if (stateEl) stateEl.textContent = `${tasks.length} tasks`;
   }
@@ -202,47 +188,33 @@
       let failures = 0;
       const failed = [];
       const safe = (promise, label, fallback) => promise.catch((error) => { failures += 1; failed.push(label + ':' + (error.message || 'error')); return fallback; });
-      const [health, state, workers, usage, fallback, blocks, system] = await Promise.all([
+      const optional = (url) => api(url).catch(() => null);
+      const [health, state, workers, fallback, blocks, system, models, history, runs, settings] = await Promise.all([
         safe(api('/api/health'), 'health', { providers: {} }),
         safe(api('/api/state'), 'state', { runs: [], agents: [], tasks: [], projects: [] }),
         safe(api('/api/workers'), 'workers', { workers: [] }),
-        safe(api('/api/usage?limit=200'), 'usage', { usage: [] }),
         safe(api('/api/fallback-attempts?limit=12'), 'fallback', { attempts: [] }),
         safe(api('/api/takeover-blocks'), 'blocks', { blocks: [] }),
         safe(api('/api/system'), 'system', null),
+        optional('/api/models'), optional('/api/costs/history'),
+        optional('/api/orchestrator/runs'), optional('/api/settings'),
       ]);
       if (failures > 0) setApiError(failed.join(' | ')); else setApiOk();
       const providerHealth = health.providers || {};
-      const usageRows = Array.isArray(usage.usage) ? usage.usage : [];
       const workerRows = Array.isArray(workers.workers) ? workers.workers : [];
       const running = workerRows.filter((w) => ['running', 'paused', 'starting'].includes(w.status)).length;
       const runRows = Array.isArray(state.runs) ? state.runs : [];
       const activeRuns = runRows.filter((r) => ['queued', 'running', 'paused', 'testing'].includes(r.status)).length;
-      const agents = Array.isArray(state.agents) ? state.agents : [];
       renderTaskCenter(Array.isArray(state.tasks) ? state.tasks : []);
       window.__mdcWorkers = workers; window.__mdcSystem = system;
       renderDevopsWorkspace(state, workers, system);
-      activeAgents = Math.max(running, activeRuns, agents.filter((a) => ['working', 'running', 'busy'].includes(a.status)).length);
 
-      const perModel = Object.fromEntries(MODELS.map((m) => [m, { tokens: 0, cost: 0, costKnown: true }]));
-      for (const row of usageRows) {
-        const m = row.provider;
-        if (!perModel[m]) continue;
-        perModel[m].tokens += Number(row.inputTokens || 0) + Number(row.outputTokens || 0);
-        if (row.costUsd == null || row.usageStatus === 'unknown') perModel[m].costKnown = false; else perModel[m].cost += Number(row.costUsd);
-      }
-      const liveProviders = new Set(workerRows.filter((w) => ['running', 'paused', 'starting'].includes(w.status)).map((w) => w.provider));
-      for (const m of MODELS) {
-        const p = providerHealth[m] || {};
-        const used = perModel[m];
-        const stateName = liveProviders.has(m) ? 'active' : used.tokens > 0 ? 'online' : p.available ? 'online' : 'offline';
-        setModel(m, { provider: p, state: stateName, tokens: used.tokens, cost: used.cost, costKnown: used.costKnown });
-      }
-
-      const stage = $('#agentStage')?.closest('.stage-panel');
-      if (stage) stage.dataset.active = activeAgents > 0 ? 'true' : 'false';
-      document.body.dataset.activeAgents = activeAgents > 0 ? 'true' : 'false';
-      const activeEl = $('#stageActive'); if (activeEl) activeEl.textContent = `${activeAgents} active`;
+      window.studioHomeCommand?.render({
+        health: failed.some((error) => error.startsWith('health:')) ? null : health,
+        state: failed.some((error) => error.startsWith('state:')) ? null : state,
+        workers: failed.some((error) => error.startsWith('workers:')) ? null : workers,
+        models, history, runs, settings,
+      });
       const healthEl = $('#commandHealth');
       if (healthEl) {
         const online = MODELS.filter((m) => (providerHealth[m] || {}).available).length;
@@ -317,25 +289,6 @@
     const terminal = document.getElementById('ideTerminal');
     if (terminal) terminal.textContent = events.length ? events.slice(-30).map((e) => `${String(e.at || '').slice(11, 19)} ${String(e.type || 'event')} ${String(e.message || '')}`).join('\n') : (runs.length || tasks.length ? [...runs.slice(-4).map((r) => `${String(r.status || '')} ${String(r.goal || r.id)}`), ...tasks.slice(-4).map((t) => `${String(t.status || '')} ${String(t.title || t.id)}`)].join('\n') : '等待真实事件…');
   }
-  function animateCursors() {
-    if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { raf = 0; return; }
-    const count = Math.min(activeAgents, 4);
-    cursorPhase += 0.006;
-    const cursors = [['cursorDeepSeek', 0], ['cursorOpenAI', 1], ['cursorCodex', 2], ['cursorQwen', 3]];
-    for (const [id, index] of cursors) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      if (index >= count) { el.style.opacity = '0'; continue; }
-      el.style.opacity = '.65';
-      const t = cursorPhase + index * 1.7;
-      const x = 18 + (Math.sin(t * 0.9 + index) * 0.5 + 0.5) * 62;
-      const y = 22 + (Math.cos(t * 0.7 + index * 1.3) * 0.5 + 0.5) * 66;
-      el.style.transform = `translate3d(${x}vw, ${y}vh, 0)`;
-    }
-    raf = requestAnimationFrame(animateCursors);
-  }
-  function startCursors() { if (!raf) raf = requestAnimationFrame(animateCursors); }
-
   const retry = $('#commandRetry');
   if (retry) retry.addEventListener('click', () => refresh());
   window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
@@ -355,13 +308,22 @@
     renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem);
   });
   $('#languageToggle')?.addEventListener('click', () => { language = language === 'en' ? 'zh' : 'en'; localStorage.setItem(langKey, language); applyLanguage(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else { refresh(); startCursors(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else refresh(); });
+  function applyLinkedMode() {
+    const routes = { '#overview': 'command', '#devopsWorkspace': 'devops', '#evidence': 'devops' };
+    const routedMode = routes[location.hash];
+    if (routedMode && routedMode !== uiMode) {
+      uiMode = routedMode;
+      applyMode();
+    }
+  }
+  window.addEventListener('hashchange', applyLinkedMode);
+  applyLinkedMode();
   applyMode();
   applyTheme();
   document.getElementById('themeToggle')?.addEventListener('click', cycleTheme);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (theme === 'system') applyTheme(); });
   applyLanguage();
   refresh();
-  startCursors();
   window.setInterval(() => { const c = $('#commandClock'); if (c) c.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); }, 1000);
 })();
