@@ -1,3 +1,4 @@
+import { readQuotaSnapshot } from './core/quota-bridge';
 import { WorkerRegistry } from './core/worker/worker-registry';
 import { projectRows, taskRows, pageRows, createProjectFromInput } from './management';
 import { WorkerSupervisor } from './core/worker/worker-supervisor';
@@ -1159,6 +1160,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         const allAgents = settingsCenter.listAgents();
         const providers = settingsCenter.listProviders();
+        const quota = await readQuotaSnapshot();
         const members = team.members.filter((member) => member.enabled)
           .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
           .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
@@ -1166,8 +1168,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const provider = providers.find((item) => item.id === agent.providerId && item.enabled);
           const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
           const remaining = model?.balanceUsd !== undefined ? model.balanceUsd : undefined;
-          const quota = model?.quotaUsd;
-          return { provider, model, remaining, quota, available: Boolean(provider && model && (remaining === undefined || remaining > 0) && (quota === undefined || quota > 0)) };
+          const quotaUsd = model?.quotaUsd;
+          const kind = String(provider?.kind || '');
+          let externalOk = true;
+          let externalLabel = '';
+          if (kind === 'deepseek' && quota.deepseek?.ok) {
+            externalOk = quota.deepseek.available !== false && Number(quota.deepseek.total || 0) > 0;
+            externalLabel = `${quota.deepseek.currency || ''} ${Number(quota.deepseek.total || 0).toFixed(2)}`;
+          } else if (kind === 'codex' && quota.codex?.ok) {
+            const primaryLeft = 100 - Number(quota.codex.primaryUsed || 0);
+            const secondaryLeft = 100 - Number(quota.codex.secondaryUsed || 0);
+            externalOk = primaryLeft > 0 && secondaryLeft > 0;
+            externalLabel = `5小时剩余 ${primaryLeft.toFixed(0)}% · 每周剩余 ${secondaryLeft.toFixed(0)}%`;
+          }
+          return { provider, model, remaining, quota: quotaUsd, externalOk, externalLabel, available: Boolean(provider && model && externalOk && (remaining === undefined || remaining > 0) && (quotaUsd === undefined || quotaUsd > 0)) };
         };
         const candidate = members
           .filter((item) => ['openai', 'deepseek'].includes(item.agent.providerId ? String(providers.find((p) => p.id === item.agent.providerId)?.kind) : ''))
@@ -1191,6 +1205,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             model: status.model?.modelId || agent.modelId,
             remainingUsd: status.remaining,
             quotaUsd: status.quota,
+            localBalance: status.externalLabel || '未知',
           };
         });
         const reply = await chatWithProvider({
@@ -1221,7 +1236,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           messageType: 'system_event',
         });
         return writeJson(res, 201, {
-          commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota },
+          commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota, localBalance: commanderStatus.externalLabel || '未知' },
           mode,
           reason,
           assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.agent.member.projectRole, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, reason: item.reason })),
@@ -1948,6 +1963,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch (error) {
           return writeJson(res, 400, { error: (error as Error).message });
         }
+      }
+      if (req.method === 'GET' && pathname === '/api/quotas') {
+        return writeJson(res, 200, { quotas: await readQuotaSnapshot(url.searchParams.get('refresh') === '1') });
       }
       if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) {
         try {

@@ -1,0 +1,94 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export interface QuotaSnapshot {
+  ok: boolean;
+  source: string;
+  fetchedAt: string;
+  deepseek?: { ok: boolean; currency?: string; total?: number; available?: boolean; error?: string };
+  codex?: { ok: boolean; plan?: string; primaryUsed?: number; secondaryUsed?: number; primaryResetAt?: number; secondaryResetAt?: number; error?: string };
+  errors: string[];
+}
+
+let cached: { at: number; value: QuotaSnapshot } | undefined;
+
+function quotaSettingsPath(): string {
+  if (process.env.MDC_QUOTA_PANEL_SETTINGS) return process.env.MDC_QUOTA_PANEL_SETTINGS;
+  return path.join(os.homedir(), 'Desktop', '额度面板', 'settings.json');
+}
+
+export async function readQuotaSnapshot(force = false): Promise<QuotaSnapshot> {
+  if (!force && cached && Date.now() - cached.at < 30_000) return cached.value;
+  const result: QuotaSnapshot = { ok: false, source: quotaSettingsPath(), fetchedAt: new Date().toISOString(), errors: [] };
+  let cfg: any;
+  try {
+    cfg = JSON.parse(fs.readFileSync(quotaSettingsPath(), 'utf8'));
+  } catch (error) {
+    result.errors.push(`额度面板配置不可用：${(error as Error).message}`);
+    return result;
+  }
+  const deepseekKey = String(cfg?.deepseek?.apiKey || '');
+  if (deepseekKey) {
+    try {
+      const response = await fetch('https://api.deepseek.com/user/balance', {
+        headers: { authorization: `Bearer ${deepseekKey}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data: any = await response.json();
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const infos = Array.isArray(data.balance_infos) ? data.balance_infos : [];
+      const info = infos.find((item: any) => item.currency === 'CNY') || infos[0];
+      if (!info) throw new Error('余额响应为空');
+      result.deepseek = {
+        ok: true,
+        currency: String(info.currency || ''),
+        total: Number(info.total_balance || 0),
+        available: Boolean(data.is_available),
+      };
+    } catch (error) {
+      result.deepseek = { ok: false, error: (error as Error).message };
+      result.errors.push(`DeepSeek: ${(error as Error).message}`);
+    }
+  } else {
+    result.deepseek = { ok: false, error: '额度面板未配置 DeepSeek Key' };
+  }
+
+  const authPath = String(cfg?.codex?.authPath || '');
+  const usageUrl = String(cfg?.codex?.usageUrl || 'https://chatgpt.com/backend-api/codex/usage');
+  try {
+    const auth: any = JSON.parse(fs.readFileSync(authPath, 'utf8'));
+    const token = String(auth?.tokens?.access_token || '');
+    const accountId = String(auth?.tokens?.account_id || '');
+    if (!token) throw new Error('Codex 登录令牌不可用');
+    const response = await fetch(usageUrl, {
+      headers: {
+        authorization: `Bearer ${token}`,
+        'chatgpt-account-id': accountId,
+        accept: 'application/json',
+        'user-agent': 'codex_cli_rs/0.140.0',
+      },
+      signal: AbortSignal.timeout(12_000),
+    });
+    const data: any = await response.json();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const primary = data?.rate_limit?.primary_window;
+    const secondary = data?.rate_limit?.secondary_window;
+    if (!primary || !secondary) throw new Error('用量响应中没有额度窗口');
+    result.codex = {
+      ok: true,
+      plan: String(data.plan_type || ''),
+      primaryUsed: Number(primary.used_percent || 0),
+      secondaryUsed: Number(secondary.used_percent || 0),
+      primaryResetAt: Number(primary.reset_at || 0),
+      secondaryResetAt: Number(secondary.reset_at || 0),
+    };
+  } catch (error) {
+    result.codex = { ok: false, error: (error as Error).message };
+    result.errors.push(`Codex: ${(error as Error).message}`);
+  }
+
+  result.ok = Boolean(result.deepseek?.ok || result.codex?.ok);
+  cached = { at: Date.now(), value: result };
+  return result;
+}

@@ -265,6 +265,23 @@ async function boot() {
   $('#saveRoles').addEventListener('click', saveRoles);
   $('#saveBudget')?.addEventListener('click', saveBudget);
   $('#saveRule').addEventListener('click', saveRule);
+  async function renderQuota(force = false) {
+    const target = $('#quotaCards');
+    if (!target) return;
+    target.innerHTML = '<p class="muted">正在读取…</p>';
+    try {
+      const result = await api(`/api/quotas${force ? '?refresh=1' : ''}`);
+      const q = result.quotas || {};
+      const deepseek = q.deepseek || {};
+      const codex = q.codex || {};
+      const p5 = codex.ok ? Math.max(0, 100 - Number(codex.primaryUsed || 0)) : null;
+      const pw = codex.ok ? Math.max(0, 100 - Number(codex.secondaryUsed || 0)) : null;
+      target.innerHTML = `<div class="quota-card"><div class="quota-top"><b>DeepSeek 余额</b><span>${deepseek.ok ? esc(deepseek.currency || '') : '不可用'}</span></div><div class="quota-value">${deepseek.ok ? esc(String(Number(deepseek.total || 0).toFixed(2))) : '—'}</div><small>${deepseek.ok ? '可用' : esc(deepseek.error || '未配置')}</small></div><div class="quota-card"><div class="quota-top"><b>Codex 5 小时额度</b><span>${codex.ok ? esc(codex.plan || '') : '不可用'}</span></div><div class="quota-value">${p5 === null ? '—' : p5.toFixed(0) + '%'}</div><small>${codex.ok ? '剩余' : esc(codex.error || '未登录')}</small></div><div class="quota-card"><div class="quota-top"><b>Codex 每周额度</b><span>${codex.ok ? esc(codex.plan || '') : '不可用'}</span></div><div class="quota-value">${pw === null ? '—' : pw.toFixed(0) + '%'}</div><small>${codex.ok ? '剩余' : esc(codex.error || '未登录')}</small></div>`;
+      $('#quotaStatus').textContent = q.ok ? '已更新' : '部分不可用';
+    } catch (error) { target.innerHTML = `<p class="muted">读取失败：${esc(error.message)}</p>`; }
+  }
+  $('#refreshQuota').addEventListener('click', () => renderQuota(true));
+  renderQuota();
   let leadershipProject = null;
   try {
     const projects = await api('/api/projects?size=50&includeArchived=1');

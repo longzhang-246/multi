@@ -18,6 +18,13 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.provider{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft);margin-bottom:6px}.provider img{width:23px;height:23px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px}.provider .grow{min-width:0;flex:1}.provider b{font-size:12px}.provider small{display:block;color:var(--muted);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.state{font-size:9px;border:1px solid #cfe4d7;background:#eef8f2;color:#277553;border-radius:4px;padding:2px 5px;white-space:nowrap}.state.off{border-color:#eed8cb;background:#fff7f2;color:#b26b43}
 .roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:700px){.roles{grid-template-columns:1fr}}.role{border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--soft)}.role h3{font-size:12px;margin:0 0 6px;color:#355943}.checks{display:flex;flex-wrap:wrap;gap:4px 10px}.checks label{display:flex;align-items:center;gap:3px;font-size:10px;color:#607b6b;white-space:nowrap}.checks input{width:auto;accent-color:#277553}
 .rules{display:grid;gap:5px}.rule{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;background:#fbfdfb}.rule b{font-weight:650}.rule small{color:var(--muted);margin-left:auto}.toast{position:fixed;right:20px;bottom:20px;background:#173d2c;color:#fff;padding:9px 13px;border-radius:8px;font-size:11px;opacity:0;transform:translateY(5px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}.status{font-size:10px;color:var(--muted)}.hidden{display:none!important}.muted{color:var(--muted);font-size:10px}
+  .quota-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0}
+  .quota-card{border:1px solid #e1ece5;border-radius:9px;background:#fbfdfb;padding:8px;min-width:0}
+  .quota-top{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:10px;color:#5b7767}
+  .quota-top span{font-size:9px;color:#8ca093}
+  .quota-value{font-size:20px;font-weight:800;color:#2f5f49;margin:4px 0 1px}
+  .quota-card small{font-size:9px;color:#8ca093}
+  @media(max-width:760px){.quota-cards{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -47,6 +54,12 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
     <div id="rules" class="rules"><div class="muted">正在读取…</div></div>
     <div class="row" style="margin-top:10px"><input id="ruleTitle" placeholder="经验标题" style="max-width:220px"><input id="ruleDescription" placeholder="描述" style="flex:1;min-width:180px"><button class="primary" id="saveRule" type="button">记录经验</button><span id="ruleStatus" class="status"></span></div>
   </section>
+  <section>
+    <h2>本机额度</h2><p class="sub">来自桌面“额度面板”的 DeepSeek 余额和 Codex 5小时/每周额度；只读，不在前端保存密钥。</p>
+    <div id="quotaCards" class="quota-cards"><p class="muted">正在读取…</p></div>
+    <div class="row"><button id="refreshQuota" type="button">刷新额度</button><span id="quotaStatus" class="status"></span></div>
+  </section>
+
   <section>
     <h2>领导群源码</h2><p class="sub">领导群只在这个 Git 源码仓库生成候选修复分支；不会直接改运行中的安装目录。</p>
     <div class="grid"><label class="full">软件源码目录（必须是 Git 仓库）<input id="leadershipRoot" placeholder="D:\\work\\Multi-AI-Studio"></label><div class="full row"><button id="browseLeadershipRoot" type="button">选择目录</button><button class="primary" id="saveLeadershipRoot" type="button">保存源码目录</button><span id="leadershipRootStatus" class="status"></span></div></div>
