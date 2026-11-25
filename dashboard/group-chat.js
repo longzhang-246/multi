@@ -1337,7 +1337,7 @@
       const skippedText = skipped.length
         ? `<div style="margin-top:9px;padding:8px 9px;border:1px solid #f0d9d3;background:#fff7f4;border-radius:7px;color:#9b4b3f;font-size:10px;line-height:1.7"><b>以下模型因余额/额度或能力阈值未参与分配：</b><br>${skipped.map((model) => `${esc(model.agentName)}（${esc(model.provider)} / ${esc(model.model)}）：${esc(model.reason)}`).join('<br>')}</div>`
         : '<div style="margin-top:9px;padding:8px 9px;border:1px solid #dcefe3;background:#f1faf5;border-radius:7px;color:#2c6b4f;font-size:10px">所有成员都满足当前分配条件。</div>';
-      body.innerHTML = `<div style="font-size:10px;color:#587362;line-height:1.7"><b>本轮大脑：</b>${brain ? `${esc(brain.name)} · ${esc(brain.provider)} / ${esc(brain.model)}（${esc(brain.balance)}）` : '<span style="color:#a15348">没有满足额度条件的大脑模型</span>'}<br><b>说明：</b>Codex 当大脑/审查需 5小时 >20%、每周 >20%；做开发任务需 5小时 >30%、每周 >20%；额度状态必须可读取。</div>${rows}${skippedText}`;
+      body.innerHTML = `<div style="font-size:10px;color:#587362;line-height:1.7"><b>本轮大脑：</b>${brain ? `${esc(brain.name)} · ${esc(brain.provider)} / ${esc(brain.model)}（${esc(brain.balance)}）` : '<span style="color:#a15348">没有满足额度条件的大脑模型</span>'}<br><b>成本策略：</b>${esc(preview.brainMode === 'simple' ? '简单任务，优先低成本模型' : '复杂任务，优先 GPT')}${preview.brainReason ? ` · ${esc(preview.brainReason)}` : ''}<br><b>说明：</b>Codex 当大脑/审查需 5小时 >20%、每周 >20%；做开发任务需 5小时 >30%、每周 >20%；额度状态必须可读取。</div>${rows}${skippedText}`;
       continueButton.disabled = !models.some((model) => model.available);
     };
     render(firstPreview);

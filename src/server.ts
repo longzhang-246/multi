@@ -1285,8 +1285,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const weekly = status.weeklyRemaining ?? 0;
           return fiveHour > (mode === 'task' ? 30 : 20) && weekly > 20;
         };
+        const brainPlanFor = (goalText: string): { mode: 'simple' | 'complex'; order: ProviderKind[]; reason: string } => {
+          const text = String(goalText || '');
+          const complex = text.length > 180 || /架构|重构|迁移|并发|安全|数据库|部署|多文件|性能|协议|设计|调试|修复|bug|feature|api|重构/i.test(text);
+          return complex
+            ? { mode: 'complex', order: ['openai', 'codex', 'qwen', 'deepseek'], reason: '复杂任务优先 GPT；GPT 不可用再按 Codex → Qwen → DeepSeek 降级' }
+            : { mode: 'simple', order: ['deepseek', 'qwen', 'codex', 'openai'], reason: '简单任务优先低成本模型；GPT 只作最后兜底，避免不必要的高费用' };
+        };
+        const brainPlan = brainPlanFor(goal);
         if (body.preview === true) {
-          const brainOrder: ProviderKind[] = ['openai', 'codex', 'qwen', 'deepseek'];
+          const brainOrder = brainPlan.order;
           const models = members.map(({ member, agent }) => {
             const status = modelStatus(agent);
             const kind = String(status.provider?.kind || '');
@@ -1313,22 +1321,26 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               isBrain: false, reason,
             };
           });
-          const brain = models.find((model) => model.brainEligible);
+          const brain = brainOrder
+            .map((kind) => models.find((model) => model.kind === kind && model.brainEligible))
+            .find((model) => Boolean(model));
           for (const model of models) model.isBrain = Boolean(brain && model.agentId === brain.agentId);
           const skipped = models.filter((model) => !model.available || !model.taskEligible);
           return writeJson(res, 200, {
             preview: true,
+            brainMode: brainPlan.mode,
+            brainReason: brainPlan.reason,
             brain: brain ? { agentId: brain.agentId, name: brain.agentName, provider: brain.provider, model: brain.model, balance: brain.balance } : null,
             models,
             skipped,
           });
         }
-        const brainOrder = ['openai', 'codex', 'qwen', 'deepseek'];
+        const brainOrder = brainPlan.order;
         const brainCandidates = members
-          .map((item) => ({ item, status: modelStatus(item.agent), kind: String(modelStatus(item.agent).provider?.kind || '') }))
+          .map((item) => ({ item, status: modelStatus(item.agent), kind: String(modelStatus(item.agent).provider?.kind || '') as ProviderKind }))
           .filter((entry) => brainOrder.includes(entry.kind) && (entry.kind === 'codex' ? codexEligible(entry.status, 'brain') : entry.status.available))
           .sort((a, b) => brainOrder.indexOf(a.kind) - brainOrder.indexOf(b.kind) || b.item.member.priority - a.item.member.priority);
-        if (!brainCandidates.length) return writeJson(res, 409, { error: '按 GPT → Codex → Qwen → DeepSeek 顺序没有可用的大脑模型' });
+        if (!brainCandidates.length) return writeJson(res, 409, { error: `按 ${brainPlan.order.join(' → ')} 顺序没有可用的大脑模型` });
         const teamBrief = members.map(({ member, agent }) => {
           const status = modelStatus(agent);
           return {
@@ -1470,11 +1482,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const conversation = collaboration.ensureDefault(projectId);
         const lines = assignments.map((item: any, index: number) => `${index + 1}. ${item.title} → ${item.agent.agent.name}（${item.role}，${modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId}）\n   任务内容：${item.description || item.title}\n   允许文件：${item.files?.length ? item.files.join(', ') : '无（只读/规划）'}\n   权限：${(item.permissions || []).join(', ') || '只读'}\n   验证：${item.testRequired ? '需要验收测试' : '直接提交/发布，不强制测试'}${item.acceptance ? `\n   验收：${item.acceptance}` : ''}${item.reason ? `\n   原因：${item.reason}` : ''}`);
         const assignmentMessage = collaboration.appendMessage(projectId, conversation.id, {
-          content: `【总指挥 ${candidate.agent.name} · ${model.modelId}】本轮 ${mode === 'single' ? '只启用 1 个模型' : mode === 'all' ? '启用全部模型' : `启用 ${assignments.length} 个模型`}。${reason ? '\n' + reason : ''}\n${lines.join('\n')}`,
+          content: `【总指挥 ${candidate.agent.name} · ${model.modelId} · ${brainPlan.mode === 'simple' ? '简单任务低成本大脑' : '复杂任务大脑'}】本轮 ${mode === 'single' ? '只启用 1 个模型' : mode === 'all' ? '启用全部模型' : `启用 ${assignments.length} 个模型`}。${brainPlan.reason}${reason ? '\n' + reason : ''}\n${lines.join('\n')}`,
           messageType: 'system_event',
         });
         return writeJson(res, 201, {
           commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota, localBalance: commanderStatus.externalLabel || '未知' },
+          brainMode: brainPlan.mode,
+          brainReason: brainPlan.reason,
           mode,
           reason,
           assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.role, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, description: item.description, files: item.files, permissions: item.permissions, acceptance: item.acceptance, testRequired: item.testRequired, reason: item.reason })),
