@@ -12,6 +12,7 @@ export interface QuotaSnapshot {
   openai?: { ok: boolean; creditUsd?: number; error?: string };
   qwen?: { ok: boolean; remaining?: number; note?: string; error?: string };
   aliyun?: { ok: boolean; currency?: string; total?: number; error?: string };
+  volcengine?: { ok: boolean; currency?: string; total?: number; error?: string };
   errors: string[];
 }
 
@@ -22,6 +23,8 @@ export interface ProviderQuotaKeys {
   qwenBaseUrl?: string;
   aliyunAccessKeyId?: string;
   aliyunAccessKeySecret?: string;
+  volcAccessKeyId?: string;
+  volcSecretKey?: string;
 }
 
 let cached: { at: number; key: string; value: QuotaSnapshot } | undefined;
@@ -32,7 +35,7 @@ function quotaSettingsPath(): string {
 }
 
 export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuotaKeys = {}): Promise<QuotaSnapshot> {
-  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}`;
+  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}:${Boolean(providerKeys.volcAccessKeyId)}`;
   if (!force && cached && cached.key === keyFingerprint && Date.now() - cached.at < 30_000) return cached.value;
   const result: QuotaSnapshot = { ok: false, source: quotaSettingsPath(), fetchedAt: new Date().toISOString(), errors: [] };
   let cfg: any;
@@ -176,6 +179,47 @@ export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuo
     }
   } else {
     result.aliyun = { ok: false, error: '未配置阿里云 AccessKey' };
+  }
+
+  if (providerKeys.volcAccessKeyId && providerKeys.volcSecretKey) {
+    try {
+      const host = 'billing.volcengineapi.com';
+      const region = 'cn-beijing';
+      const service = 'billing';
+      const xDate = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+      const date = xDate.slice(0, 8);
+      const query = 'Action=QueryBalanceAcct&Version=2022-01-01';
+      const canonicalHeaders = `host:${host}\nx-date:${xDate}\n`;
+      const signedHeaders = 'host;x-date';
+      const payloadHash = crypto.createHash('sha256').update('').digest('hex');
+      const canonicalRequest = `GET\n/\n${query}\n${canonicalHeaders}\n${signedHeaders}\n${payloadHash}`;
+      const credentialScope = `${date}/${region}/${service}/request`;
+      const stringToSign = `HMAC-SHA256\n${xDate}\n${credentialScope}\n${crypto.createHash('sha256').update(canonicalRequest).digest('hex')}`;
+      const hmac = (key: Buffer | string, value: string) => crypto.createHmac('sha256', key).update(value).digest();
+      const kDate = hmac(providerKeys.volcSecretKey, date);
+      const kRegion = hmac(kDate, region);
+      const kService = hmac(kRegion, service);
+      const kSigning = hmac(kService, 'request');
+      const signature = crypto.createHmac('sha256', kSigning).update(stringToSign).digest('hex');
+      const authorization = `HMAC-SHA256 Credential=${providerKeys.volcAccessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+      const response = await fetch(`https://${host}/?${query}`, {
+        headers: { 'x-date': xDate, authorization, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data: any = await response.json();
+      if (!response.ok) throw new Error(`HTTP ${response.status} ${data?.ResponseMetadata?.Error?.Message || ''}`.trim());
+      const resultData = data.Result || data.result || {};
+      const raw = resultData.AvailableBalance ?? resultData.CashBalance ?? resultData.Balance;
+      const total = Number(raw);
+      if (!Number.isFinite(total)) throw new Error('响应中没有可用余额');
+      result.volcengine = { ok: true, currency: String(resultData.Currency || 'CNY'), total };
+      result.ok = true;
+    } catch (error) {
+      result.volcengine = { ok: false, error: (error as Error).message };
+      result.errors.push(`Volcengine: ${(error as Error).message}`);
+    }
+  } else {
+    result.volcengine = { ok: false, error: '未配置火山引擎 AccessKey' };
   }
 
   cached = { at: Date.now(), key: keyFingerprint, value: result };

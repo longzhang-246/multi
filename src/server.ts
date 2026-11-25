@@ -389,7 +389,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     return new DeepSeekPlanningClient();
   };
   const providerQuotaKeys = () => {
-    const keys: { openaiKey?: string; openaiBaseUrl?: string; qwenKey?: string; qwenBaseUrl?: string; aliyunAccessKeyId?: string; aliyunAccessKeySecret?: string } = {};
+    const keys: { openaiKey?: string; openaiBaseUrl?: string; qwenKey?: string; qwenBaseUrl?: string; aliyunAccessKeyId?: string; aliyunAccessKeySecret?: string; volcAccessKeyId?: string; volcSecretKey?: string } = {};
     for (const provider of settingsCenter.listProviders()) {
       if (!provider.enabled || (provider.kind !== 'openai' && provider.kind !== 'qwen')) continue;
       try {
@@ -401,6 +401,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     }
     const aliyun = settingsCenter.getAliyunCredentials();
     if (aliyun) { keys.aliyunAccessKeyId = aliyun.accessKeyId; keys.aliyunAccessKeySecret = aliyun.accessKeySecret; }
+    const volc = settingsCenter.getVolcengineCredentials();
+    if (volc) { keys.volcAccessKeyId = volc.accessKeyId; keys.volcSecretKey = volc.secretKey; }
     return keys;
   };
   const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
@@ -1986,8 +1988,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return writeJson(res, 200, { ok: true, aliyunConfigured: true });
         } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
       }
+      if (req.method === 'POST' && pathname === '/api/settings/billing/volcengine') {
+        const body = await readBody(req);
+        try {
+          settingsCenter.setVolcengineCredentials(String(body.accessKeyId || ''), String(body.secretKey || ''));
+          return writeJson(res, 200, { ok: true, volcengineConfigured: true });
+        } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+      }
       if (req.method === 'GET' && pathname === '/api/settings/billing') {
-        return writeJson(res, 200, { openaiConfigured: settingsCenter.hasOpenAiAdminKey(), aliyunConfigured: settingsCenter.hasAliyunCredentials() });
+        return writeJson(res, 200, { openaiConfigured: settingsCenter.hasOpenAiAdminKey(), aliyunConfigured: settingsCenter.hasAliyunCredentials(), volcengineConfigured: settingsCenter.hasVolcengineCredentials() });
       }
       if (req.method === 'POST' && pathname === '/api/settings/billing/openai') {
         const body = await readBody(req);
@@ -2007,6 +2016,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           else if (kind === 'openai' && quotas.openai?.ok) { ok = true; label = `$${Number(quotas.openai.creditUsd || 0).toFixed(2)}`; }
           else if (kind === 'qwen' && quotas.qwen?.ok) { ok = true; label = `${Number(quotas.qwen.remaining || 0).toFixed(2)}`; }
           else if (kind === 'qwen' && quotas.aliyun?.ok) { ok = true; label = `${quotas.aliyun.currency || 'CNY'} ${Number(quotas.aliyun.total || 0).toFixed(2)}`; }
+          else if (kind === 'doubao' && quotas.volcengine?.ok) { ok = true; label = `${quotas.volcengine.currency || 'CNY'} ${Number(quotas.volcengine.total || 0).toFixed(2)}`; }
           else if (kind === 'codex' && quotas.codex?.ok) {
             const p5 = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
             const pw = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));

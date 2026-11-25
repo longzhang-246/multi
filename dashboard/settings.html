@@ -76,6 +76,11 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
     <div class="grid"><label>AccessKey ID<input id="aliyunAccessKeyId" placeholder="LTAI..." autocomplete="off"></label><label>AccessKey Secret<input id="aliyunAccessKeySecret" type="password" placeholder="只显示一次" autocomplete="off"></label><div class="full row"><button class="primary" id="saveAliyunBilling" type="button">保存并查询余额</button><span id="aliyunBillingStatus" class="status"></span></div></div>
   </section>
 
+  <section>
+    <h2>火山引擎账单权限</h2><p class="sub">用于自动查询豆包/方舟所在火山引擎账户余额；只读 IAM AccessKey，DPAPI 加密保存。</p>
+    <div class="grid"><label>AccessKey ID<input id="volcAccessKeyId" placeholder="AK..." autocomplete="off"></label><label>Secret Access Key<input id="volcSecretKey" type="password" placeholder="只显示一次" autocomplete="off"></label><div class="full row"><button class="primary" id="saveVolcBilling" type="button">保存并查询余额</button><span id="volcBillingStatus" class="status"></span></div></div>
+  </section>
+
 </main>
 <div id="toast" class="toast"></div>
 <script src="settings.js"></script>

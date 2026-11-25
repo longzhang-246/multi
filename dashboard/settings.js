@@ -319,7 +319,22 @@ async function boot() {
     else $('#openaiAdminKeyStatus').textContent = '未配置 Admin Key';
     if (billing.aliyunConfigured) $('#aliyunBillingStatus').textContent = '已保存阿里云只读 AccessKey';
     else $('#aliyunBillingStatus').textContent = '未配置阿里云 AccessKey';
+    if (billing.volcengineConfigured) $('#volcBillingStatus').textContent = '已保存火山引擎只读 AccessKey';
+    else $('#volcBillingStatus').textContent = '未配置火山引擎 AccessKey';
   } catch { /* optional */ }
+  $('#saveVolcBilling').addEventListener('click', async () => {
+    const id = $('#volcAccessKeyId').value.trim();
+    const secret = $('#volcSecretKey').value.trim();
+    if (!id || !secret) { $('#volcBillingStatus').textContent = '请填写 AccessKey ID 和 Secret'; return; }
+    try {
+      await api('/api/settings/billing/volcengine', { method: 'POST', body: JSON.stringify({ accessKeyId: id, secretKey: secret }) });
+      $('#volcSecretKey').value = '';
+      $('#volcBillingStatus').textContent = '已加密保存，正在查询火山余额…';
+      await load();
+      await renderQuota(true);
+      $('#volcBillingStatus').textContent = '已保存并刷新余额';
+    } catch (error) { $('#volcBillingStatus').textContent = '失败：' + error.message; }
+  });
   $('#saveAliyunBilling').addEventListener('click', async () => {
     const id = $('#aliyunAccessKeyId').value.trim();
     const secret = $('#aliyunAccessKeySecret').value.trim();

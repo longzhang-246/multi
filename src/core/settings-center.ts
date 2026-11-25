@@ -195,6 +195,30 @@ export class SettingsCenter {
     } catch { return undefined; }
   }
 
+  hasVolcengineCredentials(): boolean {
+    const data = this.readBillingFile();
+    return Boolean(data.volcAccessKeyId && data.volcSecretKeyCipher);
+  }
+
+  setVolcengineCredentials(accessKeyId: string, secretKey: string): void {
+    const id = String(accessKeyId || '').trim();
+    const secret = String(secretKey || '').trim();
+    if (id.length < 16) throw new Error('火山 AccessKey ID 格式无效');
+    if (secret.length < 16) throw new Error('火山 Secret Access Key 格式无效');
+    const data = this.readBillingFile();
+    data.volcAccessKeyId = id;
+    data.volcSecretKeyCipher = protectSecret(secret);
+    this.writeBillingFile(data);
+  }
+
+  getVolcengineCredentials(): { accessKeyId: string; secretKey: string } | undefined {
+    try {
+      const data = this.readBillingFile();
+      if (!data.volcAccessKeyId || !data.volcSecretKeyCipher) return undefined;
+      return { accessKeyId: String(data.volcAccessKeyId), secretKey: unprotectSecret(data.volcSecretKeyCipher) };
+    } catch { return undefined; }
+  }
+
   private defaults(): AppSettings {
     const at = now();
     const providers: ProviderConfig[] = [
@@ -418,6 +442,11 @@ export class SettingsCenter {
     if (!provider) throw new Error('Provider 不存在');
     if (!input.modelId?.trim()) throw new Error('Model ID 必填');
     const model: ModelConfig = { id: id('model'), name: input.name?.trim() || input.modelId, modelId: input.modelId.trim(), roles: input.roles?.length ? input.roles : roles, enabled: input.enabled !== false, default: Boolean(input.default), contextLimit: Number(input.contextLimit || 64000) };
+    const usableDefault = provider.models.some((item) => item.default && item.modelId !== String(provider.kind));
+    if (!usableDefault) {
+      provider.models.forEach((item) => { item.default = false; });
+      model.default = true;
+    }
     if (model.default) provider.models.forEach((item) => { item.default = false; });
     else if (!provider.models.some((item) => item.default)) model.default = true;
     provider.models.push(model); provider.verification = undefined; provider.updatedAt = now(); this.save(); return model;
