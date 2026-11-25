@@ -112,6 +112,18 @@ kbd{font:10px/1.3 inherit;color:#607a69;background:#fbfdfb;border:1px solid #d3e
 .member-line{display:flex;align-items:center;gap:5px;margin-top:5px;min-width:0}.member-line .name{font-size:9px;color:#506d5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.member-line .model{margin-left:auto;font-size:8px;color:#8da093;white-space:nowrap}
 .history{display:grid;gap:4px}.history button{border:1px solid #e1ece5;background:#fbfdfb;border-radius:5px;padding:4px 5px;display:flex;align-items:center;gap:4px;font-size:8px;color:#668474;text-align:left}.history button:hover{border-color:#bed9c7;background:#f3faf5}.history button .ic{width:9px;height:9px;color:#5d997b}.history .when{margin-left:auto;color:#9bada0}
 .insp-foot{margin-top:auto;border-top:1px solid #e1ebe4;padding:10px 17px 14px;display:flex;align-items:center;justify-content:space-between;gap:5px;color:#96a79b;font-size:8px}.reduce{border:1px solid #dce9e0;background:#fbfdfb;color:#718a7a;border-radius:4px;padding:2px 4px;font-size:8px}
+.pulse-stage{position:relative;min-height:104px;display:flex;align-items:center;justify-content:center;gap:13px;flex-wrap:wrap;padding:13px 8px 9px;border:1px solid #e0ece4;border-radius:10px;background:radial-gradient(90% 120% at 50% 0%,#f2fbf5,#fbfdfb);overflow:hidden}
+.pulse-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(47,139,100,.08),transparent);transform:translateX(-100%);animation:pulseSweep 4.5s ease-in-out infinite}
+.pulse-orb{position:relative;z-index:1;display:grid;place-items:center;animation:pulseFloat 3.8s ease-in-out infinite;animation-delay:calc(var(--i,0)*-.55s)}
+.pulse-orb .av{width:40px;height:40px;border-radius:10px;box-shadow:0 3px 10px rgba(32,82,55,.12)}
+.pulse-stage.live .pulse-orb .av{box-shadow:0 0 0 3px rgba(47,139,100,.12),0 3px 14px rgba(32,82,55,.2)}
+.pulse-stage.live .pulse-orb:after{content:"";position:absolute;inset:-7px;border-radius:14px;border:1px solid rgba(47,139,100,.4);animation:pulseRing 1.8s ease-out infinite;animation-delay:calc(var(--i,0)*-.28s)}
+.pulse-label{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:8px;color:#8aa093;z-index:2}
+.pulse-stage.live .pulse-label{color:#2f7c59;font-weight:700}
+.pulse-empty{font-size:9px;color:#9aad9f}
+@keyframes pulseFloat{0%,100%{transform:translateY(1px)}50%{transform:translateY(-5px)}}
+@keyframes pulseRing{0%{transform:scale(.82);opacity:.6}100%{transform:scale(1.22);opacity:0}}
+@keyframes pulseSweep{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
 /* avatars */
 .av{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none;position:relative;overflow:hidden;background:var(--c,#5b8f76)}.av .ic{width:55%;height:55%}.av:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%);pointer-events:none}.av.brand{background:#fff;border:1px solid #dce8df;padding:4px}.av.brand img{width:100%;height:100%;object-fit:contain;display:block}.av.brand:after{display:none}.av.brand-deepseek{background:#fff url('assets/providers/deepseek.svg') center/72% no-repeat}.av.brand-openai{background:#fff url('assets/providers/openai.svg') center/66% no-repeat}.av.brand-anthropic{background:#fff url('assets/providers/anthropic.svg') center/62% no-repeat}.av.brand-qwen{background:#fff url('assets/providers/qwen.svg') center/70% no-repeat}
 .av.violet{background:linear-gradient(145deg,#8b77e7,#6250bf)}.av.blue{background:linear-gradient(145deg,#5d93cf,#326699)}.av.green{background:linear-gradient(145deg,#58a77e,#2c7657)}.av.orange{background:linear-gradient(145deg,#d29a62,#a8662c)}.av.red{background:linear-gradient(145deg,#ce7b70,#aa4c43)}.av.user{background:linear-gradient(145deg,#91a99b,#5d7869)}
@@ -197,7 +209,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
     <div id="planLock" class="plan-lock"></div>
     <div class="section" id="usageSection"><div class="section-head"><b>消耗</b><span>本群 / 今日</span></div><div id="usageSummary"></div></div>
     <div id="blocked"></div>
-    <div class="section"><div class="section-head"><b>Agent 交接</b><button id="replay" type="button"><svg class="ic"><use href="#i-replay"></use></svg>重播</button></div><div class="handoff"><div class="handoff-top"><b id="handoffTitle">审查 Agent → 测试 Agent</b><span id="handoffStatus">已接收</span></div><div class="transfer" id="transfer"><div class="endpoint" id="from"></div><div class="track"><svg class="plane"><use href="#i-send"></use></svg><span class="head">›</span><span class="flight">paper plane</span></div><div class="endpoint" id="to"></div></div><div class="handoff-meta"><span id="handoffNote"></span><b id="handoffTime"></b></div><div class="event" id="handoffEvent"></div></div></div>
+    <div class="section"><div class="section-head"><b>模型联动</b><span id="modelPulseState">待机</span></div><div id="modelPulse" class="pulse-stage"></div><div class="handoff" style="display:none"><div class="handoff-top"><b id="handoffTitle">审查 Agent → 测试 Agent</b><span id="handoffStatus">已接收</span></div><div class="transfer" id="transfer"><div class="endpoint" id="from"></div><div class="track"><svg class="plane"><use href="#i-send"></use></svg><span class="head">›</span><span class="flight">paper plane</span></div><div class="endpoint" id="to"></div></div><div class="handoff-meta"><span id="handoffNote"></span><b id="handoffTime"></b></div><div class="event" id="handoffEvent"></div></div></div>
     <div class="section"><div class="section-head"><b>本群模型</b><span id="modelCount"></span></div><div class="models" id="models"></div></div>
     <div class="section"><div class="section-head"><b>历史交接</b><span>运行事件</span></div><div class="history" id="history"></div></div>
     <div class="insp-foot"><span>演示数据 · 不写回项目</span><button class="reduce" id="reduce" type="button">减少动效</button></div>
@@ -369,6 +381,13 @@ function renderModels(){
   $('#modelCount').textContent=(g.suggestion?1:real.length)+' 位 Agent · '+(g.suggestion?1:uniq.length)+' 个模型';
   const memberBox=document.querySelector('#members'); if(memberBox) memberBox.innerHTML=real.map(m=>`<div class="member-line">${av(m)}<span class="name">${esc(shortName(m.name))}</span><span class="model">${esc(m.model)}</span></div>`).join('');
   $('#history').innerHTML=g.handoffList.length?g.handoffList.map(h=>{const f=member(g,h.from),t=member(g,h.to);return `<button data-history="${h.id}" type="button">${IC('send')}<span>${esc(role(f)[2])} → ${esc(role(t)[2])}</span><span class="when">${esc(h.at)}</span></button>`}).join(''):'<div class="empty" style="padding:7px">暂无历史交接</div>';
+  const pulse=document.querySelector('#modelPulse'); if(pulse){
+    const live=Boolean(g.workStarted)&&Object.values(g.tasks||{}).some(x=>['running','testing','repairing','reviewing'].includes(x.status));
+    pulse.classList.toggle('live',live);
+    pulse.innerHTML=uniq.length?uniq.map((m,i)=>`<div class="pulse-orb" style="--i:${i}">${av(m)}</div>`).join(''):'<span class="pulse-empty">还没有模型</span>';
+    pulse.insertAdjacentHTML('beforeend',`<div class="pulse-label">${live?'实时运行 · 模型联动中':`待机 · ${uniq.length} 个模型`}</div>`);
+    const state=document.querySelector('#modelPulseState'); if(state) state.textContent=live?'实时运行':'待机';
+  }
 }
 function renderComposer(){
   const g=active();
