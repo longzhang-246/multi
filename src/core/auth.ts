@@ -122,6 +122,7 @@ export class AuthService {
       if (method === 'GET' && (pathname === '/api/settings' || pathname.startsWith('/api/settings/'))) return true;
       if (method === 'POST' && /^\/api\/settings\/providers\/[^/]+\/models\/[^/]+\/balance$/.test(pathname)) return true;
       if (method === 'POST' && pathname === '/api/settings/billing/openai') return true;
+      if (method === 'POST' && pathname === '/api/settings/billing/aliyun') return true;
       if (pathname === '/api/quotas' && method === 'GET') return true;
       if (pathname === '/api/manual' || pathname.startsWith('/api/manual/')) return true;
       return false;

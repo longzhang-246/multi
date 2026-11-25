@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 export interface QuotaSnapshot {
   ok: boolean;
@@ -10,6 +11,7 @@ export interface QuotaSnapshot {
   codex?: { ok: boolean; plan?: string; primaryUsed?: number; secondaryUsed?: number; primaryResetAt?: number; secondaryResetAt?: number; error?: string };
   openai?: { ok: boolean; creditUsd?: number; error?: string };
   qwen?: { ok: boolean; remaining?: number; note?: string; error?: string };
+  aliyun?: { ok: boolean; currency?: string; total?: number; error?: string };
   errors: string[];
 }
 
@@ -18,6 +20,8 @@ export interface ProviderQuotaKeys {
   openaiBaseUrl?: string;
   qwenKey?: string;
   qwenBaseUrl?: string;
+  aliyunAccessKeyId?: string;
+  aliyunAccessKeySecret?: string;
 }
 
 let cached: { at: number; key: string; value: QuotaSnapshot } | undefined;
@@ -28,7 +32,7 @@ function quotaSettingsPath(): string {
 }
 
 export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuotaKeys = {}): Promise<QuotaSnapshot> {
-  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}`;
+  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}`;
   if (!force && cached && cached.key === keyFingerprint && Date.now() - cached.at < 30_000) return cached.value;
   const result: QuotaSnapshot = { ok: false, source: quotaSettingsPath(), fetchedAt: new Date().toISOString(), errors: [] };
   let cfg: any;
@@ -139,6 +143,39 @@ export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuo
     }
   } else {
     result.qwen = { ok: false, error: '未配置 Qwen Key' };
+  }
+
+  if (providerKeys.aliyunAccessKeyId && providerKeys.aliyunAccessKeySecret) {
+    try {
+      const percent = (value: string) => encodeURIComponent(value).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()).replace(/%7E/g, '~');
+      const params: Record<string, string> = {
+        AccessKeyId: providerKeys.aliyunAccessKeyId,
+        Action: 'QueryAccountBalance',
+        Format: 'JSON',
+        SignatureMethod: 'HMAC-SHA1',
+        SignatureNonce: crypto.randomUUID(),
+        SignatureVersion: '1.0',
+        Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        Version: '2017-12-14',
+      };
+      const canonical = Object.keys(params).sort().map((key) => `${percent(key)}=${percent(params[key])}`).join('&');
+      const stringToSign = `GET&%2F&${percent(canonical)}`;
+      const signature = crypto.createHmac('sha1', providerKeys.aliyunAccessKeySecret + '&').update(stringToSign).digest('base64');
+      const url = `https://business.aliyuncs.com/?${canonical}&Signature=${percent(signature)}`;
+      const response = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
+      const data: any = await response.json();
+      if (!response.ok || (data.Code && String(data.Code) !== '200')) throw new Error(data.Message || `HTTP ${response.status}`);
+      const info = data.Data || {};
+      const total = Number(info.AvailableAmount ?? info.AvailableCashAmount ?? NaN);
+      if (!Number.isFinite(total)) throw new Error('响应中没有可用金额');
+      result.aliyun = { ok: true, currency: String(info.Currency || 'CNY'), total };
+      result.ok = true;
+    } catch (error) {
+      result.aliyun = { ok: false, error: (error as Error).message };
+      result.errors.push(`Aliyun: ${(error as Error).message}`);
+    }
+  } else {
+    result.aliyun = { ok: false, error: '未配置阿里云 AccessKey' };
   }
 
   cached = { at: Date.now(), key: keyFingerprint, value: result };

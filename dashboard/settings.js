@@ -317,7 +317,22 @@ async function boot() {
     const billing = await api('/api/settings/billing');
     if (billing.openaiConfigured) $('#openaiAdminKeyStatus').textContent = '已保存 Admin Key，正在查询余额…';
     else $('#openaiAdminKeyStatus').textContent = '未配置 Admin Key';
+    if (billing.aliyunConfigured) $('#aliyunBillingStatus').textContent = '已保存阿里云只读 AccessKey';
+    else $('#aliyunBillingStatus').textContent = '未配置阿里云 AccessKey';
   } catch { /* optional */ }
+  $('#saveAliyunBilling').addEventListener('click', async () => {
+    const id = $('#aliyunAccessKeyId').value.trim();
+    const secret = $('#aliyunAccessKeySecret').value.trim();
+    if (!id || !secret) { $('#aliyunBillingStatus').textContent = '请填写 AccessKey ID 和 Secret'; return; }
+    try {
+      await api('/api/settings/billing/aliyun', { method: 'POST', body: JSON.stringify({ accessKeyId: id, accessKeySecret: secret }) });
+      $('#aliyunAccessKeySecret').value = '';
+      $('#aliyunBillingStatus').textContent = '已加密保存，正在查询阿里云余额…';
+      await load();
+      await renderQuota(true);
+      $('#aliyunBillingStatus').textContent = '已保存并刷新余额';
+    } catch (error) { $('#aliyunBillingStatus').textContent = '失败：' + error.message; }
+  });
   $('#saveOpenAiAdminKey').addEventListener('click', async () => {
     const key = $('#openaiAdminKey').value.trim();
     if (!key) { $('#openaiAdminKeyStatus').textContent = '请输入 Admin Key'; return; }

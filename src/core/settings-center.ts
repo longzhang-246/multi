@@ -143,25 +143,55 @@ export class SettingsCenter {
     this.data = this.load();
   }
 
+  private readBillingFile(): any {
+    try { return JSON.parse(fs.readFileSync(this.billingFile, 'utf8')); } catch { return {}; }
+  }
+
+  private writeBillingFile(value: any): void {
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    fs.writeFileSync(this.billingFile, JSON.stringify({ ...value, updatedAt: now() }, null, 2), 'utf8');
+  }
+
   hasOpenAiAdminKey(): boolean {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(this.billingFile, 'utf8')) as { openaiAdminKeyCipher?: string };
-      return Boolean(parsed.openaiAdminKeyCipher);
-    } catch { return false; }
+    return Boolean(this.readBillingFile().openaiAdminKeyCipher);
   }
 
   setOpenAiAdminKey(adminKey: string): void {
     const key = String(adminKey || '').trim();
     if (key.length < 20) throw new Error('OpenAI Admin Key 格式无效');
-    fs.mkdirSync(this.dataDir, { recursive: true });
-    fs.writeFileSync(this.billingFile, JSON.stringify({ openaiAdminKeyCipher: protectSecret(key), updatedAt: now() }, null, 2), 'utf8');
+    const data = this.readBillingFile();
+    data.openaiAdminKeyCipher = protectSecret(key);
+    this.writeBillingFile(data);
   }
 
   getOpenAiAdminKey(): string | undefined {
     try {
-      const parsed = JSON.parse(fs.readFileSync(this.billingFile, 'utf8')) as { openaiAdminKeyCipher?: string };
-      if (!parsed.openaiAdminKeyCipher) return undefined;
-      return unprotectSecret(parsed.openaiAdminKeyCipher);
+      const cipher = this.readBillingFile().openaiAdminKeyCipher;
+      return cipher ? unprotectSecret(cipher) : undefined;
+    } catch { return undefined; }
+  }
+
+  hasAliyunCredentials(): boolean {
+    const data = this.readBillingFile();
+    return Boolean(data.aliyunAccessKeyId && data.aliyunAccessKeySecretCipher);
+  }
+
+  setAliyunCredentials(accessKeyId: string, accessKeySecret: string): void {
+    const id = String(accessKeyId || '').trim();
+    const secret = String(accessKeySecret || '').trim();
+    if (!/^LTAI[A-Za-z0-9]+$/.test(id)) throw new Error('AccessKey ID 格式无效（通常以 LTAI 开头）');
+    if (secret.length < 16) throw new Error('AccessKey Secret 格式无效');
+    const data = this.readBillingFile();
+    data.aliyunAccessKeyId = id;
+    data.aliyunAccessKeySecretCipher = protectSecret(secret);
+    this.writeBillingFile(data);
+  }
+
+  getAliyunCredentials(): { accessKeyId: string; accessKeySecret: string } | undefined {
+    try {
+      const data = this.readBillingFile();
+      if (!data.aliyunAccessKeyId || !data.aliyunAccessKeySecretCipher) return undefined;
+      return { accessKeyId: String(data.aliyunAccessKeyId), accessKeySecret: unprotectSecret(data.aliyunAccessKeySecretCipher) };
     } catch { return undefined; }
   }
 
