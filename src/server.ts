@@ -214,7 +214,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
   const leadershipProjectId = 'project-leadership-software';
   const leadershipProjectType = 'leadership-software';
+  const suggestionProjectType = 'suggestion';
   const softwareReportsPath = path.join(dataDir, 'software-reports.json');
+  const isSoftwareSourcePath = (candidate: string): boolean => {
+    const target = path.resolve(candidate);
+    const roots = [process.env.MDC_SOFTWARE_ROOT, path.resolve(__dirname, '..', '..'), process.cwd()]
+      .filter((root): root is string => Boolean(root))
+      .map((root) => path.resolve(root));
+    if (roots.some((root) => target === root || target.startsWith(root + path.sep))) return true;
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(target, 'package.json'), 'utf8'));
+      return pkg?.name === 'multi-ai-dev-console' || pkg?.productName === 'Multi-AI Studio';
+    } catch { return false; }
+  };
   const readSoftwareReports = (): Array<Record<string, any>> => {
     try { const parsed = JSON.parse(fs.readFileSync(softwareReportsPath, 'utf8')); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
   };
@@ -225,7 +237,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     fs.renameSync(temporary, softwareReportsPath);
   };
   const isLeadership = (project: { id?: string; projectType?: string } | undefined) =>
-    Boolean(project && (project.id === leadershipProjectId || project.projectType === leadershipProjectType));
+    Boolean(project && project.projectType === leadershipProjectType);
+  const isSuggestion = (project: { id?: string; projectType?: string } | undefined) =>
+    Boolean(project && project.projectType === suggestionProjectType);
   const planChangesPath = path.join(dataDir, 'plan-changes.json');
   const roleTemplatesPath = path.join(dataDir, 'config', 'role-templates.json');
   const defaultRoleTemplates: Record<string, string[]> = {
@@ -290,23 +304,29 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       settingsCenter.createProvider({ kind: 'custom', name: workBuddyName, baseUrl: workBuddyGateway.baseUrl, models: workBuddyModels }, workBuddyGateway.token);
     }
   }
-  if (options.enableLeadershipGroup || process.env.MDC_LEADERSHIP_GROUP === '1') {
-    let leadership = store.state.projects.find((project) => project.id === leadershipProjectId || project.projectType === leadershipProjectType);
-    if (!leadership) {
-      const team = settingsCenter.getDefaultTeam();
-      leadership = store.createProject({
-        id: leadershipProjectId,
-        name: '领导群 · 软件本体',
-        description: '软件自身修复、界面 UI 调整与各群软件问题上报处理；不可删除。',
-        projectType: leadershipProjectType,
-        rootPath: process.env.MDC_LEADERSHIP_ROOT || path.resolve(__dirname, '..', '..'),
-        baseBranch: 'main',
-        teamId: team.id,
-        leadAgentId: team.members.find((member) => member.isLead)?.agentId,
-      });
-    } else if (leadership.archived) {
-      store.restoreProject(leadership.id);
-    }
+  const suggestionRoot = path.join(dataDir, 'suggestions');
+  fs.mkdirSync(suggestionRoot, { recursive: true });
+  const existingSuggestion = store.state.projects.find((project) => project.id === leadershipProjectId || project.projectType === leadershipProjectType || project.projectType === suggestionProjectType);
+  if (existingSuggestion) {
+    if (existingSuggestion.archived) store.restoreProject(existingSuggestion.id);
+    store.updateProject(existingSuggestion.id, {
+      name: '建议群 · 软件改进',
+      description: '接收其他群大脑提交的软件改进建议；只讨论方案，不修改软件源码，不派发代码任务。',
+      projectType: suggestionProjectType,
+      rootPath: suggestionRoot,
+    });
+  } else if (options.enableLeadershipGroup || process.env.MDC_LEADERSHIP_GROUP === '1') {
+    const team = settingsCenter.getDefaultTeam();
+    store.createProject({
+      id: leadershipProjectId,
+      name: '建议群 · 软件改进',
+      description: '接收其他群大脑提交的软件改进建议；只讨论方案，不修改软件源码，不派发代码任务。',
+      projectType: suggestionProjectType,
+      rootPath: suggestionRoot,
+      baseBranch: 'main',
+      teamId: team.id,
+      leadAgentId: team.members.find((member) => member.isLead)?.agentId,
+    });
   }
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   const collaboration = new CollaborationStore(baseDir);
@@ -857,6 +877,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         }
         let project;
         try {
+          const requestedRoot = typeof body.rootPath === 'string' ? body.rootPath.trim() : '';
+          if (requestedRoot && isSoftwareSourcePath(requestedRoot)) {
+            return writeJson(res, 403, { error: '不允许任何群把软件本体源码目录绑定为项目；软件改进只接收建议。' });
+          }
           project = createProjectFromInput(store, dataDir, {
             name,
             description,
@@ -883,7 +907,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!sourceProject) return writeJson(res, 404, { error: '项目不存在' });
         if (req.method === 'GET') {
           const reports = readSoftwareReports();
-          if (!isLeadership(sourceProject)) return writeJson(res, 200, { reports: reports.filter((item) => item.sourceProjectId === sourceProjectId) });
+          if (!isSuggestion(sourceProject)) return writeJson(res, 200, { reports: reports.filter((item) => item.sourceProjectId === sourceProjectId) });
           const queue = reports.filter((item) => item.status === 'queued').sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
           return writeJson(res, 200, {
             reports: reports.map((item) => ({
@@ -893,21 +917,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             processing: reports.find((item) => item.status === 'processing') || null,
           });
         }
-        if (isLeadership(sourceProject)) return writeJson(res, 400, { error: '领导群只处理其他群上报的软件问题' });
+        if (isSuggestion(sourceProject)) return writeJson(res, 400, { error: '建议群只接收其他群提交的建议，不处理代码任务' });
         const body = await readBody(req);
         const title = String(body.title || '').trim();
         const description = String(body.description || '').trim();
-        if (!title || !description) return writeJson(res, 400, { error: '软件问题标题和说明必填' });
-        const leadership = store.state.projects.find((project) => isLeadership(project));
-        if (!leadership) return writeJson(res, 409, { error: '领导群不存在，无法接收上报' });
+        if (!title || !description) return writeJson(res, 400, { error: '建议标题和说明必填' });
+        const suggestion = store.state.projects.find((project) => isSuggestion(project));
+        if (!suggestion) return writeJson(res, 409, { error: '建议群不存在，无法接收建议' });
         const sourceTeam = settingsCenter.getTeam(sourceProject.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         const sourceManagerId = sourceProject.leadAgentId
           || sourceTeam.members.find((member) => member.isLead)?.agentId
           || sourceTeam.members.find((member) => member.enabled)?.agentId;
         const sourceManager = settingsCenter.listAgents().find((agent) => agent.id === sourceManagerId);
         if (!sourceManager) return writeJson(res, 409, { error: '项目群没有可用的群管理 Agent' });
-        const leadershipTeam = settingsCenter.getTeam(leadership.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
-        const leadershipManagerId = leadership.leadAgentId
+        const leadershipTeam = settingsCenter.getTeam(suggestion.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const leadershipManagerId = suggestion.leadAgentId
           || leadershipTeam.members.find((member) => member.isLead)?.agentId
           || leadershipTeam.members.find((member) => member.enabled)?.agentId;
         const leadershipManager = settingsCenter.listAgents().find((agent) => agent.id === leadershipManagerId);
@@ -918,17 +942,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           reporterAgentId: sourceManager.id, reporterName: sourceManager.name,
           reportedBy: sourceManager.name,
           leaderAgentId: leadershipManager?.id || '',
-          leaderName: leadershipManager?.name || '领导群',
+          leaderName: leadershipManager?.name || '建议群',
           createdAt: nowIso(), updatedAt: nowIso(),
         };
         writeSoftwareReports([...readSoftwareReports(), report]);
         try {
-          const conversation = collaboration.ensureDefault(leadership.id);
-          collaboration.appendMessage(leadership.id, conversation.id, {
+          const conversation = collaboration.ensureDefault(suggestion.id);
+          collaboration.appendMessage(suggestion.id, conversation.id, {
             senderAgentId: sourceManager.id,
             receiverAgentId: leadershipManager?.id,
             messageType: 'agent_message',
-            content: `【软件问题上报 · 来自「${sourceProject.name}」群管理 ${sourceManager.name}】${report.title}\n${report.description}\n范围：${report.area}`,
+            content: `【软件改进建议 · 来自「${sourceProject.name}」群管理 ${sourceManager.name}】${report.title}\n${report.description}\n范围：${report.area}`,
           });
         } catch { /* report remains actionable even if chat file is unavailable */ }
         return writeJson(res, 201, { report });
@@ -939,44 +963,44 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const reportId = decodeURIComponent(softwareReportActionMatch[2]);
         const action = softwareReportActionMatch[3];
         const project = store.getProject(projectId);
-        if (!project || !isLeadership(project)) return writeJson(res, 403, { error: '只有领导群可以处理软件问题' });
+        if (!project || !isSuggestion(project)) return writeJson(res, 403, { error: '只有建议群可以处理建议' });
         const body = await readBody(req);
         const reports = readSoftwareReports();
         const report = reports.find((item) => item.id === reportId);
-        if (!report) return writeJson(res, 404, { error: '软件问题不存在' });
+        if (!report) return writeJson(res, 404, { error: '建议不存在' });
         const conversation = collaboration.ensureDefault(projectId);
         if (action === 'process') {
           if (reports.some((item) => item.status === 'processing' && item.id !== reportId)) {
-            return writeJson(res, 409, { error: '领导群当前还有问题在处理，请先解决再取下一项' });
+            return writeJson(res, 409, { error: '建议群当前还有建议在处理，请先处理再取下一项' });
           }
-          if (report.status !== 'queued') return writeJson(res, 409, { error: '该问题不在排队状态' });
+          if (report.status !== 'queued') return writeJson(res, 409, { error: '该建议不在排队状态' });
           report.status = 'processing'; report.startedAt = nowIso(); report.updatedAt = nowIso();
           writeSoftwareReports(reports);
           collaboration.appendMessage(projectId, conversation.id, {
-            content: `【领导群开始处理】${report.title}\n来源：${report.sourceProjectName} · 上报人：${report.reportedBy || '提交人'}`,
+            content: `【建议群开始讨论】${report.title}\n来源：${report.sourceProjectName} · 提交人：${report.reportedBy || '提交人'}`,
             messageType: 'system_event',
           });
           return writeJson(res, 200, { report });
         }
-        if (report.status !== 'processing') return writeJson(res, 409, { error: '请先处理该问题，再标记解决' });
+        if (report.status !== 'processing') return writeJson(res, 409, { error: '请先处理该建议，再标记完成' });
         const resolution = String(body.resolution || '').trim();
-        if (!resolution) return writeJson(res, 400, { error: '解决说明必填' });
+        if (!resolution) return writeJson(res, 400, { error: '处理说明必填' });
         report.status = 'resolved'; report.resolution = resolution.slice(0, 2000);
         report.resolvedAt = nowIso(); report.updatedAt = nowIso();
         writeSoftwareReports(reports);
         collaboration.appendMessage(projectId, conversation.id, {
-          content: `【领导群已解决】${report.title}\n${report.resolution}`,
+          content: `【建议群已处理】${report.title}\n${report.resolution}`,
           messageType: 'system_event',
         });
         try {
           const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
           collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
-            content: `【领导群回复给群管理 ${report.reporterName || '群管理'}】关于“${report.title}”：${report.resolution}`,
+            content: `【建议群回复给群管理 ${report.reporterName || '群管理'}】关于“${report.title}”：${report.resolution}`,
             senderAgentId: report.leaderAgentId || undefined,
             receiverAgentId: report.reporterAgentId || undefined,
             messageType: 'system_event',
           });
-        } catch { /* source project may have been removed; leadership record stays */ }
+        } catch { /* source project may have been removed; suggestion record stays */ }
         return writeJson(res, 200, { report });
       }
       const softwareReleaseMatch = /^\/api\/projects\/([^/]+)\/software-release\/approve$/.exec(pathname);
