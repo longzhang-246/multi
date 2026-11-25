@@ -78,11 +78,12 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
   const tokenField = input.kind === 'openai' && /^(gpt-6|gpt-5|o\d)/i.test(input.model)
     ? 'max_completion_tokens'
     : 'max_tokens';
+  const tokenLimit = /kimi[-_]?k3|\bk3\b/i.test(input.model) ? 2048 : PROBE_OUTPUT_TOKEN_LIMIT;
   const body = {
     model: input.model,
     messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
     stream: false,
-    [tokenField]: PROBE_OUTPUT_TOKEN_LIMIT,
+    [tokenField]: tokenLimit,
   };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 20000);
@@ -137,7 +138,7 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
       };
     }
     const payload = parsed as {
-      choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>;
+      choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown }; finish_reason?: unknown }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; prompt_tokens_details?: { cached_tokens?: number }; prompt_cache_hit_tokens?: number };
       error?: unknown;
     } | undefined;
@@ -154,7 +155,10 @@ export async function probeProviderModel(input: ProviderProbeInput): Promise<Pro
       };
     }
     const choice = choices[0];
-    const generated = typeof choice?.message?.content === 'string' && Boolean(choice.message.content.trim());
+    const generatedText = typeof choice?.message?.content === 'string' && choice.message.content.trim()
+      ? choice.message.content
+      : typeof choice?.message?.reasoning_content === 'string' ? choice.message.reasoning_content : '';
+    const generated = Boolean(generatedText.trim());
     return {
       ok: generated,
       reason: generated ? undefined : '响应中没有有效生成内容',

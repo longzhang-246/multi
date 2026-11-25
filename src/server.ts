@@ -366,7 +366,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       || provider?.models.find((entry) => entry.enabled)?.modelId;
     if (kind === 'deepseek') return new DeepSeekProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel });
     if (kind === 'qwen') return new QwenProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel });
-    return new OpenAiProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel });
+    const reasoningBudget = /kimi[-_]?k3|\bk3\b/i.test(selectedModel || '') ? 8192 : undefined;
+    return new OpenAiProvider({ apiKey, baseUrl: provider?.baseUrl || undefined, model: selectedModel, ...(reasoningBudget ? { maxOutputTokens: reasoningBudget } : {}) });
   };
 
   // 启动时进行状态核对：Running 任务回到 Ready，未结束 Run 标记 crashed。

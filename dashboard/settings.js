@@ -81,8 +81,9 @@ function renderProviders() {
   if ($('#providerSelect')) {
     const current = $('#providerSelect').value;
     $('#providerSelect').innerHTML = providerOptions(current);
-    const first = (settings.providers || [])[0];
-    if (!current && first) $('#baseUrl').value = first.baseUrl || '';
+    const selected = (settings.providers || []).find((item) => item.id === ($('#providerSelect').value || current))
+      || (settings.providers || [])[0];
+    if (selected) $('#baseUrl').value = selected.baseUrl || '';
   }
 }
 

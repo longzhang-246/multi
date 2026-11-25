@@ -217,7 +217,7 @@ export class OpenAiGptProvider {
     let parsed: {
       choices?: Array<{
         finish_reason?: string;
-        message?: { content?: string | null; refusal?: string | null };
+        message?: { content?: string | null; reasoning_content?: string | null; refusal?: string | null };
       }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
@@ -230,7 +230,7 @@ export class OpenAiGptProvider {
     if (!choice) {
       throw new GptResponseError('GPT 响应没有 choices', text, response.status, 'no_choices');
     }
-    const content = choice.message?.content;
+    const content = choice.message?.content || choice.message?.reasoning_content;
     if (choice.message?.refusal) {
       throw new GptResponseError(
         `GPT refusal: ${choice.message.refusal}`,
