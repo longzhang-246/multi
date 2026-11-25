@@ -44,9 +44,9 @@ function logo(provider) {
   if (value.includes('anthropic') || value.includes('claude')) return 'assets/providers/anthropic.svg';
   if (value.includes('qwen') || value.includes('千问')) return 'assets/providers/qwen.svg';
   if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
-  if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.svg';
+  if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.png';
   if (value.includes('workbuddy') || value.includes('work buddy')) return 'assets/providers/workbuddy.svg';
-  if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.svg';
+  if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.png';
   return 'assets/providers/generic.svg';
 }
 
