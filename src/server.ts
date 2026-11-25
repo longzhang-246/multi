@@ -1234,7 +1234,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           } else if (kind === 'codex' && quota.codex?.ok) {
             fiveHourRemaining = Math.max(0, 100 - Number(quota.codex.primaryUsed || 0));
             weeklyRemaining = Math.max(0, 100 - Number(quota.codex.secondaryUsed || 0));
-            externalOk = fiveHourRemaining > 0 && weeklyRemaining > 0;
+            externalOk = fiveHourRemaining > 20 && weeklyRemaining > 20;
             externalLabel = `5小时剩余 ${fiveHourRemaining.toFixed(0)}% · 每周剩余 ${weeklyRemaining.toFixed(0)}%`;
           } else if (kind === 'codex') {
             externalOk = false;
@@ -1279,7 +1279,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           };
         });
         const brainMessages = [
-          { role: 'system' as const, content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 必须同时看 fiveHourRemaining 和 weeklyRemaining，任何一个为 0 或 unavailable 都不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+          { role: 'system' as const, content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 必须同时满足 fiveHourRemaining > 20 且 weeklyRemaining > 20；任一不超过 20、为 0 或 unavailable 都不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
           { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
         ];
         let selected: typeof brainCandidates[number] | undefined;
