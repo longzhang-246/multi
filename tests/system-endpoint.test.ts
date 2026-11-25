@@ -6,8 +6,8 @@ import { startServer } from '../src/server';
 import { tempDir } from './helpers';
 
 test('V1.2 UI contract：四模型矩阵、标准动态层与真实 /api/system', async () => {
-  const html = fs.readFileSync(path.join(process.cwd(), 'dashboard', 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(process.cwd(), 'dashboard', 'command.js'), 'utf8');
+  const html = fs.readFileSync(path.join(process.cwd(), 'legacy-dashboard', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(process.cwd(), 'legacy-dashboard', 'command.js'), 'utf8');
   for (const model of ['deepseek', 'openai', 'codex', 'qwen']) assert.match(html, new RegExp(`data-model="${model}"`));
   assert.doesNotMatch(html, /data-performance="(?:high|balanced|low)"/);
   assert.doesNotMatch(js, /performanceSwitch|perfKey|setPerf/);

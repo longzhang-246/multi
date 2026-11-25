@@ -648,7 +648,8 @@
         group.conversationId = discussion.conversationId || group.conversationId;
         await reloadActive();
         B.toast('负责人在群里完成分工，开始执行任务');
-        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: text }) });
+        const brief = (discussion.messages || []).map((message) => `${message.agentName}(${message.role}): ${message.content}`).join('\n').slice(0, 1600);
+        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: `${text}\n\n[团队讨论结论，执行时必须遵循负责人分工]\n${brief}` }) });
         B.toast(`任务已提交 · ${run.runId || '运行中'}`);
         scheduleRefresh();
       } else {
@@ -1275,7 +1276,7 @@
     }, true);
     document.addEventListener('keydown', (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); event.stopImmediatePropagation(); openRealApi();
+        event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();
       }
       if ((event.ctrlKey || event.metaKey) && event.key === ',') {
         event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();

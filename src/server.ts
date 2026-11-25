@@ -373,6 +373,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
    * the default team; if a team has no usable member for the role we still fall
    * back to the previous global selector so 1.0.8 behavior is preserved.
    */
+  const configuredDeepSeekClient = () => {
+    const provider = settingsCenter.listProviders().find((item) => item.kind === 'deepseek' && item.enabled);
+    if (!provider) return new DeepSeekPlanningClient();
+    try {
+      const secret = settingsCenter.providerSecret(provider.id);
+      const model = provider.models.find((item) => item.enabled && item.default)?.modelId
+        || provider.models.find((item) => item.enabled)?.modelId
+        || modelFor('deepseek');
+      if (secret.storage === 'readable' && secret.apiKey) {
+        return new DeepSeekPlanningClient(secret.apiKey, provider.baseUrl || 'https://api.deepseek.com', model);
+      }
+    } catch { /* fall back to environment */ }
+    return new DeepSeekPlanningClient();
+  };
   const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
     const project = store.getProject(projectId);
     const leadershipPermissions: Record<string, string[]> = {
@@ -2165,7 +2179,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
           const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;
           const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value: unknown): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : (requestedProvider ? [] : undefined);
-          const client = new DeepSeekPlanningClient();
+          const client = configuredDeepSeekClient();
           const qwenProvider = executionProvider('qwen') as QwenProvider;
           const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
           const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
@@ -2270,7 +2284,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (req.method === 'POST' && action === 'recover') {
           const body = await readBody(req);
           try {
-            const client = new DeepSeekPlanningClient();
+            const client = configuredDeepSeekClient();
             const manualRun = orchestrationService.get(runId);
             const manualPlan = manualRun?.manualPlanId ? manualPlans.get(manualRun.manualPlanId) : undefined;
             if (manualRun?.manualPlanId && (!manualPlan || manualPlan.status !== 'approved')) {
@@ -2353,7 +2367,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
         const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
-        const client = new DeepSeekPlanningClient();
+        const client = configuredDeepSeekClient();
         const qwenProvider = executionProvider('qwen') as QwenProvider;
         const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
         const commanderProvider = process.env.MDC_COMMANDER_PROVIDER || 'qwen';
