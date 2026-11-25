@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { readWorkBuddyQuota } from './workbuddy-quota';
 
 export interface QuotaSnapshot {
   ok: boolean;
@@ -13,6 +14,7 @@ export interface QuotaSnapshot {
   qwen?: { ok: boolean; remaining?: number; note?: string; error?: string };
   aliyun?: { ok: boolean; currency?: string; total?: number; error?: string };
   volcengine?: { ok: boolean; currency?: string; total?: number; freeTotalTokens?: number; freeUsedTokens?: number; freeRemainingTokens?: number; error?: string };
+  workbuddy?: { ok: boolean; credits?: number; packages?: Array<{ name: string; remaining: number; total: number }>; checkedIn?: boolean; claimed?: boolean; dailyCredit?: number; streakDays?: number; error?: string; fetchedAt?: string };
   errors: string[];
 }
 
@@ -107,6 +109,8 @@ export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuo
   }
 
   result.ok = Boolean(result.deepseek?.ok || result.codex?.ok);
+  result.workbuddy = await readWorkBuddyQuota();
+  if (result.workbuddy.ok) result.ok = true;
 
   if (providerKeys.openaiKey) {
     try {

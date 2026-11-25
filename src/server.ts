@@ -2046,6 +2046,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               ? `免费 ${Math.round(quotas.volcengine.freeRemainingTokens).toLocaleString('zh-CN')} tok`
               : `${quotas.volcengine.currency || 'CNY'} ${Number(quotas.volcengine.total || 0).toFixed(2)}`;
           }
+          if (provider.name === 'WorkBuddy CLI' && quotas.workbuddy?.ok) {
+            ok = true;
+            const wb = quotas.workbuddy;
+            label = `积分 ${Math.round(Number(wb.credits || 0)).toLocaleString('zh-CN')}${wb.claimed ? ' · 今日已领' : wb.checkedIn ? ' · 已签到' : ''}`;
+          }
           else if (kind === 'codex' && quotas.codex?.ok) {
             const p5 = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
             const pw = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));

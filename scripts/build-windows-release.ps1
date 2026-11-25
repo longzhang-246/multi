@@ -33,7 +33,7 @@ New-Item -ItemType Directory -Path $tools | Out-Null
 foreach ($name in @('ConPtyHost.exe','JobKeeper.exe','SuspendedLauncher.exe')) {
   Copy-Item -LiteralPath (Join-Path $repo "tools/$name") -Destination $tools
 }
-foreach ($name in @('@xterm/addon-fit','@xterm/xterm','node-pty','node-addon-api')) {
+foreach ($name in @('@xterm/addon-fit','@xterm/xterm','node-pty','node-addon-api','ws')) {
   $source = Join-Path $repo "node_modules/$name"
   if (Test-Path -LiteralPath $source) { Copy-Tree $source (Join-Path $application "node_modules/$name") }
 }
