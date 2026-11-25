@@ -33,7 +33,7 @@
     const headers = { ...(options.headers || {}) };
     if (token) headers['x-mdc-token'] = token;
     if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
-    const response = await fetch(path, { ...options, headers });
+    const response = await fetch(path, { ...options, cache: 'no-store', headers });
     let body = null;
     try { body = await response.json(); } catch { /* no body */ }
     if (!response.ok) throw new Error(body?.error || `HTTP ${response.status}`);
@@ -1298,7 +1298,7 @@
       const button = document.querySelector('#globalQuotaRefresh');
       if (button) button.disabled = true;
       try {
-        const result = await api(`/api/quotas${force ? '?refresh=1' : ''}`);
+        const result = await api(`/api/quotas?${force ? 'refresh=1&' : ''}_=${Date.now()}`);
         const q = result.quotas || {};
         const ds = q.deepseek || {};
         const oa = q.openai || {};
@@ -1358,7 +1358,7 @@
       if (!list) return;
       list.innerHTML = '<div class="empty" style="padding:7px">正在读取…</div>';
       try {
-        const result = await api(`/api/quotas${force ? '?refresh=1' : ''}`);
+        const result = await api(`/api/quotas?${force ? 'refresh=1&' : ''}_=${Date.now()}`);
         const providers = result.quotas?.providers || [];
         const rows = providers.flatMap((provider) => (provider.models || []).map((model) => ({ provider, model })));
         list.innerHTML = rows.length ? rows.map(({ provider, model }) => `<div class="quota-line"><span class="quota-name"><b>${esc(provider.name)}</b><small>${esc(model.modelId)}</small></span><span class="quota-value ${model.ok ? 'ok' : 'off'}" title="${model.manualRequired ? '该服务商未提供余额接口，请手动配置' : ''}">${esc(model.label)}</span></div>`).join('') : '<div class="empty" style="padding:7px">没有已配置模型。</div>';

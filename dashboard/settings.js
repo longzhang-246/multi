@@ -304,7 +304,7 @@ async function boot() {
     if (rawBalance !== '') body.balanceUsd = Number(rawBalance);
     if (rawLimit !== '') body.quotaUsd = Number(rawLimit);
     try {
-      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', body: JSON.stringify(body) });
+      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}/balance`, { method: 'POST', body: JSON.stringify(body) });
       $('#manualQuotaStatus').textContent = '已保存';
       await load();
       await renderQuota(true);
@@ -313,6 +313,23 @@ async function boot() {
   fillManualQuota();
   $('#refreshQuota').addEventListener('click', () => renderQuota(true));
   renderQuota();
+  try {
+    const billing = await api('/api/settings/billing');
+    if (billing.openaiConfigured) $('#openaiAdminKeyStatus').textContent = '已保存 Admin Key，正在查询余额…';
+    else $('#openaiAdminKeyStatus').textContent = '未配置 Admin Key';
+  } catch { /* optional */ }
+  $('#saveOpenAiAdminKey').addEventListener('click', async () => {
+    const key = $('#openaiAdminKey').value.trim();
+    if (!key) { $('#openaiAdminKeyStatus').textContent = '请输入 Admin Key'; return; }
+    try {
+      await api('/api/settings/billing/openai', { method: 'POST', body: JSON.stringify({ adminKey: key }) });
+      $('#openaiAdminKey').value = '';
+      $('#openaiAdminKeyStatus').textContent = '已加密保存，正在验证余额…';
+      await load();
+      await renderQuota(true);
+      $('#openaiAdminKeyStatus').textContent = '已保存并刷新余额';
+    } catch (error) { $('#openaiAdminKeyStatus').textContent = '失败：' + error.message; }
+  });
   let leadershipProject = null;
   try {
     const projects = await api('/api/projects?size=50&includeArchived=1');

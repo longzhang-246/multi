@@ -16,11 +16,11 @@ export interface ModelConfig {
   default: boolean;
   contextLimit: number;
   /** Manual or provider-reported remaining balance. Unknown is intentionally undefined. */
-  balanceUsd?: number;
+  balanceUsd?: number | null;
   balanceCurrency?: string;
   balanceUpdatedAt?: string;
   /** Optional per-model budget for this application; distinct from provider account balance. */
-  quotaUsd?: number;
+  quotaUsd?: number | null;
 }
 
 export type ProviderVerificationStatus = 'verified' | 'auth_failed' | 'connection_failed' | 'blocked' | 'price_blocked' | 'configuration_failed';
@@ -134,11 +134,35 @@ function unprotectSecret(cipher: string): string {
 
 export class SettingsCenter {
   readonly file: string;
+  private readonly billingFile: string;
   private data: AppSettings;
 
   constructor(private readonly dataDir: string) {
     this.file = path.join(dataDir, 'settings.json');
+    this.billingFile = path.join(dataDir, 'billing-credentials.json');
     this.data = this.load();
+  }
+
+  hasOpenAiAdminKey(): boolean {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.billingFile, 'utf8')) as { openaiAdminKeyCipher?: string };
+      return Boolean(parsed.openaiAdminKeyCipher);
+    } catch { return false; }
+  }
+
+  setOpenAiAdminKey(adminKey: string): void {
+    const key = String(adminKey || '').trim();
+    if (key.length < 20) throw new Error('OpenAI Admin Key 格式无效');
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    fs.writeFileSync(this.billingFile, JSON.stringify({ openaiAdminKeyCipher: protectSecret(key), updatedAt: now() }, null, 2), 'utf8');
+  }
+
+  getOpenAiAdminKey(): string | undefined {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.billingFile, 'utf8')) as { openaiAdminKeyCipher?: string };
+      if (!parsed.openaiAdminKeyCipher) return undefined;
+      return unprotectSecret(parsed.openaiAdminKeyCipher);
+    } catch { return undefined; }
   }
 
   private defaults(): AppSettings {

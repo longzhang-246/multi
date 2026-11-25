@@ -395,7 +395,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       try {
         const secret = settingsCenter.providerSecret(provider.id);
         if (secret.storage !== 'readable' || !secret.apiKey) continue;
-        if (provider.kind === 'openai') { keys.openaiKey = secret.apiKey; keys.openaiBaseUrl = provider.baseUrl; }
+        if (provider.kind === 'openai') { keys.openaiKey = settingsCenter.getOpenAiAdminKey() || secret.apiKey; keys.openaiBaseUrl = provider.baseUrl; }
         if (provider.kind === 'qwen') { keys.qwenKey = secret.apiKey; keys.qwenBaseUrl = provider.baseUrl; }
       } catch { /* provider secret unavailable */ }
     }
@@ -1180,8 +1180,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const modelStatus = (agent: typeof allAgents[number]) => {
           const provider = providers.find((item) => item.id === agent.providerId && item.enabled);
           const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
-          const remaining = model?.balanceUsd !== undefined ? model.balanceUsd : undefined;
-          const quotaUsd = model?.quotaUsd;
+          const remaining = typeof model?.balanceUsd === 'number' ? model.balanceUsd : undefined;
+          const quotaUsd = typeof model?.quotaUsd === 'number' ? model.quotaUsd : undefined;
           const kind = String(provider?.kind || '');
           let externalOk = true;
           let externalLabel = '';
@@ -1977,6 +1977,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return writeJson(res, 400, { error: (error as Error).message });
         }
       }
+      if (req.method === 'GET' && pathname === '/api/settings/billing') {
+        return writeJson(res, 200, { openaiConfigured: settingsCenter.hasOpenAiAdminKey() });
+      }
+      if (req.method === 'POST' && pathname === '/api/settings/billing/openai') {
+        const body = await readBody(req);
+        try {
+          settingsCenter.setOpenAiAdminKey(String(body.adminKey || ''));
+          return writeJson(res, 200, { ok: true, openaiConfigured: true });
+        } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+      }
       if (req.method === 'GET' && pathname === '/api/quotas') {
         const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
         const providers = settingsCenter.listProviders().map((provider) => {
@@ -1992,15 +2002,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const pw = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
             ok = true; label = `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%`;
           }
+          const modelRows = (provider.models || []).filter((model) => model.enabled).map((model) => {
+            const manualLabel = typeof model.balanceUsd === 'number' ? `$${model.balanceUsd.toFixed(2)}` : typeof model.quotaUsd === 'number' ? `额度 $${model.quotaUsd.toFixed(2)}` : '';
+            return {
+              id: model.id, modelId: model.modelId, name: model.name || model.modelId,
+              configured, ok: ok || Boolean(manualLabel), label: manualLabel || label, manualRequired: configured && !ok && !manualLabel,
+              balanceUsd: model.balanceUsd, quotaUsd: model.quotaUsd,
+            };
+          });
+          const manualRow = modelRows.find((model) => typeof model.balanceUsd === 'number' || typeof model.quotaUsd === 'number');
           return {
-            id: provider.id, name: provider.name || provider.kind, kind, configured, ok, label, manualRequired: configured && !ok,
-            models: (provider.models || []).filter((model) => model.enabled).map((model) => {
-              const manualLabel = model.balanceUsd !== undefined ? `$${Number(model.balanceUsd).toFixed(2)}` : model.quotaUsd !== undefined ? `额度 $${Number(model.quotaUsd).toFixed(2)}` : '';
-              return {
-                id: model.id, modelId: model.modelId, name: model.name || model.modelId,
-                configured, ok: ok || Boolean(manualLabel), label: manualLabel || label, manualRequired: configured && !ok && !manualLabel,
-              };
-            }),
+            id: provider.id, name: provider.name || provider.kind, kind, configured, ok: ok || Boolean(manualRow),
+            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow,
+            models: modelRows,
           };
         });
         return writeJson(res, 200, { quotas: { ...quotas, providers } });
@@ -2111,6 +2125,25 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (providerMatch && req.method === 'DELETE') {
             settingsCenter.deleteProvider(decodeURIComponent(providerMatch[1]));
             return writeJson(res, 200, { ok: true });
+          }
+          const manualBalanceMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)\/balance$/.exec(pathname);
+          if (manualBalanceMatch && req.method === 'POST') {
+            const providerId = decodeURIComponent(manualBalanceMatch[1]);
+            const modelId = decodeURIComponent(manualBalanceMatch[2]);
+            const body = await readBody(req);
+            const patch: { balanceUsd?: number | null; quotaUsd?: number | null } = {};
+            if (body.balanceUsd !== undefined) {
+              if (body.balanceUsd === null) patch.balanceUsd = null;
+              else if (Number.isFinite(Number(body.balanceUsd)) && Number(body.balanceUsd) >= 0) patch.balanceUsd = Number(body.balanceUsd);
+              else return writeJson(res, 400, { error: '余额必须是非负数字' });
+            }
+            if (body.quotaUsd !== undefined) {
+              if (body.quotaUsd === null) patch.quotaUsd = null;
+              else if (Number.isFinite(Number(body.quotaUsd)) && Number(body.quotaUsd) >= 0) patch.quotaUsd = Number(body.quotaUsd);
+              else return writeJson(res, 400, { error: '额度必须是非负数字' });
+            }
+            if (!Object.keys(patch).length) return writeJson(res, 400, { error: '没有可保存的余额/额度' });
+            return writeJson(res, 200, { model: settingsCenter.updateModel(providerId, modelId, patch) });
           }
           const providerTestMatch = /^\/api\/settings\/providers\/([^/]+)\/test$/.exec(pathname);
           if (providerTestMatch && req.method === 'POST') {

@@ -62,6 +62,11 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
   </section>
 
   <section>
+    <h2>GPT 账单权限</h2><p class="sub">只有 OpenAI 组织 Admin Key 才能自动查 GPT 余额；密钥用本机 DPAPI 加密保存，不返回前端。</p>
+    <div class="grid"><label class="full">OpenAI Admin Key<input id="openaiAdminKey" type="password" placeholder="sk-admin-...（只显示一次）" autocomplete="off"></label><div class="full row"><button class="primary" id="saveOpenAiAdminKey" type="button">保存并验证</button><span id="openaiAdminKeyStatus" class="status"></span></div></div>
+  </section>
+
+  <section>
     <h2>领导群源码</h2><p class="sub">领导群只在这个 Git 源码仓库生成候选修复分支；不会直接改运行中的安装目录。</p>
     <div class="grid"><label class="full">软件源码目录（必须是 Git 仓库）<input id="leadershipRoot" placeholder="D:\\work\\Multi-AI-Studio"></label><div class="full row"><button id="browseLeadershipRoot" type="button">选择目录</button><button class="primary" id="saveLeadershipRoot" type="button">保存源码目录</button><span id="leadershipRootStatus" class="status"></span></div></div>
   </section>
