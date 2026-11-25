@@ -939,23 +939,7 @@ export class AgentRuntime {
     const handoff = task.handoffId
       ? this.store.state.handoffs.find((candidate) => candidate.id === task.handoffId)
       : undefined;
-    const context = handoff
-      ? [
-          '',
-          '这是一次上下文续接任务；必须读取以下 Handoff，不要重复已完成工作：',
-          JSON.stringify({
-            goal: handoff.goal,
-            completed: handoff.completed,
-            filesChanged: handoff.filesChanged,
-            tests: handoff.tests,
-            unresolved: handoff.unresolved,
-            nextSteps: handoff.nextSteps,
-            parentTaskId: handoff.parentTaskId,
-            checkpointId: handoff.checkpointId,
-            contextUsage: handoff.contextUsage,
-          }, null, 2),
-        ].join('\n')
-      : '';
+    const context = handoff ? this.compactHandoff(handoff) : '';
     return [
       `目标：${task.title}`,
       task.description,
@@ -965,5 +949,22 @@ export class AgentRuntime {
       context,
       ...rules,
     ].join('\n');
+  }
+
+  /** 交接只传短摘要和指针；详细内容由下一位按需读文件/commit。 */
+  private compactHandoff(handoff: import('./types').Handoff): string {
+    const clip = (value: unknown, max: number) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+    const lines = [
+      '',
+      'A→B 交接摘要（只读摘要；细节按文件路径自行读取，禁止重复已完成工作）：',
+      `目标：${clip(handoff.goal, 180)}`,
+      `已完成：${(handoff.completed || []).slice(0, 3).map((item) => clip(item, 180)).join('；') || '无'}`,
+      `修改文件：${(handoff.filesChanged || []).slice(0, 12).join(', ') || '无'}`,
+      `测试：${(handoff.tests || []).slice(0, 4).map((test) => `${clip((test as { command?: string }).command, 80)}:${(test as { passed?: boolean }).passed ? '通过' : '失败'}`).join('；') || '无'}`,
+      `未解决：${(handoff.unresolved || []).slice(0, 3).map((item) => clip(item, 180)).join('；') || '无'}`,
+      `下一步：${(handoff.nextSteps || []).slice(0, 3).map((item) => clip(item, 160)).join('；') || '继续当前任务'}`,
+      `checkpoint：${clip(handoff.checkpointId, 80) || '无'}`,
+    ];
+    return lines.join('\n').slice(0, 1400);
   }
 }
