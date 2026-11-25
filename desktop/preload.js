@@ -15,4 +15,5 @@ contextBridge.exposeInMainWorld('mdcAuth', {
 contextBridge.exposeInMainWorld('mdcDesktop', {
   chooseFolder: () => ipcRenderer.invoke('mdc:choose-folder'),
   openSettings: () => ipcRenderer.invoke('mdc:open-settings'),
+  openExternal: (url) => ipcRenderer.invoke('mdc:open-external', url),
 });

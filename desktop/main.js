@@ -1,11 +1,18 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+ipcMain.handle('mdc:open-external', async (_event, url) => {
+  const target = String(url || '');
+  if (!/^https?:\/\//i.test(target)) throw new Error('只允许打开 HTTP(S) 链接');
+  await shell.openExternal(target);
+  return true;
+});
+
 ipcMain.handle('mdc:choose-folder', async () => {
   const result = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() || undefined, {
     title: '选择项目文件夹',

@@ -51,6 +51,21 @@ function providerOptions(selected) {
   return (settings.providers || []).map((provider) => `<option value="${esc(provider.id)}" ${provider.id === selected ? 'selected' : ''}>${esc(provider.name || provider.kind)} (${esc(provider.kind)})</option>`).join('');
 }
 
+function providerApiLink(provider) {
+  const kind = String(provider?.kind || '').toLowerCase();
+  const links = {
+    deepseek: ['https://platform.deepseek.com/api_keys', 'API 控制台'],
+    openai: ['https://platform.openai.com/api-keys', 'API 控制台'],
+    qwen: ['https://bailian.console.aliyun.com/', 'API 控制台'],
+    claude: ['https://console.anthropic.com/settings/keys', 'API 控制台'],
+    doubao: ['https://console.volcengine.com/ark', 'API 控制台'],
+    codex: ['https://developers.openai.com/codex/cli/', 'CLI 登录/对接'],
+  };
+  if (links[kind]) return links[kind];
+  if (provider?.baseUrl) return [provider.baseUrl, '对接地址'];
+  return ['', '自定义对接'];
+}
+
 function renderProviders() {
   const rows = (settings.providers || []).map((provider) => {
     const connection = settings.providerConnections?.[provider.kind] || {};
@@ -58,7 +73,9 @@ function renderProviders() {
     const state = verified ? 'connected' : (connection.state || 'not_configured');
     const labels = { connected: '已连接', price_blocked: '待验证', auth_failed: '认证失败', not_configured: '未连接' };
     const models = (provider.models || []).filter((model) => model.enabled).map((model) => model.modelId).join(' / ');
-    return `<div class="provider"><img src="${esc(logo(provider.name || provider.kind))}" alt=""><div class="grow"><b>${esc(provider.name || provider.kind)}</b><small>${esc(models || '没有启用模型')} · ${esc(provider.keyHint || '未配置 Key')}</small></div><span class="state ${state === 'connected' ? '' : 'off'}">${labels[state] || state}</span></div>`;
+    const [link, label] = providerApiLink(provider);
+    const linkHtml = link ? ` <a data-provider-link="${esc(link)}" href="${esc(link)}" target="_blank" rel="noopener" style="font-size:10px;color:#2d7456;text-decoration:none;border-bottom:1px dotted #9ec9b0;white-space:nowrap">${esc(label)} ↗</a>` : '';
+    return `<div class="provider"><img src="${esc(logo(provider.name || provider.kind))}" alt=""><div class="grow"><b>${esc(provider.name || provider.kind)}</b><small>${esc(models || '没有启用模型')} · ${esc(provider.keyHint || '未配置 Key')}${linkHtml}</small></div><span class="state ${state === 'connected' ? '' : 'off'}">${labels[state] || state}</span></div>`;
   }).join('');
   $('#providerList').innerHTML = rows || '<p class="muted">尚未配置服务商。</p>';
   if ($('#providerSelect')) {
@@ -249,6 +266,13 @@ async function boot() {
   $('#saveBudget')?.addEventListener('click', saveBudget);
   $('#saveRule').addEventListener('click', saveRule);
   $('#closeBtn').addEventListener('click', () => { window.location.href = '/group-chat.html'; });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-provider-link]');
+    if (!link) return;
+    event.preventDefault();
+    if (window.mdcDesktop?.openExternal) window.mdcDesktop.openExternal(link.dataset.providerLink);
+    else window.open(link.dataset.providerLink, '_blank', 'noopener');
+  }, true);
 }
 
 boot().catch((error) => { toast('设置加载失败：' + error.message); });

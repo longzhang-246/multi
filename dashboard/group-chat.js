@@ -82,6 +82,37 @@
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
     return '';
   }
+  function providerApiLink(provider) {
+    const kind = String(provider?.kind || '').toLowerCase();
+    const links = {
+      deepseek: ['https://platform.deepseek.com/api_keys', 'API 控制台'],
+      openai: ['https://platform.openai.com/api-keys', 'API 控制台'],
+      qwen: ['https://bailian.console.aliyun.com/', 'API 控制台'],
+      claude: ['https://console.anthropic.com/settings/keys', 'API 控制台'],
+      doubao: ['https://console.volcengine.com/ark', 'API 控制台'],
+      codex: ['https://developers.openai.com/codex/cli/', 'CLI 登录/对接'],
+    };
+    if (links[kind]) return links[kind];
+    if (provider?.baseUrl) return [provider.baseUrl, '对接地址'];
+    return ['', '自定义对接'];
+  }
+  function openExternalUrl(url) {
+    if (!url) return;
+    try {
+      if (window.mdcDesktop?.openExternal) { window.mdcDesktop.openExternal(url); return; }
+    } catch { /* fallback */ }
+    window.open(url, '_blank', 'noopener');
+  }
+  function attachProviderLinks(container) {
+    if (!container) return;
+    container.querySelectorAll('.provider').forEach((row, index) => {
+      const provider = (settings.providers || [])[index];
+      if (!provider || row.querySelector('[data-provider-link]')) return;
+      const [url, label] = providerApiLink(provider);
+      if (!url) return;
+      row.insertAdjacentHTML('beforeend', `<a data-provider-link="${esc(url)}" href="${esc(url)}" target="_blank" rel="noopener" style="margin-left:4px;font-size:9px;color:#2d7456;text-decoration:none;border-bottom:1px dotted #9ec9b0;white-space:nowrap">${esc(label)} ↗</a>`);
+    });
+  }
   function providerLogo(provider) {
     const value = String(provider || '').toLowerCase();
     if (value.includes('deepseek')) return 'assets/providers/deepseek.svg';
@@ -286,16 +317,19 @@
     const groupUsage = usageSummary.byProject?.[p.id] || { calls: 0, costUsd: 0 };
     const day = usageSummary.day || new Date().toLocaleDateString('en-CA');
     const modelMap = {};
+    const modelTotalMap = {};
     for (const usage of usageRows) {
-      if (String(usage.createdAt || '').slice(0, 10) !== day) continue;
       if (usage.projectId !== p.id && !(usage.taskId && taskMap[usage.taskId])) continue;
       const key = `${usage.provider || 'unknown'} / ${usage.model || 'unknown'}`;
+      modelTotalMap[key] = (modelTotalMap[key] || 0) + (usage.costUsd || 0);
+      if (String(usage.createdAt || '').slice(0, 10) !== day) continue;
       modelMap[key] = (modelMap[key] || 0) + (usage.costUsd || 0);
     }
     const usageStats = {
       groupTotal: groupUsage.costUsd || 0,
       groupCalls: groupUsage.calls || 0,
       modelsToday: Object.entries(modelMap).sort((a, b) => b[1] - a[1]).slice(0, 8),
+      modelsTotal: Object.entries(modelTotalMap).sort((a, b) => b[1] - a[1]).slice(0, 12),
       globalTotal: usageSummary.totalCostUsd || 0,
       day,
     };
@@ -421,7 +455,7 @@
       const brand = providerLogo(provider.name || provider.kind);
       return `<div class="provider"><span class="p-mark" style="background:#fff;padding:4px">${brand ? `<img src="${esc(brand)}" alt="" style="width:100%;height:100%;object-fit:contain">` : esc((provider.name || provider.kind || '?').slice(0, 2).toUpperCase())}</span><div><b>${esc(provider.name || provider.kind)}</b><small>${esc(models || '没有启用模型')} · ${esc(provider.kind)}</small></div><span class="p-state ${state === 'connected' ? '' : 'off'}">${stateLabel}</span></div>`;
     }).join('');
-    if (providers) providers.innerHTML = rows || '<div class="empty" style="padding:8px">尚未配置 Provider。</div>';
+    if (providers) { providers.innerHTML = rows || '<div class="empty" style="padding:8px">尚未配置 Provider。</div>'; attachProviderLinks(providers); }
     const demo = document.querySelector('.demo-control'); if (demo) demo.style.display = 'none';
     const title = document.querySelector('#apiTitle'); if (title) title.textContent = B.apiConnected ? 'API 已连接' : 'API 未连接';
     const summary = document.querySelector('#apiSummary'); if (summary) summary.textContent = B.apiConnected ? 'Provider 状态来自本机 Supervisor；密钥只保存在后端。' : '发送任务前会拦截；请先在 API 连接中配置 Provider。';
@@ -1138,7 +1172,54 @@
     };
     await refresh();
   }
+  function installUiFixes() {
+    document.title = 'Multi-AI Studio';
+    if (document.querySelector('#mdcUiFixes')) return;
+    const style = document.createElement('style');
+    style.id = 'mdcUiFixes';
+    style.textContent = `
+      .strip,.strip-left,.strip-right,.foot-hints{display:none!important}
+      body{padding:10px!important;align-items:stretch!important}
+      .app{width:100%!important;max-width:none!important;height:calc(100vh - 20px)!important;min-height:600px!important;margin:0!important}
+      .brand-sub{font-size:10px}.caption{font-size:10px}.group-name{font-size:13px}.group-last{font-size:11px}.group-models,.group-time{font-size:10px}.mini-count{font-size:9px}
+      .api-copy b{font-size:12px}.api-copy small{font-size:10px}.btn{font-size:12px}.search input{font-size:12px}
+      .subline{font-size:11px}.context{font-size:11px}.context .ctx-state{font-size:10px}.day{font-size:10px}
+      .meta{font-size:10px}.meta b{font-size:11px}.role-tag,.model-tag{font-size:9px}.bubble{font-size:13px}.quote{font-size:11px}
+      .task-name{font-size:12px}.task-meta{font-size:10px}.task-btn{font-size:10px}.task-note{font-size:9px}.sys,.noapi{font-size:11px}
+      .composer textarea{font-size:13px}.task-mode,.send{font-size:11px}.hint,.draft{font-size:9px}
+      .kicker{font-size:9px}.step-copy b{font-size:12px}.step-copy small{font-size:10px}.step-state{font-size:9px}
+      .step-item{font-size:10px}.step-item .item-copy b{font-size:10px}.step-item .item-copy small{font-size:9px}.step-item .item-state{font-size:9px}
+      .plan-lock{font-size:9px}.usage-row{font-size:10px}.usage-row b{font-size:11px}.usage-model{font-size:9px}.usage-global{font-size:9px}
+      .section-head b{font-size:12px}.section-head span,.section-head button{font-size:9px}.note{font-size:10px}
+      #usageSummary{display:none!important}#usageNew{display:block!important}
+    `;
+    document.head.appendChild(style);
+  }
+  function renderUsageNew() {
+    const section = document.querySelector('#usageSection');
+    if (!section) return;
+    let panel = document.querySelector('#usageNew');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'usageNew';
+      const old = document.querySelector('#usageSummary');
+      if (old?.parentNode) old.parentNode.insertBefore(panel, old.nextSibling);
+      else section.appendChild(panel);
+    }
+    const group = B.groups?.find((item) => item.id === B.activeId);
+    const u = group?.usageStats || {};
+    const today = new Map(u.modelsToday || []);
+    const totals = new Map(u.modelsTotal || []);
+    const names = [...new Set([...totals.keys(), ...today.keys()])];
+    const money = (value) => '$' + Number(value || 0).toFixed(6);
+    const groupToday = [...today.values()].reduce((sum, value) => sum + Number(value || 0), 0);
+    panel.innerHTML = `${names.length ? `<div class="usage-models" style="border-top:0;padding-top:0">${names.map((name) => `<div class="usage-model"><span>${esc(name)}</span><b>累计 ${money(totals.get(name))} · 今日 ${money(today.get(name))}</b></div>`).join('')}</div>` : '<div class="usage-global">还没有模型消耗记录</div>'}<div class="usage-row" style="margin-top:6px"><span>本群总消耗</span><b>${money(u.groupTotal)}</b></div><div class="usage-row"><span>本群今日</span><b>${money(groupToday)}</b></div><div class="usage-global">全部项目当前总消耗：<b>${money(u.globalTotal)}</b></div>`;
+  }
   function hardenUi() {
+    installUiFixes();
+    if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
+    setInterval(renderUsageNew, 1200);
+    document.addEventListener('click', () => setTimeout(renderUsageNew, 80), true);
     const infoButton = document.querySelector('#infoBtn');
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
@@ -1188,6 +1269,8 @@
       B.openDetail(task.id, 'changes');
     }, true);
     document.addEventListener('click', (event) => {
+      const link = event.target.closest('[data-provider-link]');
+      if (link) { event.preventDefault(); event.stopImmediatePropagation(); openExternalUrl(link.dataset.providerLink); return; }
       if (event.target.closest('#planChangeBtn')) openPlanChangeDialog(event);
     }, true);
     document.addEventListener('keydown', (event) => {
