@@ -1510,28 +1510,64 @@
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.id = 'addMemberDialog';
-      dialog.innerHTML = '<div class="dialog" style="width:min(460px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>添加成员</h2><p>只选择模型加入成员池，职务由规划者在分配任务时决定。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div style="display:grid;gap:7px;margin-top:8px"><label>模型<select id="addMemberModel" class="field" style="margin:0"></select></label><div class="row"><button class="btn primary" id="addMemberSubmit" type="button">添加到本群</button><span id="addMemberStatus" class="status"></span></div></div><div class="dialog-actions"><button class="btn" id="addMemberClose" type="button">关闭</button></div></div>';
+      dialog.innerHTML = '<div class="dialog" style="width:min(560px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>添加成员</h2><p>选择模型加入成员池；已在群里的模型不会重复显示。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div id="addMemberGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-height:340px;overflow:auto;padding:3px"></div><div class="row" style="margin-top:12px"><button class="btn primary" id="addMemberSubmit" type="button">添加到本群</button><span id="addMemberStatus" class="status"></span></div><div class="dialog-actions"><button class="btn" id="addMemberClose" type="button">关闭</button></div></div>';
       document.body.appendChild(dialog);
       dialog.querySelector('.x').addEventListener('click', () => dialog.close());
       dialog.querySelector('#addMemberClose').addEventListener('click', () => dialog.close());
     }
-    const choices = configuredModels();
-    const modelSelect = dialog.querySelector('#addMemberModel');
-    modelSelect.innerHTML = choices.map((choice) => `<option value="${esc(choice.providerId)}|${esc(choice.modelId)}">${esc(choice.providerName)} / ${esc(choice.modelName)}</option>`).join('');
-    if (!dialog.open) dialog.showModal();
+    const grid = dialog.querySelector('#addMemberGrid');
+    const status = dialog.querySelector('#addMemberStatus');
     const submit = dialog.querySelector('#addMemberSubmit');
+    status.textContent = '';
+    let selectedValue = '';
+    dialog.querySelectorAll('[data-member-model]').forEach((card) => card.classList.remove('selected'));
+    if (!dialog.open) dialog.showModal();
+    grid.innerHTML = '<div class="empty" style="padding:12px;grid-column:1/-1">正在读取群成员…</div>';
+    let team;
+    try {
+      const detail = await api(`/api/projects/${encodeURIComponent(group.projectId)}`);
+      team = detail.project?.team;
+      if (!team) throw new Error('本群没有可编辑团队');
+    } catch (error) {
+      grid.innerHTML = `<div class="empty" style="padding:12px;grid-column:1/-1">读取失败：${esc(error.message)}</div>`;
+      return;
+    }
+    const existingKeys = new Set((team.members || []).map((member) => {
+      const agent = (settings.agents || []).find((item) => item.id === member.agentId);
+      return agent ? `${agent.providerId}|${agent.modelId}` : '';
+    }).filter(Boolean));
+    const choices = configuredModels().filter((choice) => !existingKeys.has(`${choice.providerId}|${choice.modelId}`));
+    if (!choices.length) {
+      grid.innerHTML = '<div class="empty" style="padding:12px;grid-column:1/-1">所有已配置模型都已经在群里了。</div>';
+      submit.disabled = true;
+      return;
+    }
+    submit.disabled = false;
+    grid.innerHTML = choices.map((choice) => {
+      const icon = choice.logoClass
+        ? `<span class="av brand ${choice.logoClass}" style="width:44px;height:44px;border-radius:11px"></span>`
+        : choice.logo
+          ? `<span class="av brand" style="width:44px;height:44px;border-radius:11px"><img src="${esc(choice.logo)}" alt=""></span>`
+          : `<span class="av green" style="width:44px;height:44px;border-radius:11px">${ic('key')}</span>`;
+      return `<button type="button" data-member-model="${esc(choice.providerId)}|${esc(choice.modelId)}" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 7px 9px;border:1px solid #e1ece5;border-radius:10px;background:#fbfdfb;cursor:pointer"><span style="display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:#fff;border:1px solid #e4eee8;box-shadow:0 3px 10px rgba(32,82,55,.07)">${icon}</span><b style="font-size:10px;color:#405f4e;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(choice.providerName)}</b><small style="font-size:8px;color:#91a397;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(choice.modelName)}</small></button>`;
+    }).join('');
+    grid.querySelectorAll('[data-member-model]').forEach((card) => {
+      card.addEventListener('click', () => {
+        selectedValue = card.dataset.memberModel || '';
+        grid.querySelectorAll('[data-member-model]').forEach((item) => {
+          item.style.borderColor = item === card ? '#8fc7a7' : '#e1ece5';
+          item.style.background = item === card ? '#eef8f2' : '#fbfdfb';
+          item.style.boxShadow = item === card ? 'inset 0 0 0 1px #8fc7a7' : 'none';
+        });
+      });
+    });
     submit.onclick = async (click) => {
       click.preventDefault();
-      const status = dialog.querySelector('#addMemberStatus');
-      const modelValue = modelSelect.value;
-      if (!modelValue) { status.textContent = '请选择模型'; return; }
+      if (!selectedValue) { status.textContent = '请选择一个模型'; return; }
       submit.disabled = true;
       try {
         const memberRole = ['build', '代码实现', '成员', 'code'];
-        const agent = await ensureRoleAgent(memberRole, modelValue, roleDefaults('build'), group.name);
-        const detail = await api(`/api/projects/${encodeURIComponent(group.projectId)}`);
-        const team = detail.project?.team;
-        if (!team) throw new Error('本群没有可编辑团队');
+        const agent = await ensureRoleAgent(memberRole, selectedValue, roleDefaults('build'), group.name);
         if ((team.members || []).some((member) => member.agentId === agent.id)) throw new Error('这个 Agent 已在群里');
         const members = [...(team.members || []), { agentId: agent.id, projectRole: 'member', isLead: false, enabled: true, priority: Math.min(99, ...(team.members || []).map((member) => member.priority || 0)) - 1 }];
         await api(`/api/settings/teams/${encodeURIComponent(team.id)}`, { method: 'PATCH', body: JSON.stringify({ members }) });
