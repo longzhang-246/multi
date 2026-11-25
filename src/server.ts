@@ -57,6 +57,7 @@ import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './co
 import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
 import { ROLE_PERMISSION_CAPS } from './core/agent-permissions';
 import { normalizeClaimPath } from './core/security';
+import { clipHistory } from './core/token-budget';
 
 export interface ServerOptions {
   port?: number;
@@ -1606,9 +1607,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               budgetManager.preflightCall({ provider: provider.kind, model: model.modelId });
               if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
               budgetManager.preflightAgent(agent.id, agent.budgetUsd);
-              const history = collaboration.listMessages(projectId, conversationId, 30)
+              const history = clipHistory(collaboration.listMessages(projectId, conversationId, 30)
                 .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
-                .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content }));
+                .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
               const chatMessages = [
                 { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}` },
                 ...history,
@@ -1686,9 +1687,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch (error) {
           return writeJson(res, 409, { error: `${(error as Error).message}；消息已保存` });
         }
-        const history = collaboration.listMessages(projectId, conversationId, 20)
+        const history = clipHistory(collaboration.listMessages(projectId, conversationId, 20)
           .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
-          .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content }));
+          .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
         const leadMessages = [
           { role: 'system' as const, content: lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。` },
           ...history,

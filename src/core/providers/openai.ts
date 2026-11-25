@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { clipText, TOKEN_BUDGET } from '../token-budget';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
 import { FileContentValidationError, validateTextFileEdit } from '../file-content-validator';
@@ -73,10 +74,14 @@ export class OpenAiProvider implements Provider {
     }
 
     const files: Array<{ path: string; content: string }> = [];
+    let fileCharsUsed = 0;
     for (const claim of ctx.task.fileClaims) {
       const normalized = normalizeClaimPath(claim);
       try {
-        files.push({ path: normalized, content: await ctx.tools.readFile(normalized) });
+        const remaining = Math.max(0, TOKEN_BUDGET.totalFileChars - fileCharsUsed);
+        const content = clipText(await ctx.tools.readFile(normalized), Math.min(TOKEN_BUDGET.fileChars, remaining));
+        fileCharsUsed += content.length;
+        files.push({ path: normalized, content });
       } catch {
         files.push({ path: normalized, content: '[文件尚不存在]' });
       }
@@ -85,9 +90,9 @@ export class OpenAiProvider implements Provider {
     const prompt = [
       '你是 Multi-AI Dev Console 的 Developer Agent。只输出严格 JSON，不输出 Markdown。',
       `目标：${ctx.task.title}`,
-      ctx.task.description,
+      clipText(ctx.task.description, TOKEN_BUDGET.descriptionChars),
       `只允许修改：${ctx.task.fileClaims.join(', ')}`,
-      `验收命令（由控制平面执行）：${ctx.task.acceptance.display}`,
+      `验收命令（由控制平面执行）：${clipText(ctx.task.acceptance.display, 500)}`,
       '',
       '已有文件：',
       ...files.map((file) => `--- ${file.path} ---\n${file.content}`),

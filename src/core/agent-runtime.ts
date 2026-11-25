@@ -14,6 +14,7 @@ import { WorkerSupervisor } from './worker/worker-supervisor';
 import { modelFor } from './model-config';
 import { AgentOperation, checkAgentPermission, effectiveRolePermissions, PermissionDecision, safeWorkspacePath } from './agent-permissions';
 import { execFileSync } from 'node:child_process';
+import { clipText, TOKEN_BUDGET } from './token-budget';
 
 export interface AgentRuntimeOptions {
   runsDir: string;
@@ -942,7 +943,7 @@ export class AgentRuntime {
 
   private buildPrompt(task: Task, agent?: Agent): string {
     const rules = task.ruleContext
-      ? ['', '必须先遵守以下 ACTIVE 工程规则；违规会被自动阻断：', task.ruleContext]
+      ? ['', '必须先遵守以下 ACTIVE 工程规则；违规会被自动阻断：', clipText(task.ruleContext, TOKEN_BUDGET.ruleContextChars)]
       : [];
     const tone: Record<string, string> = {
       planner: '果断、直接、有担当：负责拍板和承担结果，不搞平等投票。',
@@ -964,9 +965,9 @@ export class AgentRuntime {
     const dependencies = this.compactDependencies(task);
     return [
       `目标：${task.title}`,
-      task.description,
+      clipText(task.description, TOKEN_BUDGET.descriptionChars),
       `允许修改：${task.fileClaims.join(', ')}`,
-      `验收：${task.acceptance.display}`,
+      `验收：${clipText(task.acceptance.display, 500)}`,
       '不要修改验收测试；不要访问工作区之外。',
       dependencies,
       context,
