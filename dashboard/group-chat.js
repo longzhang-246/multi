@@ -658,7 +658,7 @@
         scheduleRefresh();
       } else {
         const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
-          method: 'POST', body: JSON.stringify({ content: text, respond: true }),
+          method: 'POST', body: JSON.stringify({ content: text, respond: true, broadcast: !text.includes('@') }),
         });
         B.toast(result.reply ? 'Agent 已回复' : '消息已保存');
         await reloadActive();
@@ -969,8 +969,18 @@
         if (gptChoice) gptModel = `${gptChoice.providerId}|${gptChoice.modelId}`;
       }
       if (!gptModel) throw new Error('至少需要一个 GPT/OpenAI 模型作为大脑');
-      const memberModels = [...new Set([...selected, gptModel])].filter((value) => value && value !== gptModel);
-      const brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], gptModel, roleDefaults('plan'), name);
+      let brainModel = gptModel;
+      let brainAgent;
+      try {
+        brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name);
+      } catch (gptError) {
+        const fallback = configured.find((model) => !isGptModelValue(`${model.providerId}|${model.modelId}`));
+        if (!fallback) throw new Error(`GPT 大脑不可用，且没有备用模型：${gptError.message}`);
+        brainModel = `${fallback.providerId}|${fallback.modelId}`;
+        brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name);
+        B.toast(`GPT 不可用，已用 ${fallback.providerName} / ${fallback.modelName} 当大脑`);
+      }
+      const memberModels = [...new Set([...selected, gptModel, brainModel])].filter((value) => value && value !== brainModel);
       const memberAgents = [];
       for (const modelValue of memberModels) {
         const agent = await ensureRoleAgent(['build', '代码实现', '成员', 'code'], modelValue, roleDefaults('build'), name);
@@ -1200,6 +1210,16 @@
             await refresh();
           } catch (error) { B.toast('取队列失败：' + error.message); }
         }, true);
+        body.querySelector('#queueNoChange')?.addEventListener('click', async (click) => {
+          click.preventDefault(); click.stopImmediatePropagation();
+          const reason = String(document.querySelector('#queueNoChangeReason')?.value || '').trim();
+          if (!reason) { document.querySelector('#queueStatus').textContent = '请填写不需要修改的理由'; return; }
+          try {
+            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/dismiss`, { method: 'POST', body: JSON.stringify({ reason }) });
+            B.toast('已记录无需修改，并已 @ 原群大脑');
+            await refresh();
+          } catch (error) { document.querySelector('#queueStatus').textContent = '回执失败：' + error.message; }
+        }, true);
         body.querySelector('#queueSaveChecklist')?.addEventListener('click', async (click) => {
           click.preventDefault(); click.stopImmediatePropagation();
           const lines = String(document.querySelector('#queueChecklist')?.value || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -1219,12 +1239,8 @@
         }, true));
         body.querySelector('#queueResolve')?.addEventListener('click', async (click) => {
           click.preventDefault(); click.stopImmediatePropagation();
-          const items = processing.items || [];
-          if (!items.length) { document.querySelector('#queueStatus').textContent = '请先保存整改清单'; return; }
           try {
-            for (const item of items.filter((entry) => !entry.done)) {
-              await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/check`, { method: 'POST', body: JSON.stringify({ itemId: item.id, done: true }) });
-            }
+            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/complete-all`, { method: 'POST', body: JSON.stringify({ by: 'dashboard' }) });
             B.toast('整改清单已全部完成并回执');
             await refresh();
           } catch (error) { document.querySelector('#queueStatus').textContent = '回执失败：' + error.message; }

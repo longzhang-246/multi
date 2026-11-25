@@ -15,6 +15,8 @@ export interface ModelConfig {
   enabled: boolean;
   default: boolean;
   contextLimit: number;
+  /** Model strengths used by the brain for capability matching; editable per model. */
+  strengths?: string[];
   /** Manual or provider-reported remaining balance. Unknown is intentionally undefined. */
   balanceUsd?: number | null;
   balanceCurrency?: string;
@@ -454,7 +456,7 @@ export class SettingsCenter {
     const provider = this.data.providers.find((p) => p.id === providerId);
     if (!provider) throw new Error('Provider 不存在');
     if (!input.modelId?.trim()) throw new Error('Model ID 必填');
-    const model: ModelConfig = { id: id('model'), name: input.name?.trim() || input.modelId, modelId: input.modelId.trim(), roles: input.roles?.length ? input.roles : roles, enabled: input.enabled !== false, default: Boolean(input.default), contextLimit: Number(input.contextLimit || 64000) };
+    const model: ModelConfig = { id: id('model'), name: input.name?.trim() || input.modelId, modelId: input.modelId.trim(), roles: input.roles?.length ? input.roles : roles, enabled: input.enabled !== false, default: Boolean(input.default), contextLimit: Number(input.contextLimit || 64000), ...(input.strengths?.length ? { strengths: input.strengths.map(String).slice(0, 20) } : {}) };
     const usableDefault = provider.models.some((item) => item.default && item.modelId !== String(provider.kind));
     if (!usableDefault) {
       provider.models.forEach((item) => { item.default = false; });

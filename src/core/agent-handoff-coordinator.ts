@@ -220,7 +220,6 @@ export class AgentHandoffCoordinator {
       provider: fallback.provider,
       providerId: undefined,
       model: fallback.record.model,
-      agentProfileId: undefined,
       agentName: `${fallback.provider} Agent`,
       handoffId: handoff.id,
       takeoverCount: count + 1,

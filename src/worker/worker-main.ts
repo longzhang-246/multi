@@ -58,7 +58,7 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
   const auditFile = path.join(artifactDir, 'permission-audit.jsonl');
   const permission = (operation: AgentOperation, target: string, commandText?: string) => {
     const decision = checkAgentPermission({
-      agentId: String(task.agentId || ''), agentProfileId: task.agentProfileId, permissions: effectiveRolePermissions(String(task.role || ''), task.agentPermissions),
+      agentId: String(task.agentId || ''), agentProfileId: task.agentProfileId, role: String(task.role || ''), permissions: task.provider === 'scripted' ? task.agentPermissions : effectiveRolePermissions(String(task.role || ''), task.agentPermissions),
       lifecycle: task.agentLifecycle, taskId: String(task.id || ''), runId: String(command.runId || ''), projectId: String(task.projectId || ''),
       operation, target, workspaceRoot: workspacePath, command: commandText,
     });

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { clipText, TOKEN_BUDGET } from '../token-budget';
+import { clipCodeText, clipText, TOKEN_BUDGET } from '../token-budget';
 import { modelRules } from '../model-rules';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
@@ -80,7 +80,7 @@ export class OpenAiProvider implements Provider {
       const normalized = normalizeClaimPath(claim);
       try {
         const remaining = Math.max(0, TOKEN_BUDGET.totalFileChars - fileCharsUsed);
-        const content = clipText(await ctx.tools.readFile(normalized), Math.min(TOKEN_BUDGET.fileChars, remaining));
+        const content = clipCodeText(await ctx.tools.readFile(normalized), Math.min(TOKEN_BUDGET.fileChars, remaining));
         fileCharsUsed += content.length;
         files.push({ path: normalized, content });
       } catch {

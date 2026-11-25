@@ -218,7 +218,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const softwareReportsPath = path.join(dataDir, 'software-reports.json');
   const isSoftwareSourcePath = (candidate: string): boolean => {
     const target = path.resolve(candidate);
-    const roots = [process.env.MDC_SOFTWARE_ROOT, path.resolve(__dirname, '..', '..'), process.cwd()]
+    const roots = [process.env.MDC_SOFTWARE_ROOT, path.resolve(__dirname, '..', '..')]
       .filter((root): root is string => Boolean(root))
       .map((root) => path.resolve(root));
     if (roots.some((root) => target === root || target.startsWith(root + path.sep))) return true;
@@ -621,9 +621,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const gptSupervisor = new GptSupervisor(gptProvider, BudgetManager.fromStore(store, baseDir));
   const gptReviewer = new GptReviewer(new OpenAiGptProvider({ maxOutputTokens: 1024 }));
   const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
+  const startupQuota = scriptedOnly ? undefined : await readQuotaSnapshot(false, providerQuotaKeys());
+  const codexStartupQuota = startupQuota?.codex?.ok
+    ? (Math.max(0, 100 - Number(startupQuota.codex.primaryUsed || 0)) > 30
+      && Math.max(0, 100 - Number(startupQuota.codex.secondaryUsed || 0)) > 20 ? 'ok' : 'unknown')
+    : 'unknown';
   const modelRegistry = new ModelRegistry(store, {
     deepseek: { health: deepseek, model: modelFor('deepseek', process.env.DEEPSEEK_MODEL), quota: 'ok' },
-    codex: { health: codex, model: 'codex-cli', quota: 'unknown' },
+    codex: { health: codex, model: 'codex-cli', quota: codexStartupQuota as 'ok' | 'unknown' },
     qwen: {
       health: qwen,
       model: process.env.QWEN_MODEL || 'qwen-max',
@@ -957,7 +962,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch { /* report remains actionable even if chat file is unavailable */ }
         return writeJson(res, 201, { report });
       }
-      const softwareReportChecklistMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(checklist|check)$/.exec(pathname);
+      const softwareReportChecklistMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(checklist|check|complete-all)$/.exec(pathname);
       if (softwareReportChecklistMatch && req.method === 'POST') {
         const projectId = decodeURIComponent(softwareReportChecklistMatch[1]);
         const reportId = decodeURIComponent(softwareReportChecklistMatch[2]);
@@ -988,10 +993,41 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           });
           return writeJson(res, 200, { report });
         }
+        if (action === 'complete-all') {
+          if (!report.items.length) return writeJson(res, 400, { error: '整改清单为空' });
+          const at = nowIso();
+          const actor = String(body.by || 'dashboard');
+          for (const entry of report.items) {
+            entry.done = true;
+            entry.completedAt = at;
+            entry.completedBy = actor;
+          }
+          report.status = 'resolved';
+          report.resolution = report.items.map((entry: any) => `✓ ${entry.text}`).join('\n');
+          report.resolvedAt = at;
+          report.noChange = false;
+          report.updatedAt = at;
+          writeSoftwareReports(reports);
+          const conversation = collaboration.ensureDefault(projectId);
+          collaboration.appendMessage(projectId, conversation.id, { content: `【整改全部完成】${report.title}\n${report.resolution}`, messageType: 'system_event' });
+          try {
+            const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
+            collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
+              content: `@${report.reporterName || '群大脑'} 建议「${report.title}」整改清单已全部完成：\n${report.resolution}`,
+              senderAgentId: report.leaderAgentId || undefined,
+              receiverAgentId: report.reporterAgentId || undefined,
+              messageType: 'system_event',
+            });
+          } catch { /* source group may have been removed */ }
+          return writeJson(res, 200, { report });
+        }
         const item = report.items.find((entry: any) => entry.id === String(body.itemId || ''));
         if (!item) return writeJson(res, 404, { error: '整改项不存在' });
         item.done = body.done !== false;
         item.completedAt = item.done ? nowIso() : undefined;
+        item.completedBy = item.done ? String(body.by || 'dashboard') : undefined;
+        item.uncheckedAt = item.done ? undefined : nowIso();
+        item.uncheckedBy = item.done ? undefined : String(body.by || 'dashboard');
         report.updatedAt = nowIso();
         if (item.done) {
           try {
@@ -1009,6 +1045,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (allDone) {
           report.resolution = report.items.map((entry: any) => `✓ ${entry.text}`).join('\n');
           report.resolvedAt = nowIso();
+          report.noChange = false;
           try {
             const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
             collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
@@ -1018,6 +1055,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               messageType: 'system_event',
             });
           } catch { /* source group may have been removed */ }
+        } else {
+          report.resolvedAt = undefined;
+          report.noChange = false;
+          report.resolution = undefined;
         }
         writeSoftwareReports(reports);
         const conversation = collaboration.ensureDefault(projectId);
@@ -1322,6 +1363,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = decodeURIComponent(assignMatch[1]);
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        if (isSuggestion(project)) return writeJson(res, 409, { error: '建议群只能讨论建议，不能分配代码任务' });
         const body = await readBody(req);
         const goal = String(body.goal || '').trim().slice(0, 4000);
         if (!goal) return writeJson(res, 400, { error: '方案目标不能为空' });
@@ -1371,7 +1413,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const remaining = typeof model?.balanceUsd === 'number' ? model.balanceUsd : undefined;
           const quotaUsd = typeof model?.quotaUsd === 'number' ? model.quotaUsd : undefined;
           const kind = String(provider?.kind || '');
-          const strengths = provider ? modelStrengths(kind, model?.modelId || '') : [];
+          const strengths = provider ? (Array.isArray(model?.strengths) && model.strengths.length ? model.strengths.map(String) : modelStrengths(kind, model?.modelId || '')) : [];
           let externalOk = true;
           let externalLabel = '';
           let fiveHourRemaining: number | undefined;
@@ -1613,6 +1655,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           content: `【总指挥 ${candidate.agent.name} · ${model.modelId} · ${brainPlan.mode === 'simple' ? '简单任务低成本大脑' : '复杂任务大脑'}】本轮 ${mode === 'single' ? '只启用 1 个模型' : mode === 'all' ? '启用全部模型' : `启用 ${assignments.length} 个模型`}。${brainPlan.reason}${reason ? '\n' + reason : ''}\n${lines.join('\n')}`,
           messageType: 'system_event',
         });
+        store.updateProject(projectId, { leadAgentId: candidate.agent.id });
+        store.appendEvent('project_brain_assigned', { projectId, data: { agentId: candidate.agent.id, name: candidate.agent.name, mode: brainPlan.mode } });
         return writeJson(res, 201, {
           commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota, localBalance: commanderStatus.externalLabel || '未知' },
           brainMode: brainPlan.mode,
@@ -1726,13 +1770,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             return message.content.includes('@' + agent.name) || (Boolean(short) && message.content.includes('@' + short));
           })
           .sort((a, b) => b.name.length - a.name.length)[0];
-        const allRequested = /@(?:所有人|全体成员|全体|everyone|all)/i.test(message.content) || !mentioned;
+        const allRequested = /@(?:所有人|全体成员|全体|everyone|all)/i.test(message.content) || body.broadcast === true;
         if (allRequested) {
           const results: Array<{ agentId: string; agentName: string; role: string; content?: string; error?: string }> = [];
           const budgetManager = BudgetManager.fromStore(store, baseDir);
+          const brainAgentId = project.leadAgentId || team.members.find((member) => member.isLead)?.agentId;
           const responders = team.members
             .filter((member) => member.enabled)
-            .sort((a, b) => b.priority - a.priority)
+            .sort((a, b) => Number(b.agentId === brainAgentId) - Number(a.agentId === brainAgentId) || b.priority - a.priority)
             .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
             .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
           for (const { member, agent } of responders) {
@@ -1754,8 +1799,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               const history = clipHistory(collaboration.listMessages(projectId, conversationId, 30)
                 .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
+              const isBrain = agent.id === brainAgentId;
               const chatMessages = [
-                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}` },
+                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '你是本轮群聊大脑，也是最终决策者：先用一句话定调、说明分工或结论；你的结论为最终结论。' : '大脑的结论为最终结论；你只能补充执行细节、风险或数据，不得反对、推翻或另起结论。请用一句中文回应。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}` },
                 ...history,
               ];
               let reply: { ok: boolean; content?: string; reason?: string; requestId: string; httpStatus?: number; usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } };
@@ -1804,7 +1850,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, error: note.content });
             }
           }
-          return writeJson(res, 201, { message, replies: results, reply: results.find((item) => item.content) || null });
+          return writeJson(res, 201, { message, replies: results, reply: results.find((item) => item.content) ? { ...results.find((item) => item.content), messageType: 'agent_message', senderAgentId: results.find((item) => item.content)?.agentId } : null });
         }
         const leadId = team.members.find((member) => member.isLead)?.agentId
           || team.assignments?.planner?.primaryAgentId;
@@ -2405,6 +2451,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
       if (req.method === 'GET' && pathname === '/api/quotas') {
         const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
+        if (quotas.codex?.ok) {
+          const five = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
+          const weekly = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
+          modelRegistry.refresh({ codex: { health: codexConnectionHealth, model: 'codex-cli', quota: five > 30 && weekly > 20 ? 'ok' : 'unknown' } });
+        }
         const providers = settingsCenter.listProviders().map((provider) => {
           const kind = String(provider.kind);
           const configured = Boolean(provider.hasKey) || kind === 'codex' || kind === 'scripted';
@@ -2896,11 +2947,33 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             return writeJson(res, 202, { runId: run.id, run });
           }
           const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
+          if (testMode) {
+            const run = orchestrationService.create({
+              projectId,
+              goal,
+              options: {
+                concurrency: Number(body.concurrency || 2),
+                workerMode: true,
+                plannerMode: 'rules',
+                reviewerMode: 'deterministic',
+                requireRealProvider: false,
+                allowScriptedForTests: true,
+                providerOverride: 'scripted',
+                takeoverPreference: [],
+                maxTakeovers: 0,
+                finalReview: false,
+                maxDurationMs: Number(body.maxDurationMs ?? 15 * 60 * 1000),
+                payloads: body.payloads as Record<string, string> | undefined,
+                fixPayloads: body.fixPayloads as Record<string, string> | undefined,
+              },
+            });
+            return writeJson(res, 202, { runId: run.id, run });
+          }
           const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;
           const fallbackOrder = Array.isArray(body.fallbackOrder) ? body.fallbackOrder.filter((value: unknown): value is 'deepseek' | 'openai' | 'qwen' | 'codex' => ['deepseek', 'openai', 'qwen', 'codex'].includes(String(value))) : (requestedProvider ? [] : undefined);
           const client = configuredDeepSeekClient();
           const qwenProvider = executionProvider('qwen') as QwenProvider;
-          const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
+          const qwenCommander = testMode ? undefined : ((await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined);
           const deepseekReviewer = client.available ? new DeepSeekReviewer(client) : undefined;
           const codexReviewer = codex.available && (process.env.MDC_CROSS_REVIEW === '1' || process.env.MDC_REVIEWER_PROVIDER === 'codex')
             ? new CodexReviewer()
@@ -3085,6 +3158,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = String(body.projectId || '');
         if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        if (isSuggestion(store.getProject(projectId))) return writeJson(res, 409, { error: '建议群不能启动代码任务' });
         const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
         const client = configuredDeepSeekClient();
         const qwenProvider = executionProvider('qwen') as QwenProvider;

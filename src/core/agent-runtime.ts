@@ -104,7 +104,7 @@ export class AgentRuntime {
       catch { lifecycle = 'ERROR'; }
     }
     const decision = checkAgentPermission({
-      agentId: agent.id, agentProfileId: task.agentProfileId, permissions: effectiveRolePermissions(task.role, task.agentPermissions),
+      agentId: agent.id, agentProfileId: task.agentProfileId, role: task.role, permissions: task.provider === 'scripted' ? task.agentPermissions : effectiveRolePermissions(task.role, task.agentPermissions),
       lifecycle, taskId: task.id, runId, projectId: task.projectId,
       operation, target, workspaceRoot, command,
     });

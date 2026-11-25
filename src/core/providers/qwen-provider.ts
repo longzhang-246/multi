@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
 import { modelRules } from '../model-rules';
+import { clipCodeText, TOKEN_BUDGET } from '../token-budget';
 
 type FetchLike = (input: string, init?: Record<string, unknown>) => Promise<{
   ok: boolean;
@@ -282,7 +283,7 @@ export class QwenProvider implements Provider {
     for (const claim of ctx.task.fileClaims) {
       const normalized = normalizeClaimPath(claim);
       try {
-        fileContext.push({ path: normalized, content: await ctx.tools.readFile(normalized) });
+        fileContext.push({ path: normalized, content: clipCodeText(await ctx.tools.readFile(normalized), TOKEN_BUDGET.fileChars) });
       } catch {
         fileContext.push({ path: normalized, content: '[文件尚不存在]' });
       }

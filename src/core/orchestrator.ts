@@ -1338,6 +1338,7 @@ export class AutonomousOrchestrator {
       for (const check of permissionChecks) {
         const decision = checkAgentPermission({
           agentId: integratorSelection.agentId || '', agentProfileId: integratorSelection.agentId,
+          role: integrationTask.role || 'integrator',
           permissions: integratorSelection.permissions, lifecycle, taskId: integrationTask.id,
           runId: audit.runId, projectId, operation: check.operation, target: check.target,
           workspaceRoot: integrationWorkspace.path, command: check.command,

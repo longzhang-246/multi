@@ -6,6 +6,7 @@ export type AgentOperation = 'project.read' | 'file.read' | 'file.write' | 'file
 export interface PermissionRequest {
   agentId?: string;
   agentProfileId?: string;
+  role?: string;
   permissions?: string[];
   lifecycle?: string;
   taskId?: string;
@@ -44,8 +45,8 @@ const DANGEROUS = /[;&|`$<>\n\r]|(^|[\s/])(rm|del|erase|format|shutdown|reg|powe
 /** Role is a hard permission boundary; model choice never widens it. */
 export const ROLE_PERMISSION_CAPS: Record<string, AgentOperation[]> = {
   planner: ['project.read', 'file.read'],
-  worker: ['project.read', 'file.read', 'file.write', 'terminal'],
-  fixer: ['project.read', 'file.read', 'file.write', 'terminal'],
+  worker: ['project.read', 'file.read', 'file.write', 'git', 'terminal'],
+  fixer: ['project.read', 'file.read', 'file.write', 'git', 'terminal'],
   reviewer: ['project.read', 'file.read', 'terminal'],
   tester: ['project.read', 'file.read', 'terminal'],
   integrator: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
@@ -82,7 +83,17 @@ export function checkAgentPermission(request: PermissionRequest): PermissionDeci
     agentId: request.agentId || '', agentProfileId: request.agentProfileId || '', taskId: request.taskId || '',
     runId: request.runId || '', projectId: request.projectId || '', at,
   };
-  if (!request.agentProfileId) return { ...base, allowed: true, legacy: true, rule: 'legacy-task', reason: '旧任务兼容模式（无 Agent 权限快照）' };
+  if (!request.agentProfileId) {
+    if (Array.isArray(request.permissions)) {
+      request = { ...request, lifecycle: 'ENABLED' };
+    } else {
+      const cap = ROLE_PERMISSION_CAPS[String(request.role || '').toLowerCase()];
+      if (!cap) return { ...base, allowed: false, legacy: true, rule: 'legacy-role-missing', reason: '旧任务没有权限快照，也没有可识别的任务职务，默认拒绝' };
+      const operation = request.operation === 'file.delete' ? 'file.write' : request.operation;
+      if (!cap.includes(operation)) return { ...base, allowed: false, legacy: true, rule: `legacy-role-${operation}`, reason: `旧任务职务 ${request.role} 不允许${OPERATION_LABEL[request.operation]}` };
+      request = { ...request, lifecycle: 'ENABLED', permissions: cap };
+    }
+  }
   if (request.lifecycle !== 'ENABLED') return { ...base, allowed: false, legacy: false, rule: 'agent-disabled', reason: `Agent 生命周期为 ${request.lifecycle || '未配置'}，默认拒绝` };
   const permissions = request.permissions;
   if (!Array.isArray(permissions)) return { ...base, allowed: false, legacy: false, rule: 'permissions-missing', reason: '未配置权限，默认拒绝' };

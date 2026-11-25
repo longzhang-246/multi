@@ -3,6 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { newId, nowIso } from './store';
 import { normalizeClaimPath, resolveInside } from './security';
+import { assertSafeProjectRoot } from './source-protection';
 import { Project, Task, Workspace } from './types';
 
 export class WorkspaceError extends Error {
@@ -67,6 +68,7 @@ export class WorkspaceManager {
   }
 
   createTaskWorktree(project: Project, task: Task): Workspace {
+    assertSafeProjectRoot(project.rootPath);
     this.assertGitRepo(project.rootPath);
     const taskWorkspaceDir = path.join(this.workspacesDir, project.id);
     fs.mkdirSync(taskWorkspaceDir, { recursive: true });
@@ -135,6 +137,7 @@ export class WorkspaceManager {
   }
 
   createIntegrationWorktree(project: Project, integrationBranch = 'integration'): Workspace {
+    assertSafeProjectRoot(project.rootPath);
     const workspacePath = path.join(this.workspacesDir, project.id, 'integration');
     if (fs.existsSync(workspacePath)) {
       throw new WorkspaceError(`集成工作区已存在: ${workspacePath}`);

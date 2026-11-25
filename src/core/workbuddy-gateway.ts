@@ -20,8 +20,7 @@ function runCli(model: string, prompt: string, taskMode = false, timeoutMs = 180
   const cli = cliPath();
   if (!fs.existsSync(cli)) throw new Error(`WorkBuddy CLI 不存在：${cli}`);
   return new Promise((resolve, reject) => {
-    const args = ['-p', '--output-format', 'json', '--model', model, '--no-session-persistence'];
-    if (taskMode) args.push('--permission-mode', 'plan');
+    const args = ['-p', '--output-format', 'json', '--model', model, '--no-session-persistence', '--permission-mode', 'plan'];
     const child = spawn(cli, args, {
       shell: true,
       windowsHide: true,

@@ -4,6 +4,7 @@ import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '..
 import { normalizeClaimPath } from '../security';
 import { FileContentValidationError, validateTextFileEdit } from '../file-content-validator';
 import { modelRules } from '../model-rules';
+import { clipCodeText, TOKEN_BUDGET } from '../token-budget';
 
 function stripCodeFence(text: string): string {
   const trimmed = text.trim();

@@ -15,6 +15,15 @@ export function clipText(value: unknown, limit: number, note = '…[已截断以
   return text.slice(0, Math.max(0, limit - note.length)) + note;
 }
 
+/** Prefer a line boundary so a truncated source file does not end mid-statement. */
+export function clipCodeText(value: unknown, limit: number, note = '\n…[已按行截断以节省 token]'): string {
+  const text = String(value ?? '');
+  if (text.length <= limit) return text;
+  const room = Math.max(0, limit - note.length);
+  const newline = text.lastIndexOf('\n', room);
+  return text.slice(0, newline > room * 0.6 ? newline : room) + note;
+}
+
 export function clipHistory<T extends { content: string }>(messages: T[], budget = TOKEN_BUDGET): T[] {
   return messages.slice(-budget.historyMessages).map((message) => ({
     ...message,
