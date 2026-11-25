@@ -1241,15 +1241,79 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           messageType: typeof body.messageType === 'string' ? body.messageType as any : undefined,
         });
         if (body.respond !== true || senderAgentId) return writeJson(res, 201, { message });
-        const leadId = team.members.find((member) => member.isLead)?.agentId
-          || team.assignments?.planner?.primaryAgentId;
         const allAgents = settingsCenter.listAgents();
         const mentioned = team.members
           .filter((member) => member.enabled)
           .map((member) => allAgents.find((agent) => agent.id === member.agentId))
           .filter((agent): agent is NonNullable<typeof agent> => Boolean(agent))
-          .filter((agent) => message.content.includes('@' + agent.name))
+          .filter((agent) => {
+            const short = String(agent.name || '').split('·').pop()!.replace(/\s*Agent$/i, '').trim();
+            return message.content.includes('@' + agent.name) || (Boolean(short) && message.content.includes('@' + short));
+          })
           .sort((a, b) => b.name.length - a.name.length)[0];
+        const allRequested = /@(?:所有人|全体成员|全体|everyone|all)/i.test(message.content) || !mentioned;
+        if (allRequested) {
+          const results: Array<{ agentId: string; agentName: string; role: string; content?: string; error?: string }> = [];
+          const budgetManager = BudgetManager.fromStore(store, baseDir);
+          const responders = team.members
+            .filter((member) => member.enabled)
+            .sort((a, b) => b.priority - a.priority)
+            .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
+            .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
+          for (const { member, agent } of responders) {
+            const provider = settingsCenter.listProviders().find((item) => item.id === agent.providerId && item.enabled);
+            const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled)
+              || provider?.models.find((item) => item.enabled);
+            if (!provider || !model || provider.kind === 'codex' || provider.kind === 'scripted') {
+              const note = collaboration.appendMessage(projectId, conversationId, {
+                content: `【${agent.name}】当前模型不支持群聊直接回复（${provider?.kind || '未配置'}），已跳过。`,
+                messageType: 'system_event',
+              });
+              results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, error: note.content });
+              continue;
+            }
+            try {
+              const resolved = settingsCenter.providerSecret(provider.id);
+              if (resolved.storage !== 'readable' || !resolved.apiKey) throw new Error('Provider 凭据不可用');
+              budgetManager.preflightCall({ provider: provider.kind, model: model.modelId });
+              if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
+              budgetManager.preflightAgent(agent.id, agent.budgetUsd);
+              const history = collaboration.listMessages(projectId, conversationId, 30)
+                .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
+                .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content }));
+              const reply = await chatWithProvider({
+                kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+                apiKey: resolved.apiKey,
+                model: model.modelId,
+                baseUrl: provider.baseUrl,
+                messages: [
+                  { role: 'system', content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}` },
+                  ...history,
+                ],
+              });
+              if (!reply.ok) throw new Error(reply.reason || '模型调用失败');
+              budgetManager.record({
+                provider: provider.kind, model: model.modelId, projectId, agentId: agent.id,
+                purpose: 'project_chat', requestId: reply.requestId, usage: reply.usage,
+              });
+              const agentMessage = collaboration.appendMessage(projectId, conversationId, {
+                senderAgentId: agent.id,
+                messageType: 'agent_message',
+                content: reply.content || '',
+              });
+              results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, content: agentMessage.content });
+            } catch (error) {
+              const note = collaboration.appendMessage(projectId, conversationId, {
+                content: `【${agent.name}】回复失败：${(error as Error).message}`,
+                messageType: 'system_event',
+              });
+              results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, error: note.content });
+            }
+          }
+          return writeJson(res, 201, { message, replies: results, reply: results.find((item) => item.content) || null });
+        }
+        const leadId = team.members.find((member) => member.isLead)?.agentId
+          || team.assignments?.planner?.primaryAgentId;
         const lead = mentioned || allAgents.find((agent) => agent.id === leadId);
         const provider = settingsCenter.listProviders().find((item) => item.id === lead?.providerId && item.enabled);
         const model = provider?.models.find((item) => item.id === lead?.modelId && item.enabled)
