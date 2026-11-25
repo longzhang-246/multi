@@ -1474,8 +1474,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             : { mode: 'simple', order: ['deepseek', 'qwen', 'codex', 'openai'], reason: '简单任务优先低成本模型；GPT 只作最后兜底，避免不必要的高费用' };
         };
         const brainPlan = brainPlanFor(goal);
+        const supportedBrainKinds = new Set(['openai', 'codex', 'qwen', 'deepseek', 'custom', 'doubao']);
+        const brainOrder = [
+          ...brainPlan.order,
+          ...[...new Set(members.map(({ agent }) => String(modelStatus(agent).provider?.kind || '')))]
+            .filter((kind) => kind && kind !== 'scripted' && supportedBrainKinds.has(kind) && !brainPlan.order.includes(kind as ProviderKind)),
+        ] as ProviderKind[];
         if (body.preview === true) {
-          const brainOrder = brainPlan.order;
           const models = members.map(({ member, agent }) => {
             const status = modelStatus(agent);
             const kind = String(status.provider?.kind || '');
@@ -1516,7 +1521,6 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             skipped,
           });
         }
-        const brainOrder = brainPlan.order;
         const brainCandidates = members
           .map((item) => ({ item, status: modelStatus(item.agent), kind: String(modelStatus(item.agent).provider?.kind || '') as ProviderKind }))
           .filter((entry) => brainOrder.includes(entry.kind) && (entry.kind === 'codex' ? codexEligible(entry.status, 'brain') : entry.status.available))
