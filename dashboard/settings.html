@@ -57,6 +57,7 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
   <section>
     <h2>本机额度</h2><p class="sub">来自桌面“额度面板”的 DeepSeek 余额和 Codex 5小时/每周额度；只读，不在前端保存密钥。</p>
     <div id="quotaCards" class="quota-cards"><p class="muted">正在读取…</p></div>
+    <div class="row" style="margin-top:6px"><select id="manualQuotaProvider" style="max-width:170px"></select><select id="manualQuotaModel" style="max-width:190px"></select><input id="manualQuotaBalance" type="number" step="0.01" placeholder="余额 USD" style="max-width:120px"><input id="manualQuotaLimit" type="number" step="0.01" placeholder="额度 USD" style="max-width:120px"><button id="saveManualQuota" type="button">保存手动余额</button><span id="manualQuotaStatus" class="status"></span></div>
     <div class="row"><button id="refreshQuota" type="button">刷新额度</button><span id="quotaStatus" class="status"></span></div>
   </section>
 

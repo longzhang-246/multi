@@ -1994,10 +1994,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           return {
             id: provider.id, name: provider.name || provider.kind, kind, configured, ok, label, manualRequired: configured && !ok,
-            models: (provider.models || []).filter((model) => model.enabled).map((model) => ({
-              id: model.id, modelId: model.modelId, name: model.name || model.modelId,
-              configured, ok, label, manualRequired: configured && !ok,
-            })),
+            models: (provider.models || []).filter((model) => model.enabled).map((model) => {
+              const manualLabel = model.balanceUsd !== undefined ? `$${Number(model.balanceUsd).toFixed(2)}` : model.quotaUsd !== undefined ? `额度 $${Number(model.quotaUsd).toFixed(2)}` : '';
+              return {
+                id: model.id, modelId: model.modelId, name: model.name || model.modelId,
+                configured, ok: ok || Boolean(manualLabel), label: manualLabel || label, manualRequired: configured && !ok && !manualLabel,
+              };
+            }),
           };
         });
         return writeJson(res, 200, { quotas: { ...quotas, providers } });

@@ -282,6 +282,35 @@ async function boot() {
       $('#quotaStatus').textContent = q.ok ? '已更新' : '部分不可用';
     } catch (error) { target.innerHTML = `<p class="muted">读取失败：${esc(error.message)}</p>`; }
   }
+  function fillManualQuota() {
+    const providers = settings.providers || [];
+    const p = $('#manualQuotaProvider');
+    if (!p) return;
+    const current = p.value;
+    p.innerHTML = providers.map((provider) => `<option value="${esc(provider.id)}">${esc(provider.name || provider.kind)}</option>`).join('');
+    if (current && providers.some((provider) => provider.id === current)) p.value = current;
+    const provider = providers.find((item) => item.id === p.value) || providers[0];
+    const m = $('#manualQuotaModel');
+    if (m) m.innerHTML = (provider?.models || []).filter((model) => model.enabled).map((model) => `<option value="${esc(model.id)}">${esc(model.modelId)}</option>`).join('');
+  }
+  $('#manualQuotaProvider')?.addEventListener('change', fillManualQuota);
+  $('#saveManualQuota')?.addEventListener('click', async () => {
+    const providerId = $('#manualQuotaProvider')?.value;
+    const modelId = $('#manualQuotaModel')?.value;
+    if (!providerId || !modelId) return;
+    const rawBalance = $('#manualQuotaBalance').value.trim();
+    const rawLimit = $('#manualQuotaLimit').value.trim();
+    const body = {};
+    if (rawBalance !== '') body.balanceUsd = Number(rawBalance);
+    if (rawLimit !== '') body.quotaUsd = Number(rawLimit);
+    try {
+      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', body: JSON.stringify(body) });
+      $('#manualQuotaStatus').textContent = '已保存';
+      await load();
+      await renderQuota(true);
+    } catch (error) { $('#manualQuotaStatus').textContent = '失败：' + error.message; }
+  });
+  fillManualQuota();
   $('#refreshQuota').addEventListener('click', () => renderQuota(true));
   renderQuota();
   let leadershipProject = null;
