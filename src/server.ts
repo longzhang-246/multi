@@ -1200,15 +1200,30 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const members = team.members.filter((member) => member.enabled)
           .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
           .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
+        const strengthLabels: Record<string, string> = {
+          architecture: '架构设计', planning: '任务规划', review: '代码审查', reasoning: '复杂推理',
+          tools: '工具调用', code: '代码实现', 'long-context': '长上下文', 'low-cost': '低成本',
+          chinese: '中文表达', docs: '文档写作', frontend: '前端界面', fast: '快速响应',
+          summarize: '总结归纳', requirements: '需求分析', agentic: '自主执行',
+          'repo-editing': '仓库级改码', 'multi-file': '多文件修改', refactor: '重构', tests: '测试',
+        };
         const modelStrengths = (kind: string, modelId: string): string[] => {
           const model = String(modelId || '').toLowerCase();
+          if (kind === 'openai') {
+            if (/gpt-6|gpt-5|sol|o\d/.test(model)) return ['architecture', 'planning', 'review', 'reasoning', 'tools', 'code'];
+            return ['reasoning', 'tools', 'code'];
+          }
           if (kind === 'codex') return ['repo-editing', 'multi-file', 'refactor', 'tests', 'agentic', 'code', 'review'];
-          if (kind === 'openai') return ['architecture', 'planning', 'review', 'reasoning', 'tools', 'code'];
           if (kind === 'deepseek') return ['code', 'reasoning', 'long-context', 'low-cost'];
           if (kind === 'qwen') return ['chinese', 'docs', 'frontend', 'fast', 'code'];
           if (kind === 'doubao') return ['chinese', 'fast', 'summarize', 'requirements', 'code'];
-          if (kind === 'custom') return ['agentic', 'code', 'long-context', 'review'];
-          return ['general'];
+          if (kind === 'custom') {
+            if (/glm/i.test(model)) return ['chinese', 'reasoning', 'code', 'agentic'];
+            if (/deepseek/i.test(model)) return ['code', 'long-context', 'low-cost', 'agentic'];
+            if (/claude/i.test(model)) return ['long-context', 'review', 'architecture', 'code'];
+            return ['agentic', 'code', 'long-context', 'review'];
+          }
+          return ['reasoning'];
         };
         const suitableFor = (text: string, strengths: string[]): boolean => {
           const value = String(text || '');
@@ -1288,6 +1303,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               provider: status.provider?.name || kind || '未配置', kind,
               model: status.model?.modelId || agent.modelId,
               balance: status.externalLabel || (typeof status.remaining === 'number' ? `${status.remaining}` : '未知'),
+              strengths: status.strengths,
+              strengthLabels: status.strengths.map((tag) => strengthLabels[tag] || tag),
               available: status.available, brainEligible, taskEligible, reviewEligible,
               isBrain: false, reason,
             };
@@ -1328,7 +1345,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           };
         });
         const brainMessages = [
-          { role: 'system' as const, content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取，否则不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+          { role: 'system' as const, content: '你是项目总指挥。职务只是历史展示，不要按职务分配；先看任务需要什么能力，再把任务匹配到成员 strengths 强项标签，并结合余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取，否则不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
           { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
         ];
         let selected: typeof brainCandidates[number] | undefined;
