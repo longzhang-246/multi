@@ -146,6 +146,17 @@ th{background:#f4faf6;color:#476956;font-weight:700}
       <h3>自动补充模型</h3>
       <p>保存 Key 或创建带 Key 的服务商后，Multi 会自动请求服务商的 <code>/v1/models</code>，过滤掉 embedding、语音、图片等非聊天模型，并把缺失的聊天模型自动补进来。</p>
       <p>也可以点设置页的“自动补充模型”，一次检查所有已配置服务商。Codex 会读取 CLI 的模型目录，补充 GPT-6.2、6.1、6、5.6 等模型；任务执行和群聊会把选中的模型通过 <code>-m</code> 传给 Codex CLI。</p>
+      <h3>当前模型目录（会随服务商更新）</h3>
+      <table><tr><th>服务商</th><th>模型</th><th>来源</th></tr>
+        <tr><td>DeepSeek</td><td><code>deepseek-flash</code>、<code>deepseek-chat</code>、<code>deepseek-reasoner</code></td><td>DeepSeek <code>/v1/models</code></td></tr>
+        <tr><td>OpenAI GPT</td><td><code>gpt-6.2-sol</code>、<code>gpt-4o</code>、<code>gpt-4o-mini</code>、<code>gpt-4.1</code></td><td>OpenAI 模型目录</td></tr>
+        <tr><td>Qwen</td><td><code>qwen-max</code>、<code>qwen-plus</code>、<code>qwen-turbo</code>、<code>qwen-long</code></td><td>Qwen 模型目录</td></tr>
+        <tr><td>Codex CLI</td><td>GPT-6.2-Sol / 6.2-Astra / 6.1-Terra / 6.1-Sol / 6-Astra / 6-Sol / 6-Luna / 5.6-Sol / 5.6-Terra / 5.6-Luna</td><td><code>codex debug models</code></td></tr>
+        <tr><td>Kimi</td><td><code>kimi-k3</code></td><td>Moonshot <code>/v1/models</code></td></tr>
+        <tr><td>豆包</td><td>当前配置的方舟 Endpoint ID</td><td>火山方舟</td></tr>
+        <tr><td>WorkBuddy</td><td><code>auto</code>、<code>glm-5.1</code>、<code>deepseek-v3-2-volc</code></td><td>WorkBuddy CLI 网关</td></tr>
+      </table>
+      <div class="note">模型数量不是固定的。DeepSeek 目前 API 只暴露 3 个模型，所以不会像 Codex 一样出现十几个；如果服务商以后新增模型，点“自动补充模型”即可。不要手动添加服务商目录里不存在的 ID，否则调用会失败。</div>
       <div class="note">如果服务商没有提供模型目录接口，自动补充不会失败保存配置，只保留当前已有模型；可以手动新增。</div>
       <h3>新增模型</h3>
       <ol>

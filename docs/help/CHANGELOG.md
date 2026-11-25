@@ -28,6 +28,7 @@ npm run check:help
 
 ### 新功能同步
 
+- 帮助文档补充当前模型目录：DeepSeek 3 个、Codex 10 个，以及各服务商来源和“以实时目录为准”的规则。
 - Codex 支持读取 `codex debug models` 模型目录，已补充 GPT-6.2、6.1、6、5.6 等 10 个模型；任务/群聊通过 `-m` 指定模型。
 - OpenAI 服务商显示为“OpenAI GPT”，使用绿色 GPT 图标；Codex 保留独立黑色图标。
 - 群信息模型卡片改为服务商名在上、模型 ID 在下，不再先展示模型 ID。
