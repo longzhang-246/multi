@@ -761,8 +761,11 @@
       return true;
     });
     const body = document.querySelector('#infoBody');
-    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.model)}</b><small>${esc(m.provider)}</small></div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
+    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.model)}</b><small>${esc(m.provider)}</small>${!group.suggestion && m.id !== brainMember?.agentId ? `<button type="button" data-remove-member="${esc(m.id)}" style="margin-top:5px;border:1px solid #ecd4ce;border-radius:5px;background:#fff8f6;color:#a05247;font-size:8px;padding:2px 7px;cursor:pointer">移除</button>` : ''}</div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
     if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">不再手动分配五个职务；方案确认后由大脑统一分配任务和权限。</p>');
+    body?.querySelectorAll('[data-remove-member]').forEach((button) => {
+      button.addEventListener('click', () => removeRealMember(group, button.dataset.removeMember), true);
+    });
     const actions = document.querySelector('#infoDialog .dialog-actions');
     if (actions) {
       const management = group.suggestion
@@ -1577,6 +1580,29 @@
       } catch (error) { status.textContent = '失败：' + error.message; }
       finally { submit.disabled = false; }
     };
+  }
+  function removeRealMember(group, agentId) {
+    if (!agentId) return;
+    const agent = (settings.agents || []).find((item) => item.id === agentId);
+    if (!agent) return;
+    if (!window.confirm(`把 ${agent.name || agent.id} 移出本群？\n只会移除成员关系，不会删除 Agent 配置。`)) return;
+    (async () => {
+      try {
+        const detail = await api(`/api/projects/${encodeURIComponent(group.projectId)}`);
+        const team = detail.project?.team;
+        if (!team) throw new Error('本群没有可编辑团队');
+        const target = (team.members || []).find((member) => member.agentId === agentId);
+        if (!target) throw new Error('该成员不在群里');
+        if (target.isLead) throw new Error('大脑成员不能直接移除，请先更换大脑');
+        const remaining = (team.members || []).filter((member) => member.agentId !== agentId);
+        if (!remaining.some((member) => member.enabled)) throw new Error('群里至少要保留一个启用成员');
+        if (!remaining.some((member) => member.isLead)) throw new Error('群里必须保留大脑');
+        await api(`/api/settings/teams/${encodeURIComponent(team.id)}`, { method: 'PATCH', body: JSON.stringify({ members: remaining }) });
+        await loadAll();
+        openRealInfo();
+        B.toast('成员已移出本群');
+      } catch (error) { B.toast('移除失败：' + error.message); }
+    })();
   }
   function hardenUi() {
     installUiFixes();
