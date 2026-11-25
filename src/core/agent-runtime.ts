@@ -12,7 +12,7 @@ import { TaskExecutor } from './task-executor';
 import { WorkerRegistry } from './worker/worker-registry';
 import { WorkerSupervisor } from './worker/worker-supervisor';
 import { modelFor } from './model-config';
-import { AgentOperation, checkAgentPermission, PermissionDecision, safeWorkspacePath } from './agent-permissions';
+import { AgentOperation, checkAgentPermission, effectiveRolePermissions, PermissionDecision, safeWorkspacePath } from './agent-permissions';
 import { execFileSync } from 'node:child_process';
 
 export interface AgentRuntimeOptions {
@@ -103,7 +103,7 @@ export class AgentRuntime {
       catch { lifecycle = 'ERROR'; }
     }
     const decision = checkAgentPermission({
-      agentId: agent.id, agentProfileId: task.agentProfileId, permissions: task.agentPermissions,
+      agentId: agent.id, agentProfileId: task.agentProfileId, permissions: effectiveRolePermissions(task.role, task.agentPermissions),
       lifecycle, taskId: task.id, runId, projectId: task.projectId,
       operation, target, workspaceRoot, command,
     });

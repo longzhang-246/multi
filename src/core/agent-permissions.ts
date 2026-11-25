@@ -41,6 +41,23 @@ const OPERATION_LABEL: Record<AgentOperation, string> = {
 const SAFE_COMMANDS = new Set(['git', 'node', 'npm']);
 const DANGEROUS = /[;&|`$<>\n\r]|(^|[\s/])(rm|del|erase|format|shutdown|reg|powershell|cmd|wmic)([\s/]|$)/i;
 
+/** Role is a hard permission boundary; model choice never widens it. */
+export const ROLE_PERMISSION_CAPS: Record<string, AgentOperation[]> = {
+  planner: ['project.read', 'file.read'],
+  worker: ['project.read', 'file.read', 'file.write', 'terminal'],
+  fixer: ['project.read', 'file.read', 'file.write', 'terminal'],
+  reviewer: ['project.read', 'file.read', 'terminal'],
+  tester: ['project.read', 'file.read', 'terminal'],
+  integrator: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
+};
+
+export function effectiveRolePermissions(role: string | undefined, permissions: string[] | undefined): string[] | undefined {
+  if (!Array.isArray(permissions)) return permissions;
+  const cap = ROLE_PERMISSION_CAPS[String(role || '').toLowerCase()];
+  if (!cap) return permissions;
+  return permissions.filter((permission) => cap.includes(permission as AgentOperation));
+}
+
 export function permissionLabel(operation: AgentOperation): string { return OPERATION_LABEL[operation]; }
 
 export class PermissionDeniedError extends Error {

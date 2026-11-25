@@ -1345,8 +1345,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           };
         });
         const brainMessages = [
-          { role: 'system' as const, content: '你是项目总指挥。职务只是历史展示，不要按职务分配；先看任务需要什么能力，再把任务匹配到成员 strengths 强项标签，并结合余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取，否则不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
-          { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
+          { role: 'system' as const, content: '你是项目总指挥。先用成员 strengths 强项标签和余额/额度选模型，选中后再给每个任务赋 role 权限边界：worker 只改声明文件、reviewer 只读审查、tester 只读并跑测试、integrator 只做合并交付、planner 只读规划；不能越界。不要用职务反向决定模型。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+          { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","role":"worker|reviewer|tester|integrator|planner","title":"具体任务","reason":"为什么由它做"}]}` },
         ];
         let selected: typeof brainCandidates[number] | undefined;
         let parsed: any = null;
@@ -1390,8 +1390,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const provider = commanderStatus.provider!;
         const model = commanderStatus.model!;
         const rawAssignments = Array.isArray(parsed?.assignments) ? parsed.assignments : [];
+        const normalizeAssignmentRole = (value: unknown, title: string): string => {
+          const raw = String(value || '').toLowerCase();
+          const aliases: Record<string, string> = {
+            plan: 'planner', planner: 'planner', build: 'worker', worker: 'worker', developer: 'worker', fixer: 'worker',
+            review: 'reviewer', reviewer: 'reviewer', test: 'tester', tester: 'tester', deliver: 'integrator', integrator: 'integrator',
+          };
+          if (aliases[raw]) return aliases[raw];
+          if (/审查|review|检查/i.test(title)) return 'reviewer';
+          if (/测试|test|验收/i.test(title)) return 'tester';
+          if (/交付|合并|集成|integrat|deliver/i.test(title)) return 'integrator';
+          if (/方案|规划|plan|设计/i.test(title)) return 'planner';
+          return 'worker';
+        };
         const validAssignments = rawAssignments
-          .map((item: any) => ({ agent: members.find((entry) => entry.agent.id === item.agentId), title: String(item.title || '').trim(), reason: String(item.reason || '').trim() }))
+          .map((item: any) => ({ agent: members.find((entry) => entry.agent.id === item.agentId), role: normalizeAssignmentRole(item.role, String(item.title || '')), title: String(item.title || '').trim(), reason: String(item.reason || '').trim() }))
           .filter((item: any) => item.agent && item.title)
           .slice(0, 5);
         const eligibleAssignments = validAssignments.filter((item: any) => {
@@ -1408,13 +1421,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const quotaOk = status.provider?.kind === 'codex' ? codexEligible(status, reviewGoal ? 'review' : 'task') : status.available;
             return quotaOk && suitableFor(goal, status.strengths);
           });
-          if (fallback) assignments = [{ agent: fallback, title: goal, reason: '总指挥原分配不适合或额度不足，已按能力与余额重新匹配' }];
+          if (fallback) assignments = [{ agent: fallback, role: normalizeAssignmentRole(undefined, goal), title: goal, reason: '总指挥原分配不适合或额度不足，已按能力与余额重新匹配' }];
         }
         if (!assignments.length) return writeJson(res, 409, { error: '没有同时满足能力匹配和余额/额度要求的模型，未分配任务' });
         const mode = parsed?.mode === 'all' || parsed?.mode === 'subset' || parsed?.mode === 'single' ? parsed.mode : (assignments.length === 1 ? 'single' : 'subset');
         const reason = String(parsed?.reason || '').trim().slice(0, 500);
         const conversation = collaboration.ensureDefault(projectId);
-        const lines = assignments.map((item: any, index: number) => `${index + 1}. ${item.title} → ${item.agent.agent.name}（${item.agent.member.projectRole}，${modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId}）${item.reason ? '：' + item.reason : ''}`);
+        const lines = assignments.map((item: any, index: number) => `${index + 1}. ${item.title} → ${item.agent.agent.name}（${item.role}，${modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId}）${item.reason ? '：' + item.reason : ''}`);
         const assignmentMessage = collaboration.appendMessage(projectId, conversation.id, {
           content: `【总指挥 ${candidate.agent.name} · ${model.modelId}】本轮 ${mode === 'single' ? '只启用 1 个模型' : mode === 'all' ? '启用全部模型' : `启用 ${assignments.length} 个模型`}。${reason ? '\n' + reason : ''}\n${lines.join('\n')}`,
           messageType: 'system_event',
@@ -1423,7 +1436,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota, localBalance: commanderStatus.externalLabel || '未知' },
           mode,
           reason,
-          assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.agent.member.projectRole, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, reason: item.reason })),
+          assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.role, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, reason: item.reason })),
           message: assignmentMessage,
         });
       }
