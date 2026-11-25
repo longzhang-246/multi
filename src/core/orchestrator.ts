@@ -159,6 +159,8 @@ export interface OrchestrationReport {
     passed: boolean;
     taskId?: string;
     commit?: string;
+    candidateBranch?: string;
+    requiresApproval?: boolean;
     test?: { command: string; passed: boolean; exitCode: number };
     reason?: string;
   };
@@ -1419,18 +1421,21 @@ export class AutonomousOrchestrator {
           return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'RECONCILIATION_REQUIRED: file hash mismatch' };
         }
       }
-      try {
-        execFileSync('git', ['-C', project.rootPath, 'merge', '--ff-only', integrationWorkspace.branch], {
-          encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
-        });
-      } catch {
+      const requiresReleaseApproval = project.projectType === 'leadership-software';
+      if (!requiresReleaseApproval) {
         try {
-          execFileSync('git', ['-C', project.rootPath, 'merge', '--no-ff', integrationWorkspace.branch, '-m', `integrate: ${plan.summary}`], {
+          execFileSync('git', ['-C', project.rootPath, 'merge', '--ff-only', integrationWorkspace.branch], {
             encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
           });
-        } catch (mergeError) {
-          audit.consistency?.markIntegrationUnknown(integrationKey, `merge to project root failed: ${(mergeError as Error).message}`);
-          return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: '集成提交成功，但无法合并回项目主干: ' + (mergeError as Error).message };
+        } catch {
+          try {
+            execFileSync('git', ['-C', project.rootPath, 'merge', '--no-ff', integrationWorkspace.branch, '-m', `integrate: ${plan.summary}`], {
+              encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
+            });
+          } catch (mergeError) {
+            audit.consistency?.markIntegrationUnknown(integrationKey, `merge to project root failed: ${(mergeError as Error).message}`);
+            return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: '集成提交成功，但无法合并回项目主干: ' + (mergeError as Error).message };
+          }
         }
       }
       try {
@@ -1447,6 +1452,8 @@ export class AutonomousOrchestrator {
         passed: true,
         taskId: integrationTask.id,
         commit,
+        candidateBranch: requiresReleaseApproval ? integrationWorkspace.branch : undefined,
+        requiresApproval: requiresReleaseApproval || undefined,
         test: { command: testCommand.display, passed: true, exitCode: 0 },
       };
     } catch (error) {

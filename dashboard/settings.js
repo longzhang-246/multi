@@ -265,6 +265,26 @@ async function boot() {
   $('#saveRoles').addEventListener('click', saveRoles);
   $('#saveBudget')?.addEventListener('click', saveBudget);
   $('#saveRule').addEventListener('click', saveRule);
+  let leadershipProject = null;
+  try {
+    const projects = await api('/api/projects?size=50&includeArchived=1');
+    leadershipProject = (projects.items || []).find((item) => item.projectType === 'leadership-software') || null;
+    if (leadershipProject) {
+      const detail = await api(`/api/projects/${encodeURIComponent(leadershipProject.id)}`);
+      $('#leadershipRoot').value = detail.project?.rootPath || '';
+    }
+  } catch { /* optional section */ }
+  $('#browseLeadershipRoot').addEventListener('click', async () => {
+    try { const folder = await window.mdcDesktop?.chooseFolder?.(); if (folder) $('#leadershipRoot').value = folder; }
+    catch (error) { $('#leadershipRootStatus').textContent = '选择失败：' + error.message; }
+  });
+  $('#saveLeadershipRoot').addEventListener('click', async () => {
+    if (!leadershipProject) { $('#leadershipRootStatus').textContent = '领导群尚未创建'; return; }
+    try {
+      await api(`/api/projects/${encodeURIComponent(leadershipProject.id)}`, { method: 'PATCH', body: JSON.stringify({ rootPath: $('#leadershipRoot').value.trim() }) });
+      $('#leadershipRootStatus').textContent = '已保存；之后领导群任务在该源码仓库创建候选分支';
+    } catch (error) { $('#leadershipRootStatus').textContent = '失败：' + error.message; }
+  });
   $('#closeBtn').addEventListener('click', () => { window.location.href = '/group-chat.html'; });
   document.addEventListener('click', (event) => {
     const link = event.target.closest('[data-provider-link]');

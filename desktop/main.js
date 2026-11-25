@@ -141,6 +141,7 @@ async function ensureSupervisor() {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1',
     MDC_LEADERSHIP_GROUP: '1',
+    ...(process.env.MDC_LEADERSHIP_ROOT ? { MDC_LEADERSHIP_ROOT: process.env.MDC_LEADERSHIP_ROOT } : {}),
     MDC_NO_BUDGET_LIMITS: '1',
     MDC_DASHBOARD_DIR: path.join(root, 'dashboard'),
     ...(process.env.MDC_DATA_DIR ? { MDC_SUPERVISOR_DATA_DIR: process.env.MDC_DATA_DIR } : {}),

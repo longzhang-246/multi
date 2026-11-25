@@ -276,7 +276,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         name: '领导群 · 软件本体',
         description: '软件自身修复、界面 UI 调整与各群软件问题上报处理；不可删除。',
         projectType: leadershipProjectType,
-        rootPath: path.resolve(__dirname, '..', '..'),
+        rootPath: process.env.MDC_LEADERSHIP_ROOT || path.resolve(__dirname, '..', '..'),
         baseBranch: 'main',
         teamId: team.id,
         leadAgentId: team.members.find((member) => member.isLead)?.agentId,
@@ -938,6 +938,29 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch { /* source project may have been removed; leadership record stays */ }
         return writeJson(res, 200, { report });
       }
+      const softwareReleaseMatch = /^\/api\/projects\/([^/]+)\/software-release\/approve$/.exec(pathname);
+      if (softwareReleaseMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(softwareReleaseMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project || !isLeadership(project)) return writeJson(res, 403, { error: '只有领导群可以批准软件发布' });
+        const body = await readBody(req);
+        const branch = String(body.branch || '').trim();
+        const commit = String(body.commit || '').trim();
+        if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.includes('..')) return writeJson(res, 400, { error: '候选分支无效' });
+        try {
+          execFileSync('git', ['-C', project.rootPath, 'rev-parse', '--verify', branch], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 });
+        } catch { return writeJson(res, 400, { error: '候选修复分支不存在' }); }
+        let merged = '';
+        try {
+          execFileSync('git', ['-C', project.rootPath, 'merge', '--ff-only', branch], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 });
+        } catch {
+          try {
+            execFileSync('git', ['-C', project.rootPath, 'merge', '--no-ff', branch, '-m', `lead-fix approved: ${commit || branch}`], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 });
+          } catch (error) { return writeJson(res, 409, { error: '合并候选修复分支失败：' + (error as Error).message }); }
+        }
+        try { merged = execFileSync('git', ['-C', project.rootPath, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch { merged = ''; }
+        return writeJson(res, 200, { ok: true, branch, commit, merged, note: '候选修复已合并到软件源码主干；安装包/发布仍需人工执行。' });
+      }
       const planChangeListMatch = /^\/api\/projects\/([^/]+)\/plan-changes$/.exec(pathname);
       if (planChangeListMatch && req.method === 'GET') {
         const projectId = decodeURIComponent(planChangeListMatch[1]);
@@ -1301,7 +1324,25 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const name = body.name === undefined ? undefined : String(body.name).trim();
         if (name !== undefined && (!name || name.length > 120)) return writeJson(res, 400, { error: '项目名称必填且最多 120 字' });
         const description = body.description === undefined ? undefined : String(body.description).slice(0, 500);
-        const project = store.updateProject(id, { ...(name !== undefined ? { name } : {}), ...(description !== undefined ? { description } : {}) });
+        const target = store.getProject(id);
+        if (!target) return writeJson(res, 404, { error: '项目不存在' });
+        let rootPath: string | undefined;
+        if (body.rootPath !== undefined) {
+          if (!isLeadership(target)) return writeJson(res, 403, { error: '只有领导群可以绑定软件源码目录' });
+          const requested = path.resolve(String(body.rootPath || '').trim());
+          if (!fs.existsSync(requested) || !fs.statSync(requested).isDirectory()) return writeJson(res, 400, { error: '源码目录不存在' });
+          try {
+            execFileSync('git', ['-C', requested, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 });
+          } catch {
+            return writeJson(res, 400, { error: '源码目录不是 Git 仓库；请先初始化或选择正确仓库' });
+          }
+          rootPath = requested;
+        }
+        const project = store.updateProject(id, {
+          ...(name !== undefined ? { name } : {}),
+          ...(description !== undefined ? { description } : {}),
+          ...(rootPath ? { rootPath } : {}),
+        });
         return writeJson(res, 200, { project });
       }
       if (projectMatch && req.method === 'DELETE') {

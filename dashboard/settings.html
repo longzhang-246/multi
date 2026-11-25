@@ -47,6 +47,11 @@ label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{wi
     <div id="rules" class="rules"><div class="muted">正在读取…</div></div>
     <div class="row" style="margin-top:10px"><input id="ruleTitle" placeholder="经验标题" style="max-width:220px"><input id="ruleDescription" placeholder="描述" style="flex:1;min-width:180px"><button class="primary" id="saveRule" type="button">记录经验</button><span id="ruleStatus" class="status"></span></div>
   </section>
+  <section>
+    <h2>领导群源码</h2><p class="sub">领导群只在这个 Git 源码仓库生成候选修复分支；不会直接改运行中的安装目录。</p>
+    <div class="grid"><label class="full">软件源码目录（必须是 Git 仓库）<input id="leadershipRoot" placeholder="D:\\work\\Multi-AI-Studio"></label><div class="full row"><button id="browseLeadershipRoot" type="button">选择目录</button><button class="primary" id="saveLeadershipRoot" type="button">保存源码目录</button><span id="leadershipRootStatus" class="status"></span></div></div>
+  </section>
+
 </main>
 <div id="toast" class="toast"></div>
 <script src="settings.js"></script>
