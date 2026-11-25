@@ -364,7 +364,7 @@
       steps,
       planLocked: true,
       planTaskCount: tasks.length,
-      workStarted: tasks.length > 0 || Boolean(open) || (() => { try { return localStorage.getItem('mdcWorkStarted:' + p.id) === '1'; } catch { return false; } })(),
+      workStarted: tasks.length > 0 || Boolean(open),
       currentTask: open?.id || '',
       tasks: taskMap,
       usageStats,
@@ -1279,7 +1279,6 @@
       button.disabled = true; button.textContent = '总指挥分配中…';
       try {
         const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, { method: 'POST', body: JSON.stringify({ goal }) });
-        try { localStorage.setItem('mdcWorkStarted:' + group.projectId, '1'); } catch { /* storage unavailable */ }
         B.toast(`总指挥 ${result.commander?.name || ''} 已分配 ${result.assignments?.length || 0} 个任务`);
         await loadAll();
       } catch (error) {

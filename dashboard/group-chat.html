@@ -454,7 +454,7 @@ function openInfo(){
 }
 function hideMention(){$('#mention').hidden=true;mentionIndex=-1}
 function openMention(filter=''){
-  const g=active(),q=filter.toLowerCase();const list=g.members.filter(m=>!q||m.name.toLowerCase().includes(q)||role(m)[2].includes(q));
+  const g=active(),q=filter.toLowerCase();const source=g.members.filter(m=>!m.synthetic);const unique=[];for(const m of source){if(g.workStarted||!unique.some(x=>x.provider===m.provider&&x.model===m.model))unique.push(m);}const list=unique.filter(m=>!q||modelLabel(m).toLowerCase().includes(q)||m.model.toLowerCase().includes(q)||role(m)[2].includes(q));
   mentionIndex=list.length?0:-1;$('#mention').hidden=false;
   $('#mention').innerHTML='<div class="mention-title">指定 Agent · 输入 @ 选择</div>'+(list.length?list.map((m,i)=>`<button class="mention-item ${i===0?'active':''}" data-mention="${m.id}" type="button">${av(m)}<span class="name">${esc(modelLabel(m))}</span>${g.workStarted?`<span class="role">${esc(role(m)[2])}</span>`:''}</button>`).join(''):'<div class="empty" style="padding:7px">没有匹配的 Agent</div>');
 }
