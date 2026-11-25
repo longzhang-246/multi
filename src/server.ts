@@ -957,6 +957,67 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch { /* report remains actionable even if chat file is unavailable */ }
         return writeJson(res, 201, { report });
       }
+      const softwareReportChecklistMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(checklist|check)$/.exec(pathname);
+      if (softwareReportChecklistMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(softwareReportChecklistMatch[1]);
+        const reportId = decodeURIComponent(softwareReportChecklistMatch[2]);
+        const action = softwareReportChecklistMatch[3];
+        const project = store.getProject(projectId);
+        if (!project || !isSuggestion(project)) return writeJson(res, 403, { error: '只有建议群可以维护整改清单' });
+        const body = await readBody(req);
+        const reports = readSoftwareReports();
+        const report = reports.find((item) => item.id === reportId);
+        if (!report) return writeJson(res, 404, { error: '建议不存在' });
+        report.items = Array.isArray(report.items) ? report.items : [];
+        if (action === 'checklist') {
+          const items = (Array.isArray(body.items) ? body.items : [])
+            .map((text: unknown) => String(text || '').trim())
+            .filter(Boolean)
+            .slice(0, 50)
+            .map((text: string) => ({ id: newId('sitem'), text: text.slice(0, 500), done: false }));
+          if (!items.length) return writeJson(res, 400, { error: '整改清单至少需要一项' });
+          report.items = items;
+          report.status = 'processing';
+          report.startedAt = report.startedAt || nowIso();
+          report.updatedAt = nowIso();
+          writeSoftwareReports(reports);
+          const conversation = collaboration.ensureDefault(projectId);
+          collaboration.appendMessage(projectId, conversation.id, {
+            content: `【整改清单】${report.title}\n${items.map((item: any, index: number) => `${index + 1}. ${item.text}`).join('\n')}\n由你线下交给 Codex/DeepSeek 处理，完成后回来勾选。`,
+            messageType: 'system_event',
+          });
+          return writeJson(res, 200, { report });
+        }
+        const item = report.items.find((entry: any) => entry.id === String(body.itemId || ''));
+        if (!item) return writeJson(res, 404, { error: '整改项不存在' });
+        item.done = body.done !== false;
+        item.completedAt = item.done ? nowIso() : undefined;
+        report.updatedAt = nowIso();
+        if (item.done) {
+          try {
+            const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
+            collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
+              content: `@${report.reporterName || '群大脑'} 建议群已处理：${item.text}（来自建议「${report.title}」）`,
+              senderAgentId: report.leaderAgentId || undefined,
+              receiverAgentId: report.reporterAgentId || undefined,
+              messageType: 'system_event',
+            });
+          } catch { /* source group may have been removed */ }
+        }
+        const allDone = report.items.length > 0 && report.items.every((entry: any) => entry.done);
+        report.status = allDone ? 'resolved' : 'processing';
+        if (allDone) {
+          report.resolution = report.items.map((entry: any) => `✓ ${entry.text}`).join('\n');
+          report.resolvedAt = nowIso();
+        }
+        writeSoftwareReports(reports);
+        const conversation = collaboration.ensureDefault(projectId);
+        collaboration.appendMessage(projectId, conversation.id, {
+          content: `${item.done ? '【已处理】' : '【重新打开】'}${item.text}${allDone ? '\n整改清单已全部完成。' : ''}`,
+          messageType: 'system_event',
+        });
+        return writeJson(res, 200, { report });
+      }
       const softwareReportActionMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(process|resolve)$/.exec(pathname);
       if (softwareReportActionMatch && req.method === 'POST') {
         const projectId = decodeURIComponent(softwareReportActionMatch[1]);

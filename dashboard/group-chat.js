@@ -1188,7 +1188,8 @@
         const processing = result.processing;
         const queued = reports.filter((item) => item.status === 'queued').sort((a, b) => (a.queuePosition || 0) - (b.queuePosition || 0));
         const resolved = reports.filter((item) => item.status === 'resolved').slice(-5).reverse();
-        body.innerHTML = `${processing ? `<div class="note">正在讨论</div><div class="test" style="align-items:flex-start"><span class="mark" style="color:#b58b42">▶</span><span class="name"><b>${esc(processing.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(processing.sourceProjectName)} · 提交人：${esc(processing.reportedBy || '提交人')}</small><small style="display:block;color:#607b6b;font-size:9px;margin-top:3px">${esc(processing.description)}</small></span></div><textarea id="queueResolution" class="field" style="min-height:70px;margin-top:6px" placeholder="填写处理说明，回执会发回原群"></textarea><div class="row" style="margin-top:5px"><button class="btn primary" id="queueResolve" type="button">标记已处理并回执</button><span id="queueStatus" class="status" style="font-size:9px"></span></div>` : `<div class="empty" style="padding:6px">当前没有处理中的建议。</div>${queued.length ? '<div class="note" style="margin-top:8px">排队中</div>' : ''}`}<div style="display:grid;gap:4px;margin-top:5px">${queued.map((item) => `<div class="test"><span class="mark" style="color:#8a9f90">${item.queuePosition || '-'}</span><span class="name"><b>${esc(item.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(item.sourceProjectName)} · ${esc(item.reportedBy || '提交人')}</small></span></div>`).join('')}</div>${!processing && queued.length ? '<div class="row" style="margin-top:7px"><button class="btn primary" id="queueProcessNext" type="button">处理下一条</button></div>' : ''}${resolved.length ? `<div class="note" style="margin-top:10px">最近已处理</div><div style="display:grid;gap:4px;margin-top:4px">${resolved.map((item) => `<div class="test"><span class="mark">✓</span><span class="name">${esc(item.title)}<small style="display:block;color:#91a397;font-size:8px">${esc(item.sourceProjectName)} · 已回执</small></span></div>`).join('')}</div>` : ''}`;
+        const itemRows = (processing?.items || []).map((item) => `<label style="display:flex;align-items:flex-start;gap:6px;font-size:10px;color:#587362;margin-top:4px"><input type="checkbox" data-check-item="${esc(item.id)}" ${item.done ? 'checked' : ''} style="width:auto;margin-top:2px"><span>${esc(item.text)}</span></label>`).join('');
+        body.innerHTML = `${processing ? `<div class="note">正在讨论</div><div class="test" style="align-items:flex-start"><span class="mark" style="color:#b58b42">▶</span><span class="name"><b>${esc(processing.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(processing.sourceProjectName)} · 提交人：${esc(processing.reportedBy || '提交人')}</small><small style="display:block;color:#607b6b;font-size:9px;margin-top:3px">${esc(processing.description)}</small></span></div>${itemRows ? `<div style="margin-top:8px"><b style="font-size:10px;color:#476854">整改清单（勾选后自动回执原群并 @ 大脑）</b>${itemRows}</div>` : ''}<textarea id="queueChecklist" class="field" style="min-height:64px;margin-top:8px" placeholder="每行一条整改项，例如：\n1. 修复登录按钮无响应\n2. 补充错误提示">${(processing.items || []).map((item) => item.text).join('\n')}</textarea><div class="row" style="margin-top:5px"><button class="btn primary" id="queueSaveChecklist" type="button">保存整改清单</button><button class="btn" id="queueResolve" type="button">全部完成并回执</button><span id="queueStatus" class="status" style="font-size:9px"></span></div>` : `<div class="empty" style="padding:6px">当前没有处理中的建议。</div>${queued.length ? '<div class="note" style="margin-top:8px">排队中</div>' : ''}`}<div style="display:grid;gap:4px;margin-top:5px">${queued.map((item) => `<div class="test"><span class="mark" style="color:#8a9f90">${item.queuePosition || '-'}</span><span class="name"><b>${esc(item.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(item.sourceProjectName)} · ${esc(item.reportedBy || '提交人')}</small></span></div>`).join('')}</div>${!processing && queued.length ? '<div class="row" style="margin-top:7px"><button class="btn primary" id="queueProcessNext" type="button">处理下一条</button></div>' : ''}${resolved.length ? `<div class="note" style="margin-top:10px">最近已处理</div><div style="display:grid;gap:4px;margin-top:4px">${resolved.map((item) => `<div class="test"><span class="mark">✓</span><span class="name">${esc(item.title)}<small style="display:block;color:#91a397;font-size:8px">${esc(item.sourceProjectName)} · 已回执</small></span></div>`).join('')}</div>` : ''}`;
         body.querySelector('#queueProcessNext')?.addEventListener('click', async (click) => {
           click.preventDefault(); click.stopImmediatePropagation();
           const next = queued[0];
@@ -1199,16 +1200,34 @@
             await refresh();
           } catch (error) { B.toast('取队列失败：' + error.message); }
         }, true);
+        body.querySelector('#queueSaveChecklist')?.addEventListener('click', async (click) => {
+          click.preventDefault(); click.stopImmediatePropagation();
+          const lines = String(document.querySelector('#queueChecklist')?.value || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+          if (!lines.length) { document.querySelector('#queueStatus').textContent = '至少写一条整改项'; return; }
+          try {
+            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/checklist`, { method: 'POST', body: JSON.stringify({ items: lines }) });
+            B.toast('整改清单已保存；线下交给 Codex/DeepSeek 处理');
+            await refresh();
+          } catch (error) { document.querySelector('#queueStatus').textContent = '保存失败：' + error.message; }
+        }, true);
+        body.querySelectorAll('[data-check-item]').forEach((checkbox) => checkbox.addEventListener('change', async () => {
+          try {
+            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/check`, { method: 'POST', body: JSON.stringify({ itemId: checkbox.dataset.checkItem, done: checkbox.checked }) });
+            B.toast(checkbox.checked ? '已勾选，回执已发回原群并 @ 大脑' : '已取消勾选');
+            await refresh();
+          } catch (error) { B.toast('勾选失败：' + error.message); }
+        }, true));
         body.querySelector('#queueResolve')?.addEventListener('click', async (click) => {
           click.preventDefault(); click.stopImmediatePropagation();
-          const resolution = document.querySelector('#queueResolution').value.trim();
-          if (!resolution) { document.querySelector('#queueStatus').textContent = '请填写解决说明'; return; }
+          const items = processing.items || [];
+          if (!items.length) { document.querySelector('#queueStatus').textContent = '请先保存整改清单'; return; }
           try {
-            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/resolve`, { method: 'POST', body: JSON.stringify({ resolution }) });
-            B.toast('已解决并回执到原群');
-            await loadAll();
+            for (const item of items.filter((entry) => !entry.done)) {
+              await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/check`, { method: 'POST', body: JSON.stringify({ itemId: item.id, done: true }) });
+            }
+            B.toast('整改清单已全部完成并回执');
             await refresh();
-          } catch (error) { document.querySelector('#queueStatus').textContent = '失败：' + error.message; }
+          } catch (error) { document.querySelector('#queueStatus').textContent = '回执失败：' + error.message; }
         }, true);
       } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>队列读取失败：${esc(error.message)}</div></div>`; }
     };
