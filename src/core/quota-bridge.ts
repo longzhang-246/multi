@@ -11,6 +11,7 @@ export interface QuotaSnapshot {
   deepseek?: { ok: boolean; currency?: string; total?: number; available?: boolean; error?: string };
   codex?: { ok: boolean; plan?: string; primaryUsed?: number; secondaryUsed?: number; primaryResetAt?: number; secondaryResetAt?: number; error?: string };
   openai?: { ok: boolean; creditUsd?: number; error?: string };
+  moonshot?: { ok: boolean; currency?: string; total?: number; available?: boolean; error?: string };
   qwen?: { ok: boolean; remaining?: number; note?: string; error?: string };
   aliyun?: { ok: boolean; currency?: string; total?: number; error?: string };
   volcengine?: { ok: boolean; currency?: string; total?: number; freeTotalTokens?: number; freeUsedTokens?: number; freeRemainingTokens?: number; error?: string };
@@ -21,6 +22,8 @@ export interface QuotaSnapshot {
 export interface ProviderQuotaKeys {
   openaiKey?: string;
   openaiBaseUrl?: string;
+  moonshotKey?: string;
+  moonshotBaseUrl?: string;
   qwenKey?: string;
   qwenBaseUrl?: string;
   aliyunAccessKeyId?: string;
@@ -38,7 +41,7 @@ function quotaSettingsPath(): string {
 }
 
 export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuotaKeys = {}): Promise<QuotaSnapshot> {
-  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}:${Boolean(providerKeys.volcAccessKeyId)}:${providerKeys.volcFreeQuotaTokens || 0}`;
+  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.moonshotKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}:${Boolean(providerKeys.volcAccessKeyId)}:${providerKeys.volcFreeQuotaTokens || 0}`;
   if (!force && cached && cached.key === keyFingerprint && Date.now() - cached.at < 30_000) return cached.value;
   const result: QuotaSnapshot = { ok: false, source: quotaSettingsPath(), fetchedAt: new Date().toISOString(), errors: [] };
   let cfg: any;
@@ -130,6 +133,27 @@ export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuo
     }
   } else {
     result.openai = { ok: false, error: '未配置 OpenAI Key' };
+  }
+
+  if (providerKeys.moonshotKey) {
+    try {
+      const base = String(providerKeys.moonshotBaseUrl || 'https://api.moonshot.cn/v1').replace(/\/+$/, '');
+      const response = await fetch(`${base}/users/me/balance`, {
+        headers: { authorization: `Bearer ${providerKeys.moonshotKey}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      const raw: any = await response.json();
+      if (!response.ok) throw new Error(raw?.error?.message || `HTTP ${response.status}`);
+      const info = raw?.data || raw;
+      const total = Number(info?.available_balance ?? (Number(info?.cash_balance || 0) + Number(info?.voucher_balance || 0)));
+      result.moonshot = { ok: true, currency: 'CNY', total: Number.isFinite(total) ? total : 0, available: total > 0 };
+      result.ok = true;
+    } catch (error) {
+      result.moonshot = { ok: false, error: (error as Error).message };
+      result.errors.push(`Kimi: ${(error as Error).message}`);
+    }
+  } else {
+    result.moonshot = { ok: false, error: '未配置 Kimi Key' };
   }
 
   if (providerKeys.qwenKey) {

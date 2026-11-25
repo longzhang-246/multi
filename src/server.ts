@@ -432,14 +432,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     return new DeepSeekPlanningClient();
   };
   const providerQuotaKeys = () => {
-    const keys: { openaiKey?: string; openaiBaseUrl?: string; qwenKey?: string; qwenBaseUrl?: string; aliyunAccessKeyId?: string; aliyunAccessKeySecret?: string; volcAccessKeyId?: string; volcSecretKey?: string; volcFreeQuotaTokens?: number } = {};
+    const keys: { openaiKey?: string; openaiBaseUrl?: string; moonshotKey?: string; moonshotBaseUrl?: string; qwenKey?: string; qwenBaseUrl?: string; aliyunAccessKeyId?: string; aliyunAccessKeySecret?: string; volcAccessKeyId?: string; volcSecretKey?: string; volcFreeQuotaTokens?: number } = {};
     for (const provider of settingsCenter.listProviders()) {
-      if (!provider.enabled || (provider.kind !== 'openai' && provider.kind !== 'qwen')) continue;
+      const isKimi = provider.kind === 'custom' && (/kimi|moonshot/i.test(provider.name) || /moonshot\.(cn|ai)/i.test(String(provider.baseUrl || '')));
+      if (!provider.enabled || (provider.kind !== 'openai' && provider.kind !== 'qwen' && !isKimi)) continue;
       try {
         const secret = settingsCenter.providerSecret(provider.id);
         if (secret.storage !== 'readable' || !secret.apiKey) continue;
         if (provider.kind === 'openai') { keys.openaiKey = settingsCenter.getOpenAiAdminKey() || secret.apiKey; keys.openaiBaseUrl = provider.baseUrl; }
         if (provider.kind === 'qwen') { keys.qwenKey = secret.apiKey; keys.qwenBaseUrl = provider.baseUrl; }
+        if (isKimi) { keys.moonshotKey = secret.apiKey; keys.moonshotBaseUrl = provider.baseUrl; }
       } catch { /* provider secret unavailable */ }
     }
     const aliyun = settingsCenter.getAliyunCredentials();
@@ -1436,6 +1438,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             externalOk = false;
             quotaReadable = false;
             externalLabel = 'Codex 额度未知，暂不分配';
+          } else if (provider?.kind === 'custom' && /kimi|moonshot/i.test(provider.name) && quota.moonshot?.ok) {
+            const kimiBalance = Number(quota.moonshot.total || 0);
+            externalOk = kimiBalance > 0 && quota.moonshot.available !== false;
+            externalLabel = `${quota.moonshot.currency || 'CNY'} ${kimiBalance.toFixed(2)}`;
           } else if (kind === 'qwen' && (quota.qwen?.ok || quota.aliyun?.ok)) {
             const qwenBalance = Number(quota.qwen?.remaining ?? quota.aliyun?.total ?? 0);
             externalOk = qwenBalance > 0;
@@ -2513,6 +2519,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           let ok = false;
           let label = configured ? '需手动配置余额' : '未配置';
           if (kind === 'deepseek' && quotas.deepseek?.ok) { ok = true; label = `${quotas.deepseek.currency || ''} ${Number(quotas.deepseek.total || 0).toFixed(2)}`; }
+          else if (kind === 'custom' && /kimi|moonshot/i.test(provider.name) && quotas.moonshot?.ok) { ok = true; label = `${quotas.moonshot.currency || 'CNY'} ${Number(quotas.moonshot.total || 0).toFixed(2)}`; }
           else if (kind === 'openai' && quotas.openai?.ok) { ok = true; label = `$${Number(quotas.openai.creditUsd || 0).toFixed(2)}`; }
           else if (kind === 'qwen' && quotas.qwen?.ok) { ok = true; label = `${Number(quotas.qwen.remaining || 0).toFixed(2)}`; }
           else if (kind === 'qwen' && quotas.aliyun?.ok) { ok = true; label = `${quotas.aliyun.currency || 'CNY'} ${Number(quotas.aliyun.total || 0).toFixed(2)}`; }
