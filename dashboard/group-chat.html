@@ -221,7 +221,7 @@ const PROVIDERS=[
   {name:'Anthropic',model:'Claude Sonnet 4.5',connected:false,note:'未配置密钥 · 不参与自动组合'},
   {name:'Qwen',model:'Qwen3-Max',connected:false,note:'价格未知 · 预算保护阻断验证'}
 ];
-let apiConnected=true,reduceMotion=false,mentionIndex=-1,taskMode=true,activeId='quota',query='',detailTaskId=null,detailTab='changes';
+let apiConnected=true,reduceMotion=false,mentionIndex=-1,taskMode=false,activeId='quota',query='',detailTaskId=null,detailTab='changes';
 const $=s=>document.querySelector(s);
 const IC=n=>'<svg class="ic"><use href="#i-'+n+'"></use></svg>';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

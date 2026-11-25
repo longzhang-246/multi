@@ -1205,13 +1205,28 @@
   }
   function installUiFixes() {
     document.title = 'Multi-AI Studio';
+    document.querySelector('#taskMode')?.classList.remove('active');
     if (document.querySelector('#mdcUiFixes')) return;
     const style = document.createElement('style');
     style.id = 'mdcUiFixes';
     style.textContent = `
       .strip,.strip-left,.strip-right,.foot-hints{display:none!important}
+      .context{display:none!important}
+      #taskMode{display:none!important}
       body{padding:10px!important;align-items:stretch!important}
       .app{width:100%!important;max-width:none!important;height:calc(100vh - 20px)!important;min-height:600px!important;margin:0!important}
+      .global-quota-bar{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;margin:0 0 6px;border:1px solid #d8e7dd;border-radius:8px;background:rgba(250,253,251,.92);box-shadow:0 2px 8px rgba(31,70,49,.04);font-size:10px;color:#42614f}
+      .global-quota-bar .gq-title{font-size:9px;font-weight:800;color:#2d6a4d;letter-spacing:.08em;padding-right:3px}
+      .global-quota-bar .gq-chip{border:1px solid #dce9e1;background:#f7fbf8;border-radius:999px;padding:2px 7px;white-space:nowrap}
+      .global-quota-bar .gq-chip[data-tone="ok"]{color:#2b6b4d;border-color:#cfe5d7;background:#f0f9f3}
+      .global-quota-bar .gq-chip[data-tone="warn"]{color:#9a651f;border-color:#ecd7ae;background:#fff9ec}
+      .global-quota-bar .gq-chip[data-tone="off"]{color:#8a9a90;background:#f7f8f7}
+      .global-quota-bar .gq-refresh{margin-left:auto;border:1px solid #cfe3d7;border-radius:6px;background:#eef8f2;color:#2c6b4f;padding:2px 7px;font-size:9px;font-weight:700}
+      body.has-global-quota .app{height:calc(100vh - 54px)!important}
+      .quota-line{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px dashed #e5eee8;font-size:10px}
+      .quota-line:last-child{border-bottom:0}
+      .quota-name{display:grid;min-width:0;flex:1}.quota-name b{font-size:10px;color:#42614f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quota-name small{font-size:8px;color:#91a397;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .quota-value{font-size:9px;font-weight:750;color:#8b9b90;text-align:right;white-space:nowrap}.quota-value.ok{color:#2b6b4d}.quota-value.off{color:#a27b45}
       .brand-sub{font-size:10px}.caption{font-size:10px}.group-name{font-size:13px}.group-last{font-size:11px}.group-models,.group-time{font-size:10px}.mini-count{font-size:9px}
       .api-copy b{font-size:12px}.api-copy small{font-size:10px}.btn{font-size:12px}.search input{font-size:12px}
       .subline{font-size:11px}.context{font-size:11px}.context .ctx-state{font-size:10px}.day{font-size:10px}
@@ -1271,9 +1286,93 @@
       }
     }, true);
   }
+  function installGlobalQuotaBar() {
+    if (document.querySelector('#globalQuotaBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'globalQuotaBar';
+    bar.className = 'global-quota-bar';
+    bar.innerHTML = '<span class="gq-title">余额</span><span class="gq-chip" data-quota="loading">读取中…</span><button class="gq-refresh" id="globalQuotaRefresh" type="button">刷新</button>';
+    document.body.insertBefore(bar, document.querySelector('.app'));
+    document.body.classList.add('has-global-quota');
+    const render = async (force = false) => {
+      const button = document.querySelector('#globalQuotaRefresh');
+      if (button) button.disabled = true;
+      try {
+        const result = await api(`/api/quotas${force ? '?refresh=1' : ''}`);
+        const q = result.quotas || {};
+        const ds = q.deepseek || {};
+        const oa = q.openai || {};
+        const qw = q.qwen || {};
+        const cx = q.codex || {};
+        const p5 = cx.ok ? Math.max(0, 100 - Number(cx.primaryUsed || 0)) : null;
+        const pw = cx.ok ? Math.max(0, 100 - Number(cx.secondaryUsed || 0)) : null;
+        const set = (key, text, tone) => {
+          const chip = document.querySelector(`[data-quota="${key}"]`);
+          if (!chip) return;
+          chip.textContent = text;
+          chip.dataset.tone = tone || '';
+          chip.title = text;
+        };
+        const providers = q.providers || [];
+        const title = bar.querySelector('.gq-title');
+        const refresh = bar.querySelector('#globalQuotaRefresh');
+        bar.querySelectorAll('.gq-chip').forEach((chip) => chip.remove());
+        if (refresh) {
+          for (const provider of providers) {
+            const chip = document.createElement('span');
+            chip.className = 'gq-chip';
+            chip.dataset.quota = provider.id;
+            chip.dataset.tone = provider.ok ? 'ok' : 'off';
+            chip.textContent = `${provider.name} ${provider.label}`;
+            chip.title = provider.manualRequired ? '该服务商没有可用余额接口，请手动配置' : provider.label;
+            bar.insertBefore(chip, refresh);
+          }
+          if (!providers.length) {
+            const chip = document.createElement('span');
+            chip.className = 'gq-chip'; chip.dataset.quota = 'none'; chip.dataset.tone = 'off'; chip.textContent = '暂无服务商';
+            bar.insertBefore(chip, refresh);
+          }
+        }
+      } catch (error) {
+        document.querySelectorAll('[data-quota]').forEach((chip) => { chip.textContent = '余额读取失败'; chip.dataset.tone = 'off'; });
+      } finally {
+        if (button) button.disabled = false;
+      }
+    };
+    document.querySelector('#globalQuotaRefresh')?.addEventListener('click', () => render(true), true);
+    render();
+    setInterval(() => render(), 60_000);
+  }
+  function installQuotaPanel() {
+    const inspector = document.querySelector('.inspector');
+    if (!inspector || document.querySelector('#quotaPanel')) return;
+    const firstSection = inspector.querySelector('.section');
+    const section = document.createElement('div');
+    section.className = 'section';
+    section.id = 'quotaPanel';
+    section.innerHTML = '<div class="section-head"><b>额度</b><button class="reduce" id="quotaPanelRefresh" type="button">刷新</button></div><div id="quotaList"><div class="empty" style="padding:7px">正在读取…</div></div>';
+    if (firstSection) inspector.insertBefore(section, firstSection); else inspector.appendChild(section);
+    section.style.cssText += ';border:1px solid #e0ece4;border-radius:9px;padding:7px 8px;margin:8px 13px;background:#fbfdfb';
+    const render = async (force = false) => {
+      const list = document.querySelector('#quotaList');
+      if (!list) return;
+      list.innerHTML = '<div class="empty" style="padding:7px">正在读取…</div>';
+      try {
+        const result = await api(`/api/quotas${force ? '?refresh=1' : ''}`);
+        const providers = result.quotas?.providers || [];
+        const rows = providers.flatMap((provider) => (provider.models || []).map((model) => ({ provider, model })));
+        list.innerHTML = rows.length ? rows.map(({ provider, model }) => `<div class="quota-line"><span class="quota-name"><b>${esc(provider.name)}</b><small>${esc(model.modelId)}</small></span><span class="quota-value ${model.ok ? 'ok' : 'off'}" title="${model.manualRequired ? '该服务商未提供余额接口，请手动配置' : ''}">${esc(model.label)}</span></div>`).join('') : '<div class="empty" style="padding:7px">没有已配置模型。</div>';
+      } catch (error) { list.innerHTML = `<div class="empty" style="padding:7px">额度读取失败：${esc(error.message)}</div>`; }
+    };
+    document.querySelector('#quotaPanelRefresh')?.addEventListener('click', () => render(true), true);
+    render();
+    setInterval(() => render(), 60_000);
+  }
   function hardenUi() {
     installUiFixes();
+    installGlobalQuotaBar();
     installCommanderButton();
+    installQuotaPanel();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
     setInterval(renderUsageNew, 1200);
     document.addEventListener('click', () => setTimeout(renderUsageNew, 80), true);

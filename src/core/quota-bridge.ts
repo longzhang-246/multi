@@ -8,22 +8,32 @@ export interface QuotaSnapshot {
   fetchedAt: string;
   deepseek?: { ok: boolean; currency?: string; total?: number; available?: boolean; error?: string };
   codex?: { ok: boolean; plan?: string; primaryUsed?: number; secondaryUsed?: number; primaryResetAt?: number; secondaryResetAt?: number; error?: string };
+  openai?: { ok: boolean; creditUsd?: number; error?: string };
+  qwen?: { ok: boolean; remaining?: number; note?: string; error?: string };
   errors: string[];
 }
 
-let cached: { at: number; value: QuotaSnapshot } | undefined;
+export interface ProviderQuotaKeys {
+  openaiKey?: string;
+  openaiBaseUrl?: string;
+  qwenKey?: string;
+  qwenBaseUrl?: string;
+}
+
+let cached: { at: number; key: string; value: QuotaSnapshot } | undefined;
 
 function quotaSettingsPath(): string {
   if (process.env.MDC_QUOTA_PANEL_SETTINGS) return process.env.MDC_QUOTA_PANEL_SETTINGS;
   return path.join(os.homedir(), 'Desktop', '额度面板', 'settings.json');
 }
 
-export async function readQuotaSnapshot(force = false): Promise<QuotaSnapshot> {
-  if (!force && cached && Date.now() - cached.at < 30_000) return cached.value;
+export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuotaKeys = {}): Promise<QuotaSnapshot> {
+  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}`;
+  if (!force && cached && cached.key === keyFingerprint && Date.now() - cached.at < 30_000) return cached.value;
   const result: QuotaSnapshot = { ok: false, source: quotaSettingsPath(), fetchedAt: new Date().toISOString(), errors: [] };
   let cfg: any;
   try {
-    cfg = JSON.parse(fs.readFileSync(quotaSettingsPath(), 'utf8'));
+    cfg = JSON.parse(fs.readFileSync(quotaSettingsPath(), 'utf8').replace(/^\uFEFF/, ''));
   } catch (error) {
     result.errors.push(`额度面板配置不可用：${(error as Error).message}`);
     return result;
@@ -89,6 +99,48 @@ export async function readQuotaSnapshot(force = false): Promise<QuotaSnapshot> {
   }
 
   result.ok = Boolean(result.deepseek?.ok || result.codex?.ok);
-  cached = { at: Date.now(), value: result };
+
+  if (providerKeys.openaiKey) {
+    try {
+      const base = String(providerKeys.openaiBaseUrl || 'https://api.openai.com').replace(/\/+$/, '');
+      const response = await fetch(`${base}/v1/dashboard/billing/credit_grants`, {
+        headers: { authorization: `Bearer ${providerKeys.openaiKey}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data: any = await response.json();
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const credit = Number(data.total_available ?? data.total_granted ?? 0);
+      result.openai = { ok: true, creditUsd: credit };
+      result.ok = true;
+    } catch (error) {
+      result.openai = { ok: false, error: (error as Error).message };
+      result.errors.push(`OpenAI: ${(error as Error).message}`);
+    }
+  } else {
+    result.openai = { ok: false, error: '未配置 OpenAI Key' };
+  }
+
+  if (providerKeys.qwenKey) {
+    try {
+      const base = String(providerKeys.qwenBaseUrl || 'https://dashscope.aliyuncs.com').replace(/\/+$/, '');
+      const response = await fetch(`${base}/api/v1/account/quota`, {
+        headers: { authorization: `Bearer ${providerKeys.qwenKey}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      const data: any = await response.json();
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const remaining = Number(data?.remaining ?? data?.data?.remaining ?? data?.quota?.remaining);
+      if (!Number.isFinite(remaining)) throw new Error('响应中没有剩余额度字段');
+      result.qwen = { ok: true, remaining };
+      result.ok = true;
+    } catch (error) {
+      result.qwen = { ok: false, error: (error as Error).message };
+      result.errors.push(`Qwen: ${(error as Error).message}`);
+    }
+  } else {
+    result.qwen = { ok: false, error: '未配置 Qwen Key' };
+  }
+
+  cached = { at: Date.now(), key: keyFingerprint, value: result };
   return result;
 }

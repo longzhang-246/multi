@@ -388,6 +388,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     } catch { /* fall back to environment */ }
     return new DeepSeekPlanningClient();
   };
+  const providerQuotaKeys = () => {
+    const keys: { openaiKey?: string; openaiBaseUrl?: string; qwenKey?: string; qwenBaseUrl?: string } = {};
+    for (const provider of settingsCenter.listProviders()) {
+      if (!provider.enabled || (provider.kind !== 'openai' && provider.kind !== 'qwen')) continue;
+      try {
+        const secret = settingsCenter.providerSecret(provider.id);
+        if (secret.storage !== 'readable' || !secret.apiKey) continue;
+        if (provider.kind === 'openai') { keys.openaiKey = secret.apiKey; keys.openaiBaseUrl = provider.baseUrl; }
+        if (provider.kind === 'qwen') { keys.qwenKey = secret.apiKey; keys.qwenBaseUrl = provider.baseUrl; }
+      } catch { /* provider secret unavailable */ }
+    }
+    return keys;
+  };
   const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
     const project = store.getProject(projectId);
     const leadershipPermissions: Record<string, string[]> = {
@@ -1160,7 +1173,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         const allAgents = settingsCenter.listAgents();
         const providers = settingsCenter.listProviders();
-        const quota = await readQuotaSnapshot();
+        const quota = await readQuotaSnapshot(false, providerQuotaKeys());
         const members = team.members.filter((member) => member.enabled)
           .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
           .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
@@ -1965,7 +1978,29 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         }
       }
       if (req.method === 'GET' && pathname === '/api/quotas') {
-        return writeJson(res, 200, { quotas: await readQuotaSnapshot(url.searchParams.get('refresh') === '1') });
+        const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
+        const providers = settingsCenter.listProviders().map((provider) => {
+          const kind = String(provider.kind);
+          const configured = Boolean(provider.hasKey) || kind === 'codex' || kind === 'scripted';
+          let ok = false;
+          let label = configured ? '需手动配置余额' : '未配置';
+          if (kind === 'deepseek' && quotas.deepseek?.ok) { ok = true; label = `${quotas.deepseek.currency || ''} ${Number(quotas.deepseek.total || 0).toFixed(2)}`; }
+          else if (kind === 'openai' && quotas.openai?.ok) { ok = true; label = `$${Number(quotas.openai.creditUsd || 0).toFixed(2)}`; }
+          else if (kind === 'qwen' && quotas.qwen?.ok) { ok = true; label = `${Number(quotas.qwen.remaining || 0).toFixed(2)}`; }
+          else if (kind === 'codex' && quotas.codex?.ok) {
+            const p5 = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
+            const pw = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
+            ok = true; label = `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%`;
+          }
+          return {
+            id: provider.id, name: provider.name || provider.kind, kind, configured, ok, label, manualRequired: configured && !ok,
+            models: (provider.models || []).filter((model) => model.enabled).map((model) => ({
+              id: model.id, modelId: model.modelId, name: model.name || model.modelId,
+              configured, ok, label, manualRequired: configured && !ok,
+            })),
+          };
+        });
+        return writeJson(res, 200, { quotas: { ...quotas, providers } });
       }
       if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) {
         try {
