@@ -80,7 +80,9 @@
     if (value.includes('deepseek')) return 'brand-deepseek';
     if (value.includes('anthropic') || value.includes('claude')) return 'brand-anthropic';
     if (value.includes('qwen') || value.includes('通义')) return 'brand-qwen';
-    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) {
+      return value.includes('codex') ? 'brand-openai' : 'brand-openai-gpt';
+    }
     if (value.includes('doubao') || value.includes('豆包')) return 'brand-doubao';
     if (value.includes('workbuddy') || value.includes('work buddy')) return 'brand-workbuddy';
     if (value.includes('kimi') || value.includes('moonshot')) return 'brand-kimi';
@@ -122,7 +124,9 @@
     if (value.includes('deepseek')) return 'assets/providers/deepseek.svg';
     if (value.includes('anthropic') || value.includes('claude')) return 'assets/providers/anthropic.svg';
     if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
-    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) {
+      return value.includes('codex') ? 'assets/providers/openai.svg' : 'assets/providers/openai-gpt.svg';
+    }
     if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.png';
     if (value.includes('workbuddy') || value.includes('work buddy')) return 'assets/providers/workbuddy.svg';
     if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.png';
@@ -761,7 +765,7 @@
       return true;
     });
     const body = document.querySelector('#infoBody');
-    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.model)}</b><small>${esc(m.provider)}</small>${!group.suggestion && m.id !== brainMember?.agentId ? `<button type="button" data-remove-member="${esc(m.id)}" style="margin-top:5px;border:1px solid #ecd4ce;border-radius:5px;background:#fff8f6;color:#a05247;font-size:8px;padding:2px 7px;cursor:pointer">移除</button>` : ''}</div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
+    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.provider)}</b><small>${esc(m.model)}</small>${!group.suggestion && m.id !== brainMember?.agentId ? `<button type="button" data-remove-member="${esc(m.id)}" style="margin-top:5px;border:1px solid #ecd4ce;border-radius:5px;background:#fff8f6;color:#a05247;font-size:8px;padding:2px 7px;cursor:pointer">移除</button>` : ''}</div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
     if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">不再手动分配五个职务；方案确认后由大脑统一分配任务和权限。</p>');
     body?.querySelectorAll('[data-remove-member]').forEach((button) => {
       button.addEventListener('click', () => removeRealMember(group, button.dataset.removeMember), true);
