@@ -58,6 +58,7 @@ import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } fro
 import { ROLE_PERMISSION_CAPS } from './core/agent-permissions';
 import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
+import { MODEL_HARD_RULES } from './core/model-rules';
 
 export interface ServerOptions {
   port?: number;
@@ -1348,6 +1349,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           };
         });
         const brainMessages = [
+          { role: 'system' as const, content: `软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}` },
           { role: 'system' as const, content: '你是项目总指挥。先用成员 strengths 强项标签和余额/额度选模型，选中后再给每个任务赋 role 权限边界：worker 只改声明文件、reviewer 只读审查、tester 只读并跑测试、integrator 只做合并交付、planner 只读规划；不能越界。不要用职务反向决定模型。每个 assignment 必须包含完整任务内容与最小权限：title、description、files（本任务允许修改的具体文件，不能为空时写空数组）、permissions（只能从 project.read,file.read,file.write,terminal,git,task.integrate 里选当前任务真正需要的）、acceptance（验收标准或命令）、testRequired（代码/需要验证的行为填 true；纯文档/方案/文案/总结类填 false，由你判断是否需要最终测试）。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
           { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","role":"worker|reviewer|tester|integrator|planner","title":"具体任务","description":"完整任务内容","files":["允许修改的文件"],"permissions":["file.read","file.write"],"acceptance":"验收标准或命令","testRequired":true,"reason":"为什么由它做"}]}` },
         ];
@@ -1611,7 +1613,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
               const chatMessages = [
-                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}` },
+                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}` },
                 ...history,
               ];
               let reply: { ok: boolean; content?: string; reason?: string; requestId: string; httpStatus?: number; usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } };
@@ -1691,7 +1693,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
           .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
         const leadMessages = [
-          { role: 'system' as const, content: lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。` },
+          { role: 'system' as const, content: `${lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。`}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}` },
           ...history,
         ];
         const reply = provider.kind === 'codex'
