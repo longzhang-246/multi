@@ -80,9 +80,7 @@
     if (value.includes('deepseek')) return 'brand-deepseek';
     if (value.includes('anthropic') || value.includes('claude')) return 'brand-anthropic';
     if (value.includes('qwen') || value.includes('通义')) return 'brand-qwen';
-    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) {
-      return value.includes('codex') ? 'brand-openai' : 'brand-openai-gpt';
-    }
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
     if (value.includes('doubao') || value.includes('豆包')) return 'brand-doubao';
     if (value.includes('workbuddy') || value.includes('work buddy')) return 'brand-workbuddy';
     if (value.includes('kimi') || value.includes('moonshot')) return 'brand-kimi';
@@ -124,9 +122,7 @@
     if (value.includes('deepseek')) return 'assets/providers/deepseek.svg';
     if (value.includes('anthropic') || value.includes('claude')) return 'assets/providers/anthropic.svg';
     if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
-    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) {
-      return value.includes('codex') ? 'assets/providers/openai.svg' : 'assets/providers/openai-gpt.svg';
-    }
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
     if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.png';
     if (value.includes('workbuddy') || value.includes('work buddy')) return 'assets/providers/workbuddy.svg';
     if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.png';
