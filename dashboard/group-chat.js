@@ -1257,7 +1257,7 @@
     await refresh();
   }
   function installUiFixes() {
-    document.title = 'Multi-AI Studio';
+    document.title = 'Multi';
     document.querySelector('#taskMode')?.classList.remove('active');
     if (document.querySelector('#mdcUiFixes')) return;
     const style = document.createElement('style');
@@ -1610,7 +1610,7 @@
   async function boot() {
     overlay('正在读取本机项目与 Agent…');
     try {
-      if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi-AI Studio 桌面端打开。');
+      if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi 桌面端打开。');
       await loadAll();
       hardenUi();
       const inspector = document.querySelector('#inspector');

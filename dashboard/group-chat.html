@@ -496,7 +496,7 @@ $('#apiOn').addEventListener('click',()=>setApi(true));$('#apiOff').addEventList
 $('#newMode').addEventListener('change',rolePreview);$('#create').addEventListener('click',createGroup);
 $('#infoBtn').addEventListener('click',openInfo);$('#flowToggle').addEventListener('click',()=>$('#inspector').classList.toggle('open'));$('#inspClose').addEventListener('click',()=>$('#inspector').classList.remove('open'));
 $('#reduce').addEventListener('click',()=>{reduceMotion=!reduceMotion;document.documentElement.classList.toggle('reduce-motion',reduceMotion);$('#reduce').textContent=reduceMotion?'恢复动效':'减少动效';toast(reduceMotion?'已减少动效':'已恢复动效')});
-$('#replay').addEventListener('click',playHandoff);
+$('#replay')?.addEventListener('click',playHandoff);
 $('#history').addEventListener('click',e=>{const b=e.target.closest('[data-history]');if(b){const g=active();g.currentHandoff=b.dataset.history;renderHandoff();playHandoff()}});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.close).close()));
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{detailTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderDetail()}));
