@@ -1236,6 +1236,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             weeklyRemaining = Math.max(0, 100 - Number(quota.codex.secondaryUsed || 0));
             externalOk = fiveHourRemaining > 0 && weeklyRemaining > 0;
             externalLabel = `5小时剩余 ${fiveHourRemaining.toFixed(0)}% · 每周剩余 ${weeklyRemaining.toFixed(0)}%`;
+          } else if (kind === 'codex') {
+            externalOk = false;
+            externalLabel = 'Codex 额度未知，暂不分配';
           } else if (kind === 'qwen' && quota.qwen?.ok) {
             const qwenBalance = Number(quota.qwen.remaining ?? quota.aliyun?.total ?? 0);
             externalOk = qwenBalance > 0;
