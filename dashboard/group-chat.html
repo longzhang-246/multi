@@ -228,10 +228,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const link=t=>esc(t).replace(/@([^\s@，。；、]{1,16})/g,'<span class="mention">@$1</span>');
 const time=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
 const member=(g,id)=>g.members.find(m=>m.id===id)||g.members[0];
+const realMembers=g=>g.members.filter(m=>!m.synthetic);
 const shortName=n=>{const p=String(n||'').split('·');return (p[p.length-1]||'').replace(/\s*Agent$/i,'').trim();};
 const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
 const av=(m,extra='')=>m?.logoClass?`<span class="av brand ${m.logoClass} ${extra}" title="${esc(m?.name||'')}"></span>`:m?.logo?`<span class="av brand ${extra}" title="${esc(m?.name||'')}"><img src="${esc(m.logo)}" alt=""></span>`:`<span class="av ${m?.color||'green'} ${extra}" title="${esc(m?.name||'')}">${IC(m?.icon||'spark')}</span>`;
-const composite=(g,cls='')=>`<span class="composite ${cls} ${g.members.length===1?'one':''}">${g.members.slice(0,4).map(m=>av(m)).join('')}${g.members.length>4?'<span class="more">+'+ (g.members.length-4)+'</span>':''}</span>`;
+const composite=(g,cls='')=>{const ms=realMembers(g);return `<span class="composite ${cls} ${ms.length===1?'one':''}">${ms.slice(0,4).map(m=>av(m)).join('')}${ms.length>4?'<span class="more">+'+ (ms.length-4)+'</span>':''}</span>`};
 const uid=p=>p+'_'+Math.random().toString(36).slice(2,8);
 const clone=x=>JSON.parse(JSON.stringify(x));
 function makeTask(title,status,step,percent,extra){
@@ -288,18 +289,18 @@ function renderSidebar(){
   const q=query.trim().toLowerCase();
   const list=groups.filter(g=>!q||(g.name+' '+g.project+' '+g.members.map(m=>m.name+m.model).join(' ')).toLowerCase().includes(q));
   $('#groups').innerHTML=list.length?list.map(g=>{
-    const is=g.id===activeId;const last=[...g.messages].reverse().find(m=>m.kind==='user'||m.kind==='agent');
+    const is=g.id===activeId;const real=realMembers(g);const last=[...g.messages].reverse().find(m=>m.kind==='user'||m.kind==='agent');
     const lastText=last?((last.kind==='user'?'你：':member(g,last.memberId).name+'：')+last.text.replace(/@\S+/g,'@…')).slice(0,34):'还没有消息';
-    const models=[...new Set(g.members.map(m=>m.model))].join(' · ');
-    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}${g.leadership?'<span class="mini-count" style="background:#e9f6ee;color:#26734f;border-color:#c9e5d4">领导群</span>':''}<span class="mini-count">${g.members.length} Agents</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
+    const models=[...new Set(real.map(m=>m.model))].join(' · ');
+    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}${g.leadership?'<span class="mini-count" style="background:#e9f6ee;color:#26734f;border-color:#c9e5d4">领导群</span>':''}<span class="mini-count">${real.length} Agents</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
   }).join(''):'<div class="empty">没有匹配的项目群聊。<br>清空搜索或新建一个群。</div>';
   $('#apiEntryText').textContent=apiConnected?'DeepSeek / OpenAI 已就绪':'演示未连接 · 发送前会拦截';
   $('#apiDot').classList.toggle('off',!apiConnected);
 }
 function renderHead(){
-  const g=active();$('#headAv').innerHTML=composite(g);$('#groupName').textContent=g.name;
-  const models=[...new Set(g.members.map(m=>m.model))];
-  $('#subline').innerHTML=`<span>${esc(g.project)}</span><span class="sep"></span><span>${g.members.length} 位 Agent</span><span class="sep"></span><span class="hide-narrow">${esc(models.slice(0,2).join(' + ')+(models.length>2?' +'+(models.length-2):''))}</span><span class="sep"></span><span style="color:#668e78">${apiConnected?'演示连接正常':'演示 API 未连接'}</span>`;
+  const g=active();const real=realMembers(g);$('#headAv').innerHTML=composite(g);$('#groupName').textContent=g.name;
+  const models=[...new Set(real.map(m=>m.model))];
+  $('#subline').innerHTML=`<span>${esc(g.project)}</span><span class="sep"></span><span>${real.length} 位 Agent</span><span class="sep"></span><span class="hide-narrow">${esc(models.slice(0,2).join(' + ')+(models.length>2?' +'+(models.length-2):''))}</span><span class="sep"></span><span style="color:#668e78">${apiConnected?'演示连接正常':'演示 API 未连接'}</span>`;
   const t=taskOf(g);
   $('#context').innerHTML=t?`${IC('flow')}<b>当前任务</b><span>${esc(t.title)}</span><span class="ctx-state">${t.status==='blocked'?'已暂停':t.status==='running'?'执行中':t.status==='done'?'已交付':'排队'} · ${t.step}/5</span>`:`${IC('flow')}<b>当前任务</b><span>还没有任务，输入一句话开始</span><span class="ctx-state">待创建</span>`;
 }
