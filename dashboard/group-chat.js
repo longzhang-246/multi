@@ -902,11 +902,11 @@
     const [providerId, modelId] = String(modelValue || '').split('|');
     if (!providerId || !modelId) throw new Error('每个角色都必须选择一个已配置模型');
     if (!permissions.length) throw new Error(role[1] + '至少选择一个权限');
-    const existing = (settings.agents || []).find((agent) => agent.providerId === providerId && agent.modelId === modelId && permissions.every((permission) => agent.permissions.includes(permission)));
-    if (existing) return existing;
     let name = `${groupName} · ${role[2]}`;
     let suffix = 2;
     while ((settings.agents || []).some((agent) => agent.name === name)) name = `${groupName} · ${role[2]} ${suffix++}`;
+    const existing = (settings.agents || []).find((agent) => agent.name === name && agent.providerId === providerId && agent.modelId === modelId);
+    if (existing) return existing;
     const created = await api('/api/settings/agents', {
       method: 'POST',
       body: JSON.stringify({
@@ -943,7 +943,11 @@
       }
       if (roleAgents.length < ROLES.length) throw new Error('角色组合不完整');
       const members = roleAgents.map((agent, index) => ({ agentId: agent.id, projectRole: backendRole(ROLES[index][0]), isLead: index === 0, enabled: true, priority: 100 - index }));
-      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: `${name} · 群团队`, description: '项目群聊自动生成', members }) });
+      const baseTeamName = `${name} · 群团队`;
+      let teamName = baseTeamName;
+      let teamSuffix = 2;
+      while ((settings.teams || []).some((team) => team.name === teamName)) teamName = `${baseTeamName} ${teamSuffix++}`;
+      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: teamName, description: '项目群聊自动生成', members }) });
       const team = teamResponse.team;
       const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: roleAgents[0].id, ...(rootPath ? { rootPath, initGit } : {}) }) });
       document.querySelector('#newDialog').close();

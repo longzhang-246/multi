@@ -1383,6 +1383,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           const result = store.purgeProject(id);
           collaboration.deleteProject(id);
+          if (project.teamId && project.teamId !== settingsCenter.getDefaultTeam().id &&
+            !store.state.projects.some((item) => item.teamId === project.teamId)) {
+            try { settingsCenter.deleteTeam(project.teamId); } catch { /* shared or protected team */ }
+          }
           return writeJson(res, 200, {
             ok: true, purged: true, projectId: id, sourceDeleted, backupPath,
             removed: { tasks: result.removedTasks, runs: result.removedRuns, workspaces: result.removedWorkspaces },
