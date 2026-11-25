@@ -218,6 +218,10 @@ export class AgentHandoffCoordinator {
     const failedProvider = task.provider;
     this.store.updateTask(task.id, {
       provider: fallback.provider,
+      providerId: undefined,
+      model: fallback.record.model,
+      agentProfileId: undefined,
+      agentName: `${fallback.provider} Agent`,
       handoffId: handoff.id,
       takeoverCount: count + 1,
       lastError: undefined,

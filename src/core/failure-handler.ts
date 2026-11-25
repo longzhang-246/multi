@@ -51,7 +51,7 @@ export class ProviderFailureHandler {
     if (/budget/.test(code) || /预算|budget/.test(text)) {
       return { type: 'budget_exhausted', retryable: false, crossModelRequired: false, sameProviderRetryAllowed: false, reason: '预算阻止，无付费调用' };
     }
-    if (/quota|usage limit|额度/.test(text) || code === 'quota') {
+    if (/quota|usage limit|额度|余额不足|积分不足|insufficient|402|payment required|credit/i.test(text) || code === 'quota') {
       return { type: 'quota_exhausted', retryable: false, crossModelRequired: true, sameProviderRetryAllowed: false, reason: '额度耗尽，禁止同 Provider 无限重试' };
     }
     if (/auth|401|403|认证|login|invalid api key|未配置/.test(text) || code === 'auth') {

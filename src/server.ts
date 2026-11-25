@@ -485,7 +485,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       .map((agent) => settingsCenter.listProviders().find((provider) => provider.id === agent?.providerId))
       .map((provider) => provider?.kind)
       .filter((kind): kind is ProviderKind => Boolean(kind));
-    return [...new Set(kinds)];
+    const brainOrder: ProviderKind[] = ['openai', 'codex', 'qwen', 'deepseek'];
+    return [...new Set([...brainOrder, ...kinds])];
   };
   function revisionTasks(run: import('./core/types').OrchestrationRun, old: ManualTask[], next: ManualTask[]) {
     const original = new Map(old.map((task) => [task.key, task]));
@@ -1201,7 +1202,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
         const modelStrengths = (kind: string, modelId: string): string[] => {
           const model = String(modelId || '').toLowerCase();
-          if (kind === 'codex') return ['repo-editing', 'multi-file', 'refactor', 'tests', 'agentic', 'code'];
+          if (kind === 'codex') return ['repo-editing', 'multi-file', 'refactor', 'tests', 'agentic', 'code', 'review'];
           if (kind === 'openai') return ['architecture', 'planning', 'review', 'reasoning', 'tools', 'code'];
           if (kind === 'deepseek') return ['code', 'reasoning', 'long-context', 'low-cost'];
           if (kind === 'qwen') return ['chinese', 'docs', 'frontend', 'fast', 'code'];
@@ -1228,6 +1229,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           let externalLabel = '';
           let fiveHourRemaining: number | undefined;
           let weeklyRemaining: number | undefined;
+          let quotaReadable = true;
           if (kind === 'deepseek' && quota.deepseek?.ok) {
             externalOk = quota.deepseek.available !== false && Number(quota.deepseek.total || 0) > 0;
             externalLabel = `${quota.deepseek.currency || ''} ${Number(quota.deepseek.total || 0).toFixed(2)}`;
@@ -1238,6 +1240,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             externalLabel = `5小时剩余 ${fiveHourRemaining.toFixed(0)}% · 每周剩余 ${weeklyRemaining.toFixed(0)}%`;
           } else if (kind === 'codex') {
             externalOk = false;
+            quotaReadable = false;
             externalLabel = 'Codex 额度未知，暂不分配';
           } else if (kind === 'qwen' && quota.qwen?.ok) {
             const qwenBalance = Number(quota.qwen.remaining ?? quota.aliyun?.total ?? 0);
@@ -1254,12 +1257,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           } else if (typeof remaining === 'number') {
             externalLabel = `余额 $${remaining.toFixed(2)}`;
           }
-          return { provider, model, remaining, quota: quotaUsd, strengths, fiveHourRemaining, weeklyRemaining, externalOk, externalLabel, available: Boolean(provider && model && externalOk && (remaining === undefined || remaining > 0) && (quotaUsd === undefined || quotaUsd > 0)) };
+          return { provider, model, remaining, quota: quotaUsd, strengths, fiveHourRemaining, weeklyRemaining, quotaReadable, externalOk, externalLabel, available: Boolean(provider && model && externalOk && (remaining === undefined || remaining > 0) && (quotaUsd === undefined || quotaUsd > 0)) };
+        };
+        const codexEligible = (status: ReturnType<typeof modelStatus>, mode: 'brain' | 'task' | 'review') => {
+          if (status.provider?.kind !== 'codex') return status.available;
+          if (!status.quotaReadable) return false;
+          const fiveHour = status.fiveHourRemaining ?? 0;
+          const weekly = status.weeklyRemaining ?? 0;
+          return fiveHour > (mode === 'task' ? 30 : 20) && weekly > 20;
         };
         const brainOrder = ['openai', 'codex', 'qwen', 'deepseek'];
         const brainCandidates = members
           .map((item) => ({ item, status: modelStatus(item.agent), kind: String(modelStatus(item.agent).provider?.kind || '') }))
-          .filter((entry) => brainOrder.includes(entry.kind) && entry.status.available)
+          .filter((entry) => brainOrder.includes(entry.kind) && (entry.kind === 'codex' ? codexEligible(entry.status, 'brain') : entry.status.available))
           .sort((a, b) => brainOrder.indexOf(a.kind) - brainOrder.indexOf(b.kind) || b.item.member.priority - a.item.member.priority);
         if (!brainCandidates.length) return writeJson(res, 409, { error: '按 GPT → Codex → Qwen → DeepSeek 顺序没有可用的大脑模型' });
         const teamBrief = members.map(({ member, agent }) => {
@@ -1275,11 +1285,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             strengths: status.strengths,
             fiveHourRemaining: status.fiveHourRemaining,
             weeklyRemaining: status.weeklyRemaining,
+            quotaReadable: status.quotaReadable,
+            codexTaskEligible: codexEligible(status, 'task'),
+            codexReviewEligible: codexEligible(status, 'review'),
             available: status.available,
           };
         });
         const brainMessages = [
-          { role: 'system' as const, content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 必须同时满足 fiveHourRemaining > 20 且 weeklyRemaining > 20；任一不超过 20、为 0 或 unavailable 都不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+          { role: 'system' as const, content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取，否则不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
           { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
         ];
         let selected: typeof brainCandidates[number] | undefined;
@@ -1330,13 +1343,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           .slice(0, 5);
         const eligibleAssignments = validAssignments.filter((item: any) => {
           const status = modelStatus(item.agent.agent);
-          return status.available && suitableFor(`${goal} ${item.title}`, status.strengths);
+          const reviewAssignment = /审查|review|检查/i.test(`${goal} ${item.title}`) || String(item.agent.member.projectRole).toLowerCase() === 'reviewer';
+          const quotaOk = status.provider?.kind === 'codex' ? codexEligible(status, reviewAssignment ? 'review' : 'task') : status.available;
+          return quotaOk && suitableFor(`${goal} ${item.title}`, status.strengths);
         });
         let assignments = eligibleAssignments;
         if (!assignments.length) {
+          const reviewGoal = /审查|review|检查/i.test(goal);
           const fallback = members.find((item) => {
             const status = modelStatus(item.agent);
-            return status.available && suitableFor(goal, status.strengths);
+            const quotaOk = status.provider?.kind === 'codex' ? codexEligible(status, reviewGoal ? 'review' : 'task') : status.available;
+            return quotaOk && suitableFor(goal, status.strengths);
           });
           if (fallback) assignments = [{ agent: fallback, title: goal, reason: '总指挥原分配不适合或额度不足，已按能力与余额重新匹配' }];
         }
