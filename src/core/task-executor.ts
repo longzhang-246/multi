@@ -186,6 +186,18 @@ export class TaskExecutor {
         };
       }
 
+      if (task.testRequired === false) {
+        await this.beforeOperation();
+        const commit = ports.commit();
+        ports.checkpoint('completed_without_tests', providerResult.summary, { changedFiles: changed.changedFiles });
+        ports.log({ type: 'task.evidence', message: `${providerResult.summary}; skipped acceptance tests`, at: new Date().toISOString(), data: { commit, skippedTests: true, changedFiles: changed.changedFiles } });
+        return {
+          ok: true,
+          summary: `${providerResult.summary}; 按任务策略跳过验收测试`,
+          evidence: { changedFiles: changed.changedFiles, gitHead: commit },
+        };
+      }
+
       ports.phase?.('testing');
       ports.log({ type: 'test.started', message: task.acceptance.display, at: new Date().toISOString() });
       const acceptance = await ports.runAcceptance(this.controller.signal);

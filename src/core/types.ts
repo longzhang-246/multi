@@ -152,6 +152,8 @@ export interface Task {
   dependsOn: string[];
   fileClaims: string[];
   acceptance: AcceptanceSpec;
+  /** false = 文档/方案类任务可直接提交，不强制跑验收测试。 */
+  testRequired?: boolean;
   provider: ProviderKind;
   providerId?: string;
   teamId?: string;

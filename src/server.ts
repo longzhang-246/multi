@@ -1347,8 +1347,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           };
         });
         const brainMessages = [
-          { role: 'system' as const, content: '你是项目总指挥。先用成员 strengths 强项标签和余额/额度选模型，选中后再给每个任务赋 role 权限边界：worker 只改声明文件、reviewer 只读审查、tester 只读并跑测试、integrator 只做合并交付、planner 只读规划；不能越界。不要用职务反向决定模型。每个 assignment 必须包含完整任务内容与最小权限：title、description、files（本任务允许修改的具体文件，不能为空时写空数组）、permissions（只能从 project.read,file.read,file.write,terminal,git,task.integrate 里选当前任务真正需要的）、acceptance（验收标准或命令）。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
-          { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","role":"worker|reviewer|tester|integrator|planner","title":"具体任务","description":"完整任务内容","files":["允许修改的文件"],"permissions":["file.read","file.write"],"acceptance":"验收标准或命令","reason":"为什么由它做"}]}` },
+          { role: 'system' as const, content: '你是项目总指挥。先用成员 strengths 强项标签和余额/额度选模型，选中后再给每个任务赋 role 权限边界：worker 只改声明文件、reviewer 只读审查、tester 只读并跑测试、integrator 只做合并交付、planner 只读规划；不能越界。不要用职务反向决定模型。每个 assignment 必须包含完整任务内容与最小权限：title、description、files（本任务允许修改的具体文件，不能为空时写空数组）、permissions（只能从 project.read,file.read,file.write,terminal,git,task.integrate 里选当前任务真正需要的）、acceptance（验收标准或命令）、testRequired（代码/需要验证的行为填 true；纯文档/方案/文案/总结类填 false，由你判断是否需要最终测试）。Codex 规则：当大脑时 fiveHourRemaining > 20 且 weeklyRemaining > 20；做开发任务时 fiveHourRemaining > 30 且 weeklyRemaining > 20；做审查时 fiveHourRemaining > 20 且 weeklyRemaining > 20；额度状态必须可读取。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+          { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","role":"worker|reviewer|tester|integrator|planner","title":"具体任务","description":"完整任务内容","files":["允许修改的文件"],"permissions":["file.read","file.write"],"acceptance":"验收标准或命令","testRequired":true,"reason":"为什么由它做"}]}` },
         ];
         let selected: typeof brainCandidates[number] | undefined;
         let parsed: any = null;
@@ -1431,6 +1431,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               files,
               permissions: permissions.length ? permissions : (roleDefaultPermissions[role] || []).filter((permission) => cap.includes(permission as any)),
               acceptance: String(item.acceptance || '').trim(),
+              testRequired: typeof item.testRequired === 'boolean' ? item.testRequired : !/文档|说明|总结|分析|方案|报告|文案|审查|review|plan/i.test(`${item.title || ''} ${item.description || ''}`),
               reason: String(item.reason || '').trim(),
             };
           })
@@ -1456,7 +1457,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             assignments = [{
               agent: fallback, role, title: goal, description: goal, files: [],
               permissions: (roleDefaultPermissions[role] || []).filter((permission) => cap.includes(permission as any)),
-              acceptance: '', reason: '总指挥原分配不适合或额度不足，已按能力与余额重新匹配',
+              acceptance: '', testRequired: !/文档|说明|总结|分析|方案|报告|文案|审查|review|plan/i.test(goal), reason: '总指挥原分配不适合或额度不足，已按能力与余额重新匹配',
             }];
           }
         }
@@ -1464,7 +1465,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const mode = parsed?.mode === 'all' || parsed?.mode === 'subset' || parsed?.mode === 'single' ? parsed.mode : (assignments.length === 1 ? 'single' : 'subset');
         const reason = String(parsed?.reason || '').trim().slice(0, 500);
         const conversation = collaboration.ensureDefault(projectId);
-        const lines = assignments.map((item: any, index: number) => `${index + 1}. ${item.title} → ${item.agent.agent.name}（${item.role}，${modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId}）\n   任务内容：${item.description || item.title}\n   允许文件：${item.files?.length ? item.files.join(', ') : '无（只读/规划）'}\n   权限：${(item.permissions || []).join(', ') || '只读'}${item.acceptance ? `\n   验收：${item.acceptance}` : ''}${item.reason ? `\n   原因：${item.reason}` : ''}`);
+        const lines = assignments.map((item: any, index: number) => `${index + 1}. ${item.title} → ${item.agent.agent.name}（${item.role}，${modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId}）\n   任务内容：${item.description || item.title}\n   允许文件：${item.files?.length ? item.files.join(', ') : '无（只读/规划）'}\n   权限：${(item.permissions || []).join(', ') || '只读'}\n   验证：${item.testRequired ? '需要验收测试' : '直接提交/发布，不强制测试'}${item.acceptance ? `\n   验收：${item.acceptance}` : ''}${item.reason ? `\n   原因：${item.reason}` : ''}`);
         const assignmentMessage = collaboration.appendMessage(projectId, conversation.id, {
           content: `【总指挥 ${candidate.agent.name} · ${model.modelId}】本轮 ${mode === 'single' ? '只启用 1 个模型' : mode === 'all' ? '启用全部模型' : `启用 ${assignments.length} 个模型`}。${reason ? '\n' + reason : ''}\n${lines.join('\n')}`,
           messageType: 'system_event',
@@ -1473,7 +1474,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota, localBalance: commanderStatus.externalLabel || '未知' },
           mode,
           reason,
-          assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.role, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, description: item.description, files: item.files, permissions: item.permissions, acceptance: item.acceptance, reason: item.reason })),
+          assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.role, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, description: item.description, files: item.files, permissions: item.permissions, acceptance: item.acceptance, testRequired: item.testRequired, reason: item.reason })),
           message: assignmentMessage,
         });
       }

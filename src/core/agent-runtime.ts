@@ -459,6 +459,14 @@ export class AgentRuntime {
         };
       }
 
+      if (task.testRequired === false) {
+        const commit = this.workspaces.commit(workspace, `feat(${task.taskKey}): ${task.title}`);
+        this.store.updateRun(runId, { status: 'completed', endedAt: nowIso(), exitCode: 0, summary: `${providerResult.summary}; skipped acceptance tests`, rawEventPath: providerResult.rawEventPath });
+        this.store.addCheckpoint({ id: newId('cp'), taskId: task.id, runId, phase: 'completed_without_tests', gitHead: commit, summary: providerResult.summary, data: { skippedTests: true, changedFiles: beforeTests.changedFiles }, createdAt: nowIso() });
+        this.appendLog(logPath, { type: 'task.evidence', commit, skippedTests: true, changedFiles: beforeTests.changedFiles });
+        return { ok: true, summary: `${providerResult.summary}; 按任务策略跳过验收测试`, evidence: { changedFiles: beforeTests.changedFiles, gitHead: commit } };
+      }
+
       this.store.updateRun(runId, { status: 'testing' });
       this.appendLog(logPath, { type: 'test.started', command: task.acceptance.display });
       const acceptance = await runAcceptance(
