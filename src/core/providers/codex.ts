@@ -122,6 +122,7 @@ export class CodexProvider implements Provider {
     const prompt = [
       '你是 Multi-AI Dev Console 的 Worker Agent。',
       ...modelRules(ctx.task),
+      ctx.handoffPrompt || '',
       `目标：${ctx.task.title}`,
       ctx.task.description,
       '',
