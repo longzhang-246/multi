@@ -324,6 +324,7 @@
       teamMembers: (team.members || []).map((member) => ({ ...member })),
       name: p.name,
       project: p.name,
+      leadership: p.projectType === 'leadership-software' || p.id === 'project-leadership-software',
       when: when || '—',
       members,
       steps,
@@ -372,7 +373,7 @@
         });
       }
     }
-    B.groups = next.length ? next : [placeholderGroup()];
+    B.groups = next.length ? next.sort((a, b) => Number(Boolean(b.leadership)) - Number(Boolean(a.leadership))) : [placeholderGroup()];
     B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected');
     B.activeId = B.groups.some((g) => g.id === B.activeId) ? B.activeId : B.groups[0].id;
     B.render();
@@ -695,8 +696,13 @@
     }
     const actions = document.querySelector('#infoDialog .dialog-actions');
     if (actions) {
-      actions.innerHTML = '<button class="btn" id="saveRoles" type="button">保存角色</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button><button class="btn primary" data-close="infoDialog" type="button">关闭</button>';
+      const management = group.leadership
+        ? '<button class="btn" id="leadershipReports" type="button">软件问题列表</button><span class="status" style="font-size:9px;color:#8a9f90">领导群 · 不可删除</span>'
+        : '<button class="btn" id="reportSoftware" type="button">上报软件问题</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>';
+      actions.innerHTML = `<button class="btn" id="saveRoles" type="button">保存角色</button>${management}<button class="btn primary" data-close="infoDialog" type="button">关闭</button>`;
       document.querySelector('#saveRoles')?.addEventListener('click', saveTeamRoles, true);
+      document.querySelector('#reportSoftware')?.addEventListener('click', openSoftwareReport, true);
+      document.querySelector('#leadershipReports')?.addEventListener('click', openSoftwareReportList, true);
       document.querySelector('#purgeGroup')?.addEventListener('click', purgeRealGroup, true);
       document.querySelector('#renameGroup')?.addEventListener('click', renameRealGroup, true);
       document.querySelector('#deleteGroup')?.addEventListener('click', deleteRealGroup, true);
@@ -1031,14 +1037,114 @@
       }, true));
     } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>变更申请读取失败：${esc(error.message)}</div></div>`; }
   }
+  async function openSoftwareReport(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    let dialog = document.querySelector('#softwareReportDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'softwareReportDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(580px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>上报软件问题</h2><p>只上报软件本身的缺陷、UI/交互问题或故障；不要上报当前项目群的任务内容。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div style="display:grid;gap:6px;margin-top:8px"><input id="srTitle" class="field" style="margin:0" placeholder="软件问题标题"><textarea id="srDesc" class="field" style="margin:0;min-height:80px" placeholder="现象、复现步骤、期望结果"></textarea><select id="srArea" class="field" style="margin:0;font-size:10px"><option value="ui">界面 UI</option><option value="function">功能修复</option><option value="performance">性能/稳定性</option><option value="other">其他软件问题</option></select><div class="row"><button class="btn primary" id="srSubmit" type="button">提交给领导群</button><span id="srStatus" class="status" style="font-size:9px"></span></div></div><div class="dialog-actions"><button class="btn" id="srClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#srClose').addEventListener('click', () => dialog.close());
+    }
+    if (!dialog.open) dialog.showModal();
+    const status = dialog.querySelector('#srStatus');
+    dialog.querySelector('#srTitle').value = '';
+    dialog.querySelector('#srDesc').value = '';
+    dialog.querySelector('#srSubmit').onclick = async (click) => {
+      click.preventDefault();
+      const title = dialog.querySelector('#srTitle').value.trim();
+      const description = dialog.querySelector('#srDesc').value.trim();
+      if (!title || !description) { status.textContent = '标题和说明必填'; return; }
+      try {
+        await api(`/api/projects/${encodeURIComponent(group.projectId)}/software-reports`, { method: 'POST', body: JSON.stringify({ title, description, area: dialog.querySelector('#srArea').value }) });
+        dialog.close();
+        B.toast('软件问题已提交给领导群');
+      } catch (error) { status.textContent = '失败：' + error.message; }
+    };
+  }
+  async function openSoftwareReportList(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group?.projectId) return;
+    let dialog = document.querySelector('#softwareReportListDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'softwareReportListDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(680px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>软件问题列表</h2><p>来自各项目群；只处理软件本身问题。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="softwareReportList"></div><div class="dialog-actions"><button class="btn" id="srListClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#srListClose').addEventListener('click', () => dialog.close());
+    }
+    if (!dialog.open) dialog.showModal();
+    const body = dialog.querySelector('#softwareReportList');
+    body.innerHTML = '<div class="empty" style="padding:12px">正在读取…</div>';
+    try {
+      const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/software-reports`);
+      body.innerHTML = (result.reports || []).length ? result.reports.slice().reverse().map((report) => `<div class="test" style="align-items:flex-start"><span class="mark" style="color:${report.status === 'open' ? '#b58b42' : '#4d9b70'}">${report.status === 'open' ? '!' : '✓'}</span><span class="name"><b>${esc(report.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(report.sourceProjectName)} · ${esc(report.area)}</small><small style="display:block;color:#607b6b;font-size:9px;margin-top:2px">${esc(report.description)}</small></span></div>`).join('') : '<div class="empty" style="padding:8px">还没有软件问题上报。</div>';
+    } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>读取失败：${esc(error.message)}</div></div>`; }
+  }
+  async function openLeadershipQueue(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const leadership = B.groups.find((group) => group.leadership);
+    if (!leadership?.projectId) { B.toast('还没有领导群'); return; }
+    let dialog = document.querySelector('#leadershipQueueDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'leadershipQueueDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(700px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>领导群软件问题队列</h2><p>一次只处理一条；解决后自动回执到原群和上报人。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="leadershipQueueBody"></div><div class="dialog-actions"><button class="btn" id="queueClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#queueClose').addEventListener('click', () => dialog.close());
+    }
+    if (!dialog.open) dialog.showModal();
+    const body = dialog.querySelector('#leadershipQueueBody');
+    const refresh = async () => {
+      body.innerHTML = '<div class="empty" style="padding:12px">正在读取队列…</div>';
+      try {
+        const result = await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports`);
+        const reports = result.reports || [];
+        const processing = result.processing;
+        const queued = reports.filter((item) => item.status === 'queued').sort((a, b) => (a.queuePosition || 0) - (b.queuePosition || 0));
+        const resolved = reports.filter((item) => item.status === 'resolved').slice(-5).reverse();
+        body.innerHTML = `${processing ? `<div class="note">正在处理</div><div class="test" style="align-items:flex-start"><span class="mark" style="color:#b58b42">▶</span><span class="name"><b>${esc(processing.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(processing.sourceProjectName)} · 上报人：${esc(processing.reportedBy || '提交人')}</small><small style="display:block;color:#607b6b;font-size:9px;margin-top:3px">${esc(processing.description)}</small></span></div><textarea id="queueResolution" class="field" style="min-height:70px;margin-top:6px" placeholder="填写解决说明，回执会发回原群"></textarea><div class="row" style="margin-top:5px"><button class="btn primary" id="queueResolve" type="button">标记已解决并回执</button><span id="queueStatus" class="status" style="font-size:9px"></span></div>` : `<div class="empty" style="padding:6px">当前没有处理中的问题。</div>${queued.length ? '<div class="note" style="margin-top:8px">排队中</div>' : ''}`}<div style="display:grid;gap:4px;margin-top:5px">${queued.map((item) => `<div class="test"><span class="mark" style="color:#8a9f90">${item.queuePosition || '-'}</span><span class="name"><b>${esc(item.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(item.sourceProjectName)} · ${esc(item.reportedBy || '提交人')}</small></span></div>`).join('')}</div>${!processing && queued.length ? '<div class="row" style="margin-top:7px"><button class="btn primary" id="queueProcessNext" type="button">处理下一条</button></div>' : ''}${resolved.length ? `<div class="note" style="margin-top:10px">最近已解决</div><div style="display:grid;gap:4px;margin-top:4px">${resolved.map((item) => `<div class="test"><span class="mark">✓</span><span class="name">${esc(item.title)}<small style="display:block;color:#91a397;font-size:8px">${esc(item.sourceProjectName)} · 已回执</small></span></div>`).join('')}</div>` : ''}`;
+        body.querySelector('#queueProcessNext')?.addEventListener('click', async (click) => {
+          click.preventDefault(); click.stopImmediatePropagation();
+          const next = queued[0];
+          if (!next) return;
+          try {
+            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(next.id)}/process`, { method: 'POST', body: '{}' });
+            B.toast('开始处理：' + next.title);
+            await refresh();
+          } catch (error) { B.toast('取队列失败：' + error.message); }
+        }, true);
+        body.querySelector('#queueResolve')?.addEventListener('click', async (click) => {
+          click.preventDefault(); click.stopImmediatePropagation();
+          const resolution = document.querySelector('#queueResolution').value.trim();
+          if (!resolution) { document.querySelector('#queueStatus').textContent = '请填写解决说明'; return; }
+          try {
+            await api(`/api/projects/${encodeURIComponent(leadership.projectId)}/software-reports/${encodeURIComponent(processing.id)}/resolve`, { method: 'POST', body: JSON.stringify({ resolution }) });
+            B.toast('已解决并回执到原群');
+            await loadAll();
+            await refresh();
+          } catch (error) { document.querySelector('#queueStatus').textContent = '失败：' + error.message; }
+        }, true);
+      } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>队列读取失败：${esc(error.message)}</div></div>`; }
+    };
+    await refresh();
+  }
   function hardenUi() {
     const infoButton = document.querySelector('#infoBtn');
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
     if (apiEntry && !document.querySelector('#rulesEntry')) {
-      apiEntry.insertAdjacentHTML('afterend', '<a class="rules-entry" id="settingsEntry" href="/settings.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">设置 · 服务商 / 模型 / 职务权限</a><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button>');
+      apiEntry.insertAdjacentHTML('afterend', '<a class="rules-entry" id="settingsEntry" href="/settings.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">设置 · 服务商 / 模型 / 职务权限</a><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button><button class="rules-entry" id="leadershipQueueEntry" type="button" style="display:none;width:100%;margin-top:5px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">领导群队列 · 软件问题处理</button>');
       document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
       document.querySelector('#archiveEntry')?.addEventListener('click', openArchiveBin, true);
+      document.querySelector('#leadershipQueueEntry')?.addEventListener('click', openLeadershipQueue, true);
     }
     document.querySelectorAll('#apiOn,#apiOff').forEach((node) => { node.style.display = 'none'; });
     const note = document.querySelector('#apiDialog .note'); if (note) note.textContent = '';

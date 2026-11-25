@@ -69,6 +69,7 @@ export interface ServerOptions {
     workerMode?: boolean;
   };
   dashboardDir?: string;
+  enableLeadershipGroup?: boolean;
 }
 
 export interface ConsoleServer {
@@ -204,6 +205,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
+  const leadershipProjectId = 'project-leadership-software';
+  const leadershipProjectType = 'leadership-software';
+  const softwareReportsPath = path.join(dataDir, 'software-reports.json');
+  const readSoftwareReports = (): Array<Record<string, any>> => {
+    try { const parsed = JSON.parse(fs.readFileSync(softwareReportsPath, 'utf8')); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+  };
+  const writeSoftwareReports = (items: Array<Record<string, any>>) => {
+    fs.mkdirSync(dataDir, { recursive: true });
+    const temporary = softwareReportsPath + '.' + process.pid + '.tmp';
+    fs.writeFileSync(temporary, JSON.stringify(items.slice(-1000), null, 2));
+    fs.renameSync(temporary, softwareReportsPath);
+  };
+  const isLeadership = (project: { id?: string; projectType?: string } | undefined) =>
+    Boolean(project && (project.id === leadershipProjectId || project.projectType === leadershipProjectType));
   const planChangesPath = path.join(dataDir, 'plan-changes.json');
   const roleTemplatesPath = path.join(dataDir, 'config', 'role-templates.json');
   const defaultRoleTemplates: Record<string, string[]> = {
@@ -252,6 +267,24 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     fs.writeFileSync(path.join(dataDir, '.scripted-only'), '');
   }
   const settingsCenter = new SettingsCenter(dataDir);
+  if (options.enableLeadershipGroup || process.env.MDC_LEADERSHIP_GROUP === '1') {
+    let leadership = store.state.projects.find((project) => project.id === leadershipProjectId || project.projectType === leadershipProjectType);
+    if (!leadership) {
+      const team = settingsCenter.getDefaultTeam();
+      leadership = store.createProject({
+        id: leadershipProjectId,
+        name: '领导群 · 软件本体',
+        description: '软件自身修复、界面 UI 调整与各群软件问题上报处理；不可删除。',
+        projectType: leadershipProjectType,
+        rootPath: path.resolve(__dirname, '..', '..'),
+        baseBranch: 'main',
+        teamId: team.id,
+        leadAgentId: team.members.find((member) => member.isLead)?.agentId,
+      });
+    } else if (leadership.archived) {
+      store.restoreProject(leadership.id);
+    }
+  }
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   const collaboration = new CollaborationStore(baseDir);
   const connectors = new ConnectorRegistry();
@@ -776,6 +809,109 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (pathname === '/api/projects' && req.method === 'GET') {
         return writeJson(res, 200, pageRows(projectRows(store, url.searchParams), url.searchParams));
       }
+      const softwareReportMatch = /^\/api\/projects\/([^/]+)\/software-reports$/.exec(pathname);
+      if (softwareReportMatch && (req.method === 'GET' || req.method === 'POST')) {
+        const sourceProjectId = decodeURIComponent(softwareReportMatch[1]);
+        const sourceProject = store.getProject(sourceProjectId);
+        if (!sourceProject) return writeJson(res, 404, { error: '项目不存在' });
+        if (req.method === 'GET') {
+          const reports = readSoftwareReports();
+          if (!isLeadership(sourceProject)) return writeJson(res, 200, { reports: reports.filter((item) => item.sourceProjectId === sourceProjectId) });
+          const queue = reports.filter((item) => item.status === 'queued').sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+          return writeJson(res, 200, {
+            reports: reports.map((item) => ({
+              ...item,
+              queuePosition: item.status === 'queued' ? queue.findIndex((row) => row.id === item.id) + 1 : 0,
+            })),
+            processing: reports.find((item) => item.status === 'processing') || null,
+          });
+        }
+        if (isLeadership(sourceProject)) return writeJson(res, 400, { error: '领导群只处理其他群上报的软件问题' });
+        const body = await readBody(req);
+        const title = String(body.title || '').trim();
+        const description = String(body.description || '').trim();
+        if (!title || !description) return writeJson(res, 400, { error: '软件问题标题和说明必填' });
+        const leadership = store.state.projects.find((project) => isLeadership(project));
+        if (!leadership) return writeJson(res, 409, { error: '领导群不存在，无法接收上报' });
+        const sourceTeam = settingsCenter.getTeam(sourceProject.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const sourceManagerId = sourceProject.leadAgentId
+          || sourceTeam.members.find((member) => member.isLead)?.agentId
+          || sourceTeam.members.find((member) => member.enabled)?.agentId;
+        const sourceManager = settingsCenter.listAgents().find((agent) => agent.id === sourceManagerId);
+        if (!sourceManager) return writeJson(res, 409, { error: '项目群没有可用的群管理 Agent' });
+        const leadershipTeam = settingsCenter.getTeam(leadership.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const leadershipManagerId = leadership.leadAgentId
+          || leadershipTeam.members.find((member) => member.isLead)?.agentId
+          || leadershipTeam.members.find((member) => member.enabled)?.agentId;
+        const leadershipManager = settingsCenter.listAgents().find((agent) => agent.id === leadershipManagerId);
+        const report = {
+          id: newId('sreport'), sourceProjectId, sourceProjectName: sourceProject.name,
+          title: title.slice(0, 160), description: description.slice(0, 2000),
+          area: String(body.area || 'software').slice(0, 80), status: 'queued',
+          reporterAgentId: sourceManager.id, reporterName: sourceManager.name,
+          reportedBy: sourceManager.name,
+          leaderAgentId: leadershipManager?.id || '',
+          leaderName: leadershipManager?.name || '领导群',
+          createdAt: nowIso(), updatedAt: nowIso(),
+        };
+        writeSoftwareReports([...readSoftwareReports(), report]);
+        try {
+          const conversation = collaboration.ensureDefault(leadership.id);
+          collaboration.appendMessage(leadership.id, conversation.id, {
+            senderAgentId: sourceManager.id,
+            receiverAgentId: leadershipManager?.id,
+            messageType: 'agent_message',
+            content: `【软件问题上报 · 来自「${sourceProject.name}」群管理 ${sourceManager.name}】${report.title}\n${report.description}\n范围：${report.area}`,
+          });
+        } catch { /* report remains actionable even if chat file is unavailable */ }
+        return writeJson(res, 201, { report });
+      }
+      const softwareReportActionMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(process|resolve)$/.exec(pathname);
+      if (softwareReportActionMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(softwareReportActionMatch[1]);
+        const reportId = decodeURIComponent(softwareReportActionMatch[2]);
+        const action = softwareReportActionMatch[3];
+        const project = store.getProject(projectId);
+        if (!project || !isLeadership(project)) return writeJson(res, 403, { error: '只有领导群可以处理软件问题' });
+        const body = await readBody(req);
+        const reports = readSoftwareReports();
+        const report = reports.find((item) => item.id === reportId);
+        if (!report) return writeJson(res, 404, { error: '软件问题不存在' });
+        const conversation = collaboration.ensureDefault(projectId);
+        if (action === 'process') {
+          if (reports.some((item) => item.status === 'processing' && item.id !== reportId)) {
+            return writeJson(res, 409, { error: '领导群当前还有问题在处理，请先解决再取下一项' });
+          }
+          if (report.status !== 'queued') return writeJson(res, 409, { error: '该问题不在排队状态' });
+          report.status = 'processing'; report.startedAt = nowIso(); report.updatedAt = nowIso();
+          writeSoftwareReports(reports);
+          collaboration.appendMessage(projectId, conversation.id, {
+            content: `【领导群开始处理】${report.title}\n来源：${report.sourceProjectName} · 上报人：${report.reportedBy || '提交人'}`,
+            messageType: 'system_event',
+          });
+          return writeJson(res, 200, { report });
+        }
+        if (report.status !== 'processing') return writeJson(res, 409, { error: '请先处理该问题，再标记解决' });
+        const resolution = String(body.resolution || '').trim();
+        if (!resolution) return writeJson(res, 400, { error: '解决说明必填' });
+        report.status = 'resolved'; report.resolution = resolution.slice(0, 2000);
+        report.resolvedAt = nowIso(); report.updatedAt = nowIso();
+        writeSoftwareReports(reports);
+        collaboration.appendMessage(projectId, conversation.id, {
+          content: `【领导群已解决】${report.title}\n${report.resolution}`,
+          messageType: 'system_event',
+        });
+        try {
+          const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
+          collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
+            content: `【领导群回复给群管理 ${report.reporterName || '群管理'}】关于“${report.title}”：${report.resolution}`,
+            senderAgentId: report.leaderAgentId || undefined,
+            receiverAgentId: report.reporterAgentId || undefined,
+            messageType: 'system_event',
+          });
+        } catch { /* source project may have been removed; leadership record stays */ }
+        return writeJson(res, 200, { report });
+      }
       const planChangeListMatch = /^\/api\/projects\/([^/]+)\/plan-changes$/.exec(pathname);
       if (planChangeListMatch && req.method === 'GET') {
         const projectId = decodeURIComponent(planChangeListMatch[1]);
@@ -1144,6 +1280,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
       if (projectMatch && req.method === 'DELETE') {
         const id = decodeURIComponent(projectMatch[1]);
+        const targetProject = store.getProject(id);
+        if (!targetProject) return writeJson(res, 404, { error: '项目不存在' });
+        if (isLeadership(targetProject)) return writeJson(res, 403, { error: '领导群不可归档或删除' });
         if (url.searchParams.get('purge') === '1' || url.searchParams.get('purge') === 'true') {
           const project = store.getProject(id);
           if (!project) return writeJson(res, 404, { error: '项目不存在' });
