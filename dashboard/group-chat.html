@@ -310,7 +310,7 @@ function messageHTML(g,m){
   }
   if(m.kind==='agent'){
     const mm=member(g,m.memberId),r=role(mm);
-    return `<article class="msg">${av(mm)}<div class="msg-body"><div class="meta"><b>${esc(shortName(mm.name))}</b><span class="role-tag">${esc(r[2])} Agent</span><span class="model-tag">${esc(mm.model)}</span><span>·</span><span>${esc(m.at)}</span></div>${m.quote?`<div class="quote"><b>引用 ${esc(m.quote.name)}</b>${esc(m.quote.text)}</div>`:''}<div class="bubble">${link(m.text)}</div><div class="msg-actions"><button class="mini" data-quote="${m.id}" type="button">${IC('quote')}引用</button></div></div></article>`;
+    return `<article class="msg">${av(mm)}<div class="msg-body"><div class="meta"><b>${esc(mm.model || '未记录模型')}</b><span class="role-tag">${esc(r[2])} Agent</span><span>·</span><span>${esc(m.at)}</span></div>${m.quote?`<div class="quote"><b>引用 ${esc(m.quote.name)}</b>${esc(m.quote.text)}</div>`:''}<div class="bubble">${link(m.text)}</div><div class="msg-actions"><button class="mini" data-quote="${m.id}" type="button">${IC('quote')}引用</button></div></div></article>`;
   }
   if(m.kind==='task'){
     const t=g.tasks[m.taskId];if(!t)return '';
