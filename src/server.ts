@@ -1,4 +1,5 @@
 import { readQuotaSnapshot } from './core/quota-bridge';
+import { startWorkBuddyGateway } from './core/workbuddy-gateway';
 import { WorkerRegistry } from './core/worker/worker-registry';
 import { projectRows, taskRows, pageRows, createProjectFromInput } from './management';
 import { WorkerSupervisor } from './core/worker/worker-supervisor';
@@ -268,6 +269,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     fs.writeFileSync(path.join(dataDir, '.scripted-only'), '');
   }
   const settingsCenter = new SettingsCenter(dataDir);
+  const workBuddyGateway = process.env.MDC_WORKBUDDY_GATEWAY === '1' ? await startWorkBuddyGateway() : null;
+  if (workBuddyGateway) {
+    const workBuddyName = 'WorkBuddy CLI';
+    const existing = settingsCenter.listProviders().find((provider) => provider.name === workBuddyName);
+    if (existing) {
+      const previousVerification = existing.verification;
+      settingsCenter.updateProvider(existing.id, { baseUrl: workBuddyGateway.baseUrl }, workBuddyGateway.token);
+      if (previousVerification) settingsCenter.recordProviderVerification(existing.id, previousVerification);
+    } else {
+      const workBuddyModels = ['auto', 'glm-5.1', 'deepseek-v3-2-volc'].map((modelId, index) => ({
+        id: `wb-${index}`, name: modelId, modelId, roles: ['planner', 'worker', 'reviewer', 'fixer', 'tester', 'integrator'],
+        enabled: true, default: index === 0, contextLimit: 200_000,
+      }));
+      settingsCenter.createProvider({ kind: 'custom', name: workBuddyName, baseUrl: workBuddyGateway.baseUrl, models: workBuddyModels }, workBuddyGateway.token);
+    }
+  }
   if (options.enableLeadershipGroup || process.env.MDC_LEADERSHIP_GROUP === '1') {
     let leadership = store.state.projects.find((project) => project.id === leadershipProjectId || project.projectType === leadershipProjectType);
     if (!leadership) {

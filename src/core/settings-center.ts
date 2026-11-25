@@ -439,7 +439,7 @@ export class SettingsCenter {
     const allowed = ['name', 'baseUrl', 'enabled', 'models'] as const;
     for (const key of allowed) if (patch[key] !== undefined) (provider as any)[key] = patch[key];
     if (apiKey && cipher) { provider.apiKeyCipher = cipher; provider.keyHint = `••••${apiKey.slice(-4)}`; }
-    if (apiKey || patch.baseUrl !== undefined || patch.models !== undefined) provider.verification = undefined;
+    if (apiKey || patch.models !== undefined) provider.verification = undefined;
     provider.updatedAt = now(); this.save(); return this.sanitize(provider);
   }
 
