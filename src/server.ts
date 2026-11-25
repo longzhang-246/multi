@@ -1148,6 +1148,86 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!records.length) return writeJson(res, 409, { error: '规划者和成员均未能产生真实回复' });
         return writeJson(res, 201, { conversationId: conversation.id, messages: records });
       }
+      const assignMatch = /^\/api\/projects\/([^/]+)\/assign$/.exec(pathname);
+      if (assignMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(assignMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const body = await readBody(req);
+        const goal = String(body.goal || '').trim().slice(0, 4000);
+        if (!goal) return writeJson(res, 400, { error: '方案目标不能为空' });
+        const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const allAgents = settingsCenter.listAgents();
+        const providers = settingsCenter.listProviders();
+        const members = team.members.filter((member) => member.enabled)
+          .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
+          .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
+        const modelStatus = (agent: typeof allAgents[number]) => {
+          const provider = providers.find((item) => item.id === agent.providerId && item.enabled);
+          const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
+          const remaining = model?.balanceUsd !== undefined ? model.balanceUsd : undefined;
+          const quota = model?.quotaUsd;
+          return { provider, model, remaining, quota, available: Boolean(provider && model && (remaining === undefined || remaining > 0) && (quota === undefined || quota > 0)) };
+        };
+        const candidate = members
+          .filter((item) => ['openai', 'deepseek'].includes(item.agent.providerId ? String(providers.find((p) => p.id === item.agent.providerId)?.kind) : ''))
+          .filter((item) => modelStatus(item.agent).available)
+          .sort((a, b) => {
+            const rank = (item: typeof a) => providers.find((p) => p.id === item.agent.providerId)?.kind === 'openai' ? 0 : 1;
+            return rank(a) - rank(b) || b.member.priority - a.member.priority;
+          })[0];
+        if (!candidate) return writeJson(res, 409, { error: '没有可用的总指挥模型（GPT/DeepSeek）' });
+        const commanderStatus = modelStatus(candidate.agent);
+        const provider = commanderStatus.provider!;
+        const model = commanderStatus.model!;
+        const resolved = settingsCenter.providerSecret(provider.id);
+        if (resolved.storage !== 'readable' || !resolved.apiKey) return writeJson(res, 409, { error: '总指挥模型的凭据不可用' });
+        const teamBrief = members.map(({ member, agent }) => {
+          const status = modelStatus(agent);
+          return {
+            agentId: agent.id,
+            name: agent.name,
+            role: member.projectRole,
+            model: status.model?.modelId || agent.modelId,
+            remainingUsd: status.remaining,
+            quotaUsd: status.quota,
+          };
+        });
+        const reply = await chatWithProvider({
+          kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+          apiKey: resolved.apiKey,
+          model: model.modelId,
+          baseUrl: provider.baseUrl,
+          messages: [
+            { role: 'system', content: '你是项目总指挥。根据任务复杂度和每个模型的剩余额度/预算，决定只启用哪些模型执行。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+            { role: 'user', content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
+          ],
+        });
+        if (!reply.ok) return writeJson(res, 502, { error: reply.reason || '总指挥模型调用失败' });
+        let parsed: any = null;
+        try { parsed = JSON.parse(String(reply.content || '').replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { parsed = null; }
+        const rawAssignments = Array.isArray(parsed?.assignments) ? parsed.assignments : [];
+        const validAssignments = rawAssignments
+          .map((item: any) => ({ agent: members.find((entry) => entry.agent.id === item.agentId), title: String(item.title || '').trim(), reason: String(item.reason || '').trim() }))
+          .filter((item: any) => item.agent && item.title)
+          .slice(0, 5);
+        const assignments = validAssignments.length ? validAssignments : [{ agent: members.find((item) => item.agent.id === candidate.agent.id) || members[0], title: goal, reason: '总指挥默认分配' }];
+        const mode = parsed?.mode === 'all' || parsed?.mode === 'subset' || parsed?.mode === 'single' ? parsed.mode : (assignments.length === 1 ? 'single' : 'subset');
+        const reason = String(parsed?.reason || '').trim().slice(0, 500);
+        const conversation = collaboration.ensureDefault(projectId);
+        const lines = assignments.map((item: any, index: number) => `${index + 1}. ${item.title} → ${item.agent.agent.name}（${item.agent.member.projectRole}，${modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId}）${item.reason ? '：' + item.reason : ''}`);
+        const assignmentMessage = collaboration.appendMessage(projectId, conversation.id, {
+          content: `【总指挥 ${candidate.agent.name} · ${model.modelId}】本轮 ${mode === 'single' ? '只启用 1 个模型' : mode === 'all' ? '启用全部模型' : `启用 ${assignments.length} 个模型`}。${reason ? '\n' + reason : ''}\n${lines.join('\n')}`,
+          messageType: 'system_event',
+        });
+        return writeJson(res, 201, {
+          commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota },
+          mode,
+          reason,
+          assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.agent.member.projectRole, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, reason: item.reason })),
+          message: assignmentMessage,
+        });
+      }
       const conversationListMatch = /^\/api\/projects\/([^/]+)\/conversations$/.exec(pathname);
       if (conversationListMatch && (req.method === 'GET' || req.method === 'POST')) {
         const projectId = decodeURIComponent(conversationListMatch[1]);

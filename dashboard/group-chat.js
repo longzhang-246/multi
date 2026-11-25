@@ -1246,8 +1246,34 @@
     const groupToday = [...today.values()].reduce((sum, value) => sum + Number(value || 0), 0);
     panel.innerHTML = `${names.length ? `<div class="usage-models" style="border-top:0;padding-top:0">${names.map((name) => `<div class="usage-model"><span>${esc(name)}</span><b>累计 ${money(totals.get(name))} · 今日 ${money(today.get(name))}</b></div>`).join('')}</div>` : '<div class="usage-global">还没有模型消耗记录</div>'}<div class="usage-row" style="margin-top:6px"><span>本群总消耗</span><b>${money(u.groupTotal)}</b></div><div class="usage-row"><span>本群今日</span><b>${money(groupToday)}</b></div><div class="usage-global">全部项目当前总消耗：<b>${money(u.globalTotal)}</b></div>`;
   }
+  function installCommanderButton() {
+    const taskButton = document.querySelector('#taskMode');
+    if (!taskButton || document.querySelector('#confirmPlan')) return;
+    taskButton.insertAdjacentHTML('afterend', '<button class="task-mode" id="confirmPlan" type="button" title="由总指挥根据任务复杂度和模型余额分配" style="border-color:#b9d9c5;background:#e8f5ed;color:#246246;font-weight:750">确认方案，开始分配</button>');
+    document.querySelector('#confirmPlan').addEventListener('click', async (event) => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const group = B.groups.find((item) => item.id === B.activeId);
+      if (!group?.projectId) { B.toast('还没有项目群'); return; }
+      const lastUser = [...(group.messages || [])].reverse().find((message) => message.kind === 'user');
+      const input = document.querySelector('#input');
+      const goal = String(lastUser?.text || input?.value || '').trim();
+      if (!goal) { B.toast('先在群里讨论并输入方案，再确认分配'); return; }
+      const button = document.querySelector('#confirmPlan');
+      button.disabled = true; button.textContent = '总指挥分配中…';
+      try {
+        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, { method: 'POST', body: JSON.stringify({ goal }) });
+        B.toast(`总指挥 ${result.commander?.name || ''} 已分配 ${result.assignments?.length || 0} 个任务`);
+        await loadAll();
+      } catch (error) {
+        B.toast('总指挥分配失败：' + error.message);
+      } finally {
+        button.disabled = false; button.textContent = '确认方案，开始分配';
+      }
+    }, true);
+  }
   function hardenUi() {
     installUiFixes();
+    installCommanderButton();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
     setInterval(renderUsageNew, 1200);
     document.addEventListener('click', () => setTimeout(renderUsageNew, 80), true);

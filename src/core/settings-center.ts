@@ -15,6 +15,12 @@ export interface ModelConfig {
   enabled: boolean;
   default: boolean;
   contextLimit: number;
+  /** Manual or provider-reported remaining balance. Unknown is intentionally undefined. */
+  balanceUsd?: number;
+  balanceCurrency?: string;
+  balanceUpdatedAt?: string;
+  /** Optional per-model budget for this application; distinct from provider account balance. */
+  quotaUsd?: number;
 }
 
 export type ProviderVerificationStatus = 'verified' | 'auth_failed' | 'connection_failed' | 'blocked' | 'price_blocked' | 'configuration_failed';
