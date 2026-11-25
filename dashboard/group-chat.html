@@ -230,6 +230,7 @@ const time=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-d
 const member=(g,id)=>g.members.find(m=>m.id===id)||g.members[0];
 const realMembers=g=>g.members.filter(m=>!m.synthetic);
 const shortName=n=>{const p=String(n||'').split('·');return (p[p.length-1]||'').replace(/\s*Agent$/i,'').trim();};
+const modelLabel=m=>{const p=String(m?.provider||'').toLowerCase();if(p.includes('deepseek'))return'deepseek';if(p.includes('openai')||p.includes('gpt'))return'GPT';if(p.includes('qwen')||p.includes('千问'))return'千问';if(p.includes('codex'))return'codex';if(p.includes('doubao')||p.includes('豆包'))return'豆包';return m?.model||'模型';};
 const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
 const av=(m,extra='')=>m?.logoClass?`<span class="av brand ${m.logoClass} ${extra}" title="${esc(m?.name||'')}"></span>`:m?.logo?`<span class="av brand ${extra}" title="${esc(m?.name||'')}"><img src="${esc(m.logo)}" alt=""></span>`:`<span class="av ${m?.color||'green'} ${extra}" title="${esc(m?.name||'')}">${IC(m?.icon||'spark')}</span>`;
 const composite=(g,cls='')=>{const ms=realMembers(g);return `<span class="composite ${cls} ${ms.length===1?'one':''}">${ms.slice(0,4).map(m=>av(m)).join('')}${ms.length>4?'<span class="more">+'+ (ms.length-4)+'</span>':''}</span>`};
@@ -310,7 +311,7 @@ function messageHTML(g,m){
   }
   if(m.kind==='agent'){
     const mm=member(g,m.memberId),r=role(mm);
-    return `<article class="msg">${av(mm)}<div class="msg-body"><div class="meta"><b>${esc(mm.model || '未记录模型')}</b><span class="role-tag">${esc(r[2])} Agent</span><span>·</span><span>${esc(m.at)}</span></div>${m.quote?`<div class="quote"><b>引用 ${esc(m.quote.name)}</b>${esc(m.quote.text)}</div>`:''}<div class="bubble">${link(m.text)}</div><div class="msg-actions"><button class="mini" data-quote="${m.id}" type="button">${IC('quote')}引用</button></div></div></article>`;
+    return `<article class="msg">${av(mm)}<div class="msg-body"><div class="meta"><b>${esc(modelLabel(mm))}</b>${g.workStarted?`<span class="role-tag">${esc(r[2])}</span>`:''}<span>·</span><span>${esc(m.at)}</span></div>${m.quote?`<div class="quote"><b>引用 ${esc(m.quote.name)}</b>${esc(m.quote.text)}</div>`:''}<div class="bubble">${link(m.text)}</div><div class="msg-actions"><button class="mini" data-quote="${m.id}" type="button">${IC('quote')}引用</button></div></div></article>`;
   }
   if(m.kind==='task'){
     const t=g.tasks[m.taskId];if(!t)return '';
@@ -455,7 +456,7 @@ function hideMention(){$('#mention').hidden=true;mentionIndex=-1}
 function openMention(filter=''){
   const g=active(),q=filter.toLowerCase();const list=g.members.filter(m=>!q||m.name.toLowerCase().includes(q)||role(m)[2].includes(q));
   mentionIndex=list.length?0:-1;$('#mention').hidden=false;
-  $('#mention').innerHTML='<div class="mention-title">指定 Agent · 输入 @ 选择</div>'+(list.length?list.map((m,i)=>`<button class="mention-item ${i===0?'active':''}" data-mention="${m.id}" type="button">${av(m)}<span class="name">${esc(shortName(m.name))}</span><span class="role">${esc(role(m)[2])} Agent</span><span class="model">${esc(m.model)}</span></button>`).join(''):'<div class="empty" style="padding:7px">没有匹配的 Agent</div>');
+  $('#mention').innerHTML='<div class="mention-title">指定 Agent · 输入 @ 选择</div>'+(list.length?list.map((m,i)=>`<button class="mention-item ${i===0?'active':''}" data-mention="${m.id}" type="button">${av(m)}<span class="name">${esc(modelLabel(m))}</span>${g.workStarted?`<span class="role">${esc(role(m)[2])}</span>`:''}</button>`).join(''):'<div class="empty" style="padding:7px">没有匹配的 Agent</div>');
 }
 function insertMention(id){
   const g=active(),m=member(g,id),input=$('#input');const pos=input.selectionStart||input.value.length;const before=input.value.slice(0,pos),after=input.value.slice(input.selectionEnd||pos);const at=before.lastIndexOf('@');const prefix=at>=0?before.slice(0,at):before;
