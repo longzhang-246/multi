@@ -2056,11 +2056,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             });
             return writeJson(res, 200, {
               version: appVersion, settings: settingsCenter.settings(), providers: profileConnections, models,
-              providerConnections: Object.fromEntries((['deepseek', 'openai', 'qwen', 'codex'] as const).map((kind) => {
+              providerConnections: Object.fromEntries([...new Set(settingsCenter.listProviders().map((provider) => provider.kind))].map((kind) => {
                 const matching = profileConnections.filter((provider) => provider.kind === kind);
                 const saved = matching.filter((provider) => provider.hasKey);
                 const verification = matching.find((provider) => provider.verification)?.verification;
-                return [kind, withStorageCheck(displayConnection(kind, saved.length > 0, verification), saved.every((item) => item.storageUnreadable))];
+                return [kind, withStorageCheck(displayConnection(kind as ProviderKind, saved.length > 0, verification), saved.every((item) => item.storageUnreadable))];
               })),
               agents: settingsCenter.listAgents(), eligible: settingsCenter.eligibleAgents(),
               roleTemplates: readRoleTemplates(),
