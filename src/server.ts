@@ -1242,8 +1242,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             externalOk = false;
             quotaReadable = false;
             externalLabel = 'Codex 额度未知，暂不分配';
-          } else if (kind === 'qwen' && quota.qwen?.ok) {
-            const qwenBalance = Number(quota.qwen.remaining ?? quota.aliyun?.total ?? 0);
+          } else if (kind === 'qwen' && (quota.qwen?.ok || quota.aliyun?.ok)) {
+            const qwenBalance = Number(quota.qwen?.remaining ?? quota.aliyun?.total ?? 0);
             externalOk = qwenBalance > 0;
             externalLabel = `${quota.aliyun?.currency || 'CNY'} ${qwenBalance.toFixed(2)}`;
           } else if (kind === 'doubao' && quota.volcengine?.ok) {
@@ -1266,6 +1266,42 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const weekly = status.weeklyRemaining ?? 0;
           return fiveHour > (mode === 'task' ? 30 : 20) && weekly > 20;
         };
+        if (body.preview === true) {
+          const brainOrder: ProviderKind[] = ['openai', 'codex', 'qwen', 'deepseek'];
+          const models = members.map(({ member, agent }) => {
+            const status = modelStatus(agent);
+            const kind = String(status.provider?.kind || '');
+            const codexFive = status.fiveHourRemaining ?? 0;
+            const codexWeekly = status.weeklyRemaining ?? 0;
+            const brainEligible = brainOrder.includes(kind as ProviderKind) && (kind === 'codex' ? codexEligible(status, 'brain') : status.available);
+            const taskEligible = kind === 'codex' ? codexEligible(status, 'task') : status.available;
+            const reviewEligible = kind === 'codex' ? codexEligible(status, 'review') : status.available;
+            let reason = '余额/额度充足';
+            if (!status.provider || !status.model) reason = '未配置服务商或模型';
+            else if (kind === 'codex' && !status.quotaReadable) reason = 'Codex 额度状态不可读，暂不参与';
+            else if (kind === 'codex' && (codexFive <= 20 || codexWeekly <= 20)) reason = `Codex 额度不足（5小时 ${codexFive.toFixed(0)}%，每周 ${codexWeekly.toFixed(0)}%）`;
+            else if (!status.available) reason = '余额或额度不足';
+            else if (kind === 'codex' && !taskEligible) reason = `可当大脑/审查，但开发任务需 5小时 >30%（当前 ${codexFive.toFixed(0)}%）`;
+            else if (brainEligible) reason = '可用，可参与分配';
+            return {
+              agentId: agent.id, agentName: agent.name, role: member.projectRole,
+              provider: status.provider?.name || kind || '未配置', kind,
+              model: status.model?.modelId || agent.modelId,
+              balance: status.externalLabel || (typeof status.remaining === 'number' ? `${status.remaining}` : '未知'),
+              available: status.available, brainEligible, taskEligible, reviewEligible,
+              isBrain: false, reason,
+            };
+          });
+          const brain = models.find((model) => model.brainEligible);
+          for (const model of models) model.isBrain = Boolean(brain && model.agentId === brain.agentId);
+          const skipped = models.filter((model) => !model.available || !model.taskEligible);
+          return writeJson(res, 200, {
+            preview: true,
+            brain: brain ? { agentId: brain.agentId, name: brain.agentName, provider: brain.provider, model: brain.model, balance: brain.balance } : null,
+            models,
+            skipped,
+          });
+        }
         const brainOrder = ['openai', 'codex', 'qwen', 'deepseek'];
         const brainCandidates = members
           .map((item) => ({ item, status: modelStatus(item.agent), kind: String(modelStatus(item.agent).provider?.kind || '') }))

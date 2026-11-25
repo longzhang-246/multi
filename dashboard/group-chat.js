@@ -1278,17 +1278,77 @@
       const goal = String(lastUser?.text || input?.value || '').trim();
       if (!goal) { B.toast('先在群里讨论并输入方案，再确认分配'); return; }
       const button = document.querySelector('#confirmPlan');
-      button.disabled = true; button.textContent = '总指挥分配中…';
+      button.disabled = true; button.textContent = '检查各模型额度中…';
       try {
-        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, { method: 'POST', body: JSON.stringify({ goal }) });
-        B.toast(`总指挥 ${result.commander?.name || ''} 已分配 ${result.assignments?.length || 0} 个任务`);
-        await loadAll();
+        const preview = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, {
+          method: 'POST', body: JSON.stringify({ goal, preview: true }),
+        });
+        openAssignmentPreview(group, goal, preview);
       } catch (error) {
-        B.toast('总指挥分配失败：' + error.message);
+        B.toast('额度检查失败：' + error.message);
       } finally {
         button.disabled = false; button.textContent = '确认方案，开始分配';
       }
     }, true);
+  }
+  function openAssignmentPreview(group, goal, firstPreview) {
+    let dialog = document.querySelector('#assignPreviewDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'assignPreviewDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(680px,calc(100vw - 26px));max-height:86vh;overflow:auto"><div class="dialog-head"><div><h2>分配前额度检查</h2><p>总指挥只会把任务分给余额/额度充足且能力匹配的模型。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div id="assignPreviewBody"></div><div class="dialog-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="assignPreviewRecharge" type="button">去充值 / 设置余额</button><button class="btn" id="assignPreviewRecheck" type="button">重新检查</button><button class="btn primary" id="assignPreviewContinue" type="button">继续分配</button><button class="btn" data-close-preview type="button">取消</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('[data-close-preview]').addEventListener('click', () => dialog.close());
+    }
+    const body = dialog.querySelector('#assignPreviewBody');
+    const continueButton = dialog.querySelector('#assignPreviewContinue');
+    const recheck = dialog.querySelector('#assignPreviewRecheck');
+    const recharge = dialog.querySelector('#assignPreviewRecharge');
+    let current = firstPreview;
+    const escAttr = (value) => esc(String(value ?? ''));
+    const render = (preview) => {
+      current = preview;
+      const models = preview.models || [];
+      const skipped = preview.skipped || [];
+      const brain = preview.brain;
+      const rows = models.map((model) => {
+        const good = model.available && model.taskEligible;
+        const tone = good ? '#2c6b4f' : '#a15348';
+        const bg = good ? '#f1faf5' : '#fff7f4';
+        const badge = good ? '可分配' : model.available ? '仅大脑/审查' : '余额或额度不足';
+        return `<div style="display:grid;grid-template-columns:1.1fr 1fr 1.3fr;gap:8px;align-items:center;padding:8px 9px;border:1px solid ${good ? '#dcefe3' : '#f0d9d3'};background:${bg};border-radius:7px;margin-top:6px"><div><b style="font-size:11px">${esc(model.agentName)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(model.provider)} / ${esc(model.model)} · ${esc(model.role)}</div></div><div style="font-size:10px;color:#587362"><b>${esc(model.balance)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(model.reason)}</div></div><div style="text-align:right"><span style="font-size:9px;color:${tone};border:1px solid ${good ? '#cfe4d7' : '#eed3cb'};background:${good ? '#eef8f2' : '#fff2ee'};border-radius:4px;padding:3px 6px;white-space:nowrap">${badge}</span></div></div>`;
+      }).join('');
+      const skippedText = skipped.length
+        ? `<div style="margin-top:9px;padding:8px 9px;border:1px solid #f0d9d3;background:#fff7f4;border-radius:7px;color:#9b4b3f;font-size:10px;line-height:1.7"><b>以下模型因余额/额度或能力阈值未参与分配：</b><br>${skipped.map((model) => `${esc(model.agentName)}（${esc(model.provider)} / ${esc(model.model)}）：${esc(model.reason)}`).join('<br>')}</div>`
+        : '<div style="margin-top:9px;padding:8px 9px;border:1px solid #dcefe3;background:#f1faf5;border-radius:7px;color:#2c6b4f;font-size:10px">所有成员都满足当前分配条件。</div>';
+      body.innerHTML = `<div style="font-size:10px;color:#587362;line-height:1.7"><b>本轮大脑：</b>${brain ? `${esc(brain.name)} · ${esc(brain.provider)} / ${esc(brain.model)}（${esc(brain.balance)}）` : '<span style="color:#a15348">没有满足额度条件的大脑模型</span>'}<br><b>说明：</b>Codex 当大脑/审查需 5小时 >20%、每周 >20%；做开发任务需 5小时 >30%、每周 >20%；额度状态必须可读取。</div>${rows}${skippedText}`;
+      continueButton.disabled = !models.some((model) => model.available);
+    };
+    render(firstPreview);
+    recheck.onclick = async () => {
+      recheck.disabled = true; recheck.textContent = '检查中…';
+      try {
+        const preview = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, {
+          method: 'POST', body: JSON.stringify({ goal, preview: true }),
+        });
+        render(preview);
+      } catch (error) { body.insertAdjacentHTML('afterbegin', `<div style="color:#a15348;font-size:10px;margin-bottom:6px">重新检查失败：${esc(error.message)}</div>`); }
+      finally { recheck.disabled = false; recheck.textContent = '重新检查'; }
+    };
+    recharge.onclick = () => { dialog.close(); openSettingsPage(); };
+    continueButton.onclick = async () => {
+      continueButton.disabled = true; continueButton.textContent = '分配中…';
+      try {
+        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, { method: 'POST', body: JSON.stringify({ goal }) });
+        dialog.close();
+        B.toast(`总指挥 ${result.commander?.name || ''} 已分配 ${result.assignments?.length || 0} 个任务`);
+        await loadAll();
+      } catch (error) {
+        B.toast('总指挥分配失败：' + error.message);
+      } finally { continueButton.disabled = false; continueButton.textContent = '继续分配'; }
+    };
+    if (!dialog.open) dialog.showModal();
   }
   function installGlobalQuotaBar() {
     if (document.querySelector('#globalQuotaBar')) return;
