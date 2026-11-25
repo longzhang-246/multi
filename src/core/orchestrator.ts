@@ -1445,6 +1445,13 @@ export class AutonomousOrchestrator {
         return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'OUTCOME_UNKNOWN: commit exists but audit failed' };
       }
       audit.consistency?.completeIntegration(integrationKey, commit, fingerprint);
+      if (requiresReleaseApproval) {
+        this.store.appendEvent('software_release_candidate', {
+          projectId,
+          taskId: integrationTask.id,
+          data: { branch: integrationWorkspace.branch, commit, summary: plan.summary, reportId: audit.orchestrationId },
+        });
+      }
       this.store.setTaskStatus(integrationTask.id, 'Review');
       this.store.setTaskStatus(integrationTask.id, 'Completed');
       return {

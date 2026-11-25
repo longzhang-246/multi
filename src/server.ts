@@ -939,6 +939,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 200, { report });
       }
       const softwareReleaseMatch = /^\/api\/projects\/([^/]+)\/software-release\/approve$/.exec(pathname);
+      const softwareReleaseListMatch = /^\/api\/projects\/([^/]+)\/software-release\/candidates$/.exec(pathname);
+      if (softwareReleaseListMatch && req.method === 'GET') {
+        const projectId = decodeURIComponent(softwareReleaseListMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project || !isLeadership(project)) return writeJson(res, 403, { error: '只有领导群可以查看候选修复' });
+        const candidates = store.readEvents(0, 20000)
+          .filter((event) => event.type === 'software_release_candidate' && event.projectId === projectId)
+          .map((event) => ({ at: event.at, taskId: event.taskId, ...(event.data as Record<string, unknown>) }))
+          .slice(-20).reverse();
+        return writeJson(res, 200, { candidates });
+      }
       if (softwareReleaseMatch && req.method === 'POST') {
         const projectId = decodeURIComponent(softwareReleaseMatch[1]);
         const project = store.getProject(projectId);
