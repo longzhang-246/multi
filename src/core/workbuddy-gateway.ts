@@ -16,11 +16,13 @@ function cliPath(): string {
   return process.env.MDC_WORKBUDDY_CLI || DEFAULT_CLI;
 }
 
-function runCli(model: string, prompt: string, timeoutMs = 180_000): Promise<{ content: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }> {
+function runCli(model: string, prompt: string, taskMode = false, timeoutMs = 180_000): Promise<{ content: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }> {
   const cli = cliPath();
   if (!fs.existsSync(cli)) throw new Error(`WorkBuddy CLI 不存在：${cli}`);
   return new Promise((resolve, reject) => {
-    const child = spawn(cli, ['-p', '--output-format', 'json', '--model', model, '--no-session-persistence'], {
+    const args = ['-p', '--output-format', 'json', '--model', model, '--no-session-persistence'];
+    if (taskMode) args.push('--permission-mode', 'plan');
+    const child = spawn(cli, args, {
       shell: true,
       windowsHide: true,
       cwd: process.env.MDC_WORKBUDDY_CWD || 'C:\\Users\\user\\Desktop\\显示',
@@ -54,7 +56,9 @@ function runCli(model: string, prompt: string, timeoutMs = 180_000): Promise<{ c
         reject(new Error(`WorkBuddy CLI 输出解析失败：${(error as Error).message}`));
       }
     });
-    child.stdin.write(prompt);
+    child.stdin.write(taskMode
+      ? `你是 Multi-AI Studio 的软件工程师。只输出严格 JSON，不要 Markdown，不调用工具、不修改文件。由控制平面负责写文件和测试。\n${prompt}`
+      : prompt);
     child.stdin.end();
   });
 }
@@ -81,7 +85,8 @@ export async function startWorkBuddyGateway(): Promise<WorkBuddyGateway | null> 
           const messages = Array.isArray(body.messages) ? body.messages : [];
           const prompt = messages.map((message: any) => `${message.role || 'user'}: ${String(message.content || '')}`).join('\n\n');
           if (!prompt.trim()) return send(400, { error: { message: 'messages 不能为空' } });
-          const result = await runCli(String(body.model || 'auto'), prompt);
+          const taskMode = /返回协议：|只输出严格 JSON|"files"\s*:/.test(prompt);
+          const result = await runCli(String(body.model || 'auto'), prompt, taskMode);
           return send(200, {
             id: `chatcmpl-wb-${Date.now().toString(36)}`,
             object: 'chat.completion',
