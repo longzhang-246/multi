@@ -719,18 +719,25 @@
     }
     dialog?.showModal();
   }
+  function shortAgentName(name, groupName) {
+    let value = String(name || '').trim();
+    if (groupName && value.startsWith(`${groupName} · `)) value = value.slice(groupName.length + 3);
+    const parts = value.split('·');
+    value = (parts[parts.length - 1] || value).trim().replace(/\s*Agent$/i, '').trim();
+    return value || '未命名';
+  }
   function openRealInfo(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);
     if (!group) return;
     const infoMembers = group.members.filter((member) => !member.synthetic);
     const body = document.querySelector('#infoBody');
-    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 位 Agent · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div style="margin-top:10px">${infoMembers.map((m) => `<div class="member-line">${m.logo ? `<span class="av brand" style="width:20px;height:20px"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}" style="width:20px;height:20px">${ic(m.icon)}</span>`}<span class="name"><b>${esc(m.name)}</b> · ${esc(m.roleLabel)}</span><span class="model">${esc(m.model)}</span></div>`).join('')}</div><p class="note">${group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
+    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 位 Agent · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div style="margin-top:10px">${infoMembers.map((m) => `<div class="member-line">${m.logo ? `<span class="av brand" style="width:20px;height:20px"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}" style="width:20px;height:20px">${ic(m.icon)}</span>`}<span class="name"><b>${esc(shortAgentName(m.name, group.name))}</b></span><span class="model">${esc(m.model)}</span></div>`).join('')}</div><p class="note">${group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
     if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">下方角色分配是建群时自动生成的默认值，尚未手动确认；修改下拉后点“保存角色”才会按你的选择保存。</p>');
     if (body && group.teamMembers?.length) {
       body.insertAdjacentHTML('beforeend', `<div class="note" style="margin-top:10px">分配角色（选择后点“保存角色”）</div><div id="teamRoleEditor" style="display:grid;gap:5px;margin-top:5px">${group.teamMembers.map((member) => {
         const agent = group.members.find((m) => m.id === member.agentId) || {};
-        return `<label style="display:flex;align-items:center;gap:7px;font-size:10px;color:#587362"><span style="min-width:94px"><b>${esc(agent.name || member.agentId)}</b></span><select data-team-role="${esc(member.agentId)}" class="field" style="margin:0;flex:1;padding:4px;font-size:9px"><option value="planner" ${member.projectRole === 'planner' ? 'selected' : ''}>方案 / 负责人</option><option value="worker" ${member.projectRole === 'worker' ? 'selected' : ''}>开发 / 测试</option><option value="reviewer" ${member.projectRole === 'reviewer' ? 'selected' : ''}>审查</option><option value="integrator" ${member.projectRole === 'integrator' ? 'selected' : ''}>集成 / 交付</option></select></label>`;
+        return `<label style="display:flex;align-items:center;gap:7px;font-size:10px;color:#587362"><span style="min-width:94px"><b>${esc(shortAgentName(agent.name || member.agentId, group.name))}</b></span><select data-team-role="${esc(member.agentId)}" class="field" style="margin:0;flex:1;padding:4px;font-size:9px"><option value="planner" ${member.projectRole === 'planner' ? 'selected' : ''}>方案 / 负责人</option><option value="worker" ${member.projectRole === 'worker' ? 'selected' : ''}>开发 / 测试</option><option value="reviewer" ${member.projectRole === 'reviewer' ? 'selected' : ''}>审查</option><option value="integrator" ${member.projectRole === 'integrator' ? 'selected' : ''}>集成 / 交付</option></select></label>`;
       }).join('')}</div>`);
     }
     const actions = document.querySelector('#infoDialog .dialog-actions');

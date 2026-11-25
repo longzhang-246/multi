@@ -228,6 +228,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const link=t=>esc(t).replace(/@([^\s@，。；、]{1,16})/g,'<span class="mention">@$1</span>');
 const time=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
 const member=(g,id)=>g.members.find(m=>m.id===id)||g.members[0];
+const shortName=n=>{const p=String(n||'').split('·');return (p[p.length-1]||'').replace(/\s*Agent$/i,'').trim();};
 const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
 const av=(m,extra='')=>m?.logoClass?`<span class="av brand ${m.logoClass} ${extra}" title="${esc(m?.name||'')}"></span>`:m?.logo?`<span class="av brand ${extra}" title="${esc(m?.name||'')}"><img src="${esc(m.logo)}" alt=""></span>`:`<span class="av ${m?.color||'green'} ${extra}" title="${esc(m?.name||'')}">${IC(m?.icon||'spark')}</span>`;
 const composite=(g,cls='')=>`<span class="composite ${cls} ${g.members.length===1?'one':''}">${g.members.slice(0,4).map(m=>av(m)).join('')}${g.members.length>4?'<span class="more">+'+ (g.members.length-4)+'</span>':''}</span>`;
@@ -356,10 +357,10 @@ function renderHandoff(){
   $('#handoffNote').textContent=h.note;$('#handoffTime').textContent=h.at;$('#handoffEvent').textContent='事件 '+h.id+' · 读取当时模型';
 }
 function renderModels(){
-  const g=active();const uniq=[];for(const m of g.members)if(!uniq.some(x=>x.model===m.model&&x.provider===m.provider))uniq.push(m);
+  const g=active();const real=g.members.filter(m=>!m.synthetic);const uniq=[];for(const m of real)if(!uniq.some(x=>x.model===m.model&&x.provider===m.provider))uniq.push(m);
   $('#models').innerHTML=uniq.map(m=>`<span class="model-chip" style="--c:${m.color==='violet'?'#7b63d6':m.color==='blue'?'#4d83b6':m.color==='green'?'#4a9771':m.color==='orange'?'#bd8244':'#bf6b60'}"><i></i>${esc(m.model)}<span>${esc(m.provider)}</span></span>`).join('');
-  $('#modelCount').textContent=g.members.length+' 位 Agent · '+uniq.length+' 个模型';
-  $('#members').innerHTML=g.members.map(m=>`<div class="member-line">${av(m)}<span class="name">${esc(m.name)} · ${esc(role(m)[2])}</span><span class="model">${esc(m.model)}</span></div>`).join('');
+  $('#modelCount').textContent=real.length+' 位 Agent · '+uniq.length+' 个模型';
+  $('#members').innerHTML=real.map(m=>`<div class="member-line">${av(m)}<span class="name">${esc(shortName(m.name))}</span><span class="model">${esc(m.model)}</span></div>`).join('');
   $('#history').innerHTML=g.handoffList.length?g.handoffList.map(h=>{const f=member(g,h.from),t=member(g,h.to);return `<button data-history="${h.id}" type="button">${IC('send')}<span>${esc(role(f)[2])} → ${esc(role(t)[2])}</span><span class="when">${esc(h.at)}</span></button>`}).join(''):'<div class="empty" style="padding:7px">暂无历史交接</div>';
 }
 function renderComposer(){
