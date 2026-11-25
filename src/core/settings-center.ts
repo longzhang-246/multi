@@ -428,7 +428,10 @@ export class SettingsCenter {
     const model = provider?.models.find((m) => m.id === modelId);
     if (!model) throw new Error('Model 不存在');
     if (patch.default) provider!.models.forEach((item) => { item.default = false; });
-    Object.assign(model, patch, { default: patch.default ?? model.default }); provider!.verification = undefined; provider!.updatedAt = now(); this.save(); return model;
+    Object.assign(model, patch, { default: patch.default ?? model.default });
+    const connectionFields = ['modelId', 'name', 'enabled', 'default', 'roles', 'contextLimit'];
+    if (Object.keys(patch).some((key) => connectionFields.includes(key))) provider!.verification = undefined;
+    provider!.updatedAt = now(); this.save(); return model;
   }
 
   deleteModel(providerId: string, modelId: string) {
