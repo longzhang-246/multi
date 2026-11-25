@@ -199,7 +199,6 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
     <div id="blocked"></div>
     <div class="section"><div class="section-head"><b>Agent 交接</b><button id="replay" type="button"><svg class="ic"><use href="#i-replay"></use></svg>重播</button></div><div class="handoff"><div class="handoff-top"><b id="handoffTitle">审查 Agent → 测试 Agent</b><span id="handoffStatus">已接收</span></div><div class="transfer" id="transfer"><div class="endpoint" id="from"></div><div class="track"><svg class="plane"><use href="#i-send"></use></svg><span class="head">›</span><span class="flight">paper plane</span></div><div class="endpoint" id="to"></div></div><div class="handoff-meta"><span id="handoffNote"></span><b id="handoffTime"></b></div><div class="event" id="handoffEvent"></div></div></div>
     <div class="section"><div class="section-head"><b>本群模型</b><span id="modelCount"></span></div><div class="models" id="models"></div></div>
-    <div class="section"><div class="section-head"><b>Agent 成员</b><span>实际模型</span></div><div id="members"></div></div>
     <div class="section"><div class="section-head"><b>历史交接</b><span>运行事件</span></div><div class="history" id="history"></div></div>
     <div class="insp-foot"><span>演示数据 · 不写回项目</span><button class="reduce" id="reduce" type="button">减少动效</button></div>
   </aside>
@@ -228,8 +227,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const link=t=>esc(t).replace(/@([^\s@，。；、]{1,16})/g,'<span class="mention">@$1</span>');
 const time=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
 const member=(g,id)=>g.members.find(m=>m.id===id)||g.members[0];
-const realMembers=g=>g.members.filter(m=>!m.synthetic);
-const visibleModelCount=g=>new Set(realMembers(g).map(m=>`${m.provider}|${m.model}`)).size;
+const realMembers=g=>g.suggestion?g.members.filter(m=>!m.synthetic).slice(0,1):g.members.filter(m=>!m.synthetic);
+const visibleModelCount=g=>g.suggestion?1:new Set(realMembers(g).map(m=>`${m.provider}|${m.model}`)).size;
 const shortName=n=>{const p=String(n||'').split('·');return (p[p.length-1]||'').replace(/\s*Agent$/i,'').trim();};
 const modelLabel=m=>{const p=String(m?.provider||'').toLowerCase();if(p.includes('deepseek'))return'deepseek';if(p.includes('openai')||p.includes('gpt'))return'GPT';if(p.includes('qwen')||p.includes('千问'))return'千问';if(p.includes('codex'))return'codex';if(p.includes('doubao')||p.includes('豆包'))return'豆包';return m?.model||'模型';};
 const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
@@ -331,6 +330,11 @@ function renderMessages(){
 }
 function renderProgress(){
   const g=active(),t=taskOf(g),cur=stepOf(g),idx=g.steps.findIndex(s=>s.status==='current');
+  const started=g.workStarted===true;
+  const stepCard=document.querySelector('.step-card'); if(stepCard) stepCard.style.display=started?'':'none';
+  const stepList=document.querySelector('#steps'); if(stepList) stepList.style.display=started?'':'none';
+  const startedKicker=document.querySelector('.kicker'); if(startedKicker) startedKicker.style.display=started?'':'none';
+  if(!started){const planLock=document.querySelector('#planLock'); if(planLock) planLock.innerHTML='<b>方案未确认</b> · 确认后由大脑统一分配方案/开发/审查/测试/交付。'; return;}
   const n=idx>=0?idx+1:0;const assignee=g.members.find(m=>m.role===cur.key)||g.members[0];
   $('#stepNo').textContent='第 '+(n||1)+' / 5 步';$('#stepState').textContent=cur.label;
   $('#stepBadge').textContent=t&&t.status==='blocked'?'阻塞':t&&t.status==='done'?'已完成':t&&t.status==='running'?'进行中':'待开始';
@@ -360,10 +364,10 @@ function renderHandoff(){
   $('#handoffNote').textContent=h.note;$('#handoffTime').textContent=h.at;$('#handoffEvent').textContent='事件 '+h.id+' · 读取当时模型';
 }
 function renderModels(){
-  const g=active();const real=g.members.filter(m=>!m.synthetic);const uniq=[];for(const m of real)if(!uniq.some(x=>x.model===m.model&&x.provider===m.provider))uniq.push(m);
+  const g=active();const real=g.suggestion?g.members.filter(m=>!m.synthetic).slice(0,1):g.members.filter(m=>!m.synthetic);const uniq=[];for(const m of real)if(!uniq.some(x=>x.model===m.model&&x.provider===m.provider))uniq.push(m);
   $('#models').innerHTML=uniq.map(m=>`<span class="model-chip" style="--c:${m.color==='violet'?'#7b63d6':m.color==='blue'?'#4d83b6':m.color==='green'?'#4a9771':m.color==='orange'?'#bd8244':'#bf6b60'}"><i></i>${esc(m.model)}<span>${esc(m.provider)}</span></span>`).join('');
-  $('#modelCount').textContent=real.length+' 位 Agent · '+uniq.length+' 个模型';
-  $('#members').innerHTML=real.map(m=>`<div class="member-line">${av(m)}<span class="name">${esc(shortName(m.name))}</span><span class="model">${esc(m.model)}</span></div>`).join('');
+  $('#modelCount').textContent=(g.suggestion?1:real.length)+' 位 Agent · '+(g.suggestion?1:uniq.length)+' 个模型';
+  const memberBox=document.querySelector('#members'); if(memberBox) memberBox.innerHTML=real.map(m=>`<div class="member-line">${av(m)}<span class="name">${esc(shortName(m.name))}</span><span class="model">${esc(m.model)}</span></div>`).join('');
   $('#history').innerHTML=g.handoffList.length?g.handoffList.map(h=>{const f=member(g,h.from),t=member(g,h.to);return `<button data-history="${h.id}" type="button">${IC('send')}<span>${esc(role(f)[2])} → ${esc(role(t)[2])}</span><span class="when">${esc(h.at)}</span></button>`}).join(''):'<div class="empty" style="padding:7px">暂无历史交接</div>';
 }
 function renderComposer(){

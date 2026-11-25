@@ -743,22 +743,24 @@
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);
     if (!group) return;
-    const infoMembers = group.members.filter((member) => !member.synthetic);
+    const brainMember = group.teamMembers?.find((member) => member.isLead);
+    const infoMembers = group.suggestion
+      ? group.members.filter((member) => !member.synthetic && member.id === brainMember?.agentId)
+      : group.members.filter((member) => !member.synthetic);
     const body = document.querySelector('#infoBody');
     if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 位 Agent · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div style="margin-top:10px">${infoMembers.map((m) => `<div class="member-line">${m.logo ? `<span class="av brand" style="width:20px;height:20px"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}" style="width:20px;height:20px">${ic(m.icon)}</span>`}<span class="name">${esc(m.model)}</span></div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
-    if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">上方显示当前模型成员；下方为每个角色选择实际模型，保存后生效。</p>');
-    if (body && group.teamMembers?.length) renderTeamModelEditor(body, group);
+    if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">不再手动分配五个职务；方案确认后由大脑统一分配任务和权限。</p>');
     const actions = document.querySelector('#infoDialog .dialog-actions');
     if (actions) {
       const management = group.suggestion
-        ? '<button class="btn" id="leadershipReports" type="button">建议列表</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>'
+        ? '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="leadershipReports" type="button">建议列表</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>'
         : group.leadership
           ? '<button class="btn" id="leadershipReports" type="button">建议列表</button><span class="status" style="font-size:9px;color:#8a9f90">领导群 · 不可删除</span>'
-          : '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="reportSoftware" type="button">提交改进建议</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>';
-      actions.innerHTML = `<button class="btn" id="saveRoles" type="button">保存模型</button>${management}<button class="btn primary" data-close="infoDialog" type="button">关闭</button>`;
-      document.querySelector('#saveRoles')?.addEventListener('click', saveTeamRoles, true);
+          : '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="reportSoftware" type="button">提交改进建议</button><button class="btn" id="mySuggestions" type="button">我的建议记录</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>';
+      actions.innerHTML = `${management}<button class="btn primary" data-close="infoDialog" type="button">关闭</button>`;
       document.querySelector('#addMember')?.addEventListener('click', openAddMemberDialog, true);
       document.querySelector('#reportSoftware')?.addEventListener('click', openSoftwareReport, true);
+      document.querySelector('#mySuggestions')?.addEventListener('click', openSoftwareReportList, true);
       document.querySelector('#leadershipReports')?.addEventListener('click', openSoftwareReportList, true);
       document.querySelector('#purgeGroup')?.addEventListener('click', purgeRealGroup, true);
       document.querySelector('#renameGroup')?.addEventListener('click', renameRealGroup, true);
@@ -1162,7 +1164,7 @@
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.id = 'softwareReportListDialog';
-      dialog.innerHTML = '<div class="dialog" style="width:min(680px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>建议列表</h2><p>来自各项目群大脑；只讨论软件改进方案，不修改软件源码。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="softwareReportList"></div><div class="dialog-actions"><button class="btn" id="srListClose" type="button">关闭</button></div></div>';
+      dialog.innerHTML = '<div class="dialog" style="width:min(680px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>建议记录</h2><p>普通群看自己提交的建议；建议群看收到的建议和处理状态。</p></div><button class="x" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="softwareReportList"></div><div class="dialog-actions"><button class="btn" id="srListClose" type="button">关闭</button></div></div>';
       document.body.appendChild(dialog);
       dialog.querySelector('.x').addEventListener('click', () => dialog.close());
       dialog.querySelector('#srListClose').addEventListener('click', () => dialog.close());
@@ -1172,7 +1174,12 @@
     body.innerHTML = '<div class="empty" style="padding:12px">正在读取…</div>';
     try {
       const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/software-reports`);
-      body.innerHTML = (result.reports || []).length ? result.reports.slice().reverse().map((report) => `<div class="test" style="align-items:flex-start"><span class="mark" style="color:${report.status === 'open' ? '#b58b42' : '#4d9b70'}">${report.status === 'open' ? '!' : '✓'}</span><span class="name"><b>${esc(report.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(report.sourceProjectName)} · ${esc(report.area)}</small><small style="display:block;color:#607b6b;font-size:9px;margin-top:2px">${esc(report.description)}</small></span></div>`).join('') : '<div class="empty" style="padding:8px">还没有改进建议。</div>';
+      body.innerHTML = (result.reports || []).length ? result.reports.slice().reverse().map((report) => {
+        const items = Array.isArray(report.items) ? report.items : [];
+        const done = items.filter((item) => item.done).length;
+        const statusText = report.status === 'resolved' ? (report.noChange ? '无需修改' : '已处理') : report.status === 'processing' ? '处理中' : '待处理';
+        return `<div class="test" style="align-items:flex-start"><span class="mark" style="color:${report.status === 'resolved' ? '#4d9b70' : '#b58b42'}">${report.status === 'resolved' ? '✓' : '!'}</span><span class="name"><b>${esc(report.title)}</b><small style="display:block;color:#91a397;font-size:8px">来源：${esc(report.sourceProjectName)} · ${esc(report.area)} · ${statusText}${items.length ? ` · 清单 ${done}/${items.length}` : ''}</small><small style="display:block;color:#607b6b;font-size:9px;margin-top:2px">${esc(report.description)}</small>${report.resolution ? `<small style="display:block;color:#4d7d62;font-size:9px;margin-top:2px">处理：${esc(report.resolution)}</small>` : ''}</span></div>`;
+      }).join('') : '<div class="empty" style="padding:8px">还没有改进建议。</div>';
     } catch (error) { body.innerHTML = `<div class="blocked">${ic('alert')}<div>读取失败：${esc(error.message)}</div></div>`; }
   }
   async function openLeadershipQueue(event) {
@@ -1449,28 +1456,36 @@
     render();
     setInterval(() => render(), 60_000);
   }
-  function installQuotaPanel() {
+  function installSuggestionPanel() {
     const inspector = document.querySelector('.inspector');
-    if (!inspector || document.querySelector('#quotaPanel')) return;
+    if (!inspector) return;
+    document.querySelector('#quotaPanel')?.remove();
+    if (document.querySelector('#suggestionPanel')) return;
     const firstSection = inspector.querySelector('.section');
     const section = document.createElement('div');
     section.className = 'section';
-    section.id = 'quotaPanel';
-    section.innerHTML = '<div class="section-head"><b>额度</b><button class="reduce" id="quotaPanelRefresh" type="button">刷新</button></div><div id="quotaList"><div class="empty" style="padding:7px">正在读取…</div></div>';
+    section.id = 'suggestionPanel';
+    section.innerHTML = '<div class="section-head"><b>建议列表</b><button class="reduce" id="suggestionPanelRefresh" type="button">刷新</button></div><div id="suggestionList"><div class="empty" style="padding:7px">正在读取…</div></div>';
     if (firstSection) inspector.insertBefore(section, firstSection); else inspector.appendChild(section);
     section.style.cssText += ';border:1px solid #e0ece4;border-radius:9px;padding:7px 8px;margin:8px 13px;background:#fbfdfb';
-    const render = async (force = false) => {
-      const list = document.querySelector('#quotaList');
+    const render = async () => {
+      const list = document.querySelector('#suggestionList');
       if (!list) return;
+      const group = B.groups.find((item) => item.id === B.activeId);
+      if (!group?.projectId) { list.innerHTML = '<div class="empty" style="padding:7px">还没有项目。</div>'; return; }
       list.innerHTML = '<div class="empty" style="padding:7px">正在读取…</div>';
       try {
-        const result = await api(`/api/quotas?${force ? 'refresh=1&' : ''}_=${Date.now()}`);
-        const providers = result.quotas?.providers || [];
-        const rows = providers.flatMap((provider) => (provider.models || []).map((model) => ({ provider, model })));
-        list.innerHTML = rows.length ? rows.map(({ provider, model }) => `<div class="quota-line"><span class="quota-name"><b>${esc(provider.name)}</b><small>${esc(model.modelId)}</small></span><span class="quota-value ${model.ok ? 'ok' : 'off'}" title="${model.manualRequired ? '该服务商未提供余额接口，请手动配置' : ''}">${esc(model.label)}</span></div>`).join('') : '<div class="empty" style="padding:7px">没有已配置模型。</div>';
-      } catch (error) { list.innerHTML = `<div class="empty" style="padding:7px">额度读取失败：${esc(error.message)}</div>`; }
+        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/software-reports?${Date.now()}`);
+        const reports = (result.reports || []).slice().reverse().slice(0, 6);
+        list.innerHTML = reports.length ? reports.map((report) => {
+          const items = Array.isArray(report.items) ? report.items : [];
+          const done = items.filter((item) => item.done).length;
+          const status = report.status === 'resolved' ? (report.noChange ? '无需修改' : '已处理') : report.status === 'processing' ? '处理中' : '待处理';
+          return `<div style="padding:5px 0;border-bottom:1px solid #edf4ef"><div style="display:flex;gap:5px;align-items:center"><b style="font-size:10px;color:#456553;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(report.title)}</b><span style="font-size:8px;color:${report.status === 'resolved' ? '#2c6b4f' : '#9a6a2f'};background:${report.status === 'resolved' ? '#eef8f2' : '#fff7e8'};border:1px solid ${report.status === 'resolved' ? '#d5eadc' : '#ead9b8'};border-radius:3px;padding:1px 4px;white-space:nowrap">${status}</span></div><div style="font-size:8px;color:#8a9d91;margin-top:2px">来源：${esc(report.sourceProjectName)}${items.length ? ` · 清单 ${done}/${items.length}` : ''}</div></div>`;
+        }).join('') : '<div class="empty" style="padding:7px">还没有改进建议。</div>';
+      } catch (error) { list.innerHTML = `<div class="empty" style="padding:7px">建议读取失败：${esc(error.message)}</div>`; }
     };
-    document.querySelector('#quotaPanelRefresh')?.addEventListener('click', () => render(true), true);
+    document.querySelector('#suggestionPanelRefresh')?.addEventListener('click', () => render(), true);
     render();
     setInterval(() => render(), 60_000);
   }
@@ -1518,7 +1533,7 @@
     installUiFixes();
     installGlobalQuotaBar();
     installCommanderButton();
-    installQuotaPanel();
+    installSuggestionPanel();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
     setInterval(renderUsageNew, 1200);
     document.addEventListener('click', () => setTimeout(renderUsageNew, 80), true);
