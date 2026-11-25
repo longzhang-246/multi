@@ -748,9 +748,10 @@
     if (actions) {
       const management = group.leadership
         ? '<button class="btn" id="leadershipReports" type="button">软件问题列表</button><span class="status" style="font-size:9px;color:#8a9f90">领导群 · 不可删除</span>'
-        : '<button class="btn" id="reportSoftware" type="button">上报软件问题</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>';
+        : '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="reportSoftware" type="button">上报软件问题</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>';
       actions.innerHTML = `<button class="btn" id="saveRoles" type="button">保存模型</button>${management}<button class="btn primary" data-close="infoDialog" type="button">关闭</button>`;
       document.querySelector('#saveRoles')?.addEventListener('click', saveTeamRoles, true);
+      document.querySelector('#addMember')?.addEventListener('click', openAddMemberDialog, true);
       document.querySelector('#reportSoftware')?.addEventListener('click', openSoftwareReport, true);
       document.querySelector('#leadershipReports')?.addEventListener('click', openSoftwareReportList, true);
       document.querySelector('#purgeGroup')?.addEventListener('click', purgeRealGroup, true);
@@ -1367,6 +1368,49 @@
     document.querySelector('#quotaPanelRefresh')?.addEventListener('click', () => render(true), true);
     render();
     setInterval(() => render(), 60_000);
+  }
+  async function openAddMemberDialog(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) return;
+    let dialog = document.querySelector('#addMemberDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'addMemberDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(460px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>添加成员</h2><p>选择模型和职务，加入当前群聊。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div style="display:grid;gap:7px;margin-top:8px"><label>模型<select id="addMemberModel" class="field" style="margin:0"></select></label><label>职务<select id="addMemberRole" class="field" style="margin:0"></select></label><div class="row"><button class="btn primary" id="addMemberSubmit" type="button">添加到本群</button><span id="addMemberStatus" class="status"></span></div></div><div class="dialog-actions"><button class="btn" id="addMemberClose" type="button">关闭</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#addMemberClose').addEventListener('click', () => dialog.close());
+    }
+    const choices = configuredModels();
+    const modelSelect = dialog.querySelector('#addMemberModel');
+    modelSelect.innerHTML = choices.map((choice) => `<option value="${esc(choice.providerId)}|${esc(choice.modelId)}">${esc(choice.providerName)} / ${esc(choice.modelName)}</option>`).join('');
+    const roleSelect = dialog.querySelector('#addMemberRole');
+    roleSelect.innerHTML = ROLES.map((role, index) => `<option value="${index}">${esc(role[2])}</option>`).join('');
+    if (!dialog.open) dialog.showModal();
+    const submit = dialog.querySelector('#addMemberSubmit');
+    submit.onclick = async (click) => {
+      click.preventDefault();
+      const status = dialog.querySelector('#addMemberStatus');
+      const roleIndex = Number(roleSelect.value);
+      const role = ROLES[roleIndex];
+      const modelValue = modelSelect.value;
+      if (!role || !modelValue) { status.textContent = '请选择模型和职务'; return; }
+      submit.disabled = true;
+      try {
+        const agent = await ensureRoleAgent(role, modelValue, roleDefaults(role[0]), group.name);
+        const detail = await api(`/api/projects/${encodeURIComponent(group.projectId)}`);
+        const team = detail.project?.team;
+        if (!team) throw new Error('本群没有可编辑团队');
+        if ((team.members || []).some((member) => member.agentId === agent.id)) throw new Error('这个 Agent 已在群里');
+        const members = [...(team.members || []), { agentId: agent.id, projectRole: backendRole(role[0]), isLead: false, enabled: true, priority: Math.min(99, ...(team.members || []).map((member) => member.priority || 0)) - 1 }];
+        await api(`/api/settings/teams/${encodeURIComponent(team.id)}`, { method: 'PATCH', body: JSON.stringify({ members }) });
+        dialog.close();
+        await loadAll();
+        B.toast('成员已加入本群');
+      } catch (error) { status.textContent = '失败：' + error.message; }
+      finally { submit.disabled = false; }
+    };
   }
   function hardenUi() {
     installUiFixes();
