@@ -229,6 +229,7 @@ const link=t=>esc(t).replace(/@([^\s@，。；、]{1,16})/g,'<span class="mentio
 const time=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
 const member=(g,id)=>g.members.find(m=>m.id===id)||g.members[0];
 const realMembers=g=>g.members.filter(m=>!m.synthetic);
+const visibleModelCount=g=>new Set(realMembers(g).map(m=>`${m.provider}|${m.model}`)).size;
 const shortName=n=>{const p=String(n||'').split('·');return (p[p.length-1]||'').replace(/\s*Agent$/i,'').trim();};
 const modelLabel=m=>{const p=String(m?.provider||'').toLowerCase();if(p.includes('deepseek'))return'deepseek';if(p.includes('openai')||p.includes('gpt'))return'GPT';if(p.includes('qwen')||p.includes('千问'))return'千问';if(p.includes('codex'))return'codex';if(p.includes('doubao')||p.includes('豆包'))return'豆包';return m?.model||'模型';};
 const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
@@ -293,7 +294,7 @@ function renderSidebar(){
     const is=g.id===activeId;const real=realMembers(g);const last=[...g.messages].reverse().find(m=>m.kind==='user'||m.kind==='agent');
     const lastText=last?((last.kind==='user'?'你：':member(g,last.memberId).name+'：')+last.text.replace(/@\S+/g,'@…')).slice(0,34):'还没有消息';
     const models=[...new Set(real.map(m=>m.model))].join(' · ');
-    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}${g.leadership?'<span class="mini-count" style="background:#e9f6ee;color:#26734f;border-color:#c9e5d4">领导群</span>':''}<span class="mini-count">${real.length} Agents</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
+    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}${g.leadership?'<span class="mini-count" style="background:#e9f6ee;color:#26734f;border-color:#c9e5d4">领导群</span>':''}<span class="mini-count">${g.workStarted?real.length+' Agents':visibleModelCount(g)+' 模型'}</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
   }).join(''):'<div class="empty">没有匹配的项目群聊。<br>清空搜索或新建一个群。</div>';
   $('#apiEntryText').textContent=apiConnected?'DeepSeek / OpenAI 已就绪':'演示未连接 · 发送前会拦截';
   $('#apiDot').classList.toggle('off',!apiConnected);
@@ -301,7 +302,7 @@ function renderSidebar(){
 function renderHead(){
   const g=active();const real=realMembers(g);$('#headAv').innerHTML=composite(g);$('#groupName').textContent=g.name;
   const models=[...new Set(real.map(m=>m.model))];
-  $('#subline').innerHTML=`<span>${esc(g.project)}</span><span class="sep"></span><span>${real.length} 位 Agent</span><span class="sep"></span><span class="hide-narrow">${esc(models.slice(0,2).join(' + ')+(models.length>2?' +'+(models.length-2):''))}</span><span class="sep"></span><span style="color:#668e78">${apiConnected?'演示连接正常':'演示 API 未连接'}</span>`;
+  $('#subline').innerHTML=`<span>${esc(g.project)}</span><span class="sep"></span><span>${g.workStarted?real.length+' 位 Agent':visibleModelCount(g)+' 个模型'}</span><span class="sep"></span><span class="hide-narrow">${esc(models.slice(0,2).join(' + ')+(models.length>2?' +'+(models.length-2):''))}</span><span class="sep"></span><span style="color:#668e78">${apiConnected?'演示连接正常':'演示 API 未连接'}</span>`;
   const t=taskOf(g);
   $('#context').innerHTML=t?`${IC('flow')}<b>当前任务</b><span>${esc(t.title)}</span><span class="ctx-state">${t.status==='blocked'?'已暂停':t.status==='running'?'执行中':t.status==='done'?'已交付':'排队'} · ${t.step}/5</span>`:`${IC('flow')}<b>当前任务</b><span>还没有任务，输入一句话开始</span><span class="ctx-state">待创建</span>`;
 }
