@@ -79,6 +79,7 @@ let dashboardToken = '';
 let mainWindow = null;
 let splashWindow = null;
 let splashShownAt = 0;
+let splashSettleTimer = null;
 let settingsWindow = null;
 let visualWindows = null;
 let supervisorChild = null;
@@ -367,13 +368,17 @@ async function showSplash() {
   splashShownAt = Date.now();
   await splashWindow.loadFile(path.join(__dirname, 'splash.html'), { query: { version: appVersion } });
   if (splashWindow && !splashWindow.isDestroyed()) splashWindow.show();
+  splashSettleTimer = setTimeout(() => {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.webContents.executeJavaScript("document.body.classList.add('settled')").catch(() => {});
+    }
+  }, 2600);
 }
 
 async function closeSplash() {
+  if (splashSettleTimer) { clearTimeout(splashSettleTimer); splashSettleTimer = null; }
   if (!splashWindow || splashWindow.isDestroyed()) return;
-  const remaining = Math.max(0, 1400 - (Date.now() - splashShownAt));
-  if (remaining) await delay(remaining);
-  if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
+  splashWindow.close();
   splashWindow = null;
 }
 

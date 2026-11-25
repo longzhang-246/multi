@@ -621,14 +621,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const gptSupervisor = new GptSupervisor(gptProvider, BudgetManager.fromStore(store, baseDir));
   const gptReviewer = new GptReviewer(new OpenAiGptProvider({ maxOutputTokens: 1024 }));
   const gptStatus = { ...gptSupervisor.status(), ...gptHealth };
-  const startupQuota = scriptedOnly ? undefined : await readQuotaSnapshot(false, providerQuotaKeys());
-  const codexStartupQuota = startupQuota?.codex?.ok
-    ? (Math.max(0, 100 - Number(startupQuota.codex.primaryUsed || 0)) > 30
-      && Math.max(0, 100 - Number(startupQuota.codex.secondaryUsed || 0)) > 20 ? 'ok' : 'unknown')
-    : 'unknown';
+  const startupQuotaPromise = scriptedOnly
+    ? Promise.resolve(undefined)
+    : readQuotaSnapshot(false, providerQuotaKeys()).catch(() => undefined);
   const modelRegistry = new ModelRegistry(store, {
     deepseek: { health: deepseek, model: modelFor('deepseek', process.env.DEEPSEEK_MODEL), quota: 'ok' },
-    codex: { health: codex, model: 'codex-cli', quota: codexStartupQuota as 'ok' | 'unknown' },
+    codex: { health: codex, model: 'codex-cli', quota: 'unknown' as 'ok' | 'unknown' },
     qwen: {
       health: qwen,
       model: process.env.QWEN_MODEL || 'qwen-max',
@@ -647,6 +645,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     },
   });
   orchestrationService.setModelRegistry(modelRegistry);
+  void startupQuotaPromise.then((quota) => {
+    if (!quota?.codex?.ok) return;
+    const five = Math.max(0, 100 - Number(quota.codex.primaryUsed || 0));
+    const weekly = Math.max(0, 100 - Number(quota.codex.secondaryUsed || 0));
+    modelRegistry.refresh({ codex: { health: codexConnectionHealth, model: 'codex-cli', quota: five > 30 && weekly > 20 ? 'ok' : 'unknown' } });
+  });
   const runQueue = new RunQueue(orchestrationService, {
     maxConcurrent: Number(process.env.MDC_QUEUE_CONCURRENCY || 2),
     canStart: () => {

@@ -23,6 +23,10 @@
   .line{width:190px;height:3px;border-radius:99px;background:rgba(255,255,255,.08);margin:24px auto 0;overflow:hidden}
   .line i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:load 1.35s ease-in-out infinite}
   .hint{margin-top:10px;font-size:9px;color:#6e8b7c;letter-spacing:.08em}
+  body.settled .shell:before,body.settled .shell:after,body.settled .ring,body.settled .line i{animation:none!important}
+  body.settled .line i{width:100%;transform:none;background:var(--green)}
+  body.settled .ring{opacity:.45}
+  body.settled .hint{color:#9ab0a2}
   @keyframes pulse{0%,100%{transform:scale(.92);opacity:.35}50%{transform:scale(1.06);opacity:.9}}
   @keyframes sweep{to{transform:rotate(360deg)}}
   @keyframes sheen{0%,100%{transform:translateX(-35%);opacity:.4}50%{transform:translateX(35%);opacity:1}}
