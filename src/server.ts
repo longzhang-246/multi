@@ -50,6 +50,7 @@ import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter, ProviderVerification } from './core/settings-center';
 import { CollaborationStore } from './core/collaboration';
 import { chatWithProvider, probeEndpoint, probeProviderModel, PROBE_INPUT_TOKEN_BUDGET, PROBE_OUTPUT_TOKEN_LIMIT } from './core/provider-probe';
+import { chatWithCodex } from './core/codex-chat';
 import { projectProgress } from './core/task-progress';
 import { recordPrimaryRecovery } from './core/primary-recovery';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
@@ -1393,7 +1394,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const provider = settingsCenter.listProviders().find((item) => item.id === agent.providerId && item.enabled);
             const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled)
               || provider?.models.find((item) => item.enabled);
-            if (!provider || !model || provider.kind === 'codex' || provider.kind === 'scripted') {
+            if (!provider || !model || provider.kind === 'scripted') {
               const note = collaboration.appendMessage(projectId, conversationId, {
                 content: `【${agent.name}】当前模型不支持群聊直接回复（${provider?.kind || '未配置'}），已跳过。`,
                 messageType: 'system_event',
@@ -1402,24 +1403,43 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               continue;
             }
             try {
-              const resolved = settingsCenter.providerSecret(provider.id);
-              if (resolved.storage !== 'readable' || !resolved.apiKey) throw new Error('Provider 凭据不可用');
               budgetManager.preflightCall({ provider: provider.kind, model: model.modelId });
               if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
               budgetManager.preflightAgent(agent.id, agent.budgetUsd);
               const history = collaboration.listMessages(projectId, conversationId, 30)
                 .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content }));
-              const reply = await chatWithProvider({
-                kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
-                apiKey: resolved.apiKey,
-                model: model.modelId,
-                baseUrl: provider.baseUrl,
-                messages: [
-                  { role: 'system', content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}` },
-                  ...history,
-                ],
-              });
+              const chatMessages = [
+                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。这是群聊全员回复，请用一句中文回应，直接说你的报数或结论，不要长篇。${agent.systemPrompt || ''}` },
+                ...history,
+              ];
+              let reply: { ok: boolean; content?: string; reason?: string; requestId: string; httpStatus?: number; usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } };
+              if (provider.kind === 'codex') {
+                const codexReply = await chatWithCodex({
+                  messages: chatMessages,
+                  cwd: project.rootPath || baseDir,
+                  timeoutMs: 120_000,
+                });
+                reply = {
+                  ok: codexReply.ok,
+                  content: codexReply.content,
+                  reason: codexReply.reason,
+                  requestId: codexReply.requestId,
+                  httpStatus: 200,
+                  usage: codexReply.usage,
+                };
+              } else {
+                const resolved = settingsCenter.providerSecret(provider.id);
+                if (resolved.storage !== 'readable' || !resolved.apiKey) throw new Error('Provider 凭据不可用');
+                const apiReply = await chatWithProvider({
+                  kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+                  apiKey: resolved.apiKey,
+                  model: model.modelId,
+                  baseUrl: provider.baseUrl,
+                  messages: chatMessages,
+                });
+                reply = apiReply;
+              }
               if (!reply.ok) throw new Error(reply.reason || '模型调用失败');
               budgetManager.record({
                 provider: provider.kind, model: model.modelId, projectId, agentId: agent.id,
@@ -1448,12 +1468,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const model = provider?.models.find((item) => item.id === lead?.modelId && item.enabled)
           || provider?.models.find((item) => item.enabled);
         if (!lead || !provider || !model) return writeJson(res, 409, { error: '项目负责人没有可用的 Provider/Model，消息已保存' });
-        if (provider.kind === 'codex' || provider.kind === 'scripted') {
-          return writeJson(res, 409, { error: '项目负责人当前不是可直接对话的 API 模型，消息已保存' });
+        if (provider.kind === 'scripted') {
+          return writeJson(res, 409, { error: '项目负责人当前不是可直接对话的模型，消息已保存' });
         }
-        const resolved = settingsCenter.providerSecret(provider.id);
-        if (resolved.storage !== 'readable' || !resolved.apiKey) {
-          return writeJson(res, 409, { error: '项目负责人 Provider 凭据不可用，消息已保存' });
+        let resolved: ReturnType<SettingsCenter['providerSecret']> | undefined;
+        if (provider.kind !== 'codex') {
+          resolved = settingsCenter.providerSecret(provider.id);
+          if (resolved.storage !== 'readable' || !resolved.apiKey) {
+            return writeJson(res, 409, { error: '项目负责人 Provider 凭据不可用，消息已保存' });
+          }
         }
         const budgetManager = BudgetManager.fromStore(store, baseDir);
         try {
@@ -1466,16 +1489,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const history = collaboration.listMessages(projectId, conversationId, 20)
           .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
           .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content }));
-        const reply = await chatWithProvider({
-          kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
-          apiKey: resolved.apiKey,
-          model: model.modelId,
-          baseUrl: provider.baseUrl,
-          messages: [
-            { role: 'system', content: lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。` },
-            ...history,
-          ],
-        });
+        const leadMessages = [
+          { role: 'system' as const, content: lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。` },
+          ...history,
+        ];
+        const reply = provider.kind === 'codex'
+          ? await (async () => {
+              const codexReply = await chatWithCodex({ messages: leadMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000 });
+              return { ok: codexReply.ok, content: codexReply.content, reason: codexReply.reason, requestId: codexReply.requestId, httpStatus: 200, usage: codexReply.usage };
+            })()
+          : await chatWithProvider({
+              kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+              apiKey: resolved!.apiKey!,
+              model: model.modelId,
+              baseUrl: provider.baseUrl,
+              messages: leadMessages,
+            });
         if (!reply.ok) {
           return writeJson(res, 502, { error: `${reply.reason || '模型调用失败'}；消息已保存`, httpStatus: reply.httpStatus });
         }
