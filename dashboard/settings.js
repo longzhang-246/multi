@@ -96,8 +96,11 @@ function showProviderForm() {
     const body = { kind: $('#newKind').value, name: $('#newName').value.trim(), baseUrl: $('#newBase').value.trim() || undefined, apiKey: $('#newKey').value || undefined };
     if (!body.name) { $('#formStatus').textContent = '请填写显示名称'; return; }
     try {
-      await api('/api/settings/providers', { method: 'POST', body: JSON.stringify(body) });
+      const created = await api('/api/settings/providers', { method: 'POST', body: JSON.stringify(body) });
       await load();
+      if (body.apiKey && created?.provider?.id) {
+        try { await autoDiscoverProvider(created.provider.id, { silent: true }); } catch { /* 目录失败不阻塞创建 */ }
+      }
       showModelForm();
       toast('服务商已创建');
     } catch (error) { $('#formStatus').textContent = '失败：' + error.message; }
@@ -149,6 +152,55 @@ function showStrengthsForm() {
       await load();
     } catch (error) { $('#strengthStatus').textContent = '失败：' + error.message; }
   });
+}
+function isChatModelId(modelId, providerName) {
+  const id = String(modelId || '').toLowerCase();
+  if (!id) return false;
+  if (/embedding|embed|whisper|tts|dall-e|moderation|rerank|bge|transcribe|realtime|audio|image|video|sora|computer-use/.test(id)) return false;
+  const provider = String(providerName || '').toLowerCase();
+  if (provider.includes('openai') || provider.includes('gpt')) return /^(gpt|o\d|chatgpt)/.test(id);
+  if (provider.includes('deepseek')) return id.startsWith('deepseek');
+  if (provider.includes('qwen') || provider.includes('通义')) return id.startsWith('qwen');
+  if (provider.includes('kimi') || provider.includes('moonshot')) return id.startsWith('kimi') || id.startsWith('moonshot');
+  return true;
+}
+
+async function autoDiscoverProvider(providerId, options = {}) {
+  const provider = (settings.providers || []).find((item) => item.id === providerId);
+  if (!provider) return { added: 0, models: [] };
+  if (!provider.hasKey && !provider.keyHint) return { added: 0, models: [], skipped: 'no-key' };
+  const result = await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/discover`, { method: 'POST', body: '{}' });
+  const existing = new Set((provider.models || []).map((item) => item.modelId));
+  const candidates = [...new Set((result.models || []).filter((id) => isChatModelId(id, provider.name || provider.kind)))]
+    .filter((id) => !existing.has(id))
+    .slice(0, 40);
+  for (const modelId of candidates) {
+    await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, {
+      method: 'POST',
+      body: JSON.stringify({ modelId, name: modelId, contextLimit: 128000, strengths: [] }),
+    });
+  }
+  await load();
+  if (!options.silent) toast(candidates.length ? `已自动补充 ${candidates.length} 个模型` : '没有发现新的聊天模型');
+  return { added: candidates.length, models: candidates };
+}
+
+async function autoDiscoverAll() {
+  const target = $('#formStatus') || $('#providerStatus');
+  const providers = (settings.providers || []).filter((provider) => provider.hasKey || provider.keyHint);
+  let added = 0;
+  if (target) target.textContent = `正在检查 ${providers.length} 个服务商…`;
+  for (const provider of providers) {
+    try {
+      const result = await autoDiscoverProvider(provider.id, { silent: true });
+      added += result.added || 0;
+      if (target) target.textContent = `${provider.name}：补充 ${result.added || 0} 个`;
+    } catch (error) {
+      if (target) target.textContent = `${provider.name}：${error.message}`;
+    }
+  }
+  if (target) target.textContent = added ? `已自动补充 ${added} 个模型` : '没有发现新的聊天模型';
+  toast(added ? `已自动补充 ${added} 个模型` : '模型已是最新');
 }
 function showDiscoverForm() {
   const providers = settings.providers || [];
@@ -287,12 +339,16 @@ async function boot() {
       await load();
       $('#apiStatus').textContent = result.result?.ok ? `验证通过 · ${result.result.httpStatus || 200}` : `失败：${result.result?.error || '未通过'}`;
       toast(result.result?.ok ? '连接验证通过' : '连接验证未通过');
+      if (result.result?.ok) {
+        try { await autoDiscoverProvider(id, { silent: true }); } catch { /* 模型目录失败不阻塞保存 */ }
+      }
     } catch (error) { $('#apiStatus').textContent = '失败：' + error.message; }
   });
   $('#showProvider').addEventListener('click', showProviderForm);
   $('#showModel').addEventListener('click', showModelForm);
   $('#showPrice')?.addEventListener('click', showPriceForm);
   $('#discoverModels').addEventListener('click', showDiscoverForm);
+  $('#autoDiscoverModels')?.addEventListener('click', autoDiscoverAll);
   $('#editStrengths')?.addEventListener('click', showStrengthsForm);
   $('#saveRoles').addEventListener('click', saveRoles);
   $('#saveBudget')?.addEventListener('click', saveBudget);

@@ -464,7 +464,7 @@ export class SettingsCenter {
     }
     if (model.default) provider.models.forEach((item) => { item.default = false; });
     else if (!provider.models.some((item) => item.default)) model.default = true;
-    provider.models.push(model); provider.verification = undefined; provider.updatedAt = now(); this.save(); return model;
+    provider.models.push(model); provider.updatedAt = now(); this.save(); return model;
   }
 
   updateModel(providerId: string, modelId: string, patch: Partial<ModelConfig>) {

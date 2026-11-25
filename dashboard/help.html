@@ -143,6 +143,10 @@ th{background:#f4faf6;color:#476956;font-weight:700}
         <tr><td>WorkBuddy CLI</td><td>本地 CLI 网关</td><td>积分/签到</td></tr>
         <tr><td>Kimi K3</td><td>Moonshot API</td><td>自动人民币余额</td></tr>
       </table>
+      <h3>自动补充模型</h3>
+      <p>保存 Key 或创建带 Key 的服务商后，Multi 会自动请求服务商的 <code>/v1/models</code>，过滤掉 embedding、语音、图片等非聊天模型，并把缺失的聊天模型自动补进来。</p>
+      <p>也可以点设置页的“自动补充模型”，一次检查所有已配置服务商。</p>
+      <div class="note">如果服务商没有提供模型目录接口，自动补充不会失败保存配置，只保留当前已有模型；可以手动新增。</div>
       <h3>新增模型</h3>
       <ol>
         <li>打开设置 → API 服务商 → “+ 新增模型”。</li>
