@@ -1647,6 +1647,51 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
         }
         if (!assignments.length) return writeJson(res, 409, { error: '没有同时满足能力匹配和余额/额度要求的模型，未分配任务' });
+        const acceptanceFor = (item: any): { file: string; args: string[]; display: string; expectedFiles?: string[]; timeoutMs?: number } => {
+          const text = String(item.acceptance || '').trim();
+          if (!item.testRequired || !text) return { file: process.execPath, args: ['-e', '0'], display: '按任务策略跳过验收测试' };
+          const tokens = text.match(/"[^"]*"|'[^']*'|\S+/g)?.map((token) => token.replace(/^["']|["']$/g, '')) || [];
+          if (!tokens.length) return { file: process.execPath, args: ['-e', '0'], display: text };
+          const command = tokens[0].toLowerCase();
+          if (command === 'node' || command === 'node.exe') return { file: process.execPath, args: tokens.slice(1), display: text, expectedFiles: item.files };
+          if (command === 'npm' || command === 'npx' || command === 'pnpm' || command === 'yarn') {
+            return { file: process.env.ComSpec || 'cmd.exe', args: ['/d', '/s', '/c', text], display: text, expectedFiles: item.files };
+          }
+          return { file: process.env.ComSpec || 'cmd.exe', args: ['/d', '/s', '/c', text], display: text, expectedFiles: item.files };
+        };
+        const createdTasks = assignments.map((item: any) => {
+          const provider = providers.find((entry) => entry.id === item.agent.agent.providerId);
+          const status = modelStatus(item.agent.agent);
+          return store.createTask({
+            id: newId('task'),
+            projectId,
+            taskKey: newId('assign'),
+            inputHash: newId('hash'),
+            title: item.title,
+            description: item.description || item.title,
+            role: item.role as import('./core/types').AgentRole,
+            status: 'Pending',
+            priority: 50,
+            dependsOn: [],
+            fileClaims: item.files || [],
+            acceptance: acceptanceFor(item),
+            provider: provider?.kind || 'scripted',
+            providerId: provider?.id,
+            model: status.model?.modelId || item.agent.agent.modelId,
+            agentProfileId: item.agent.agent.id,
+            agentName: item.agent.agent.name,
+            agentPermissions: item.permissions,
+            agentLifecycle: 'ENABLED',
+            testRequired: item.testRequired,
+            attempts: 0,
+            maxAttempts: 2,
+            repairCycles: 0,
+            maxRepairCycles: 1,
+            timeoutMs: 120_000,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+          });
+        });
         const mode = parsed?.mode === 'all' || parsed?.mode === 'subset' || parsed?.mode === 'single' ? parsed.mode : (assignments.length === 1 ? 'single' : 'subset');
         const reason = String(parsed?.reason || '').trim().slice(0, 500);
         const conversation = collaboration.ensureDefault(projectId);
@@ -1661,6 +1706,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           commander: { agentId: candidate.agent.id, name: candidate.agent.name, provider: provider.kind, model: model.modelId, remainingUsd: commanderStatus.remaining, quotaUsd: commanderStatus.quota, localBalance: commanderStatus.externalLabel || '未知' },
           brainMode: brainPlan.mode,
           brainReason: brainPlan.reason,
+          tasks: createdTasks.map((task: any) => ({ id: task.id, title: task.title, role: task.role, status: task.status, testRequired: task.testRequired })),
           mode,
           reason,
           assignments: assignments.map((item: any) => ({ agentId: item.agent.agent.id, agentName: item.agent.agent.name, role: item.role, model: modelStatus(item.agent.agent).model?.modelId || item.agent.agent.modelId, title: item.title, description: item.description, files: item.files, permissions: item.permissions, acceptance: item.acceptance, testRequired: item.testRequired, reason: item.reason })),

@@ -101,13 +101,13 @@ function showProviderForm() {
 }
 
 function showModelForm() {
-  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>服务商<select id="modelProvider">${providerOptions((settings.providers || [])[0]?.id)}</select></label><label>模型 ID<input id="modelId" placeholder="例如 qwen-max"></label><label>显示名称<input id="modelName" placeholder="可选"></label><label>上下文长度<input id="modelContext" type="number" placeholder="64000"></label><div class="full row"><button class="primary" id="createModel" type="button">添加模型</button><span id="formStatus" class="status"></span></div></div>`;
+  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>服务商<select id="modelProvider">${providerOptions((settings.providers || [])[0]?.id)}</select></label><label>模型 ID<input id="modelId" placeholder="例如 qwen-max"></label><label>显示名称<input id="modelName" placeholder="可选"></label><label>上下文长度<input id="modelContext" type="number" placeholder="64000"></label><label class="full">强项标签（逗号分隔）<input id="modelStrengths" placeholder="例如：代码实现,长上下文,低成​​本"></label><div class="full row"><button class="primary" id="createModel" type="button">添加模型</button><span id="formStatus" class="status"></span></div></div>`;
   $('#createModel').addEventListener('click', async () => {
     const providerId = $('#modelProvider').value;
     const modelId = $('#modelId').value.trim();
     if (!modelId) { $('#formStatus').textContent = '模型 ID 必填'; return; }
     try {
-      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, { method: 'POST', body: JSON.stringify({ modelId, name: $('#modelName').value.trim() || modelId, contextLimit: Number($('#modelContext').value) || undefined }) });
+      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, { method: 'POST', body: JSON.stringify({ modelId, name: $('#modelName').value.trim() || modelId, contextLimit: Number($('#modelContext').value) || undefined, strengths: $('#modelStrengths').value.split(/[,，\n]/).map((item) => item.trim()).filter(Boolean) }) });
       await load();
       toast('模型已添加');
     } catch (error) { $('#formStatus').textContent = '失败：' + error.message; }
@@ -119,6 +119,33 @@ function modelsFor(providerId) {
   return (provider?.models || []).map((model) => `<option value="${esc(model.id)}">${esc(model.modelId)}</option>`).join('');
 }
 
+function showStrengthsForm() {
+  const providers = settings.providers || [];
+  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>服务商<select id="strengthProvider">${providerOptions(providers[0]?.id)}</select></label><label>模型<select id="strengthModel"></select></label><label class="full">强项标签（逗号分隔）<input id="strengthTags" placeholder="例如：代码实现,长上下文,低成本"></label><div class="full row"><button class="primary" id="saveStrengths" type="button">保存强项</button><span id="strengthStatus" class="status"></span></div></div>`;
+  const fill = () => {
+    const provider = providers.find((item) => item.id === $('#strengthProvider')?.value);
+    $('#strengthModel').innerHTML = (provider?.models || []).map((model) => `<option value="${esc(model.id)}" data-tags="${esc((model.strengths || []).join(','))}">${esc(model.modelId)}</option>`).join('');
+    const first = provider?.models?.[0];
+    if (first) $('#strengthTags').value = (first.strengths || []).join(', ');
+  };
+  $('#strengthProvider')?.addEventListener('change', fill);
+  $('#strengthModel')?.addEventListener('change', () => {
+    const option = $('#strengthModel')?.selectedOptions?.[0];
+    if (option) $('#strengthTags').value = option.dataset.tags || '';
+  });
+  fill();
+  $('#saveStrengths')?.addEventListener('click', async () => {
+    const providerId = $('#strengthProvider')?.value;
+    const modelId = $('#strengthModel')?.value;
+    if (!providerId || !modelId) return;
+    try {
+      const strengths = $('#strengthTags').value.split(/[,，\n]/).map((item) => item.trim()).filter(Boolean);
+      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', body: JSON.stringify({ strengths }) });
+      $('#strengthStatus').textContent = '已保存';
+      await load();
+    } catch (error) { $('#strengthStatus').textContent = '失败：' + error.message; }
+  });
+}
 function showDiscoverForm() {
   const providers = settings.providers || [];
   $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>从服务商目录获取<select id="discoverProvider">${providerOptions(providers[0]?.id)}</select></label><div class="full row"><button class="primary" id="runDiscover" type="button">获取模型列表</button><span id="formStatus" class="status"></span></div><div id="discoverResult" class="full" style="font-size:10px"></div></div>`;
@@ -262,6 +289,7 @@ async function boot() {
   $('#showModel').addEventListener('click', showModelForm);
   $('#showPrice')?.addEventListener('click', showPriceForm);
   $('#discoverModels').addEventListener('click', showDiscoverForm);
+  $('#editStrengths')?.addEventListener('click', showStrengthsForm);
   $('#saveRoles').addEventListener('click', saveRoles);
   $('#saveBudget')?.addEventListener('click', saveBudget);
   $('#saveRule').addEventListener('click', saveRule);
