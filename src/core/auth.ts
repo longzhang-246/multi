@@ -120,6 +120,7 @@ export class AuthService {
       if (/^\/api\/visual\/sessions\/[^/]+$/.test(pathname) && method === 'GET') return true;
       if (pathname === '/api/rules' || pathname.startsWith('/api/rules/')) return true;
       if (method === 'GET' && (pathname === '/api/settings' || pathname.startsWith('/api/settings/'))) return true;
+      if ((method === 'POST' || method === 'PATCH' || method === 'DELETE') && /^\/api\/settings\/providers(?:\/[^/]+(?:\/(?:test|models(?:\/(?:discover|[^/]+(?:\/balance)?))?))?)?$/.test(pathname)) return true;
       if (method === 'POST' && /^\/api\/settings\/providers\/[^/]+\/models\/[^/]+\/balance$/.test(pathname)) return true;
       if (method === 'POST' && pathname === '/api/settings/billing/openai') return true;
       if (method === 'POST' && pathname === '/api/settings/billing/aliyun') return true;
