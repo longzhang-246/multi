@@ -1199,24 +1199,59 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const members = team.members.filter((member) => member.enabled)
           .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
           .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
+        const modelStrengths = (kind: string, modelId: string): string[] => {
+          const model = String(modelId || '').toLowerCase();
+          if (kind === 'codex') return ['repo-editing', 'multi-file', 'refactor', 'tests', 'agentic', 'code'];
+          if (kind === 'openai') return ['architecture', 'planning', 'review', 'reasoning', 'tools', 'code'];
+          if (kind === 'deepseek') return ['code', 'reasoning', 'long-context', 'low-cost'];
+          if (kind === 'qwen') return ['chinese', 'docs', 'frontend', 'fast', 'code'];
+          if (kind === 'doubao') return ['chinese', 'fast', 'summarize', 'requirements', 'code'];
+          if (kind === 'custom') return ['agentic', 'code', 'long-context', 'review'];
+          return ['general'];
+        };
+        const suitableFor = (text: string, strengths: string[]): boolean => {
+          const value = String(text || '');
+          const codeTask = /代码|实现|开发|修复|重构|bug|接口|前端|后端|数据库|测试|部署|脚本|worktree|commit|api/i.test(value);
+          const analysisTask = /方案|需求|分析|文档|总结|报告|审查|设计|规划/i.test(value);
+          if (codeTask) return strengths.some((item) => ['code', 'agentic', 'repo-editing', 'refactor', 'tests', 'frontend', 'architecture'].includes(item));
+          if (analysisTask) return strengths.some((item) => ['architecture', 'planning', 'review', 'reasoning', 'chinese', 'docs', 'summarize', 'requirements'].includes(item));
+          return true;
+        };
         const modelStatus = (agent: typeof allAgents[number]) => {
           const provider = providers.find((item) => item.id === agent.providerId && item.enabled);
           const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
           const remaining = typeof model?.balanceUsd === 'number' ? model.balanceUsd : undefined;
           const quotaUsd = typeof model?.quotaUsd === 'number' ? model.quotaUsd : undefined;
           const kind = String(provider?.kind || '');
+          const strengths = provider ? modelStrengths(kind, model?.modelId || '') : [];
           let externalOk = true;
           let externalLabel = '';
+          let fiveHourRemaining: number | undefined;
+          let weeklyRemaining: number | undefined;
           if (kind === 'deepseek' && quota.deepseek?.ok) {
             externalOk = quota.deepseek.available !== false && Number(quota.deepseek.total || 0) > 0;
             externalLabel = `${quota.deepseek.currency || ''} ${Number(quota.deepseek.total || 0).toFixed(2)}`;
           } else if (kind === 'codex' && quota.codex?.ok) {
-            const primaryLeft = 100 - Number(quota.codex.primaryUsed || 0);
-            const secondaryLeft = 100 - Number(quota.codex.secondaryUsed || 0);
-            externalOk = primaryLeft > 0 && secondaryLeft > 0;
-            externalLabel = `5小时剩余 ${primaryLeft.toFixed(0)}% · 每周剩余 ${secondaryLeft.toFixed(0)}%`;
+            fiveHourRemaining = Math.max(0, 100 - Number(quota.codex.primaryUsed || 0));
+            weeklyRemaining = Math.max(0, 100 - Number(quota.codex.secondaryUsed || 0));
+            externalOk = fiveHourRemaining > 0 && weeklyRemaining > 0;
+            externalLabel = `5小时剩余 ${fiveHourRemaining.toFixed(0)}% · 每周剩余 ${weeklyRemaining.toFixed(0)}%`;
+          } else if (kind === 'qwen' && quota.qwen?.ok) {
+            const qwenBalance = Number(quota.qwen.remaining ?? quota.aliyun?.total ?? 0);
+            externalOk = qwenBalance > 0;
+            externalLabel = `${quota.aliyun?.currency || 'CNY'} ${qwenBalance.toFixed(2)}`;
+          } else if (kind === 'doubao' && quota.volcengine?.ok) {
+            const freeRemaining = Number(quota.volcengine.freeRemainingTokens ?? 0);
+            externalOk = freeRemaining > 0;
+            externalLabel = freeRemaining > 0 ? `免费 ${Math.round(freeRemaining).toLocaleString('zh-CN')} tok` : `${quota.volcengine.currency || 'CNY'} ${Number(quota.volcengine.total || 0).toFixed(2)}`;
+          } else if (provider?.name === 'WorkBuddy CLI' && quota.workbuddy?.ok) {
+            const credits = Number(quota.workbuddy.credits || 0);
+            externalOk = credits > 0;
+            externalLabel = `积分 ${Math.round(credits).toLocaleString('zh-CN')}`;
+          } else if (typeof remaining === 'number') {
+            externalLabel = `余额 $${remaining.toFixed(2)}`;
           }
-          return { provider, model, remaining, quota: quotaUsd, externalOk, externalLabel, available: Boolean(provider && model && externalOk && (remaining === undefined || remaining > 0) && (quotaUsd === undefined || quotaUsd > 0)) };
+          return { provider, model, remaining, quota: quotaUsd, strengths, fiveHourRemaining, weeklyRemaining, externalOk, externalLabel, available: Boolean(provider && model && externalOk && (remaining === undefined || remaining > 0) && (quotaUsd === undefined || quotaUsd > 0)) };
         };
         const candidate = members
           .filter((item) => ['openai', 'deepseek'].includes(item.agent.providerId ? String(providers.find((p) => p.id === item.agent.providerId)?.kind) : ''))
@@ -1241,6 +1276,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             remainingUsd: status.remaining,
             quotaUsd: status.quota,
             localBalance: status.externalLabel || '未知',
+            strengths: status.strengths,
+            fiveHourRemaining: status.fiveHourRemaining,
+            weeklyRemaining: status.weeklyRemaining,
+            available: status.available,
           };
         });
         const reply = await chatWithProvider({
@@ -1249,7 +1288,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           model: model.modelId,
           baseUrl: provider.baseUrl,
           messages: [
-            { role: 'system', content: '你是项目总指挥。根据任务复杂度和每个模型的剩余额度/预算，决定只启用哪些模型执行。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+            { role: 'system', content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 必须同时看 fiveHourRemaining 和 weeklyRemaining，任何一个为 0 或 unavailable 都不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
             { role: 'user', content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
           ],
         });
@@ -1261,7 +1300,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           .map((item: any) => ({ agent: members.find((entry) => entry.agent.id === item.agentId), title: String(item.title || '').trim(), reason: String(item.reason || '').trim() }))
           .filter((item: any) => item.agent && item.title)
           .slice(0, 5);
-        const assignments = validAssignments.length ? validAssignments : [{ agent: members.find((item) => item.agent.id === candidate.agent.id) || members[0], title: goal, reason: '总指挥默认分配' }];
+        const eligibleAssignments = validAssignments.filter((item: any) => {
+          const status = modelStatus(item.agent.agent);
+          return status.available && suitableFor(`${goal} ${item.title}`, status.strengths);
+        });
+        let assignments = eligibleAssignments;
+        if (!assignments.length) {
+          const fallback = members.find((item) => {
+            const status = modelStatus(item.agent);
+            return status.available && suitableFor(goal, status.strengths);
+          });
+          if (fallback) assignments = [{ agent: fallback, title: goal, reason: '总指挥原分配不适合或额度不足，已按能力与余额重新匹配' }];
+        }
+        if (!assignments.length) return writeJson(res, 409, { error: '没有同时满足能力匹配和余额/额度要求的模型，未分配任务' });
         const mode = parsed?.mode === 'all' || parsed?.mode === 'subset' || parsed?.mode === 'single' ? parsed.mode : (assignments.length === 1 ? 'single' : 'subset');
         const reason = String(parsed?.reason || '').trim().slice(0, 500);
         const conversation = collaboration.ensureDefault(projectId);
