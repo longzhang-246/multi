@@ -2003,7 +2003,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             ok = true; label = `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%`;
           }
           const modelRows = (provider.models || []).filter((model) => model.enabled).map((model) => {
-            const manualLabel = typeof model.balanceUsd === 'number' ? `$${model.balanceUsd.toFixed(2)}` : typeof model.quotaUsd === 'number' ? `额度 $${model.quotaUsd.toFixed(2)}` : '';
+            const symbol = model.balanceCurrency === 'CNY' ? '¥' : '$';
+            const manualLabel = typeof model.balanceUsd === 'number' ? `${symbol}${model.balanceUsd.toFixed(2)}` : typeof model.quotaUsd === 'number' ? `额度 ${symbol}${model.quotaUsd.toFixed(2)}` : '';
             return {
               id: model.id, modelId: model.modelId, name: model.name || model.modelId,
               configured, ok: ok || Boolean(manualLabel), label: manualLabel || label, manualRequired: configured && !ok && !manualLabel,
@@ -2131,7 +2132,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const providerId = decodeURIComponent(manualBalanceMatch[1]);
             const modelId = decodeURIComponent(manualBalanceMatch[2]);
             const body = await readBody(req);
-            const patch: { balanceUsd?: number | null; quotaUsd?: number | null } = {};
+            const patch: { balanceUsd?: number | null; quotaUsd?: number | null; balanceCurrency?: string } = {};
             if (body.balanceUsd !== undefined) {
               if (body.balanceUsd === null) patch.balanceUsd = null;
               else if (Number.isFinite(Number(body.balanceUsd)) && Number(body.balanceUsd) >= 0) patch.balanceUsd = Number(body.balanceUsd);
@@ -2143,6 +2144,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               else return writeJson(res, 400, { error: '额度必须是非负数字' });
             }
             if (!Object.keys(patch).length) return writeJson(res, 400, { error: '没有可保存的余额/额度' });
+            if (body.balanceCurrency !== undefined) patch.balanceCurrency = String(body.balanceCurrency).toUpperCase() === 'CNY' ? 'CNY' : 'USD';
             return writeJson(res, 200, { model: settingsCenter.updateModel(providerId, modelId, patch) });
           }
           const providerTestMatch = /^\/api\/settings\/providers\/([^/]+)\/test$/.exec(pathname);

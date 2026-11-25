@@ -301,7 +301,7 @@ async function boot() {
     const rawBalance = $('#manualQuotaBalance').value.trim();
     const rawLimit = $('#manualQuotaLimit').value.trim();
     const body = {};
-    if (rawBalance !== '') body.balanceUsd = Number(rawBalance);
+    if (rawBalance !== '') { body.balanceUsd = Number(rawBalance); body.balanceCurrency = $('#manualQuotaCurrency')?.value || 'USD'; }
     if (rawLimit !== '') body.quotaUsd = Number(rawLimit);
     try {
       await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}/balance`, { method: 'POST', body: JSON.stringify(body) });
