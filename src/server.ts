@@ -802,20 +802,59 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (planChangeDecisionMatch && req.method === 'POST') {
         const projectId = decodeURIComponent(planChangeDecisionMatch[1]);
         const requestId = decodeURIComponent(planChangeDecisionMatch[2]);
-        const decision = planChangeDecisionMatch[3];
-        const body = await readBody(req);
-        if (body.confirmed !== true) return writeJson(res, 400, { error: '需要明确确认规划审批' });
+        if (planChangeDecisionMatch[3] !== 'approve') return writeJson(res, 400, { error: '计划变更只能由项目群规划者审批' });
         const requests = readPlanChanges();
         const request = requests.find((item) => item.id === requestId && item.projectId === projectId);
         if (!request) return writeJson(res, 404, { error: '变更申请不存在' });
         if (request.status !== 'pending') return writeJson(res, 409, { error: '该申请已经处理' });
-        if (decision === 'reject') {
-          request.status = 'rejected'; request.approvedAt = nowIso(); request.approvedBy = String(body.approver || 'planner');
-          writePlanChanges(requests);
-          return writeJson(res, 200, { request });
-        }
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const leadId = team.members.find((member) => member.isLead)?.agentId || team.assignments?.planner?.primaryAgentId;
+        const plannerAgent = settingsCenter.selectAgentExecution('planner', leadId) || settingsCenter.selectAgentExecution('planner');
+        if (!plannerAgent) return writeJson(res, 409, { error: '项目群没有可用的规划者 Agent，无法审批' });
+        const plannerProvider = settingsCenter.listProviders().find((item) => item.id === plannerAgent.providerId && item.enabled);
+        const plannerModel = plannerProvider?.models.find((item) => item.modelId === plannerAgent.model && item.enabled)
+          || plannerProvider?.models.find((item) => item.enabled);
+        if (!plannerProvider || !plannerModel || plannerProvider.kind === 'codex' || plannerProvider.kind === 'scripted') {
+          return writeJson(res, 409, { error: '规划者 Agent 没有可用的对话模型，无法审批' });
+        }
+        const plannerSecret = settingsCenter.providerSecret(plannerProvider.id);
+        if (plannerSecret.storage !== 'readable' || !plannerSecret.apiKey) {
+          return writeJson(res, 409, { error: '规划者 Provider 凭据不可用，无法审批' });
+        }
+        let plannerDecision: { approved?: boolean; reason?: string } = {};
+        try {
+          const plannerPrompt = [
+            '你是项目群的规划者。主计划已经锁定，不能新增主任务。',
+            '只判断下面的“加小项”申请是否应作为现有计划下的子项。',
+            '范围过大、会改变主计划、与现有任务冲突或信息不足时必须拒绝。',
+            `项目：${project.name}`,
+            `标题：${request.title}`,
+            `说明：${request.description}`,
+            `原因：${request.reason || '未填写'}`,
+            `声明文件：${(request.fileClaims || []).join(', ') || '未声明'}`,
+            '只输出严格 JSON：{"approved":boolean,"reason":"一句话理由"}',
+          ].join('\n');
+          const result = await chatWithProvider({
+            kind: plannerProvider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
+            apiKey: plannerSecret.apiKey, model: plannerModel.modelId, baseUrl: plannerProvider.baseUrl,
+            messages: [{ role: 'system', content: '你是严格的项目规划审批者，只输出 JSON。' }, { role: 'user', content: plannerPrompt }],
+            maxOutputTokens: 300,
+          });
+          if (!result.ok) return writeJson(res, 409, { error: `规划者审批调用失败：${result.reason || '未知错误'}` });
+          const text = String(result.content || '').replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+          plannerDecision = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+        } catch (error) {
+          return writeJson(res, 409, { error: `规划者审批结果无法解析，申请保持待审批：${(error as Error).message}` });
+        }
+        if (plannerDecision.approved !== true) {
+          request.status = 'rejected'; request.approvedAt = nowIso();
+          request.approvedBy = `planner:${plannerAgent.name}`;
+          request.decisionReason = String(plannerDecision.reason || '规划者拒绝');
+          writePlanChanges(requests);
+          return writeJson(res, 200, { request, approved: false, reason: request.decisionReason });
+        }
         const tasks = store.listTasks(projectId);
         const parent = [...tasks].reverse().find((task) => task.status === 'Completed') || tasks[tasks.length - 1];
         if (!parent) return writeJson(res, 409, { error: '还没有已执行的任务，不能生成子项' });
@@ -832,10 +871,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           createdAt: nowIso(), updatedAt: nowIso(), startedAt: undefined, completedAt: undefined,
           blockedReason: undefined, lastError: undefined,
         });
-        request.status = 'approved'; request.approvedAt = nowIso(); request.approvedBy = String(body.approver || 'planner');
+        request.status = 'approved'; request.approvedAt = nowIso();
+        request.approvedBy = `planner:${plannerAgent.name}`;
+        request.decisionReason = String(plannerDecision.reason || '规划者批准');
         request.taskId = task.id;
         writePlanChanges(requests);
-        return writeJson(res, 201, { request, task });
+        return writeJson(res, 201, { request, task, approved: true, reason: request.decisionReason });
       }
       const conversationListMatch = /^\/api\/projects\/([^/]+)\/conversations$/.exec(pathname);
       if (conversationListMatch && (req.method === 'GET' || req.method === 'POST')) {
