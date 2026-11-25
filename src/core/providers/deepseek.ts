@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
 import { modelFor } from '../model-config';
+import { modelRules } from '../model-rules';
 
 type FetchLike = (input: string, init?: Record<string, unknown>) => Promise<{
   ok: boolean;
@@ -91,6 +92,7 @@ export class DeepSeekProvider implements Provider {
 
     const prompt = [
       '你是 Multi-AI Dev Console 的 Worker Agent。',
+      ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
       ctx.task.description,
       `只允许修改这些文件：${ctx.task.fileClaims.join(', ')}`,

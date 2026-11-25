@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { runProcess } from '../exec';
+import { modelRules } from '../model-rules';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 
 export function findExecutable(): string | null {
@@ -120,6 +121,7 @@ export class CodexProvider implements Provider {
     fs.mkdirSync(ctx.artifactDir, { recursive: true });
     const prompt = [
       '你是 Multi-AI Dev Console 的 Worker Agent。',
+      ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
       ctx.task.description,
       '',

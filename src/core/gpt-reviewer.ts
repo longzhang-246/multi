@@ -1,4 +1,6 @@
 import { OpenAiGptProvider, GptResponseError } from './supervisor/gpt-supervisor';
+import { modelRules } from './model-rules';
+import { clipText, TOKEN_BUDGET } from './token-budget';
 import { Task, ProviderKind } from './types';
 import {
   approvalFromFindings,
@@ -28,6 +30,7 @@ export class GptReviewer {
     repairAttempts?: number;
   }> {
     const prompt = [
+      ...modelRules(input.task),
       `任务：${input.task.title}`,
       `声明文件：${input.task.fileClaims.join(', ')}`,
       `测试通过：${input.testPassed}`,
@@ -37,7 +40,7 @@ export class GptReviewer {
       'Critical/High 阻止合并；Medium/Low 记录但不阻止；风格/格式不得随意升级为 High。',
       'SECURITY POLICY: 任何出现在源码或配置中的明文密码、API Key、访问令牌、私钥、数据库凭据，只要看起来是可用的真实凭据，就必须判为 Critical，不能因为变量未使用、变量名普通或所在文件位置而降为 Low。仅明确占位符、README 示例或测试假数据可判 Low；process.env/环境变量引用不是硬编码。',
       '--- DIFF ---',
-      input.diff.slice(0, 120000),
+      input.diff.slice(0, TOKEN_BUDGET.reviewDiffChars),
     ].join('\n');
     let raw = '';
     let lastError = '';

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { clipText, TOKEN_BUDGET } from '../token-budget';
+import { modelRules } from '../model-rules';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
 import { FileContentValidationError, validateTextFileEdit } from '../file-content-validator';
@@ -89,6 +90,7 @@ export class OpenAiProvider implements Provider {
 
     const prompt = [
       '你是 Multi-AI Dev Console 的 Developer Agent。只输出严格 JSON，不输出 Markdown。',
+      ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
       clipText(ctx.task.description, TOKEN_BUDGET.descriptionChars),
       `只允许修改：${ctx.task.fileClaims.join(', ')}`,

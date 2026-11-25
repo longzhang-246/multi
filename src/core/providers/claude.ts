@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 import { normalizeClaimPath } from '../security';
 import { FileContentValidationError, validateTextFileEdit } from '../file-content-validator';
+import { modelRules } from '../model-rules';
 
 function stripCodeFence(text: string): string {
   const trimmed = text.trim();
@@ -68,6 +69,7 @@ export class ClaudeProvider implements Provider {
     }
     const prompt = [
       '你是 Multi-AI Studio 的 Developer Agent。只输出严格 JSON，不输出 Markdown。',
+      ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
       ctx.task.description,
       ctx.handoffPrompt || '',

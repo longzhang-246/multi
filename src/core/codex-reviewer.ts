@@ -1,6 +1,8 @@
 import { runProcess } from './exec';
 import { findExecutable } from './providers/codex';
 import { Task } from './types';
+import { modelRules } from './model-rules';
+import { TOKEN_BUDGET } from './token-budget';
 
 /**
  * Codex Reviewer：用于 Codex + DeepSeek 异模型反向协作。
@@ -22,12 +24,13 @@ export class CodexReviewer {
     if (!input.workspacePath) throw new Error('Codex Reviewer 缺少 workspacePath');
     const prompt = [
       '你是独立代码审查员，不能修改文件，只输出严格 JSON。',
+      ...modelRules(input.task),
       `任务：${input.task.title}`,
       `测试：${input.testPassed ? 'passed' : 'failed'}`,
       '检查 diff 的逻辑、安全、文件范围、测试覆盖。',
       '返回 {"approved":true|false,"issues":["file:line: issue"]}。',
       '--- DIFF ---',
-      input.diff.slice(0, 120000),
+      input.diff.slice(0, TOKEN_BUDGET.reviewDiffChars),
     ].join('\n');
     const result = await runProcess(
       {
