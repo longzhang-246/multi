@@ -290,7 +290,7 @@ function renderSidebar(){
     const is=g.id===activeId;const last=[...g.messages].reverse().find(m=>m.kind==='user'||m.kind==='agent');
     const lastText=last?((last.kind==='user'?'你：':member(g,last.memberId).name+'：')+last.text.replace(/@\S+/g,'@…')).slice(0,34):'还没有消息';
     const models=[...new Set(g.members.map(m=>m.model))].join(' · ');
-    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}<span class="mini-count">${g.members.length} Agents</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
+    return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}${g.leadership?'<span class="mini-count" style="background:#e9f6ee;color:#26734f;border-color:#c9e5d4">领导群</span>':''}<span class="mini-count">${g.members.length} Agents</span></span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
   }).join(''):'<div class="empty">没有匹配的项目群聊。<br>清空搜索或新建一个群。</div>';
   $('#apiEntryText').textContent=apiConnected?'DeepSeek / OpenAI 已就绪':'演示未连接 · 发送前会拦截';
   $('#apiDot').classList.toggle('off',!apiConnected);

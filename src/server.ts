@@ -375,6 +375,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
    */
   const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
     const project = store.getProject(projectId);
+    const leadershipPermissions: Record<string, string[]> = {
+      planner: ['project.read', 'file.read', 'task.create'],
+      worker: ['project.read', 'file.read', 'file.write', 'terminal'],
+      fixer: ['project.read', 'file.read', 'file.write', 'terminal'],
+      reviewer: ['project.read', 'file.read'],
+      tester: ['project.read', 'file.read', 'terminal'],
+      integrator: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
+    };
+    const constrain = (selected: any) => {
+      if (!selected || !isLeadership(project)) return selected;
+      return { ...selected, permissions: leadershipPermissions[role] || leadershipPermissions.worker };
+    };
     const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
     if (task && !task.teamSnapshot) {
       task.teamId = team.id;
@@ -403,14 +415,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
       if (selected) {
         if (task) task.providerId = selected.providerId;
-        return selected;
+        return constrain(selected);
       }
     }
     const currentSettings = settingsCenter.settings();
     const fallbackSelected = settingsCenter.selectAgentExecution(role,
       currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : preferredId);
     if (fallbackSelected && task) task.providerId = fallbackSelected.providerId;
-    return fallbackSelected;
+    return constrain(fallbackSelected);
   };
 
   const projectTeamTakeoverPreference = (projectId: string): ProviderKind[] => {
