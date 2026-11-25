@@ -1256,19 +1256,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           return { provider, model, remaining, quota: quotaUsd, strengths, fiveHourRemaining, weeklyRemaining, externalOk, externalLabel, available: Boolean(provider && model && externalOk && (remaining === undefined || remaining > 0) && (quotaUsd === undefined || quotaUsd > 0)) };
         };
-        const candidate = members
-          .filter((item) => ['openai', 'deepseek'].includes(item.agent.providerId ? String(providers.find((p) => p.id === item.agent.providerId)?.kind) : ''))
-          .filter((item) => modelStatus(item.agent).available)
-          .sort((a, b) => {
-            const rank = (item: typeof a) => providers.find((p) => p.id === item.agent.providerId)?.kind === 'openai' ? 0 : 1;
-            return rank(a) - rank(b) || b.member.priority - a.member.priority;
-          })[0];
-        if (!candidate) return writeJson(res, 409, { error: '没有可用的总指挥模型（GPT/DeepSeek）' });
-        const commanderStatus = modelStatus(candidate.agent);
-        const provider = commanderStatus.provider!;
-        const model = commanderStatus.model!;
-        const resolved = settingsCenter.providerSecret(provider.id);
-        if (resolved.storage !== 'readable' || !resolved.apiKey) return writeJson(res, 409, { error: '总指挥模型的凭据不可用' });
+        const brainOrder = ['openai', 'codex', 'qwen', 'deepseek'];
+        const brainCandidates = members
+          .map((item) => ({ item, status: modelStatus(item.agent), kind: String(modelStatus(item.agent).provider?.kind || '') }))
+          .filter((entry) => brainOrder.includes(entry.kind) && entry.status.available)
+          .sort((a, b) => brainOrder.indexOf(a.kind) - brainOrder.indexOf(b.kind) || b.item.member.priority - a.item.member.priority);
+        if (!brainCandidates.length) return writeJson(res, 409, { error: '按 GPT → Codex → Qwen → DeepSeek 顺序没有可用的大脑模型' });
         const teamBrief = members.map(({ member, agent }) => {
           const status = modelStatus(agent);
           return {
@@ -1285,19 +1278,51 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             available: status.available,
           };
         });
-        const reply = await chatWithProvider({
-          kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
-          apiKey: resolved.apiKey,
-          model: model.modelId,
-          baseUrl: provider.baseUrl,
-          messages: [
-            { role: 'system', content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 必须同时看 fiveHourRemaining 和 weeklyRemaining，任何一个为 0 或 unavailable 都不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
-            { role: 'user', content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
-          ],
-        });
-        if (!reply.ok) return writeJson(res, 502, { error: reply.reason || '总指挥模型调用失败' });
+        const brainMessages = [
+          { role: 'system' as const, content: '你是项目总指挥。先分析任务需要什么能力，再结合每个成员的 strengths、余额/额度决定谁做；不能把任务分配给明显不合适的模型。Codex 必须同时看 fiveHourRemaining 和 weeklyRemaining，任何一个为 0 或 unavailable 都不能分配。余额/额度不足或 available=false 的成员不要分配。简单任务只分配1个模型，不要全员。必须返回严格 JSON，不要 Markdown。' },
+          { role: 'user' as const, content: `目标：${goal}\n\n团队模型：${JSON.stringify(teamBrief)}\n\n返回：{"mode":"single|subset|all","reason":"一句话","assignments":[{"agentId":"...","title":"具体任务","reason":"为什么由它做"}]}` },
+        ];
+        let selected: typeof brainCandidates[number] | undefined;
         let parsed: any = null;
-        try { parsed = JSON.parse(String(reply.content || '').replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { parsed = null; }
+        let lastError = '';
+        for (const entry of brainCandidates) {
+          const status = entry.status;
+          const provider = status.provider!;
+          const model = status.model!;
+          try {
+            let content = '';
+            if (provider.kind === 'codex') {
+              const codexReply = await chatWithCodex({ messages: brainMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000 });
+              if (!codexReply.ok || !codexReply.content) { lastError = `${provider.name}: ${codexReply.reason || '无回复'}`; continue; }
+              content = codexReply.content;
+            } else {
+              const resolved = settingsCenter.providerSecret(provider.id);
+              if (resolved.storage !== 'readable' || !resolved.apiKey) { lastError = `${provider.name}: 凭据不可用`; continue; }
+              const apiReply = await chatWithProvider({
+                kind: provider.kind as 'openai' | 'deepseek' | 'qwen',
+                apiKey: resolved.apiKey,
+                model: model.modelId,
+                baseUrl: provider.baseUrl,
+                messages: brainMessages,
+              });
+              if (!apiReply.ok || !apiReply.content) { lastError = `${provider.name}: ${apiReply.reason || '无回复'}`; continue; }
+              content = apiReply.content;
+            }
+            let candidateParsed: any = null;
+            try { candidateParsed = JSON.parse(String(content).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { candidateParsed = null; }
+            if (!candidateParsed || !Array.isArray(candidateParsed.assignments)) { lastError = `${provider.name}: 返回格式无效`; continue; }
+            parsed = candidateParsed;
+            selected = entry;
+            break;
+          } catch (error) {
+            lastError = `${provider.name}: ${(error as Error).message}`;
+          }
+        }
+        if (!selected) return writeJson(res, 502, { error: `所有大脑模型均不可用：${lastError || '未知错误'}` });
+        const candidate = selected.item;
+        const commanderStatus = selected.status;
+        const provider = commanderStatus.provider!;
+        const model = commanderStatus.model!;
         const rawAssignments = Array.isArray(parsed?.assignments) ? parsed.assignments : [];
         const validAssignments = rawAssignments
           .map((item: any) => ({ agent: members.find((entry) => entry.agent.id === item.agentId), title: String(item.title || '').trim(), reason: String(item.reason || '').trim() }))
