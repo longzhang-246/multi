@@ -12,7 +12,7 @@ export interface QuotaSnapshot {
   openai?: { ok: boolean; creditUsd?: number; error?: string };
   qwen?: { ok: boolean; remaining?: number; note?: string; error?: string };
   aliyun?: { ok: boolean; currency?: string; total?: number; error?: string };
-  volcengine?: { ok: boolean; currency?: string; total?: number; error?: string };
+  volcengine?: { ok: boolean; currency?: string; total?: number; freeTotalTokens?: number; freeUsedTokens?: number; freeRemainingTokens?: number; error?: string };
   errors: string[];
 }
 
@@ -25,6 +25,7 @@ export interface ProviderQuotaKeys {
   aliyunAccessKeySecret?: string;
   volcAccessKeyId?: string;
   volcSecretKey?: string;
+  volcFreeQuotaTokens?: number;
 }
 
 let cached: { at: number; key: string; value: QuotaSnapshot } | undefined;
@@ -35,7 +36,7 @@ function quotaSettingsPath(): string {
 }
 
 export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuotaKeys = {}): Promise<QuotaSnapshot> {
-  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}:${Boolean(providerKeys.volcAccessKeyId)}`;
+  const keyFingerprint = `${Boolean(providerKeys.openaiKey)}:${Boolean(providerKeys.qwenKey)}:${Boolean(providerKeys.aliyunAccessKeyId)}:${Boolean(providerKeys.volcAccessKeyId)}:${providerKeys.volcFreeQuotaTokens || 0}`;
   if (!force && cached && cached.key === keyFingerprint && Date.now() - cached.at < 30_000) return cached.value;
   const result: QuotaSnapshot = { ok: false, source: quotaSettingsPath(), fetchedAt: new Date().toISOString(), errors: [] };
   let cfg: any;
@@ -214,6 +215,48 @@ export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuo
       if (!Number.isFinite(total)) throw new Error('响应中没有可用余额');
       result.volcengine = { ok: true, currency: String(resultData.Currency || 'CNY'), total };
       result.ok = true;
+      if (providerKeys.volcFreeQuotaTokens) {
+        try {
+          const usageHost = 'ark.cn-beijing.volcengineapi.com';
+          const usageService = 'ark';
+          const usageQuery = 'Action=GetInferenceUsage&Version=2024-01-01';
+          const end = new Date();
+          const start = new Date(Date.now() - 30 * 86400000);
+          const fmt = (value: Date) => value.toISOString().slice(0, 10);
+          const body = JSON.stringify({ StartTime: fmt(start), EndTime: fmt(end), QueryInterval: 'Day' });
+          const bodyHash = crypto.createHash('sha256').update(body).digest('hex');
+          const usageDate = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+          const day = usageDate.slice(0, 8);
+          const headers = `content-type:application/json\nhost:${usageHost}\nx-content-sha256:${bodyHash}\nx-date:${usageDate}\n`;
+          const signed = 'content-type;host;x-content-sha256;x-date';
+          const canonical = `POST\n/\n${usageQuery}\n${headers}\n${signed}\n${bodyHash}`;
+          const scope = `${day}/cn-beijing/${usageService}/request`;
+          const stringToSign = `HMAC-SHA256\n${usageDate}\n${scope}\n${crypto.createHash('sha256').update(canonical).digest('hex')}`;
+          const h = (key: Buffer | string, value: string) => crypto.createHmac('sha256', key).update(value).digest();
+          const kd = h(providerKeys.volcSecretKey, day);
+          const kr = h(kd, 'cn-beijing');
+          const ks = h(kr, usageService);
+          const ksg = h(ks, 'request');
+          const signature = crypto.createHmac('sha256', ksg).update(stringToSign).digest('hex');
+          const authorization = `HMAC-SHA256 Credential=${providerKeys.volcAccessKeyId}/${scope}, SignedHeaders=${signed}, Signature=${signature}`;
+          const response = await fetch(`https://${usageHost}/?${usageQuery}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-date': usageDate, 'x-content-sha256': bodyHash, authorization, accept: 'application/json' },
+            body,
+            signal: AbortSignal.timeout(12_000),
+          });
+          const usageData: any = await response.json();
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const fieldIndex = new Map<string, number>((usageData.Result?.Fields || []).map((field: any, index: number) => [String(field.Name), index]));
+          const tokenIndex = fieldIndex.get('TotalTokens');
+          const used = tokenIndex === undefined ? 0 : (usageData.Result?.Data || []).reduce((sum: number, row: any[]) => sum + Number(row[tokenIndex] || 0), 0);
+          result.volcengine.freeTotalTokens = providerKeys.volcFreeQuotaTokens;
+          result.volcengine.freeUsedTokens = used;
+          result.volcengine.freeRemainingTokens = Math.max(0, providerKeys.volcFreeQuotaTokens - used);
+        } catch (usageError) {
+          result.errors.push(`Volcengine usage: ${(usageError as Error).message}`);
+        }
+      }
     } catch (error) {
       result.volcengine = { ok: false, error: (error as Error).message };
       result.errors.push(`Volcengine: ${(error as Error).message}`);

@@ -321,7 +321,19 @@ async function boot() {
     else $('#aliyunBillingStatus').textContent = '未配置阿里云 AccessKey';
     if (billing.volcengineConfigured) $('#volcBillingStatus').textContent = '已保存火山引擎只读 AccessKey';
     else $('#volcBillingStatus').textContent = '未配置火山引擎 AccessKey';
+    if (billing.volcFreeQuotaTokens) $('#volcFreeQuotaTokens').value = String(billing.volcFreeQuotaTokens);
   } catch { /* optional */ }
+  $('#saveVolcFreeQuota').addEventListener('click', async () => {
+    const total = Number($('#volcFreeQuotaTokens').value);
+    if (!Number.isFinite(total) || total <= 0) { $('#volcFreeQuotaStatus').textContent = '请输入正数 token 总量'; return; }
+    try {
+      await api('/api/settings/billing/volc-quota', { method: 'POST', body: JSON.stringify({ freeQuotaTokens: total }) });
+      $('#volcFreeQuotaStatus').textContent = '已保存，正在计算剩余';
+      await load();
+      await renderQuota(true);
+      $('#volcFreeQuotaStatus').textContent = '已显示免费剩余 token';
+    } catch (error) { $('#volcFreeQuotaStatus').textContent = '失败：' + error.message; }
+  });
   $('#saveVolcBilling').addEventListener('click', async () => {
     const id = $('#volcAccessKeyId').value.trim();
     const secret = $('#volcSecretKey').value.trim();

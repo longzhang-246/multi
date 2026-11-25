@@ -219,6 +219,19 @@ export class SettingsCenter {
     } catch { return undefined; }
   }
 
+  setVolcFreeQuota(totalTokens: number): void {
+    const total = Number(totalTokens);
+    if (!Number.isFinite(total) || total <= 0) throw new Error('免费额度总量必须是正数');
+    const data = this.readBillingFile();
+    data.volcFreeQuotaTokens = total;
+    this.writeBillingFile(data);
+  }
+
+  getVolcFreeQuota(): number | undefined {
+    const value = Number(this.readBillingFile().volcFreeQuotaTokens);
+    return Number.isFinite(value) && value > 0 ? value : undefined;
+  }
+
   private defaults(): AppSettings {
     const at = now();
     const providers: ProviderConfig[] = [
