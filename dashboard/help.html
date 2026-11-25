@@ -66,6 +66,7 @@ th{background:#f4faf6;color:#476956;font-weight:700}
     <a href="#chat">2. 群聊界面</a>
     <a href="#new-group">3. 新建群聊</a>
     <a href="#models">4. 模型与服务商</a>
+    <a href="#model-access">4.1 所有模型接入方法</a>
     <a href="#brain">5. 大脑与分配顺序</a>
     <a href="#group-info">6. 群信息与添加成员</a>
     <a href="#chat-rules">7. 群聊规则</a>
@@ -167,6 +168,110 @@ th{background:#f4faf6;color:#476956;font-weight:700}
       </ol>
       <p>已有模型可以点“编辑模型强项”修改标签。强项会参与任务分配，但不会突破角色权限。</p>
       <div class="note">如果新增的是全新私有协议服务商，才需要写 Provider 适配器；OpenAI 兼容接口直接选“OpenAI 兼容/自定义”。</div>
+    </section>
+
+    <section id="model-access">
+      <h2>4.1 所有模型接入方法</h2>
+      <p>所有服务商都从同一个入口进入：<b>设置 → API 服务商</b>。下面按服务商列出准备条件、Base URL、模型和验证方式。</p>
+
+      <h3>DeepSeek</h3>
+      <ol>
+        <li>打开 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek API 控制台</a>，创建 API Key。</li>
+        <li>设置 → API 服务商 → 选择 DeepSeek，填 Key，Base URL 留空使用默认值。</li>
+        <li>保存并验证；验证通过后点“自动补充模型”。</li>
+        <li>接口根地址：<code>https://api.deepseek.com</code>；最终请求 <code>/chat/completions</code>。</li>
+        <li>当前模型：<code>deepseek-flash</code>、<code>deepseek-chat</code>、<code>deepseek-reasoner</code>。DeepSeek 目前只暴露这 3 个，不会像 Codex 一样有十几个。</li>
+      </ol>
+      <div class="note">DeepSeek 余额通过官方余额接口自动读取；余额不足时大脑分配会跳过它。</div>
+
+      <h3>OpenAI GPT</h3>
+      <ol>
+        <li>打开 <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API Keys</a>，创建 Key。</li>
+        <li>设置 → API 服务商 → OpenAI GPT，填 Key；Base URL 留空使用默认 <code>https://api.openai.com/v1</code>。</li>
+        <li>保存并验证，再点“自动补充模型”。</li>
+        <li>可用模型示例：<code>gpt-6.2-sol</code>、<code>gpt-4o</code>、<code>gpt-4o-mini</code>、<code>gpt-4.1</code>。</li>
+      </ol>
+      <p>如果使用中转/代理服务，把 Base URL 改成代理的 OpenAI 兼容根地址（通常以 <code>/v1</code> 结尾），Key 用代理提供的 Key。</p>
+
+      <h3>Qwen（阿里云百炼 / DashScope）</h3>
+      <ol>
+        <li>打开 <a href="https://bailian.console.aliyun.com/" target="_blank" rel="noopener">阿里云百炼控制台</a>，创建 DashScope API Key。</li>
+        <li>设置 → API 服务商 → Qwen，填 Key；Base URL 默认 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code>。</li>
+        <li>保存并验证，再自动补充模型。</li>
+        <li>当前模型示例：<code>qwen-max</code>、<code>qwen-plus</code>、<code>qwen-turbo</code>、<code>qwen-long</code>。</li>
+      </ol>
+      <p>如果需要阿里云账户余额，可在设置里另外配置阿里云 AccessKey；这和 DashScope API Key 不是同一个东西。</p>
+
+      <h3>Codex CLI</h3>
+      <ol>
+        <li>安装 OpenAI Codex CLI，并执行 <code>codex login</code> 完成 ChatGPT 登录。</li>
+        <li>在终端执行 <code>codex login status</code>，确认显示已登录。</li>
+        <li>Multi 设置 → API 服务商 → Codex CLI → 保存并验证；Codex 类型不需要 API Key。</li>
+        <li>点“自动补充模型”，Multi 会执行 <code>codex debug models</code> 读取真实目录。</li>
+        <li>选择模型后，任务执行和群聊会传递 <code>codex exec ... -m &lt;model&gt;</code>。</li>
+      </ol>
+      <table><tr><th>Codex 模型</th><th>模型</th></tr>
+        <tr><td>GPT-6.2-Sol / Astra</td><td><code>gpt-6.2-sol</code> / <code>gpt-6.2-astra</code></td></tr>
+        <tr><td>GPT-6.1-Terra / Sol</td><td><code>gpt-6.1-terra</code> / <code>gpt-6.1-sol</code></td></tr>
+        <tr><td>GPT-6-Astra / Sol / Luna</td><td><code>gpt-6-astra</code> / <code>gpt-6-sol</code> / <code>gpt-6-luna</code></td></tr>
+        <tr><td>GPT-5.6-Sol / Terra / Luna</td><td><code>gpt-5.6-sol</code> / <code>gpt-5.6-terra</code> / <code>gpt-5.6-luna</code></td></tr>
+      </table>
+      <div class="note">Codex 使用 5 小时/周额度门槛：大脑和审查需两项都 &gt;20%，开发任务需 5 小时 &gt;30% 且周 &gt;20%。额度不可读时会暂不参与。</div>
+
+      <h3>Kimi（Moonshot）</h3>
+      <ol>
+        <li>打开 <a href="https://platform.kimi.com/" target="_blank" rel="noopener">Kimi 开放平台</a>，登录并创建 API Key；K3 需要账户有余额。</li>
+        <li>设置 → API 服务商 → 新增服务商，类型选“OpenAI 兼容/自定义”，名称填 Kimi。</li>
+        <li>Base URL：<code>https://api.moonshot.cn/v1</code>；模型 ID：<code>kimi-k3</code>。</li>
+        <li>保存 Key 并验证；余额自动读取，余额接口是 <code>/v1/users/me/balance</code>。</li>
+      </ol>
+      <p>K3 是常驻推理模型，Multi 已放宽验证/聊天 token，并兼容 <code>reasoning_content</code>。如果回复为空，先检查余额和模型 ID。</p>
+
+      <h3>豆包（火山方舟）</h3>
+      <ol>
+        <li>打开 <a href="https://console.volcengine.com/ark" target="_blank" rel="noopener">火山方舟控制台</a>，开通模型服务。</li>
+        <li>创建推理接入点（Endpoint），复制 Endpoint ID（形如 <code>ep-...</code>）。</li>
+        <li>设置 → API 服务商 → 豆包，填火山方舟 API Key；Base URL 默认 <code>https://ark.cn-beijing.volces.com/api/v3</code>。</li>
+        <li>模型 ID 填 Endpoint ID，而不是模型展示名。</li>
+        <li>保存并验证；免费额度/余额可在设置里配置火山账单后自动读取。</li>
+      </ol>
+
+      <h3>WorkBuddy CLI</h3>
+      <ol>
+        <li>安装 WorkBuddy / CodeBuddy CLI，并完成登录。</li>
+        <li>启动 Multi 时会自动启动本地 WorkBuddy 网关。</li>
+        <li>设置 → API 服务商 → WorkBuddy CLI；连接地址由网关自动写入，不需要手填 API Key。</li>
+        <li>模型：<code>auto</code>、<code>glm-5.1</code>、<code>deepseek-v3-2-volc</code>。</li>
+        <li>群聊强制只读 plan 模式，不能通过它写源码。</li>
+      </ol>
+
+      <h3>Claude / Anthropic</h3>
+      <ol>
+        <li>打开 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a> 创建 API Key。</li>
+        <li>设置 → 新增服务商 → 类型选“Anthropic / Claude”。</li>
+        <li>Base URL：<code>https://api.anthropic.com/v1</code>；模型填写 Anthropic 实际模型 ID，例如 <code>claude-sonnet-4-20250514</code>。</li>
+        <li>保存并验证。Claude 使用 Anthropic Messages 协议，不是 OpenAI 兼容协议。</li>
+      </ol>
+
+      <h3>OpenAI 兼容 / 自定义服务商</h3>
+      <ol>
+        <li>设置 → 新增服务商 → 类型选“OpenAI 兼容/自定义”。</li>
+        <li>Base URL 填到 <code>/v1</code> 级别，例如 <code>https://your-host/v1</code>；Multi 会请求 <code>/chat/completions</code>。</li>
+        <li>填 API Key 和模型 ID，保存验证。</li>
+        <li>点“自动补充模型”读取该服务商的 <code>/v1/models</code>；没有目录接口时手动新增。</li>
+      </ol>
+      <div class="note warn"><b>不要</b>在 Base URL 后面重复写 <code>/chat/completions</code>；也不要手动添加服务商目录里不存在的模型 ID，否则调用会失败。</div>
+
+      <h3>通用验证与故障</h3>
+      <table><tr><th>现象</th><th>处理</th></tr>
+        <tr><td>401 / 403</td><td>Key 错误、过期或没有该模型权限；重新创建 Key。</td></tr>
+        <tr><td>404</td><td>Base URL 或模型 ID 错误；检查是否多写/少写 <code>/v1</code>。</td></tr>
+        <tr><td>402 / 余额不足</td><td>充值；或让大脑跳过该服务商。</td></tr>
+        <tr><td>429</td><td>限流；降低并发或稍后重试。</td></tr>
+        <tr><td>模型不存在</td><td>先用“自动补充模型”或服务商目录确认真实 ID。</td></tr>
+        <tr><td>Codex 找不到</td><td>确认 <code>codex login status</code> 正常，重启 Multi。</td></tr>
+        <tr><td>PowerShell 禁止运行 codex.ps1</td><td>这是系统脚本策略；Multi 直接调用 codex.exe，不受影响。</td></tr>
+      </table>
     </section>
 
     <section id="brain">
