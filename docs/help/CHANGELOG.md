@@ -40,8 +40,9 @@ npm run check:help
 ### 新增帮助群
 
 - 群名：`Multi 使用帮助`
-- 专属帮助 Agent，只回答 Multi 使用问题，不改源码、不执行代码任务。
-- 系统提示以 `dashboard/help.html` 为准。
+- 已加入 DeepSeek、GPT、Qwen、Kimi K3、豆包、Codex、WorkBuddy。
+- 不 @ 时全员回复；建议 @ 指定模型。
+- 专属帮助提示，只回答 Multi 使用问题，不改源码、不执行代码任务。
 
 ### 文档维护规则
 

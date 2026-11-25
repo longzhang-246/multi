@@ -170,7 +170,7 @@
     }
     if (!mapped.some((m) => m.role === 'deliver')) {
       const review = mapped.find((m) => m.role === 'review') || mapped[0];
-      if (review) mapped.push({ ...review, id: `${review.id}-deliver-step`, role: 'deliver', roleLabel: '交付 Agent（复用审查）' });
+      if (review) mapped.push({ ...review, id: `${review.id}-deliver-step`, role: 'deliver', roleLabel: '交付 Agent（复用审查）', synthetic: true });
     }
     return mapped;
   }
