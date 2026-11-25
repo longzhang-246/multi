@@ -400,6 +400,10 @@ async function createDashboard() {
   const classicDashboard = process.env.MDC_CLASSIC_DASHBOARD === '1' || capture || dashboardTest || visualTest;
   const dashboardPath = classicDashboard ? '/' : '/group-chat.html';
   await mainWindow.loadURL(`${serverUrl}${dashboardPath}`);
+  if (!mainWindow.isDestroyed()) {
+    mainWindow.setTitle('Multi');
+    mainWindow.on('page-title-updated', (event) => { event.preventDefault(); mainWindow.setTitle('Multi'); });
+  }
   if (process.env.MDC_UI_TEST_MODE === '1') {
     await mainWindow.webContents.executeJavaScript('window.__MDC_UI_TEST_MODE = true;');
   }
