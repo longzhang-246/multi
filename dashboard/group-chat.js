@@ -807,14 +807,40 @@
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);
     if (!group?.projectId) return;
-    const name = window.prompt('新的项目群名称', group.name);
-    if (!name || !name.trim() || name.trim() === group.name) return;
-    try {
-      await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'PATCH', body: JSON.stringify({ name: name.trim() }) });
-      document.querySelector('#infoDialog').close();
-      await loadAll();
-      B.toast('群聊已重命名');
-    } catch (error) { B.toast('重命名失败：' + error.message); }
+    let dialog = document.querySelector('#renameGroupDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'renameGroupDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(420px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>重命名群聊</h2><p>只修改群名称，不影响项目、源码、任务和历史。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><label class="label" for="renameGroupInput">新的群名称</label><input class="field" id="renameGroupInput" maxlength="120" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn primary" id="renameGroupSave" type="button">保存名称</button><span id="renameGroupStatus" class="status"></span></div><div class="dialog-actions"><button class="btn" id="renameGroupCancel" type="button">取消</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#renameGroupCancel').addEventListener('click', () => dialog.close());
+    }
+    const input = dialog.querySelector('#renameGroupInput');
+    const status = dialog.querySelector('#renameGroupStatus');
+    const save = dialog.querySelector('#renameGroupSave');
+    status.textContent = '';
+    input.value = group.name;
+    if (!dialog.open) dialog.showModal();
+    setTimeout(() => { input.focus(); input.select(); }, 30);
+    const submit = async () => {
+      const name = input.value.trim();
+      if (!name) { status.textContent = '群名称不能为空'; return; }
+      if (name === group.name) { dialog.close(); return; }
+      save.disabled = true;
+      try {
+        await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+        dialog.close();
+        await loadAll();
+        B.toast('群聊已重命名为「' + name + '」');
+      } catch (error) { status.textContent = '失败：' + error.message; }
+      finally { save.disabled = false; }
+    };
+    save.onclick = (click) => { click.preventDefault(); submit(); };
+    input.onkeydown = (key) => {
+      if (key.key === 'Enter') { key.preventDefault(); submit(); }
+      if (key.key === 'Escape') dialog.close();
+    };
   }
   async function deleteRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
