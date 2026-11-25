@@ -1009,6 +1009,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (allDone) {
           report.resolution = report.items.map((entry: any) => `✓ ${entry.text}`).join('\n');
           report.resolvedAt = nowIso();
+          try {
+            const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
+            collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
+              content: `@${report.reporterName || '群大脑'} 建议「${report.title}」整改清单已全部完成：\n${report.resolution}`,
+              senderAgentId: report.leaderAgentId || undefined,
+              receiverAgentId: report.reporterAgentId || undefined,
+              messageType: 'system_event',
+            });
+          } catch { /* source group may have been removed */ }
         }
         writeSoftwareReports(reports);
         const conversation = collaboration.ensureDefault(projectId);
@@ -1016,6 +1025,40 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           content: `${item.done ? '【已处理】' : '【重新打开】'}${item.text}${allDone ? '\n整改清单已全部完成。' : ''}`,
           messageType: 'system_event',
         });
+        return writeJson(res, 200, { report });
+      }
+      const softwareReportDismissMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/dismiss$/.exec(pathname);
+      if (softwareReportDismissMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(softwareReportDismissMatch[1]);
+        const reportId = decodeURIComponent(softwareReportDismissMatch[2]);
+        const project = store.getProject(projectId);
+        if (!project || !isSuggestion(project)) return writeJson(res, 403, { error: '只有建议群可以判断建议' });
+        const body = await readBody(req);
+        const reason = String(body.reason || '').trim().slice(0, 2000);
+        if (!reason) return writeJson(res, 400, { error: '请填写不需要修改的原因' });
+        const reports = readSoftwareReports();
+        const report = reports.find((item) => item.id === reportId);
+        if (!report) return writeJson(res, 404, { error: '建议不存在' });
+        report.status = 'resolved';
+        report.resolution = `无需修改：${reason}`;
+        report.noChange = true;
+        report.resolvedAt = nowIso();
+        report.updatedAt = nowIso();
+        writeSoftwareReports(reports);
+        const conversation = collaboration.ensureDefault(projectId);
+        collaboration.appendMessage(projectId, conversation.id, {
+          content: `【无需修改】${report.title}\n理由：${reason}`,
+          messageType: 'system_event',
+        });
+        try {
+          const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
+          collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
+            content: `@${report.reporterName || '群大脑'} 建议群判断不需要修改：${report.title}\n理由：${reason}`,
+            senderAgentId: report.leaderAgentId || undefined,
+            receiverAgentId: report.reporterAgentId || undefined,
+            messageType: 'system_event',
+          });
+        } catch { /* source group may have been removed */ }
         return writeJson(res, 200, { report });
       }
       const softwareReportActionMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(process|resolve)$/.exec(pathname);
@@ -1056,7 +1099,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         try {
           const sourceConversation = collaboration.ensureDefault(report.sourceProjectId);
           collaboration.appendMessage(report.sourceProjectId, sourceConversation.id, {
-            content: `【建议群回复给群管理 ${report.reporterName || '群管理'}】关于“${report.title}”：${report.resolution}`,
+            content: `@${report.reporterName || '群大脑'} 建议群已处理「${report.title}」：${report.resolution}`,
             senderAgentId: report.leaderAgentId || undefined,
             receiverAgentId: report.reporterAgentId || undefined,
             messageType: 'system_event',
