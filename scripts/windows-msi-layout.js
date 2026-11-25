@@ -22,7 +22,7 @@ function directoryContents(folder, root = false) {
     if (!entry.isFile()) throw new Error('Unexpected packaging entry: ' + location);
     refs.push(`<ComponentRef Id="Component${id}"/>`);
     const shortcut = root && entry.name === 'Multi-AI Studio.exe'
-      ? '<Shortcut Id="StudioStart" Directory="ProgramMenuFolder" Name="Multi-AI Studio" WorkingDirectory="INSTALLFOLDER" Advertise="yes"/>'
+      ? '<Shortcut Id="StudioStart" Directory="ProgramMenuFolder" Name="Multi" WorkingDirectory="INSTALLFOLDER" Advertise="yes"/>'
       : '';
     return `<Component Id="Component${id}" Guid="*"><File Id="File${id}" Source="${xml(location)}" KeyPath="yes">${shortcut}</File></Component>`;
   }).join('\n');
@@ -31,8 +31,8 @@ function directoryContents(folder, root = false) {
 const contents = directoryContents(path.resolve(source), true);
 fs.writeFileSync(output, `<?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Multi-AI Studio" Manufacturer="Multi-AI Studio" Version="${version}" UpgradeCode="92139C4A-F45D-40A6-8A9C-9F4C1CDE60FB" Scope="perUser">
-    <MajorUpgrade DowngradeErrorMessage="A newer Multi-AI Studio is installed." />
+  <Package Name="Multi" Manufacturer="Multi" Version="${version}" UpgradeCode="92139C4A-F45D-40A6-8A9C-9F4C1CDE60FB" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer Multi is installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
     <StandardDirectory Id="ProgramMenuFolder"/>
     <StandardDirectory Id="LocalAppDataFolder">

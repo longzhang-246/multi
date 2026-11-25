@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi</title>
+<style>
+  :root{--ink:#eaf5ee;--muted:#8aa697;--green:#7fe0aa;--deep:#07130d}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:transparent}
+  body{font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+  .shell{position:relative;height:100%;display:grid;place-items:center;background:radial-gradient(120% 120% at 15% 0%,#123c2a 0%,#091a12 48%,#050d09 100%);border:1px solid rgba(127,224,170,.18);border-radius:16px;overflow:hidden}
+  .shell:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 120deg,transparent 0 38%,rgba(127,224,170,.18) 46%,transparent 54% 100%);animation:sweep 5s linear infinite}
+  .shell:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 0 40%,rgba(255,255,255,.05) 50%,transparent 60% 100%);animation:sheen 3.2s ease-in-out infinite}
+  .content{position:relative;z-index:2;text-align:center;transform:translateY(-2px)}
+  .mark{width:84px;height:84px;margin:0 auto 17px;position:relative;display:grid;place-items:center}
+  .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(127,224,170,.5);animation:pulse 2.1s ease-in-out infinite}
+  .ring:nth-child(2){inset:9px;border-color:rgba(127,224,170,.25);animation-delay:.35s}
+  .core{width:52px;height:52px;border-radius:15px;background:linear-gradient(145deg,#a7f3c8,#43bd82);color:#07301e;display:grid;place-items:center;font-size:29px;font-weight:900;box-shadow:0 0 40px rgba(92,224,151,.45)}
+  h1{font-size:36px;letter-spacing:-.04em;margin:0;font-weight:800}
+  h1 span{color:var(--green)}
+  .version{margin:5px 0 0;color:var(--muted);font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+  .line{width:190px;height:3px;border-radius:99px;background:rgba(255,255,255,.08);margin:24px auto 0;overflow:hidden}
+  .line i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:load 1.35s ease-in-out infinite}
+  .hint{margin-top:10px;font-size:9px;color:#6e8b7c;letter-spacing:.08em}
+  @keyframes pulse{0%,100%{transform:scale(.92);opacity:.35}50%{transform:scale(1.06);opacity:.9}}
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  @keyframes sheen{0%,100%{transform:translateX(-35%);opacity:.4}50%{transform:translateX(35%);opacity:1}}
+  @keyframes load{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+</style>
+</head>
+<body>
+  <div class="shell">
+    <div class="content">
+      <div class="mark"><span class="ring"></span><span class="ring"></span><span class="core">M</span></div>
+      <h1>Multi<span>.</span></h1>
+      <p class="version" id="version">2.0.0</p>
+      <div class="line"><i></i></div>
+      <div class="hint">正在启动项目群聊与模型调度</div>
+    </div>
+  </div>
+  <script>
+    const version = new URLSearchParams(location.search).get('version');
+    if (version) document.getElementById('version').textContent = 'VERSION ' + version;
+  </script>
+</body>
+</html>

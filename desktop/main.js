@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+const appVersion = require('../package.json').version;
 ipcMain.handle('mdc:open-external', async (_event, url) => {
   const target = String(url || '');
   if (!/^https?:\/\//i.test(target)) throw new Error('只允许打开 HTTP(S) 链接');
@@ -33,7 +34,7 @@ ipcMain.handle('mdc:open-settings', async () => {
     height: 820,
     minWidth: 860,
     minHeight: 640,
-    title: 'Multi-AI Studio · 设置',
+    title: 'Multi',
     backgroundColor: '#f3f7f4',
     parent: mainWindow || undefined,
     show: false,
@@ -76,6 +77,8 @@ let serverUrl = null;
 let supervisorToken = '';
 let dashboardToken = '';
 let mainWindow = null;
+let splashWindow = null;
+let splashShownAt = 0;
 let settingsWindow = null;
 let visualWindows = null;
 let supervisorChild = null;
@@ -347,6 +350,33 @@ function registerRemoteIpc() {
   );
 }
 
+async function showSplash() {
+  if (splashWindow && !splashWindow.isDestroyed()) return;
+  splashWindow = new BrowserWindow({
+    width: 560,
+    height: 340,
+    frame: false,
+    resizable: false,
+    movable: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    backgroundColor: '#07130d',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  splashShownAt = Date.now();
+  await splashWindow.loadFile(path.join(__dirname, 'splash.html'), { query: { version: appVersion } });
+  if (splashWindow && !splashWindow.isDestroyed()) splashWindow.show();
+}
+
+async function closeSplash() {
+  if (!splashWindow || splashWindow.isDestroyed()) return;
+  const remaining = Math.max(0, 1400 - (Date.now() - splashShownAt));
+  if (remaining) await delay(remaining);
+  if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
+  splashWindow = null;
+}
+
 async function createDashboard() {
   const credential = await issueCredential('dashboard');
   dashboardToken = credential?.token || '';
@@ -356,7 +386,7 @@ async function createDashboard() {
     minWidth: 1100,
     minHeight: 720,
     backgroundColor: '#080b11',
-    title: 'Multi-AI Dev Console',
+    title: 'Multi',
     icon: path.join(root, 'assets', 'icon.png'),
     show: false,
     webPreferences: {
@@ -374,6 +404,7 @@ async function createDashboard() {
     await mainWindow.webContents.executeJavaScript('window.__MDC_UI_TEST_MODE = true;');
   }
   if (!mainWindow.isDestroyed()) mainWindow.show();
+  await closeSplash();
   mainWindow.on('closed', () => {
     windowTokens.delete(String(mainWindow.id));
     mainWindow = null;
@@ -646,6 +677,7 @@ async function start() {
     return;
   }
 
+  if (!capture && !dashboardTest && !visualTest && process.env.MDC_NO_SPLASH !== '1') await showSplash();
   const supervisor = await ensureSupervisor();
   serverUrl = supervisor.url;
   supervisorToken = supervisor.token;

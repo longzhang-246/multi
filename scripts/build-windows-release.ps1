@@ -61,7 +61,7 @@ $version = (Get-Content (Join-Path $repo 'package.json') -Raw | ConvertFrom-Json
 $wxs = Join-Path $stageRoot 'release.wxs'
 node (Join-Path $PSScriptRoot 'windows-msi-layout.js') $payload $version $wxs
 if ($LASTEXITCODE -ne 0) { throw 'Installer layout generation failed' }
-$installer = Join-Path $outRoot "Multi-AI-Studio-$version-win-x64.msi"
+$installer = Join-Path $outRoot "Multi-$version-win-x64.msi"
 & $Wix build -arch x64 -o $installer $wxs
 if ($LASTEXITCODE -ne 0) { throw 'WiX build failed' }
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLowerInvariant()
