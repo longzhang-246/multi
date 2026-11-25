@@ -1675,20 +1675,28 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const provider = settingsCenter.listProviders().find((item) => item.id === providerId);
             if (!provider) return writeJson(res, 404, { error: 'Provider 不存在' });
             if (provider.kind === 'codex' || provider.kind === 'scripted') return writeJson(res, 400, { error: '该服务商不支持模型目录发现' });
+            const fallbackCatalog: Record<string, string[]> = {
+              qwen: ['qwen-max', 'qwen-plus', 'qwen-turbo', 'qwen-long'],
+              deepseek: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-flash'],
+              openai: ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1'],
+            };
+            const known = [...new Set([...(provider.models || []).map((model) => model.modelId), ...(fallbackCatalog[provider.kind] || [])])];
             const resolved = settingsCenter.providerSecret(providerId);
-            if (!resolved.apiKey) return writeJson(res, 400, { error: 'Provider 未配置 API Key' });
+            if (!resolved.apiKey) return writeJson(res, 200, { models: known, source: 'catalog', note: '未配置 Key，返回内置候选' });
             try {
               const endpoint = probeEndpoint(provider.baseUrl, provider.kind);
               const response = await fetch(`${endpoint}/models`, {
                 headers: { authorization: `Bearer ${resolved.apiKey}` }, signal: AbortSignal.timeout(15000),
               });
               const text = await response.text();
-              if (!response.ok) return writeJson(res, 400, { error: `模型目录请求失败：HTTP ${response.status}` });
+              if (!response.ok) return writeJson(res, 200, { models: known, source: 'catalog', note: `服务商模型目录 HTTP ${response.status}，返回内置候选` });
               let parsed: any; try { parsed = JSON.parse(text); } catch { parsed = {}; }
               const list = Array.isArray(parsed.data) ? parsed.data : Array.isArray(parsed.models) ? parsed.models : [];
-              const ids = [...new Set(list.map((item: any) => String(item.id || item.model || '').trim()).filter(Boolean))].sort();
-              return writeJson(res, 200, { models: ids });
-            } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+              const ids = [...new Set([...known, ...list.map((item: any) => String(item.id || item.model || '').trim()).filter(Boolean)])].sort();
+              return writeJson(res, 200, { models: ids, source: list.length ? 'provider' : 'catalog' });
+            } catch (error) {
+              return writeJson(res, 200, { models: known, source: 'catalog', note: `模型目录失败，返回内置候选：${(error as Error).message}` });
+            }
           }
           const modelMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)$/.exec(pathname);
           const priceMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)\/price$/.exec(pathname);
