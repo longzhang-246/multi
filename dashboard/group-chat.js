@@ -81,6 +81,9 @@
     if (value.includes('anthropic') || value.includes('claude')) return 'brand-anthropic';
     if (value.includes('qwen') || value.includes('通义')) return 'brand-qwen';
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
+    if (value.includes('doubao') || value.includes('豆包')) return 'brand-doubao';
+    if (value.includes('workbuddy') || value.includes('work buddy')) return 'brand-workbuddy';
+    if (value.includes('kimi') || value.includes('moonshot')) return 'brand-kimi';
     return '';
   }
   function providerApiLink(provider) {
@@ -120,6 +123,9 @@
     if (value.includes('anthropic') || value.includes('claude')) return 'assets/providers/anthropic.svg';
     if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
+    if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.svg';
+    if (value.includes('workbuddy') || value.includes('work buddy')) return 'assets/providers/workbuddy.svg';
+    if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.svg';
     return '';
   }
   function modelFor(agent) {
