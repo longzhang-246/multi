@@ -455,11 +455,11 @@ function hideMention(){$('#mention').hidden=true;mentionIndex=-1}
 function openMention(filter=''){
   const g=active(),q=filter.toLowerCase();const list=g.members.filter(m=>!q||m.name.toLowerCase().includes(q)||role(m)[2].includes(q));
   mentionIndex=list.length?0:-1;$('#mention').hidden=false;
-  $('#mention').innerHTML='<div class="mention-title">指定 Agent · 输入 @ 选择</div>'+(list.length?list.map((m,i)=>`<button class="mention-item ${i===0?'active':''}" data-mention="${m.id}" type="button">${av(m)}<span class="name">${esc(m.name)}</span><span class="role">${esc(role(m)[2])} Agent</span><span class="model">${esc(m.model)}</span></button>`).join(''):'<div class="empty" style="padding:7px">没有匹配的 Agent</div>');
+  $('#mention').innerHTML='<div class="mention-title">指定 Agent · 输入 @ 选择</div>'+(list.length?list.map((m,i)=>`<button class="mention-item ${i===0?'active':''}" data-mention="${m.id}" type="button">${av(m)}<span class="name">${esc(shortName(m.name))}</span><span class="role">${esc(role(m)[2])} Agent</span><span class="model">${esc(m.model)}</span></button>`).join(''):'<div class="empty" style="padding:7px">没有匹配的 Agent</div>');
 }
 function insertMention(id){
   const g=active(),m=member(g,id),input=$('#input');const pos=input.selectionStart||input.value.length;const before=input.value.slice(0,pos),after=input.value.slice(input.selectionEnd||pos);const at=before.lastIndexOf('@');const prefix=at>=0?before.slice(0,at):before;
-  input.value=prefix+'@'+m.name+' '+after;const p=(prefix+'@'+m.name+' ').length;input.setSelectionRange(p,p);input.focus();hideMention();g.draft=input.value;$('#draft').textContent='草稿已保留';$('#send').disabled=!input.value.trim();
+  input.value=prefix+'@'+shortName(m.name)+' '+after;const p=(prefix+'@'+shortName(m.name)+' ').length;input.setSelectionRange(p,p);input.focus();hideMention();g.draft=input.value;$('#draft').textContent='草稿已保留';$('#send').disabled=!input.value.trim();
 }
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2600)}
 
