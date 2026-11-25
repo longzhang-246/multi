@@ -208,6 +208,7 @@ export async function chatWithProvider(input: ProviderProbeInput & {
   const endpoint = probeEndpoint(input.baseUrl, input.kind);
   const requestId = `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const started = Date.now();
+  const isKimiK3 = /kimi[-_]?k3|\bk3\b/i.test(input.model);
   const tokenField = input.kind === 'openai' && /^(gpt-6|gpt-5|o\d)/i.test(input.model)
     ? 'max_completion_tokens'
     : 'max_tokens';
@@ -215,7 +216,7 @@ export async function chatWithProvider(input: ProviderProbeInput & {
     model: input.model,
     messages: input.messages,
     stream: false,
-    [tokenField]: Math.max(64, Math.min(2048, input.maxOutputTokens || 512)),
+    [tokenField]: Math.max(64, Math.min(isKimiK3 ? 8192 : 2048, input.maxOutputTokens || (isKimiK3 ? 4096 : 512))),
   };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 60000);
@@ -238,7 +239,10 @@ export async function chatWithProvider(input: ProviderProbeInput & {
         reason: redact(`HTTP ${response.status} · ${errorMessage(parsed, `HTTP ${response.status}`)}`, input.apiKey).slice(0, 800),
       };
     }
-    const content = parsed?.choices?.[0]?.message?.content;
+    const message = parsed?.choices?.[0]?.message;
+    const content = typeof message?.content === 'string' && message.content.trim()
+      ? message.content
+      : typeof message?.reasoning_content === 'string' ? message.reasoning_content : '';
     if (typeof content !== 'string' || !content.trim()) {
       return { ok: false, endpoint, model: input.model, httpStatus: response.status, latencyMs: Date.now() - started,
         requestId, reason: '模型响应没有有效内容' };
