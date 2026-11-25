@@ -878,6 +878,80 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         writePlanChanges(requests);
         return writeJson(res, 201, { request, task, approved: true, reason: request.decisionReason });
       }
+      const discussMatch = /^\/api\/projects\/([^/]+)\/discuss$/.exec(pathname);
+      if (discussMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(discussMatch[1]);
+        const body = await readBody(req);
+        const goal = String(body.goal || '').trim();
+        if (!goal) return writeJson(res, 400, { error: '讨论内容必填' });
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+        const members = team.members.filter((member) => member.enabled);
+        if (!members.length) return writeJson(res, 409, { error: '项目群没有启用的成员' });
+        const resolve = (agentId: string) => {
+          const agent = settingsCenter.listAgents().find((item) => item.id === agentId);
+          if (!agent) return null;
+          const provider = settingsCenter.listProviders().find((item) => item.id === agent.providerId && item.enabled);
+          const model = provider?.models.find((item) => item.modelId === agent.modelId && item.enabled)
+            || provider?.models.find((item) => item.enabled);
+          if (!provider || !model || provider.kind === 'codex' || provider.kind === 'scripted') return null;
+          try {
+            const secret = settingsCenter.providerSecret(provider.id);
+            if (secret.storage !== 'readable' || !secret.apiKey) return null;
+            return { agent, provider, model, apiKey: secret.apiKey };
+          } catch { return null; }
+        };
+        const leadMember = members.find((member) => member.isLead)
+          || members.find((member) => ['planner', 'integrator'].includes(member.projectRole))
+          || members[0];
+        const ordered = [leadMember, ...members.filter((member) => member.agentId !== leadMember.agentId)];
+        const chosen = ordered.map((member) => ({ member, resolved: resolve(member.agentId) })).filter((item) => item.resolved).slice(0, 4);
+        if (!chosen.length) return writeJson(res, 409, { error: '项目群没有可用的真实对话模型' });
+        const conversation = collaboration.ensureDefault(projectId);
+        const shared = engineeringRules.selectRules({ text: goal, role: 'planner', projectId, stage: 'discussion' })
+          .filter((rule) => rule.key.startsWith('experience:')).slice(0, 3)
+          .map((rule) => `- ${rule.content}`).join('\n').slice(0, 900);
+        const experienceText = shared ? `\n团队共享经验（必须避免重复犯错）：\n${shared}` : '';
+        const roleLabel: Record<string, string> = { planner: '负责人', worker: '开发', reviewer: '审查', tester: '测试', integrator: '集成/交付', fixer: '修复' };
+        const tone: Record<string, string> = {
+          planner: '性格果断、直接、有担当：你拍板并承担结果，不搞平等投票。',
+          worker: '性格务实、直接、有工程判断：你会说明风险，也会提出更好的实现建议，但最终服从负责人。',
+          reviewer: '性格严谨、略带怀疑：你负责挑问题，允许提出异议和建议，但不擅自改主计划。',
+          tester: '性格谨慎、重证据：你只认测试结果和复现步骤，可以要求补充验证。',
+          integrator: '性格稳健、交付导向：你关注合并风险、验收和可回滚性。',
+          fixer: '性格克制、聚焦问题：你只修根因，不做无关改动。',
+        };
+        const records = [];
+        let leadMessage = '';
+        for (const item of chosen) {
+          const resolved = item.resolved!;
+          const role = roleLabel[item.member.projectRole] || roleLabel[resolved.agent.role] || '成员';
+          const isLead = item.member.agentId === leadMember.agentId;
+          const persona = (resolved.agent.systemPrompt || resolved.agent.description || '').slice(0, 260);
+          const system = isLead
+            ? `你是项目群负责人和规划者。${tone.planner} 你有权决定方案和分工，必须直接下发任务，不搞平等投票；可以听取成员建议，但最终由你裁决并对结果负责。${persona}${experienceText} 只输出1-3句中文，明确谁负责什么、验收标准是什么，不要长篇。`
+            : `你是项目群的${role}。${tone[resolved.agent.role] || tone.worker} 你尊重负责人的最终决定，但必须提出自己的专业判断、一条建议或异议；不能自行修改主计划。${persona}${experienceText} 只输出1-2句中文，不要长篇。`;
+          const user = isLead
+            ? `用户任务：${goal}\n请作为负责人判定可行方案、任务拆分和负责人分工，直接对团队下发；对后续结果负责。`
+            : `用户任务：${goal}\n负责人刚才下发：${leadMessage}\n请以${role}身份回应负责人：你负责的部分、风险、建议或需要确认的事项。你有建议权，但不要越权改主计划。`;
+          const result = await chatWithProvider({
+            kind: resolved.provider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
+            apiKey: resolved.apiKey, model: resolved.model.modelId, baseUrl: resolved.provider.baseUrl,
+            messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+            maxOutputTokens: 240,
+          });
+          if (!result.ok || !String(result.content || '').trim()) continue;
+          const content = String(result.content).replace(/\s+/g, ' ').trim().slice(0, 700);
+          if (isLead) leadMessage = content;
+          const message = collaboration.appendMessage(projectId, conversation.id, {
+            senderAgentId: resolved.agent.id, content, messageType: 'agent_message',
+          });
+          records.push({ id: message.id, agentId: resolved.agent.id, agentName: resolved.agent.name, role, content, isLead });
+        }
+        if (!records.length) return writeJson(res, 409, { error: '规划者和成员均未能产生真实回复' });
+        return writeJson(res, 201, { conversationId: conversation.id, messages: records });
+      }
       const conversationListMatch = /^\/api\/projects\/([^/]+)\/conversations$/.exec(pathname);
       if (conversationListMatch && (req.method === 'GET' || req.method === 'POST')) {
         const projectId = decodeURIComponent(conversationListMatch[1]);

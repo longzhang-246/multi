@@ -256,6 +256,54 @@ export class EngineeringRuleCenter {
     return { blocked: defects.length > 0, defects, reason: defects.length ? `存在未关闭 ${defects.map((d) => d.severity).join('/')} 缺陷` : undefined };
   }
 
+  /** 自动把任务中的问题与解决思路沉淀为可供后续 Agent 选用的经验规则。 */
+  recordRunExperience(report: any): EngineeringRule[] {
+    if (!report || !Array.isArray(report.tasks)) return [];
+    const lessons: EngineeringRule[] = [];
+    for (const task of report.tasks) {
+      const role = String(task.role || 'worker');
+      const status = String(task.status || '');
+      const reviewIssues = Array.isArray(task.reviewIssues) ? task.reviewIssues : [];
+      const failed = ['Failed', 'Blocked'].includes(status);
+      const fixed = status === 'Completed' && ['fixer'].includes(role);
+      if (!failed && !fixed && !reviewIssues.length) continue;
+      const problem = String(
+        reviewIssues[0] || task.lastError || report.blockedReason ||
+        (fixed ? '此前任务失败，后续修复完成' : `任务 ${status}`)
+      ).slice(0, 500);
+      const solution = fixed
+        ? '保留失败检查点，按根因修复；修复后重新测试并通过 Review。'
+        : failed
+          ? '先读取失败日志与检查点，缩小改动范围，补充测试后重试；不要重复已完成工作。'
+          : '按审查问题补测试/修正边界；重新测试后再交付。';
+      const normalized = problem.toLowerCase().replace(/\s+/g, ' ').trim();
+      let hash = 0;
+      for (let i = 0; i < normalized.length; i += 1) hash = (hash * 31 + normalized.charCodeAt(i)) >>> 0;
+      const key = `experience:${role}:${task.provider || 'unknown'}:${hash}`;
+      const content = `角色：${role}；模型：${task.provider || 'unknown'}；问题：${problem}；解决：${solution}`;
+      const existing = this.data.rules.find((rule) => rule.key === key);
+      if (existing) {
+        existing.content = content;
+        existing.updatedAt = nowIso();
+        existing.version += 1;
+        this.save();
+        lessons.push(existing);
+        continue;
+      }
+      const rule = this.addRule({
+        key,
+        name: `经验：${String(task.title || task.key || role).slice(0, 100)}`,
+        content,
+        appliesTo: [role],
+        providers: task.provider ? [task.provider] : [],
+        level: 'low', state: 'ACTIVE', enforced: true,
+        check: { type: 'manual' }, action: 'warn', relatedErrors: [],
+      }, 'system').rule;
+      lessons.push(rule);
+    }
+    return lessons;
+  }
+
   addRule(input: Partial<EngineeringRule> & Pick<EngineeringRule, 'name' | 'content'>, actor: RuleSource = 'unknown'): { rule: EngineeringRule; conflict?: RuleConflict } {
     const ai = !['user', 'system'].includes(actor);
     const state: RuleState = input.state || (ai ? 'DRAFT' : (input.enforced === true ? 'ACTIVE' : 'PENDING_REVIEW'));
@@ -469,6 +517,14 @@ export class EngineeringRuleCenter {
       .map((r) => ({ r, score: [r.name, r.content, r.key].filter((v) => v && text.includes(v.toLowerCase().slice(0, 12))).length }))
       .sort((a, b) => b.score - a.score || a.r.key.localeCompare(b.r.key))
       .slice(0, Math.max(1, input.limit || 8)).map((x) => x.r);
+    // 经验区是全局大脑：不按当前项目/角色过滤，所有模型都读取最近的高价值经验。
+    const sharedExperience = this.data.rules
+      .filter((r) => r.state === 'ACTIVE' && r.enforced && r.key.startsWith('experience:'))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, 5);
+    for (const rule of sharedExperience) {
+      if (!relevant.some((item) => item.ruleId === rule.ruleId)) relevant.push(rule);
+    }
     for (const rule of relevant) {
       this.data.reads.push({ id: newId('read'), ruleId: rule.ruleId, taskId: input.taskId, runId: input.runId, projectId: input.projectId, stage: input.stage || 'planner', provider: input.provider, version: rule.version, at: nowIso() });
     }

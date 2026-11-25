@@ -304,8 +304,8 @@ export class AgentRuntime {
         runId,
         workspacePath: workspace.path,
         artifactDir,
-        prompt: this.buildPrompt(task),
-        handoffPrompt: task.handoffId ? this.buildPrompt(task) : '',
+        prompt: this.buildPrompt(task, agent),
+        handoffPrompt: task.handoffId ? this.buildPrompt(task, agent) : '',
         signal,
         tools: {
           writeFile: async (relativePath, content) => {
@@ -789,8 +789,8 @@ export class AgentRuntime {
         workspace,
         runId,
         artifactDir,
-        prompt: this.buildPrompt(task),
-        handoffPrompt: task.handoffId ? this.buildPrompt(task) : '',
+        prompt: this.buildPrompt(task, agent),
+        handoffPrompt: task.handoffId ? this.buildPrompt(task, agent) : '',
         provider,
         signal,
         ports: {
@@ -932,23 +932,59 @@ export class AgentRuntime {
     }
   }
 
-  private buildPrompt(task: Task): string {
+  private buildPrompt(task: Task, agent?: Agent): string {
     const rules = task.ruleContext
       ? ['', '必须先遵守以下 ACTIVE 工程规则；违规会被自动阻断：', task.ruleContext]
       : [];
+    const tone: Record<string, string> = {
+      planner: '果断、直接、有担当：负责拍板和承担结果，不搞平等投票。',
+      worker: '务实、直接、有工程判断：说明风险，也提出更好的实现建议，但服从主计划。',
+      reviewer: '严谨、略带怀疑：负责挑问题，可以提出异议，但不擅自改主计划。',
+      tester: '谨慎、重证据：只认测试结果和复现步骤，可以要求补验证。',
+      integrator: '稳健、交付导向：关注合并风险、验收和回滚。',
+      fixer: '克制、聚焦根因：只修问题，不做无关改动。',
+    };
+    const personality = agent ? [
+      '',
+      `你的角色：${agent.role}；工作性格：${tone[agent.role] || '务实、直接、对结果负责'}`,
+      '你有专业判断和建议权：可以指出风险、提出更优做法；但不能擅自修改主计划或扩大文件范围。',
+    ] : [];
     const handoff = task.handoffId
       ? this.store.state.handoffs.find((candidate) => candidate.id === task.handoffId)
       : undefined;
     const context = handoff ? this.compactHandoff(handoff) : '';
+    const dependencies = this.compactDependencies(task);
     return [
       `目标：${task.title}`,
       task.description,
       `允许修改：${task.fileClaims.join(', ')}`,
       `验收：${task.acceptance.display}`,
       '不要修改验收测试；不要访问工作区之外。',
+      dependencies,
       context,
+      ...personality,
       ...rules,
     ].join('\n');
+  }
+
+  /** 所有上下游角色共享同一套压缩依赖摘要；不注入完整输出、diff 或日志。 */
+  private compactDependencies(task: Task): string {
+    const lines: string[] = [];
+    for (const id of (task.dependsOn || []).slice(0, 5)) {
+      const dependency = this.store.getTask(id);
+      if (!dependency) continue;
+      const tests = this.store.state.testResults.filter((test) => test.taskId === id).slice(-2);
+      const checkpoint = [...this.store.state.checkpoints].reverse().find((item) => item.taskId === id);
+      lines.push([
+        `依赖：${String(dependency.title || '').slice(0, 100)}`,
+        `状态：${dependency.status}`,
+        `文件：${(dependency.fileClaims || []).slice(0, 8).join(', ') || '无'}`,
+        `测试：${tests.length ? tests.map((test) => (test.passed ? '通过' : '失败')).join('/') : '无'}`,
+        `checkpoint：${checkpoint?.id || '无'}`,
+      ].join('；'));
+    }
+    if (!lines.length) return '';
+    return ['', '已完成上游摘要（只读摘要；细节按路径自行读取）：', ...lines].join('\n').slice(0, 1200);
   }
 
   /** 交接只传短摘要和指针；详细内容由下一位按需读文件/commit。 */

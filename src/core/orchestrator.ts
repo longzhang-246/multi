@@ -1691,7 +1691,10 @@ export class AutonomousOrchestrator {
       stage('provider', 'completed', `provider=${providerKind} realAi=${report.realAi}`, { provider: providerKind, realAi: report.realAi });
 
       let plan: DevelopmentPlan;
-      this.engineeringRules?.selectRules({ text: goal, provider: providerKind, role: 'planner', projectId, stage: 'planner' });
+      const plannerRules = this.engineeringRules?.selectRules({ text: goal, provider: providerKind, role: 'planner', projectId, stage: 'planner' }) || [];
+      const plannerExperience = plannerRules.filter((rule) => rule.key.startsWith('experience:')).slice(0, 3)
+        .map((rule) => `- ${rule.content}`).join('\n').slice(0, 900);
+      const plannerGoal = plannerExperience ? `${goal}\n\n团队共享经验（必须避免重复犯错）：\n${plannerExperience}` : goal;
       stage('planner', 'started', '生成开发计划');
       if (this.options.plannerMode === 'ai') {
         if (!this.options.aiPlanner) throw new Error('AI Planner 模式需要 aiPlanner；未配置，不能用规则拆分冒充 AI');
@@ -1704,7 +1707,7 @@ export class AutonomousOrchestrator {
         this.budget.preflightCall({ provider: plannerProvider });
         const scanner = new DynamicPlanner({ provider: providerKind });
         const scan = scanner.scan(project.rootPath);
-        plan = await this.options.aiPlanner.plan({ project, goal, scan });
+        plan = await this.options.aiPlanner.plan({ project, goal: plannerGoal, scan });
         this.budget.record({
           provider: plannerProvider,
           model: plannerModel,
@@ -1880,6 +1883,7 @@ export class AutonomousOrchestrator {
     report.finishedAt = report.finishedAt || nowIso();
     this.normalizeBudgetBlocked(report.projectId);
     try { this.engineeringRules?.recordRunFailure(report); } catch { /* failure recording must not hide primary error */ }
+    try { this.engineeringRules?.recordRunExperience(report); } catch { /* experience recording must not hide primary result */ }
     report.reportPath = path.join(logDir, 'report.json');
     try {
       fs.writeFileSync(report.reportPath, JSON.stringify(report, null, 2), 'utf8');

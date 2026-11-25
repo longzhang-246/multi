@@ -605,6 +605,12 @@
         await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
           method: 'POST', body: JSON.stringify({ content: text, respond: false }),
         }).catch(() => null);
+        const discussion = await api(`/api/projects/${encodeURIComponent(group.projectId)}/discuss`, {
+          method: 'POST', body: JSON.stringify({ goal: text }),
+        });
+        group.conversationId = discussion.conversationId || group.conversationId;
+        await reloadActive();
+        B.toast('负责人在群里完成分工，开始执行任务');
         const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: text }) });
         B.toast(`任务已提交 · ${run.runId || '运行中'}`);
         scheduleRefresh();
