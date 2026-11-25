@@ -851,10 +851,15 @@
       if (state !== 'connected') continue;
       for (const model of (provider.models || [])) {
         if (!model.enabled) continue;
-        models.push({ providerId: provider.id, providerName: provider.name || provider.kind, modelId: model.id, modelName: model.modelId || model.name, logo: providerLogo(provider.name || provider.kind), logoClass: providerClass(provider.name || provider.kind) });
+        models.push({ providerId: provider.id, providerName: provider.name || provider.kind, providerKind: provider.kind, modelId: model.id, modelName: model.modelId || model.name, logo: providerLogo(provider.name || provider.kind), logoClass: providerClass(provider.name || provider.kind) });
       }
     }
     return models;
+  }
+  function isGptModelValue(value) {
+    const [providerId] = String(value || '').split('|');
+    const provider = (settings?.providers || []).find((item) => item.id === providerId);
+    return String(provider?.kind || '').toLowerCase() === 'openai' || /gpt|openai/i.test(String(provider?.name || ''));
   }
   function renderConfiguredRoles() {
     const preview = document.querySelector('#rolePreview');
@@ -868,7 +873,7 @@
       const logo = model.logoClass ? `<span class="av brand ${model.logoClass}" style="width:20px;height:20px"></span>` : `<span class="av brand" style="width:20px;height:20px">${ic('key')}</span>`;
       return `<label style="display:flex;align-items:center;gap:5px;border:1px solid #e1ece5;border-radius:6px;padding:5px;background:#fbfdfb;font-size:9px;color:#587664;cursor:pointer"><input type="checkbox" data-model-pick value="${esc(model.providerId)}|${esc(model.modelId)}" checked>${logo}<span style="min-width:0"><b style="display:block;font-size:9px;color:#42614f">${esc(model.providerName)}</b><small style="display:block;font-size:8px;color:#90a297;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:95px">${esc(model.modelName)}</small></span></label>`;
     }).join('');
-    preview.innerHTML = `<div style="font-size:9px;color:#668170;margin:2px 0 5px">已连接的模型（${models.length} 个）· 勾选要加入本群的模型；角色稍后在群设置里分配</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${cards}</div>`;
+    preview.innerHTML = `<div style="font-size:9px;color:#668170;margin:2px 0 5px">已连接的模型（${models.length} 个）· GPT 默认当大脑，其他勾选模型加入为待分配成员</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${cards}</div>`;
   }
   function renderAutoRoles() {
     const target = document.querySelector('#roleAuto');
@@ -953,22 +958,32 @@
     try {
       const rootPath = document.querySelector('#newRoot')?.value.trim() || '';
       const initGit = document.querySelector('#initGit')?.checked === true;
-      const roleAgents = [];
-      for (let index = 0; index < ROLES.length; index += 1) {
-        const modelValue = models[index % models.length];
-        const permissions = [...roleDefaults(ROLES[index][0])];
-        const agent = await ensureRoleAgent(ROLES[index], modelValue, permissions, name);
-        roleAgents.push(agent);
+      const configured = configuredModels();
+      const selected = [...document.querySelectorAll('#rolePreview [data-model-pick]:checked')].map((input) => input.value);
+      let gptModel = selected.find(isGptModelValue);
+      if (!gptModel) {
+        const gptChoice = configured.find((model) => isGptModelValue(`${model.providerId}|${model.modelId}`));
+        if (gptChoice) gptModel = `${gptChoice.providerId}|${gptChoice.modelId}`;
       }
-      if (roleAgents.length < ROLES.length) throw new Error('角色组合不完整');
-      const members = roleAgents.map((agent, index) => ({ agentId: agent.id, projectRole: backendRole(ROLES[index][0]), isLead: index === 0, enabled: true, priority: 100 - index }));
+      if (!gptModel) throw new Error('至少需要一个 GPT/OpenAI 模型作为大脑');
+      const memberModels = [...new Set([...selected, gptModel])].filter((value) => value && value !== gptModel);
+      const brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], gptModel, roleDefaults('plan'), name);
+      const memberAgents = [];
+      for (const modelValue of memberModels) {
+        const agent = await ensureRoleAgent(['build', '代码实现', '成员', 'code'], modelValue, roleDefaults('build'), name);
+        memberAgents.push(agent);
+      }
+      const members = [
+        { agentId: brainAgent.id, projectRole: 'planner', isLead: true, enabled: true, priority: 100 },
+        ...memberAgents.map((agent, index) => ({ agentId: agent.id, projectRole: 'member', isLead: false, enabled: true, priority: 90 - index })),
+      ];
       const baseTeamName = `${name} · 群团队`;
       let teamName = baseTeamName;
       let teamSuffix = 2;
       while ((settings.teams || []).some((team) => team.name === teamName)) teamName = `${baseTeamName} ${teamSuffix++}`;
-      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: teamName, description: '项目群聊自动生成', members }) });
+      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: teamName, description: '项目群聊：GPT 大脑 + 待分配成员', members }) });
       const team = teamResponse.team;
-      const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: roleAgents[0].id, ...(rootPath ? { rootPath, initGit } : {}) }) });
+      const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: brainAgent.id, ...(rootPath ? { rootPath, initGit } : {}) }) });
       document.querySelector('#newDialog').close();
       settings = await api('/api/settings');
       await loadAll();
