@@ -11,7 +11,7 @@ import path from 'node:path';
 import { URL } from 'node:url';
 import { StateStore, nowIso, newId } from './core/store';
 import { runDemo } from './core/demo';
-import { CodexProvider } from './core/providers/codex';
+import { CodexProvider, listCodexModels } from './core/providers/codex';
 import { providerConnection } from './core/provider-connection-status';
 import { DeepSeekProvider } from './core/providers/deepseek';
 import { QwenProvider } from './core/providers/qwen-provider';
@@ -339,7 +339,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
    */
   const executionProvider = (kind: ProviderKind, model?: string, providerId?: string) => {
     if (kind === 'scripted') return new ScriptedProvider();
-    if (kind === 'codex') return new CodexProvider();
+    if (kind === 'codex') return new CodexProvider(300000, model);
     if (kind === 'claude') {
       const configured = settingsCenter.listProviders().find((provider) => provider.kind === 'claude' && provider.enabled && (!providerId || provider.id === providerId));
       let apiKey: string | undefined;
@@ -1560,7 +1560,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           try {
             let content = '';
             if (provider.kind === 'codex') {
-              const codexReply = await chatWithCodex({ messages: brainMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000 });
+              const codexReply = await chatWithCodex({ messages: brainMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000, model: model.modelId });
               if (!codexReply.ok || !codexReply.content) { lastError = `${provider.name}: ${codexReply.reason || '无回复'}`; continue; }
               content = codexReply.content;
             } else {
@@ -1871,6 +1871,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   messages: chatMessages,
                   cwd: project.rootPath || baseDir,
                   timeoutMs: 120_000,
+                  model: model.modelId,
                 });
                 reply = {
                   ok: codexReply.ok,
@@ -1947,7 +1948,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         ];
         const reply = provider.kind === 'codex'
           ? await (async () => {
-              const codexReply = await chatWithCodex({ messages: leadMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000 });
+              const codexReply = await chatWithCodex({ messages: leadMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000, model: model.modelId });
               return { ok: codexReply.ok, content: codexReply.content, reason: codexReply.reason, requestId: codexReply.requestId, httpStatus: 200, usage: codexReply.usage };
             })()
           : await chatWithProvider({
@@ -2786,7 +2787,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const providerId = decodeURIComponent(discoverMatch[1]);
             const provider = settingsCenter.listProviders().find((item) => item.id === providerId);
             if (!provider) return writeJson(res, 404, { error: 'Provider 不存在' });
-            if (provider.kind === 'codex' || provider.kind === 'scripted') return writeJson(res, 400, { error: '该服务商不支持模型目录发现' });
+            if (provider.kind === 'codex' || provider.kind === 'scripted') {
+              if (provider.kind === 'codex') {
+                const catalog = listCodexModels();
+                const known = [...new Set([...(provider.models || []).map((model) => model.modelId), ...catalog.map((model) => model.id)])];
+                return writeJson(res, 200, { models: known, catalog, source: catalog.length ? 'codex_cli' : 'catalog' });
+              }
+              return writeJson(res, 400, { error: '该服务商不支持模型目录发现' });
+            }
             const fallbackCatalog: Record<string, string[]> = {
               qwen: ['qwen-max', 'qwen-plus', 'qwen-turbo', 'qwen-long'],
               deepseek: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-flash'],

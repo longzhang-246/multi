@@ -15,6 +15,7 @@ export function chatWithCodex(input: {
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
   cwd: string;
   timeoutMs?: number;
+  model?: string;
 }): Promise<CodexChatResult> {
   const requestId = `codex_chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const exe = findExecutable();
@@ -24,6 +25,7 @@ export function chatWithCodex(input: {
   return new Promise((resolve) => {
     const child = spawn(exe, [
       'exec', '--ephemeral', '--json', '--sandbox', 'read-only', '--skip-git-repo-check',
+      ...(input.model ? ['-m', input.model] : []),
       '-C', input.cwd, prompt,
     ], { cwd: input.cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';

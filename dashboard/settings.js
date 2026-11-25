@@ -168,7 +168,7 @@ function isChatModelId(modelId, providerName) {
 async function autoDiscoverProvider(providerId, options = {}) {
   const provider = (settings.providers || []).find((item) => item.id === providerId);
   if (!provider) return { added: 0, models: [] };
-  if (!provider.hasKey && !provider.keyHint) return { added: 0, models: [], skipped: 'no-key' };
+  if (!provider.hasKey && !provider.keyHint && provider.kind !== 'codex') return { added: 0, models: [], skipped: 'no-key' };
   const result = await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/discover`, { method: 'POST', body: '{}' });
   const existing = new Set((provider.models || []).map((item) => item.modelId));
   const candidates = [...new Set((result.models || []).filter((id) => isChatModelId(id, provider.name || provider.kind)))]
@@ -187,7 +187,7 @@ async function autoDiscoverProvider(providerId, options = {}) {
 
 async function autoDiscoverAll() {
   const target = $('#formStatus') || $('#providerStatus');
-  const providers = (settings.providers || []).filter((provider) => provider.hasKey || provider.keyHint);
+  const providers = (settings.providers || []).filter((provider) => provider.hasKey || provider.keyHint || provider.kind === 'codex');
   let added = 0;
   if (target) target.textContent = `正在检查 ${providers.length} 个服务商…`;
   for (const provider of providers) {

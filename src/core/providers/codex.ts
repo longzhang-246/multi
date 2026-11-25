@@ -6,6 +6,26 @@ import { runProcess } from '../exec';
 import { modelRules } from '../model-rules';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
 
+export function listCodexModels(): Array<{ id: string; name: string }> {
+  const exe = findExecutable();
+  if (!exe) return [];
+  try {
+    const raw = execFileSync(exe, ['debug', 'models'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 30000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    const parsed = JSON.parse(raw) as { models?: Array<{ slug?: string; display_name?: string; visibility?: string; supported_in_api?: boolean }> };
+    return (parsed.models || [])
+      .filter((model) => model.slug && model.visibility === 'list' && model.supported_in_api !== false)
+      .map((model) => ({ id: String(model.slug), name: String(model.display_name || model.slug) }));
+  } catch {
+    return [];
+  }
+}
+
 export function findExecutable(): string | null {
   const explicit = process.env.CODEX_EXE;
   if (explicit && fs.existsSync(explicit)) return explicit;
@@ -47,7 +67,7 @@ export class CodexProvider implements Provider {
   readonly kind = 'codex' as const;
   private cachedHealth: { at: number; value: ProviderHealth } | null = null;
 
-  constructor(private readonly timeoutMs = 300000) {}
+  constructor(private readonly timeoutMs = 300000, private readonly model?: string) {}
 
   async health(): Promise<ProviderHealth> {
     if (this.cachedHealth && Date.now() - this.cachedHealth.at < 60000) return this.cachedHealth.value;
@@ -137,8 +157,8 @@ export class CodexProvider implements Provider {
     const result = await runProcess(
       {
         file: exe,
-        args: ['exec', '--ephemeral', '--json', '--sandbox', 'workspace-write', '-C', ctx.workspacePath, prompt],
-        display: 'codex exec',
+        args: ['exec', '--ephemeral', '--json', '--sandbox', 'workspace-write', ...(this.model ? ['-m', this.model] : []), '-C', ctx.workspacePath, prompt],
+        display: this.model ? `codex exec -m ${this.model}` : 'codex exec',
       },
       {
         cwd: ctx.workspacePath,
