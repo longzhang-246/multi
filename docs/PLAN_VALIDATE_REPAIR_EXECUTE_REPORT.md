@@ -137,14 +137,18 @@ ok 3 无法修复的空任务错误会被结构化返回
 ok 4 端到端离线：目标 → 计划 → 故意缺验收 → 自动补齐 → Scripted Worker → HTML 文件
 ```
 
-### 4.2 现有 Scheduler/Orchestrator 回归
+### 4.2 现有完整回归
 
-从仓库根目录运行：
+从仓库根目录运行全部 `dist/tests`：
 
 ```text
-node --test dist/tests/scheduler.test.js dist/tests/orchestrator.test.js dist/tests/plan-validator.test.js
-→ 14/14 passed
+node --test dist/tests
+→ tests 322
+→ pass 322
+→ fail 0
 ```
+
+同时新增链路测试 4/4 通过；Scheduler/Orchestrator 定向回归 14/14 通过。
 
 ### 4.3 真实交付文件
 
@@ -167,6 +171,8 @@ calc / 输入事件
 
 ```text
 docs/evidence/plan-validate-repair/orchestrator-report.json
+docs/evidence/plan-validate-repair/full-regression-322-tests.log
+docs/evidence/plan-validate-repair/scheduler-orchestrator-regression.log
 ```
 
 报告包含：
