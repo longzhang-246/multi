@@ -55,6 +55,7 @@ import { projectProgress } from './core/task-progress';
 import { recordPrimaryRecovery } from './core/primary-recovery';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
 import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
+import { PlanValidationError, repairAndValidatePlan } from './core/plan-validator';
 import { ROLE_PERMISSION_CAPS } from './core/agent-permissions';
 import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
@@ -3223,7 +3224,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 404, { error: '未知的编排操作' });
       }
 
-      if (req.method === 'POST' && pathname === '/api/autonomous/run') {        const body = await readBody(req);
+      if (req.method === 'POST' && pathname === '/api/autonomous/run') {
+        try {
+        const body = await readBody(req);
         const goal = String(body.goal || '').trim();
         const projectId = String(body.projectId || '');
         if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
@@ -3251,12 +3254,25 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
+          planTransform: (plan) => repairAndValidatePlan(plan).plan,
+          payloads: testMode && body.payloads && typeof body.payloads === 'object' ? body.payloads as Record<string, string> : undefined,
           providerFactory: executionProvider,
           agentSelector: (role, task) => selectProjectAgent(task.projectId, role, undefined, task),
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         });
         const report = await orchestrator.run(projectId, goal);
         return writeJson(res, report.ok ? 200 : 409, { report });
+      } catch (error) {
+        if (error instanceof PlanValidationError) {
+          return writeJson(res, 422, {
+            error: '计划校验失败，已保留未修复问题',
+            errorCode: 'PLAN_INVALID',
+            planId: error.planId,
+            issues: error.issues,
+          });
+        }
+        throw error;
+      }
       }
 
       const recoveryMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/primary-recovery$/);

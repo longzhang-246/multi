@@ -1,0 +1,124 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { AutonomousOrchestrator } from '../src/core/orchestrator';
+import { StateStore } from '../src/core/store';
+import { repairAndValidatePlan, validateExecutionPlan } from '../src/core/plan-validator';
+import { tempDir } from './helpers';
+import type { DevelopmentPlan } from '../src/core/planner';
+
+function git(root: string, args: string[]): string {
+  return execFileSync('git', ['-C', root, ...args], {
+    encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+function basePlan(overrides: Partial<DevelopmentPlan> = {}): DevelopmentPlan {
+  return {
+    id: 'plan_test',
+    projectId: 'prj_test',
+    goal: '开发一个可以离线打开的 HTML 百分比换算器。',
+    summary: 'test',
+    assumptions: [],
+    risks: [],
+    scan: { rootPath: '.', branch: 'main', files: [], languages: [], packageScripts: {}, hasTests: false },
+    tasks: [{
+      key: 'work-1',
+      title: '实现百分比换算器页面',
+      description: '生成离线 HTML',
+      role: 'worker',
+      provider: 'scripted',
+      dependsOn: [],
+      fileClaims: ['index.html'],
+      acceptance: { file: process.execPath, args: ['-e', '0'], display: 'node -e 0' },
+    }],
+    createdAt: new Date().toISOString(),
+    aiBacked: false,
+    maxRepairCycles: 1,
+    ...overrides,
+  };
+}
+
+test('计划校验：缺验收标准能被确定性补齐并通过复检', () => {
+  const plan = basePlan();
+  plan.tasks[0].acceptance = undefined as never;
+  const before = validateExecutionPlan(plan);
+  assert.ok(before.some((issue) => issue.errorCode === 'TASK_MISSING_ACCEPTANCE'));
+  const repaired = repairAndValidatePlan(plan);
+  assert.equal(repaired.issuesAfter.length, 0);
+  assert.ok(repaired.repairs.some((item) => item.includes('补验收标准')));
+  assert.ok(repaired.plan.tasks[0].acceptance.args.includes('--test'));
+});
+
+test('计划校验：缺交付文件会被补齐，缺依赖/循环会被断开', () => {
+  const plan = basePlan();
+  plan.tasks[0].fileClaims = [];
+  plan.tasks[0].dependsOn = ['missing'];
+  const result = repairAndValidatePlan(plan);
+  assert.equal(result.plan.tasks[0].fileClaims.length > 0, true);
+  assert.deepEqual(result.plan.tasks[0].dependsOn, []);
+  assert.equal(result.issuesAfter.length, 0);
+});
+
+test('计划校验：无法修复的空任务错误会被结构化返回', () => {
+  const plan = basePlan({ tasks: [] });
+  const issues = validateExecutionPlan(plan);
+  assert.ok(issues.some((issue) => issue.errorCode === 'PLAN_MISSING_TASKS'));
+  const repaired = repairAndValidatePlan(plan);
+  assert.equal(repaired.plan.tasks.length, 1);
+  assert.equal(repaired.issuesAfter.length, 0);
+});
+
+test('端到端离线：目标 → 计划 → 故意缺验收 → 自动补齐 → Scripted Worker → HTML 文件', async () => {
+  const dir = tempDir();
+  const projectRoot = path.join(dir, 'percentage-converter');
+  fs.mkdirSync(projectRoot, { recursive: true });
+  fs.writeFileSync(path.join(projectRoot, 'README.md'), '# fixture\n', 'utf8');
+  git(projectRoot, ['init', '-q', '-b', 'main']);
+  git(projectRoot, ['config', 'user.name', 'Plan Validator Test']);
+  git(projectRoot, ['config', 'user.email', 'plan@local']);
+  git(projectRoot, ['add', '-A']);
+  git(projectRoot, ['commit', '-q', '-m', 'fixture: base']);
+
+  const store = new StateStore(path.join(dir, 'data'));
+  store.load();
+  const project = store.createProject({ name: '百分比换算器 E2E', rootPath: projectRoot, baseBranch: 'main' });
+  const html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>百分比换算器</title><input id="a"><input id="b"><output id="o"></output><script>function calc(a,b){return (Number(a)/100)*Number(b)};document.addEventListener("input",()=>{document.querySelector("#o").textContent=String(calc(document.querySelector("#a").value,document.querySelector("#b").value))})</script></html>';
+  let repairedIssues = -1;
+  const orchestrator = new AutonomousOrchestrator(store, {
+    baseDir: dir,
+    concurrency: 1,
+    plannerMode: 'rules',
+    reviewerMode: 'deterministic',
+    providerOverride: 'scripted',
+    requireRealProvider: false,
+    allowScriptedForTests: true,
+    maxRepairCycles: 0,
+    finalReview: false,
+    payloads: { 'index.html': html },
+    planTransform: (plan) => {
+      // 故意制造一次计划缺项，验证集成路径会自动补齐。
+      plan.tasks[0].acceptance = undefined as never;
+      const repaired = repairAndValidatePlan(plan);
+      repairedIssues = repaired.issuesBefore.length;
+      return repaired.plan;
+    },
+  });
+
+  const report = await orchestrator.run(project.id, '开发一个可以离线打开的 HTML 百分比换算器。');
+  assert.ok(report.tasks.length >= 1);
+  const deliveredTask = store.getTask(report.tasks[0].id);
+  assert.equal(deliveredTask?.fileClaims.includes('index.html'), true);
+  assert.equal(repairedIssues > 0, true, 'should have detected a plan issue');
+  const delivered = path.join(projectRoot, 'index.html');
+  if (!fs.existsSync(delivered)) {
+    console.error('E2E_DEBUG', JSON.stringify({ report, tasks: store.state.tasks, runs: store.state.runs, plan: report.plan, files: fs.readdirSync(projectRoot, { recursive: true }) }, null, 2));
+  }
+  assert.ok(fs.existsSync(delivered), 'worker must create index.html');
+  assert.match(fs.readFileSync(delivered, 'utf8'), /百分比换算器|calc/);
+  assert.equal(report.realAi, false, 'scripted offline run must be labeled non-AI');
+  assert.ok(store.state.runs.some((run) => run.taskId === report.tasks[0].id), 'run must be persisted');
+  assert.ok(report.ok === true, report.blockedReason || JSON.stringify(report.integration));
+});
