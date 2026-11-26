@@ -3317,7 +3317,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (error instanceof PlanAiRepairError) {
             store.appendEvent('plan_ai_repair_failed', {
               projectId: error.originalPlan.projectId,
-              data: { planId: error.planId, issues: error.issues, attempts: error.attempts },
+              data: {
+                planId: error.planId,
+                issues: error.issues,
+                attempts: error.attempts,
+                originalPlan: error.originalPlan,
+                lastPlan: error.lastPlan,
+              },
             });
           }
           return writeJson(res, 422, {

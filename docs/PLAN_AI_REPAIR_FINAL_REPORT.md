@@ -4,7 +4,7 @@
 - 分支：`feature/core-arch-self-heal-01`
 - Worktree：`E:\codex\Multi-AI-Studio-self-heal-01`
 - 基线：`2fa4289`
-- 状态：**DONE（离线受控）**
+- 状态：**PARTIAL（AI 定向修复链路已通过离线端到端；中断恢复修复状态仍缺独立测试）**
 - 真实付费 API：未调用
 - 安装版：未修改
 
@@ -160,4 +160,5 @@ docs/evidence/r24-lifecycle-events.jsonl
 
 - 未调用真实付费 Provider；按任务要求只使用 Scripted/Mock 离线执行。
 - 未做真实用户数据迁移或安装版覆盖。
-- 中断恢复修复状态的场景未单独做进程级自动化，但修复尝试已落事件，原始计划和 issues 保留在错误对象/事件中。
+- **中断恢复修复状态未做进程级自动化测试**：当前会把 attempts/originalPlan/lastPlan 写入事件日志，但没有“重启后继续第 N 次 AI 修复”的恢复器。
+- 权限类问题目前通过不交给 AI（autoRepairable=false）保护，但没有把“Provider 权限快照”纳入 Plan Validator 的完整能力匹配检查。
