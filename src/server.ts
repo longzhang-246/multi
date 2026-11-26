@@ -55,7 +55,8 @@ import { projectProgress } from './core/task-progress';
 import { recordPrimaryRecovery } from './core/primary-recovery';
 import { readBudgetAudit, updateBudgetConfig, restoreBudgetDefaults } from './core/budget-settings';
 import { ManualPlanStore, sameManualTask, type ManualPlan, type ManualTask } from './core/manual-plans';
-import { PlanValidationError, repairAndValidatePlan } from './core/plan-validator';
+import { PlanValidationError, repairAndValidatePlan, repairExecutionPlan } from './core/plan-validator';
+import { AiPlanRepairer, PlanAiRepairError } from './core/ai-plan-repair';
 import { ROLE_PERMISSION_CAPS } from './core/agent-permissions';
 import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
@@ -3238,6 +3239,50 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
         const commanderProvider = process.env.MDC_COMMANDER_PROVIDER || 'qwen';
         const planner = commanderProvider === 'qwen' ? qwenCommander : (client.available ? new DeepSeekPlanner(client) : undefined);
+        const project = store.getProject(projectId)!;
+        const repairBudget = BudgetManager.fromStore(store, baseDir);
+        const makeRepairer = (plan: import('./core/planner').DevelopmentPlan) => new AiPlanRepairer(planner as import('./core/ai-plan-repair').PlanRepairPlanner, {
+          project,
+          scan: plan.scan,
+          maxAttempts: 2,
+          authorize: () => {
+            const provider = String(planner?.provider || 'qwen') as import('./core/types').ProviderKind;
+            repairBudget.preflightCall({
+              provider,
+              model: planner?.model,
+              projectId,
+              runId: undefined,
+            });
+            if (project.budgetUsd !== undefined) repairBudget.preflightProject(projectId, project.budgetUsd);
+          },
+          recordUsage: (usage, attempt) => {
+            const provider = String(planner?.provider || 'qwen') as import('./core/types').ProviderKind;
+            repairBudget.record({
+              provider,
+              model: planner?.model,
+              projectId,
+              purpose: 'plan_repair',
+              requestId: `plan-repair:${plan.id}`,
+              attemptId: `plan-repair:${plan.id}:${attempt}`,
+              usage,
+            });
+          },
+          onAttempt: (attempt) => {
+            store.appendEvent('plan_ai_repair_attempt', {
+              projectId,
+              data: {
+                attempt: attempt.attempt,
+                at: attempt.at,
+                issuesBefore: attempt.issuesBefore,
+                issuesAfter: attempt.issuesAfter,
+                repairs: attempt.repairs,
+                plannerProvider: attempt.plannerProvider,
+                plannerModel: attempt.plannerModel,
+                error: attempt.error,
+              },
+            });
+          },
+        });
         const orchestrator = new AutonomousOrchestrator(store, {
           baseDir,
           runsDir: path.join(baseDir, 'runs'),
@@ -3254,7 +3299,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
           aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
-          planTransform: (plan) => repairAndValidatePlan(plan).plan,
+          planTransform: async (plan) => {
+            const deterministic = repairExecutionPlan(plan);
+            if (!deterministic.issuesAfter.length) return deterministic.plan;
+            if (!planner) throw new PlanValidationError(deterministic.issuesAfter, plan.id);
+            return (await makeRepairer(deterministic.plan).repair(deterministic.plan, deterministic.issuesAfter)).plan;
+          },
           payloads: testMode && body.payloads && typeof body.payloads === 'object' ? body.payloads as Record<string, string> : undefined,
           providerFactory: executionProvider,
           agentSelector: (role, task) => selectProjectAgent(task.projectId, role, undefined, task),
@@ -3264,11 +3314,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, report.ok ? 200 : 409, { report });
       } catch (error) {
         if (error instanceof PlanValidationError) {
+          if (error instanceof PlanAiRepairError) {
+            store.appendEvent('plan_ai_repair_failed', {
+              projectId: error.originalPlan.projectId,
+              data: { planId: error.planId, issues: error.issues, attempts: error.attempts },
+            });
+          }
           return writeJson(res, 422, {
             error: '计划校验失败，已保留未修复问题',
             errorCode: 'PLAN_INVALID',
             planId: error.planId,
             issues: error.issues,
+            attempts: error instanceof PlanAiRepairError ? error.attempts : undefined,
           });
         }
         throw error;

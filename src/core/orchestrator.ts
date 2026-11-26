@@ -110,7 +110,7 @@ export interface OrchestratorOptions {
   /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
   fixerProvider?: ProviderKind;
   /** 专项测试可固定/裁剪 Planner 产物；生产不设置，Qwen 规划不变。 */
-  planTransform?: (plan: DevelopmentPlan) => DevelopmentPlan;
+  planTransform?: (plan: DevelopmentPlan) => DevelopmentPlan | Promise<DevelopmentPlan>;
   registry?: ModelRegistry;
   routingStrategy?: RoutingStrategy;
   finalReview?: boolean;
@@ -1742,7 +1742,7 @@ export class AutonomousOrchestrator {
       this.store.upsertAgent({ ...plannerAgent, status: 'idle' });
       stage('planner', 'completed', plan.summary, { tasks: plan.tasks.length, aiBacked: plan.aiBacked, agentId: plannerAgent.id });
       if (this.options.planTransform) {
-        plan = this.options.planTransform(plan);
+        plan = await this.options.planTransform(plan);
         report.plan = plan;
       }
       plan = {

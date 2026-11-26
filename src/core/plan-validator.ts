@@ -139,8 +139,17 @@ export function validateExecutionPlan(plan: DevelopmentPlan, options: PlanValida
     if (!Array.isArray(task.fileClaims) || !task.fileClaims.length) {
       add({ errorCode: 'TASK_MISSING_DELIVERABLE', fieldPath: `tasks[${index}].fileClaims`, taskId, description: `任务 ${taskId} 没有交付文件`, expected: '至少一个具体文件', actual: task.fileClaims, repairHint: '从目标/任务推断交付文件', autoRepairable: true });
     }
+    if (!task.provider) {
+      add({ errorCode: 'TASK_MISSING_PROVIDER', fieldPath: `tasks[${index}].provider`, taskId, description: `任务 ${taskId} 没有执行 Provider`, expected: '真实可用 Provider', actual: task.provider, repairHint: '由 Planner 按能力补 Provider，不得用 scripted 冒充真实执行', autoRepairable: true });
+    }
     if (!validAcceptance(task.acceptance)) {
       add({ errorCode: 'TASK_MISSING_ACCEPTANCE', fieldPath: `tasks[${index}].acceptance`, taskId, description: `任务 ${taskId} 缺少可执行的验收标准`, expected: ' AcceptanceSpec 含 file/args/display', actual: task.acceptance, repairHint: '补一个可运行的文件存在性/测试命令', autoRepairable: true });
+    } else {
+      const expected = Array.isArray(task.acceptance.expectedFiles) ? task.acceptance.expectedFiles : [];
+      const claims = Array.isArray(task.fileClaims) ? task.fileClaims : [];
+      if (expected.length && claims.length && (expected.length !== claims.length || expected.some((file) => !claims.includes(file)))) {
+        add({ errorCode: 'TASK_ACCEPTANCE_MISMATCH', fieldPath: `tasks[${index}].acceptance.expectedFiles`, taskId, description: `任务 ${taskId} 的验收文件与交付文件不一致`, expected: claims.join(', '), actual: expected.join(', '), repairHint: '按交付文件重建验收命令', autoRepairable: true });
+      }
     }
     for (const dependency of task.dependsOn || []) {
       if (!keys.has(dependency) && !plan.tasks.some((entry) => entry.key === dependency)) {
@@ -207,9 +216,14 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
     if (!validAcceptance(task.acceptance)) {
       task.acceptance = verificationCommand(task.fileClaims);
       repairs.push(`补验收标准：${task.key}`);
+    } else {
+      const expected = Array.isArray(task.acceptance.expectedFiles) ? task.acceptance.expectedFiles : [];
+      if (expected.length && (expected.length !== task.fileClaims.length || expected.some((file) => !task.fileClaims.includes(file)))) {
+        task.acceptance = verificationCommand(task.fileClaims);
+        repairs.push(`重建验收文件映射：${task.key}`);
+      }
     }
     if (!task.role) task.role = 'worker';
-    if (!task.provider) task.provider = 'scripted';
   }
 
   // 同一文件、无依赖关系的任务按顺序加依赖，避免调度器文件冲突。

@@ -1,0 +1,274 @@
+{
+  "aiCalls": 1,
+  "report": {
+    "id": "orch_2e235f517fa84402",
+    "projectId": "prj_9d1fe2b71cd7493f",
+    "goal": "开发一个可以离线打开的 HTML 百分比换算器。",
+    "startedAt": "2026-11-26T15:10:50.401Z",
+    "finishedAt": "2026-11-26T15:10:53.472Z",
+    "ok": true,
+    "realAi": false,
+    "providerHealth": {
+      "deepseek": {
+        "id": "deepseek",
+        "kind": "deepseek",
+        "available": false,
+        "authenticated": false,
+        "reason": "未配置 DEEPSEEK_API_KEY"
+      },
+      "codex": {
+        "id": "codex",
+        "kind": "codex",
+        "available": true,
+        "authenticated": true,
+        "version": "codex-cli 0.166.0-alpha.6",
+        "reason": "已登录 ChatGPT"
+      },
+      "scripted": {
+        "id": "scripted",
+        "kind": "scripted",
+        "available": true,
+        "authenticated": true,
+        "reason": "scripted provider：不调用 AI，仅用于验证控制平面"
+      }
+    },
+    "plannerMode": "rules",
+    "reviewerMode": "deterministic",
+    "scheduler": [
+      {
+        "total": 1,
+        "completed": 1,
+        "failed": 0,
+        "blocked": 0,
+        "cancelled": 0
+      }
+    ],
+    "tasks": [
+      {
+        "id": "task_040b0660ae0f4cbf",
+        "key": "plan_743877fe8d0148d4:work-1",
+        "title": "开发一个可以离线打开的 HTML 百分比换算器。",
+        "role": "worker",
+        "status": "Completed",
+        "provider": "scripted",
+        "agentId": "ag_e3ab035e50ba4af1",
+        "reviewApproved": true,
+        "reviewIssues": [],
+        "tests": [
+          {
+            "command": "node --test（校验交付文件 index.html） (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test)",
+            "passed": true,
+            "exitCode": 0
+          }
+        ]
+      },
+      {
+        "id": "task_a7f02195c6b04ac2",
+        "key": "plan_743877fe8d0148d4:integration",
+        "title": "集成与验收",
+        "role": "integrator",
+        "status": "Completed",
+        "provider": "scripted",
+        "tests": [
+          {
+            "command": "node --test（未发现测试）",
+            "passed": true,
+            "exitCode": 0
+          }
+        ]
+      }
+    ],
+    "agents": [
+      {
+        "id": "ag_5fb1652b02554654",
+        "name": "Planner-0",
+        "role": "planner",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-26T15:10:50.501Z",
+        "updatedAt": "2026-11-26T15:10:50.511Z"
+      },
+      {
+        "id": "ag_e3ab035e50ba4af1",
+        "name": "Developer-1",
+        "role": "worker",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-26T15:10:50.521Z",
+        "updatedAt": "2026-11-26T15:10:52.558Z"
+      },
+      {
+        "id": "ag_1b626658ccd64059",
+        "name": "Reviewer-2",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-26T15:10:52.591Z",
+        "updatedAt": "2026-11-26T15:10:52.684Z"
+      },
+      {
+        "id": "ag_6a971b4a2b4e41f4",
+        "name": "Integrator-1",
+        "role": "integrator",
+        "provider": "scripted",
+        "status": "running",
+        "currentTaskId": "task_a7f02195c6b04ac2",
+        "createdAt": "2026-11-26T15:10:52.970Z",
+        "updatedAt": "2026-11-26T15:10:52.970Z"
+      }
+    ],
+    "reviews": [
+      {
+        "id": "rv_6ae2118c1f494cb9",
+        "taskId": "task_040b0660ae0f4cbf",
+        "reviewerAgentId": "ag_1b626658ccd64059",
+        "developerAgentId": "ag_e3ab035e50ba4af1",
+        "approved": true,
+        "issues": [],
+        "findings": [],
+        "systemFindings": [],
+        "testPassed": true,
+        "changedFiles": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-26T15:10:52.678Z",
+        "reviewLayer": "deterministic"
+      }
+    ],
+    "handoffs": [
+      {
+        "id": "ho_8c0eb7332f9a49d2",
+        "taskId": "task_040b0660ae0f4cbf",
+        "projectId": "prj_9d1fe2b71cd7493f",
+        "goal": "开发一个可以离线打开的 HTML 百分比换算器。\n\n验收命令：node -e verify src/planned-1.js\n修改文件：src/planned-1.js",
+        "completed": [
+          "provider_done: 已写入 1 个文件",
+          "completed: scripted 已写入 index.html",
+          "测试通过: node --test（校验交付文件 index.html） (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test)"
+        ],
+        "filesChanged": [],
+        "tests": [
+          {
+            "command": "node --test（校验交付文件 index.html） (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test)",
+            "passed": true,
+            "exitCode": 0
+          }
+        ],
+        "unresolved": [],
+        "nextSteps": [
+          "无；任务已完成"
+        ],
+        "contextUsage": {
+          "usedTokens": 39,
+          "limitTokens": null,
+          "percent": null,
+          "status": "estimated"
+        },
+        "createdAt": "2026-11-26T15:10:52.724Z",
+        "checkpointId": "cp_4b79977b6da24bf0"
+      }
+    ],
+    "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-test-iRYD69\\runs\\orch_2e235f517fa84402\\orchestrator.log",
+    "provider": "scripted",
+    "plan": {
+      "id": "plan_743877fe8d0148d4",
+      "projectId": "prj_9d1fe2b71cd7493f",
+      "goal": "开发一个可以离线打开的 HTML 百分比换算器。",
+      "summary": "扫描 1 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+      "assumptions": [
+        "任务按用户目标的自然语言条目拆分；不把猜测当事实。",
+        "未发现可用的真实 AI Provider；计划使用 scripted 仅验证调度，不是 AI 拆解。",
+        "未发现可执行测试，验收将显式标记为不足。"
+      ],
+      "risks": [
+        "文件声明由目标文本提取；未写文件路径时使用 planned-*.js 占位，需要人工确认。",
+        "真实 AI 不可用时不会伪装成 AI 计划。"
+      ],
+      "scan": {
+        "rootPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-test-iRYD69\\ai-repair-percentage",
+        "branch": "main",
+        "files": [
+          "README.md"
+        ],
+        "languages": [
+          ".md"
+        ],
+        "packageScripts": {},
+        "hasTests": false
+      },
+      "tasks": [
+        {
+          "key": "work-1",
+          "title": "开发一个可以离线打开的 HTML 百分比换算器。",
+          "description": "开发一个可以离线打开的 HTML 百分比换算器。\n\n验收命令：node -e verify src/planned-1.js\n修改文件：src/planned-1.js",
+          "role": "worker",
+          "provider": "scripted",
+          "dependsOn": [],
+          "fileClaims": [
+            "index.html"
+          ],
+          "acceptance": {
+            "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+            "args": [
+              "--test"
+            ],
+            "display": "node --test（校验交付文件 index.html）",
+            "expectedFiles": [
+              "index.html"
+            ],
+            "timeoutMs": 120000
+          }
+        },
+        {
+          "key": "integration",
+          "title": "集成与验收",
+          "description": "合并各任务结果，运行完整测试；Review 与 Test 都通过后才允许集成。",
+          "role": "integrator",
+          "provider": "scripted",
+          "dependsOn": [
+            "work-1"
+          ],
+          "fileClaims": [
+            "index.html"
+          ],
+          "acceptance": {
+            "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+            "args": [
+              "--test"
+            ],
+            "display": "node --test（未发现测试）",
+            "timeoutMs": 120000
+          }
+        }
+      ],
+      "createdAt": "2026-11-26T15:10:50.501Z",
+      "aiBacked": false,
+      "maxRepairCycles": 3
+    },
+    "finalReview": {
+      "attempted": true,
+      "passed": true,
+      "findings": 0,
+      "reason": "Final Review 通过"
+    },
+    "integration": {
+      "attempted": true,
+      "passed": true,
+      "taskId": "task_a7f02195c6b04ac2",
+      "commit": "7b360d1d51f4b87b7c2420557935dcd2e3701e50",
+      "test": {
+        "command": "node --test（未发现测试）",
+        "passed": true,
+        "exitCode": 0
+      }
+    },
+    "modelRoutes": [],
+    "takeovers": [],
+    "parallel": {
+      "workerRuns": 1,
+      "startDeltaMs": null,
+      "overlapping": false
+    },
+    "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-test-iRYD69\\runs\\orch_2e235f517fa84402\\report.json"
+  }
+}
