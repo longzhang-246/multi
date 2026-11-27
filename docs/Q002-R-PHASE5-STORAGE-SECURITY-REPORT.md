@@ -3,6 +3,7 @@
 - 日期：2026-11-27
 - 分支：`recovery/r001-unified-baseline`
 - 阶段开始 HEAD：`00604c2`
+- 阶段实现提交：`63ffe1a`
 - 工作目录：`E:\codex\Multi-AI-Studio-recovery`
 - 未安装、未发布、未修改正式用户数据。
 - 真实付费 Provider：**BLOCKED，未授权，调用数 0**。
@@ -149,6 +150,13 @@ log-consistency.test.ts
 
 ```text
 stable run5：
+isolated orchestration-service：1/1
+其余并行：372/372
+失败：0
+```
+
+```text
+stable run6：
 isolated orchestration-service：1/1
 其余并行：372/372
 失败：0
