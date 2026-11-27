@@ -127,6 +127,8 @@ export interface AcceptanceSpec {
   expectedFiles?: string[];
   /** 是否允许 worker 修改测试文件，默认 false */
   allowTestEdits?: boolean;
+  requiredCases?: string[];
+  referenceFiles?: string[];
 }
 
 export interface ScriptedFile {
@@ -258,6 +260,7 @@ export interface TestResult {
   stdoutPath?: string;
   stderrPath?: string;
   outputDigest?: string;
+  failedFunctionalCases?: string[];
   createdAt: string;
 }
 

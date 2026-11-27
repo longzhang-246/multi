@@ -154,3 +154,33 @@ test('Scheduler 故障注入：超时后自动切换执行模型并完成，不�
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('同组接管保留备用成员身份，无候选时停止在原任务', () => {
+  for (const allowed of [true, false]) {
+    const { dir, store, task, workspaces, registry } = setup();
+    try {
+      const coordinator = new AgentHandoffCoordinator(store, {
+        workspaces, registry,
+        fallbackAgent: (_task, provider) => allowed && provider === 'codex'
+          ? { agentId: 'backup-profile', providerId: 'backup-provider', model: 'backup-model', name: '备用成员',
+              permissions: ['file.write'], lifecycle: 'ENABLED' }
+          : undefined,
+      });
+      const result = coordinator.handleFailure(task, { ok: false, summary: 'request timed out', errorCode: 'timeout', retryable: true });
+      assert.equal(result.recovered, allowed);
+      const updated = store.getTask(task.id)!;
+      assert.equal(updated.status, allowed ? 'Ready' : 'Blocked');
+      if (allowed) {
+        assert.equal(updated.agentProfileId, 'backup-profile');
+        assert.equal(updated.providerId, 'backup-provider');
+        assert.equal(updated.model, 'backup-model');
+        assert.deepEqual(updated.agentPermissions, ['file.write']);
+        assert.ok(updated.handoffId);
+      } else {
+        assert.equal(updated.provider, 'deepseek');
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});

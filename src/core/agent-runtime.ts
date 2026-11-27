@@ -140,6 +140,18 @@ export class AgentRuntime {
     return undefined;
   }
 
+  private mergeDependencyOutputs(task: Task, workspace: Workspace): void {
+    const branches = (task.dependsOn || []).flatMap((id) => {
+      const dependency = this.store.getTask(id);
+      const output = this.findActiveWorkspace(id);
+      return dependency?.projectId === task.projectId && dependency.status === "Completed" && output && output.branch !== workspace.branch
+        ? [output.branch] : [];
+    });
+    if (!branches.length) return;
+    this.workspaces.merge(workspace, [...new Set(branches)]);
+    workspace.baseCommit = this.workspaces.head(workspace.path);
+  }
+
   private appendLog(file: string, event: ProviderEvent | Record<string, unknown>): void {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, `${redactSecrets(JSON.stringify(event))}\n`, 'utf8');
@@ -173,6 +185,7 @@ export class AgentRuntime {
     if (!workspace) {
       try {
         workspace = this.workspaces.createTaskWorktree(project, task);
+        this.mergeDependencyOutputs(task, workspace);
         this.store.addWorkspace(workspace);
       } catch (error) {
         return {
@@ -505,7 +518,7 @@ export class AgentRuntime {
           ok: false,
           summary: reason,
           errorCode: 'test_failed',
-          retryable: task.attempts < task.maxAttempts,
+          retryable: !acceptance.evidenceFailure && task.attempts < task.maxAttempts,
           evidence: { testResult: acceptance.result, changedFiles: acceptance.changedFiles },
         };
       }
@@ -715,6 +728,7 @@ export class AgentRuntime {
     if (!workspace) {
       try {
         workspace = this.workspaces.createTaskWorktree(project, task);
+        this.mergeDependencyOutputs(task, workspace);
         this.store.addWorkspace(workspace);
       } catch (error) {
         return {

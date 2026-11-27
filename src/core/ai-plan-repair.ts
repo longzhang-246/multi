@@ -14,6 +14,7 @@ export interface PlanRepairPlanner {
   provider?: string;
   model?: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+  acceptanceCases?(goal: string): Promise<string[]>;
   plan(input: PlanRepairPlannerInput): Promise<DevelopmentPlan>;
 }
 
@@ -86,6 +87,10 @@ function clonePlan(plan: DevelopmentPlan): DevelopmentPlan {
 export function mergePlanRepair(original: DevelopmentPlan, candidate: DevelopmentPlan, issues: PlanIssue[]): { plan: DevelopmentPlan; applied: string[] } {
   const merged = clonePlan(original);
   const applied: string[] = [];
+  if (issues.some((issue) => issue.errorCode === "PLAN_FUNCTIONAL_CASES_REQUIRED") && candidate.functionalCases?.length) {
+    merged.functionalCases = candidate.functionalCases;
+    applied.push("补齐用户需求的功能验收用例");
+  }
   const candidateTasks = new Map((candidate?.tasks || []).map((task) => [taskKey(task), task]));
   const taskKeys = issueTaskKeys(issues);
   const originalKeys = new Set(merged.tasks.map(taskKey));
@@ -137,11 +142,11 @@ export class AiPlanRepairer {
       const prompt = this.buildPrompt(current, currentIssues);
       let candidate: DevelopmentPlan;
       try {
-        candidate = await this.planner.plan({
-          project: this.options.project,
-          goal: prompt,
-          scan: this.options.scan || current.scan,
-        });
+        if (this.planner.acceptanceCases && currentIssues.every((issue) => issue.errorCode === "PLAN_FUNCTIONAL_CASES_REQUIRED")) {
+          candidate = { ...current, functionalCases: await this.planner.acceptanceCases(current.goal) };
+        } else {
+          candidate = await this.planner.plan({ project: this.options.project, goal: prompt, scan: this.options.scan || current.scan });
+        }
         this.options.recordUsage?.(this.planner.lastUsage, attempt);
       } catch (error) {
         const record: PlanRepairAttempt = {

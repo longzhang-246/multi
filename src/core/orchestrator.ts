@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { planFunctionalCases, htmlFunctionalTestFiles, requiresPlanFunctionalTests } from './plan-validator';
+import { requiredNodeTestFailure, verifyChangedFiles } from './test-runner';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
@@ -104,6 +106,7 @@ export interface OrchestratorOptions {
   reviewConsensus?: boolean;
   consensusReviewers?: ProviderKind[];
   takeoverPreference?: ProviderKind[];
+  fallbackAgent?: import("./agent-handoff-coordinator").HandoffCoordinatorOptions["fallbackAgent"];
   maxTakeovers?: number;
   providerLocked?: boolean;
   engineeringRules?: import('./engineering-rules').EngineeringRuleCenter;
@@ -245,6 +248,7 @@ export class AutonomousOrchestrator {
   private readonly workspacesDir: string;
   private readonly concurrency: number;
   private activeRun = false;
+  private activeOrchestrationId?: string;
   private orchestrationLease?: OrchestrationLease;
   private readonly finishedReportIds = new Set<string>();
   private readonly maxRepairCycles: number;
@@ -294,7 +298,7 @@ export class AutonomousOrchestrator {
   }
 
   private ownTasks(projectId: string): Task[] {
-    const runId = this.options.orchestrationId;
+    const runId = this.activeOrchestrationId ?? this.options.orchestrationId;
     return this.store.listTasks(projectId).filter((task) => !runId || task.orchestrationId === runId);
   }
 
@@ -494,6 +498,7 @@ export class AutonomousOrchestrator {
                 contextLimitTokens: this.options.contextLimitTokens,
                 maxTakeovers: Math.max(0, Math.min(4, this.options.maxTakeovers ?? 2)),
                 fallbackPreference: this.options.takeoverPreference,
+                fallbackAgent: this.options.fallbackAgent,
                 budget: this.budget,
               });
               const result = coordinator.handleFailure(task, outcome);
@@ -515,7 +520,14 @@ export class AutonomousOrchestrator {
                   data: result,
                 });
               }
-              return result.recovered;
+              if (this.options.fallbackAgent && !result.recovered) {
+                if (outcome.errorCode === "timeout") outcome.retryable = false;
+                if (result.reason.startsWith("Fallback 预算阻断")) {
+                  outcome.blocked = true;
+                  outcome.summary = result.reason;
+                }
+              }
+              return result.recovered || (Boolean(this.options.fallbackAgent) && result.paused === true);
             }
           : undefined,
       },
@@ -683,6 +695,26 @@ export class AutonomousOrchestrator {
     return undefined;
   }
 
+  private prepareFunctionalFix(source: Task, fix: Task): Task {
+    const run = this.store.state.runs.filter((item) => item.taskId === source.id).at(-1);
+    const test = run && this.store.state.testResults.filter((item) => item.runId === run.id && item.taskId === source.id).at(-1);
+    const page = source.acceptance.referenceFiles?.find((file) => /\.html?$/i.test(file));
+    if (!test?.failedFunctionalCases?.length || !page || !source.fileClaims.every((file) => /(^|[/\\])tests?[/\\]/i.test(file))) return fix;
+    const workspace = this.workspaceForTask(source);
+    if (!workspace || verifyChangedFiles(workspace, this.workspaces).violation) return fix;
+    // Preserve the generated test as a read-only checkpoint before handing off the implementation.
+    const baseCommit = this.workspaces.commit(workspace, "checkpoint: preserve functional tests");
+    const acceptance = { ...fix.acceptance, expectedFiles: [page], referenceFiles: [...source.fileClaims], allowTestEdits: false };
+    const prepared = this.store.updateTask(fix.id, {
+      title: "修复页面功能：" + source.title,
+      description: "只修页面，保持现有测试文件不变。修正这些功能断言后运行原测试：\n" + test.failedFunctionalCases.join("\n"),
+      fileClaims: [page], acceptance, dependsOn: [...source.dependsOn],
+    });
+    this.store.addWorkspace({ ...workspace, id: newId("ws"), taskId: fix.id, baseCommit, fileClaims: [page], createdAt: nowIso(), updatedAt: nowIso() });
+    this.store.appendEvent("functional_implementation_repair", { projectId: source.projectId, taskId: fix.id, data: { tests: source.fileClaims, page, failedCases: test.failedFunctionalCases, baseCommit } });
+    return prepared;
+  }
+
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan, audit: RunAuditContext): Promise<ReviewLoopResult> {
     this.engineeringRules?.selectRules({ text: `${plan.summary} ${plan.tasks.map((t) => t.title).join(' ')}`, role: 'reviewer', projectId, stage: 'reviewer' });
     const gate = new ReviewGate(this.store, this.workspaces);
@@ -730,10 +762,12 @@ export class AutonomousOrchestrator {
       if (task.status !== 'Failed' || !this.workspaceForTask(task)) return false;
       const run = this.store.state.runs.filter((item) => item.taskId === task.id).at(-1);
       return run?.errorCode === 'test_failed' &&
-        this.store.state.testResults.some((test) => test.runId === run.id && !test.passed && typeof test.exitCode === 'number' && test.exitCode !== 0);
+        this.store.state.testResults.some((test) => test.runId === run.id && !test.passed && typeof test.exitCode === 'number' && (test.exitCode !== 0 || Boolean(task.acceptance.requiredCases?.length)));
     }).map((task) => task.id));
     if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed' && !repairable.has(task.id))) {
-      return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
+      const detail = initialWorkers.filter((task) => task.status !== "Completed")
+        .map((task) => task.title + "：" + (task.blockedReason || task.lastError || task.status)).join("；");
+      return { passed: false, exhausted: false, reason: "初始开发任务未全部完成。" + detail };
     }
     let cycles = 0;
     let consensusBlocked = false;
@@ -746,10 +780,11 @@ export class AutonomousOrchestrator {
       for (const task of tasks) {
         if (state.reviews.some((review) => review.taskId === task.id)) continue;
         const developer = state.agentsByTask.get(task.id);
-        const reviewerImpl = this.aiReviewEnabled()
+        const needsAiReview = this.aiReviewEnabled() && !(repairable.has(task.id) && task.acceptance.requiredCases?.length);
+        const reviewerImpl = needsAiReview
           ? this.reviewerForTask(task, developer?.provider)
           : undefined;
-        if (this.aiReviewEnabled() && !reviewerImpl) {
+        if (needsAiReview && !reviewerImpl) {
           throw new Error('AI Reviewer 模式需要可用的 aiReviewer/aiReviewers；不能把确定性 Review 冒充 AI Review');
         }
         const reviewerProvider = reviewerImpl?.provider || developer?.provider || 'scripted';
@@ -771,7 +806,7 @@ export class AutonomousOrchestrator {
           parseError?: string;
           repairAttempts?: number;
         } | null = null;
-        if (this.aiReviewEnabled() && this.reviewConsensus) {
+        if (needsAiReview && this.reviewConsensus) {
           const workspace = this.workspaceForTask(task);
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
           const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
@@ -884,7 +919,7 @@ export class AutonomousOrchestrator {
               if (!result.fixTask) result.maxRepairReached = true;
             }
           }
-        } else if (this.aiReviewEnabled()) {
+        } else if (needsAiReview) {
           if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
           const workspace = this.workspaceForTask(task);
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
@@ -972,16 +1007,23 @@ export class AutonomousOrchestrator {
           continue;
         }
         if (result.fixTask) {
+          result.fixTask = this.prepareFunctionalFix(task, result.fixTask);
           if (this.engineeringRules) {
             const parent = this.store.getTask(task.id);
             if (parent?.ruleIds) this.store.updateTask(result.fixTask.id, { ruleIds: parent.ruleIds, ruleContext: parent.ruleContext });
             this.engineeringRules.selectRules({ text: `${task.title} ${task.description}`, role: 'fixer', provider: result.fixTask.provider, taskId: result.fixTask.id, projectId, stage: 'fixer' });
           }
           this.applyPayload(result.fixTask, state.fixPayloads);
-          this.assignModelProviders([result.fixTask], state, 'fixer');
+          this.assignModelProviders([result.fixTask], state, "fixer");
+          const selectedFixer = this.options.agentSelector?.("fixer", result.fixTask);
+          if (selectedFixer) result.fixTask = this.store.updateTask(result.fixTask.id, {
+            provider: selectedFixer.provider, providerId: selectedFixer.providerId, model: selectedFixer.model,
+            agentProfileId: selectedFixer.agentId, agentName: selectedFixer.name,
+            agentPermissions: selectedFixer.permissions, agentLifecycle: selectedFixer.lifecycle,
+          });
           state.agentsByTask.set(
             result.fixTask.id,
-            this.createAgent('fixer', result.fixTask.provider, state.agentsByTask.size + 1),
+            this.createAgent('fixer', result.fixTask.provider, state.agentsByTask.size + 1, result.fixTask.agentName),
           );
           createdFix = true;
         } else if (result.maxRepairReached) {
@@ -1266,7 +1308,13 @@ export class AutonomousOrchestrator {
         return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
       }
     }
-    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : this.options.manualIntegrator?.acceptance || plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
+    const requireFunctionalTests = !scopeTaskIds && requiresPlanFunctionalTests(plan);
+    const functionalFiles = requireFunctionalTests ? htmlFunctionalTestFiles(plan) : [];
+    if (requireFunctionalTests && !functionalFiles.length)
+      return { attempted: false, passed: false, reason: "交付缺少可运行的功能测试任务" };
+    const testCommand = requireFunctionalTests
+      ? { file: process.execPath, args: ["--test", "--test-reporter=tap", ...functionalFiles], display: "node --test " + functionalFiles.join(" "), timeoutMs: 120000 }
+      : scopeTaskIds ? tasks[0]?.acceptance : this.options.manualIntegrator?.acceptance || plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
@@ -1276,11 +1324,13 @@ export class AutonomousOrchestrator {
     if (reservation && !reservation.claimed) {
       return { attempted: false, passed: false, taskId: "", commit: reservation.commit, reason: `integration not confirmed: ${reservation.conflict ? 'fingerprint conflict' : reservation.state || 'RESERVED'}` };
     }
-    const integrationWorkspace = this.store.state.workspaces.find(
-      (workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active',
-    ) || this.workspaces.createIntegrationWorktree(project);
-    if (!this.store.state.workspaces.some((workspace) => workspace.id === integrationWorkspace.id)) {
+    let integrationWorkspace: ReturnType<WorkspaceManager['createIntegrationWorktree']>;
+    try {
+      integrationWorkspace = this.workspaces.createIntegrationWorktree(project, 'integration-' + newId('attempt'));
       this.store.addWorkspace(integrationWorkspace);
+    } catch (error) {
+      audit.consistency?.releaseIntegration(integrationKey);
+      return { attempted: true, passed: false, reason: (error as Error).message };
     }
     const now = nowIso();
     const integrationTask: Task = {
@@ -1351,11 +1401,13 @@ export class AutonomousOrchestrator {
         if (!decision.allowed) { denied = decision; break; }
       }
       if (denied) {
+        audit.consistency?.releaseIntegration(integrationKey);
         this.store.setTaskStatus(integrationTask.id, 'Blocked', { blockedReason: denied.reason, lastError: 'permission_denied' });
         this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { operation: denied.operation, target: denied.target, rule: denied.rule, reason: denied.reason } });
         return { attempted: true, passed: false, taskId: integrationTask.id, reason: `Integrator 权限不足: ${denied.reason}` };
       }
     } else if (this.options.agentSelector || this.options.selectManualIntegrator) {
+      audit.consistency?.releaseIntegration(integrationKey);
       this.store.setTaskStatus(integrationTask.id, 'Blocked', { blockedReason: '没有可用且已启用的 Integrator Agent', lastError: 'permission_denied' });
       this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { reason: 'no_enabled_integrator', rule: 'agent-unavailable' } });
       return { attempted: true, passed: false, taskId: integrationTask.id, reason: '没有可用且已启用的 Integrator Agent' };
@@ -1368,14 +1420,15 @@ export class AutonomousOrchestrator {
       status: 'running',
       currentTaskId: integrationTask.id,
     });
+    let publishing = false;
     try {
       const branches = leafTasks
         .map((task) => this.workspaceForTask(task))
         .filter((workspace): workspace is NonNullable<typeof workspace> => Boolean(workspace))
         .map((workspace) => workspace.branch);
-      if (branches.length) this.workspaces.merge(integrationWorkspace, branches);
       this.store.setTaskStatus(integrationTask.id, 'Ready');
       this.store.setTaskStatus(integrationTask.id, 'Running');
+      if (branches.length) this.workspaces.merge(integrationWorkspace, branches);
       const result = await runProcess(testCommand, {
         cwd: integrationWorkspace.path,
         timeoutMs: testCommand.timeoutMs || 120000,
@@ -1384,27 +1437,28 @@ export class AutonomousOrchestrator {
       });
       await this.options.control?.waitIfPaused();
       this.options.control?.signal.throwIfAborted();
+      const evidenceFailure = requireFunctionalTests && result.exitCode === 0 ? requiredNodeTestFailure(result.stdout, functionalFiles, planFunctionalCases(plan)) : undefined;
       this.store.addTestResult({
         id: newId('tr'),
         taskId: integrationTask.id,
         command: testCommand.display,
         cwd: integrationWorkspace.path,
         exitCode: result.exitCode,
-        passed: result.exitCode === 0,
+        passed: result.exitCode === 0 && !evidenceFailure,
         durationMs: result.durationMs,
         createdAt: nowIso(),
       });
-      if (result.exitCode !== 0) {
+      if (result.exitCode !== 0 || evidenceFailure) {
         audit.consistency?.releaseIntegration(integrationKey);
         this.store.setTaskStatus(integrationTask.id, 'Failed', {
-          lastError: `集成测试失败: exit ${result.exitCode}`,
+          lastError: evidenceFailure || `集成测试失败: exit ${result.exitCode}`,
         });
         return {
           attempted: true,
           passed: false,
           taskId: integrationTask.id,
           test: { command: testCommand.display, passed: false, exitCode: result.exitCode },
-          reason: result.stderr.slice(0, 2000),
+          reason: evidenceFailure || result.stderr.slice(0, 2000),
         };
       }
       const commit = this.workspaces.commit(integrationWorkspace, `integration: ${plan.summary}`);
@@ -1423,6 +1477,7 @@ export class AutonomousOrchestrator {
         }
       }
       const requiresReleaseApproval = project.projectType === 'leadership-software';
+      publishing = true;
       if (!requiresReleaseApproval) {
         try {
           execFileSync('git', ['-C', project.rootPath, 'merge', '--ff-only', integrationWorkspace.branch], {
@@ -1465,8 +1520,12 @@ export class AutonomousOrchestrator {
         test: { command: testCommand.display, passed: true, exitCode: 0 },
       };
     } catch (error) {
-      if (this.options.control?.signal.aborted && this.store.getTask(integrationTask.id)?.status === 'Running') {
-        this.store.setTaskStatus(integrationTask.id, 'Cancelled', { lastError: '集成验收取消' });
+      const reason = (error as Error).message;
+      if (publishing) audit.consistency?.markIntegrationUnknown(integrationKey, reason);
+      else audit.consistency?.releaseIntegration(integrationKey);
+      if (this.store.getTask(integrationTask.id)?.status === 'Running') {
+        if (this.options.control?.signal.aborted) this.store.setTaskStatus(integrationTask.id, 'Cancelled', { lastError: '集成验收取消' });
+        else this.store.setTaskStatus(integrationTask.id, 'Failed', { lastError: reason });
       }
       return { attempted: true, passed: false, taskId: integrationTask.id, reason: (error as Error).message };
     }
@@ -1601,7 +1660,8 @@ export class AutonomousOrchestrator {
           .map((result) => ({ command: result.command, passed: result.passed, exitCode: result.exitCode })),
       }));
       report.reviews = state.reviews;
-      report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
+      const taskIds = new Set(report.tasks.map((task) => task.id));
+      report.handoffs = this.store.state.handoffs.filter((handoff) => taskIds.has(handoff.taskId)).map((handoff) => ({ ...handoff }));
       report.scheduler = state.schedulerSummaries;
       report.modelRoutes = state.modelRoutes;
       report.takeovers = state.takeovers;
@@ -1629,6 +1689,7 @@ export class AutonomousOrchestrator {
     const startedAt = nowIso();
     const logDir = path.join(this.runsDir, id);
     try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { try { this.closeRunAuditContext(audit); } catch { /* preserve mkdir error */ } this.orchestrationLease?.release(); this.activeRun = false; throw error; }
+    this.activeOrchestrationId = orchestrationId;
     const logPath = path.join(logDir, 'orchestrator.log');
     const report: OrchestrationReport = {
       id,
@@ -1719,13 +1780,15 @@ export class AutonomousOrchestrator {
         if (!plannerBudget.allowed) {
           throw new Error(`Planner budget blocked: ${plannerBudget.reason}`);
         }
-        this.budget.preflightCall({ provider: plannerProvider });
+        if (project.budgetUsd !== undefined) this.budget.preflightProject(project.id, project.budgetUsd);
+        this.budget.preflightCall({ provider: plannerProvider, projectId: project.id });
         const scanner = new DynamicPlanner({ provider: providerKind });
         const scan = scanner.scan(project.rootPath);
         plan = await this.options.aiPlanner.plan({ project, goal: plannerGoal, scan });
         this.budget.record({
           provider: plannerProvider,
           model: plannerModel,
+          projectId: project.id,
           runId: report.id,
           orchestrationId: report.id,
           requestId: `${report.id}:planner`,
@@ -1865,7 +1928,8 @@ export class AutonomousOrchestrator {
       }));
       report.agents = this.store.state.agents;
       report.reviews = state.reviews;
-      report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
+      const taskIds = new Set(report.tasks.map((task) => task.id));
+      report.handoffs = this.store.state.handoffs.filter((handoff) => taskIds.has(handoff.taskId)).map((handoff) => ({ ...handoff }));
       report.scheduler = state.schedulerSummaries;
       report.modelRoutes = state.modelRoutes;
       report.takeovers = state.takeovers;
@@ -1881,14 +1945,15 @@ export class AutonomousOrchestrator {
       report.parallel = {
         workerRuns: workerRuns.length,
         startDeltaMs,
-        overlapping: startDeltaMs !== null && startDeltaMs < 1000,
+        overlapping: workerRuns.some((run, index) => run.endedAt && workerRuns.slice(index + 1).some((other) =>
+          other.taskId !== run.taskId && Date.parse(other.startedAt) < Date.parse(run.endedAt!))),
       };
       return this.finish(report, logDir, audit);
     } catch (error) {
       report.blockedReason = (error as Error).message;
       report.finishedAt = nowIso();
       write({ type: 'orchestrator.error', error: (error as Error).stack || String(error) });
-      this.store.appendEvent('orchestrator_failed', { projectId, orchestrationId: this.options.orchestrationId, runId: this.options.orchestrationId, data: { error: report.blockedReason } });
+      this.store.appendEvent('orchestrator_failed', { projectId, orchestrationId, runId: report.id, data: { error: report.blockedReason } });
       return this.finish(report, logDir, audit);
     }
   }

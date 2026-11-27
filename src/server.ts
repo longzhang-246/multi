@@ -452,7 +452,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     if (volc) { keys.volcAccessKeyId = volc.accessKeyId; keys.volcSecretKey = volc.secretKey; keys.volcFreeQuotaTokens = settingsCenter.getVolcFreeQuota(); }
     return keys;
   };
-  const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task) => {
+  const selectProjectAgent = (projectId: string, role: string, preferredId?: string, task?: import('./core/types').Task, strictTeam = false, requiredProvider?: ProviderKind) => {
     const project = store.getProject(projectId);
     const leadershipPermissions: Record<string, string[]> = {
       planner: ['project.read', 'file.read', 'task.create'],
@@ -492,11 +492,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         : members.filter((member) => member.projectRole === role);
     for (const member of roleMembers) {
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
-      if (selected) {
-        if (task) task.providerId = selected.providerId;
-        return constrain(selected);
-      }
+      if (selected?.agentId !== member.agentId || (requiredProvider && selected.provider !== requiredProvider)) continue;
+      if (strictTeam && (role === 'worker' || role === 'fixer') && !selected.permissions.includes('file.write')) continue;
+      if (task) task.providerId = selected.providerId;
+      return constrain(selected);
     }
+    if (strictTeam) return undefined;
     const currentSettings = settingsCenter.settings();
     const fallbackSelected = settingsCenter.selectAgentExecution(role,
       currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : preferredId);
@@ -702,6 +703,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   let demoRunning = false;
   let latestDemo: { demoId: string; summaryPath: string; finishedAt: string } | null = null;
 
+  const activeAutonomousProjects = new Set<string>();
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = url.pathname;
@@ -709,7 +711,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     try {
       if (scriptedOnly && pathname.startsWith('/api/')) {
         const allowedPost = req.method === 'POST' && (
-          pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
+          pathname === '/api/orchestrator/runs' || pathname === '/api/autonomous/run' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
           /^\/api\/orchestrator\/runs\/[^/]+\/(?:tasks\/[^/]+\/)?(pause|resume|cancel|recover)$/.test(pathname) ||
           /^\/api\/manual\/plans(?:\/[^/]+\/(?:approve|reject|execute|tasks\/[^/]+\/(?:approve|reject|cancel)))?$/.test(pathname) ||
           /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname) ||
@@ -3226,6 +3228,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'POST' && pathname === '/api/autonomous/run') {
+        let activeProjectId: string | undefined;
         try {
         const body = await readBody(req);
         const goal = String(body.goal || '').trim();
@@ -3233,12 +3236,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!goal) return writeJson(res, 400, { error: 'goal 必填' });
         if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
         if (isSuggestion(store.getProject(projectId))) return writeJson(res, 409, { error: '建议群不能启动代码任务' });
-        const testMode = process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1' && body.testMode === true;
+        if (activeAutonomousProjects.has(projectId) || store.listOrchestrationRuns().some((run) => run.projectId === projectId && ["queued", "running", "paused"].includes(run.status))) return writeJson(res, 409, { error: '这个项目已有任务正在规划或执行', code: 'project_run_active' });
+        activeAutonomousProjects.add(projectId);
+        activeProjectId = projectId;
+        const testMode = Boolean(scriptedOnly) || ((options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true);
         const client = configuredDeepSeekClient();
-        const qwenProvider = executionProvider('qwen') as QwenProvider;
-        const qwenCommander = (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
+        const qwenProvider = testMode ? undefined : executionProvider('qwen') as QwenProvider;
+        const qwenCommander = qwenProvider && (await qwenProvider.health()).available ? new QwenCommander(qwenProvider) : undefined;
         const commanderProvider = process.env.MDC_COMMANDER_PROVIDER || 'qwen';
-        const planner = commanderProvider === 'qwen' ? qwenCommander : (client.available ? new DeepSeekPlanner(client) : undefined);
+        const planner = testMode ? undefined : commanderProvider === 'qwen' ? qwenCommander : (client.available ? new DeepSeekPlanner(client) : undefined);
         const project = store.getProject(projectId)!;
         const repairBudget = BudgetManager.fromStore(store, baseDir);
         const makeRepairer = (plan: import('./core/planner').DevelopmentPlan) => new AiPlanRepairer(planner as import('./core/ai-plan-repair').PlanRepairPlanner, {
@@ -3283,35 +3289,49 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             });
           },
         });
-        const orchestrator = new AutonomousOrchestrator(store, {
+        const runOptions: import("./core/orchestrator").OrchestratorOptions = {
           baseDir,
           runsDir: path.join(baseDir, 'runs'),
           workspacesDir: path.join(baseDir, 'workspaces'),
           concurrency: Number(body.concurrency || 2),
-          plannerMode: body.plannerMode === 'rules' ? 'rules' : 'ai',
-          reviewerMode: body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
+          plannerMode: testMode || body.plannerMode === 'rules' ? 'rules' : 'ai',
+          reviewerMode: testMode || body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
           requireRealProvider: !testMode,
           allowScriptedForTests: testMode,
           providerOverride: testMode ? 'scripted' : undefined,
           maxRepairCycles: Number(body.maxRepairCycles ?? 2),
           finalReview: !testMode,
+          providerLocked: testMode,
+          fallbackAgent: testMode ? undefined : (task, provider) => selectProjectAgent(task.projectId, task.role, undefined, undefined, true, provider),
           aiPlanner: planner,
-          aiReviewers: { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
-          aiReviewer: qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
+          aiReviewers: testMode ? undefined : { qwen: qwenCommander, deepseek: client.available ? new DeepSeekReviewer(client) : undefined, openai: gptReviewer },
+          aiReviewer: testMode ? undefined : qwenCommander || (client.available ? new DeepSeekReviewer(client) : undefined),
           engineeringRules,
           planTransform: async (plan) => {
-            const deterministic = repairExecutionPlan(plan);
-            if (!deterministic.issuesAfter.length) return deterministic.plan;
-            if (!planner) throw new PlanValidationError(deterministic.issuesAfter, plan.id);
-            return (await makeRepairer(deterministic.plan).repair(deterministic.plan, deterministic.issuesAfter)).plan;
+            try {
+              const deterministic = repairExecutionPlan(plan);
+              let validated = deterministic.plan;
+              if (deterministic.issuesAfter.length) {
+                if (!planner) throw new PlanValidationError(deterministic.issuesAfter, plan.id);
+                validated = (await makeRepairer(validated).repair(validated, deterministic.issuesAfter)).plan;
+              }
+              // 规划器推荐的执行器属于自动分工，可以由同组备用成员接管。
+              return { ...validated, tasks: validated.tasks.map((task) => ({ ...task, providerLocked: testMode })) };
+            } catch (error) {
+              if (error instanceof PlanAiRepairError) store.appendEvent("plan_ai_repair_failed", {
+                projectId, data: { planId: error.planId, issues: error.issues, attempts: error.attempts },
+              });
+              throw error;
+            }
           },
-          payloads: testMode && body.payloads && typeof body.payloads === 'object' ? body.payloads as Record<string, string> : undefined,
+          fixPayloads: scriptedOnly?.fixPayloads,
+          payloads: scriptedOnly?.payloads ?? (testMode && body.payloads && typeof body.payloads === 'object' ? body.payloads as Record<string, string> : undefined),
           providerFactory: executionProvider,
-          agentSelector: (role, task) => selectProjectAgent(task.projectId, role, undefined, task),
+          agentSelector: scriptedOnly ? undefined : (role, task) => selectProjectAgent(task.projectId, role, undefined, task, true),
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
-        });
-        const report = await orchestrator.run(projectId, goal);
-        return writeJson(res, report.ok ? 200 : 409, { report });
+        };
+        const run = orchestrationService.create({ projectId, goal, options: runOptions });
+        return writeJson(res, 202, { runId: run.id, run });
       } catch (error) {
         if (error instanceof PlanValidationError) {
           if (error instanceof PlanAiRepairError) {
@@ -3335,6 +3355,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           });
         }
         throw error;
+      } finally {
+        if (activeProjectId) activeAutonomousProjects.delete(activeProjectId);
       }
       }
 

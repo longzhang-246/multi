@@ -1,3 +1,4 @@
+import { isBuiltin } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
@@ -280,7 +281,9 @@ export class QwenProvider implements Provider {
       return { ok: false, summary: '未配置 DASHSCOPE_API_KEY', errorCode: 'auth', retryable: false, blocked: true };
     }
     const fileContext: Array<{ path: string; content: string }> = [];
-    for (const claim of ctx.task.fileClaims) {
+    const references = ctx.task.acceptance.referenceFiles || [];
+    const jsonOnly = Boolean(ctx.task.acceptance.requiredCases?.length || /不(?:是合法|合法的) JSON|文件编辑协议/.test(ctx.task.lastError || ""));
+    for (const claim of new Set([...ctx.task.fileClaims, ...references])) {
       const normalized = normalizeClaimPath(claim);
       try {
         fileContext.push({ path: normalized, content: clipCodeText(await ctx.tools.readFile(normalized), TOKEN_BUDGET.fileChars) });
@@ -293,16 +296,21 @@ export class QwenProvider implements Provider {
       ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
       ctx.task.description,
+      ctx.task.lastError ? "上一轮没有通过，请修正以下错误，并用最短的完整 JSON 写文件：" + ctx.task.lastError : "",
+      references.length ? "仅供阅读的前置成果：" + references.join(", ") : "",
       `只允许修改这些文件：${ctx.task.fileClaims.join(', ')}`,
       `验收命令（由控制平面执行）：${ctx.task.acceptance.display}`,
       ctx.handoffPrompt || '',      '',
       '已有文件内容：',
       ...fileContext.map((file) => `--- ${file.path} ---\n${file.content}`),
       '',
-      '只返回 JSON 或调用 write_files 工具。优先调用 write_files，所有文件内容必须是完整、可执行的源码。',
-      'content 中换行必须使用真实换行或标准 JSON 转义，不允许使用 ">" 分隔符或 HTML 实体。',
+      jsonOnly ? '只输出 JSON 对象，不调用工具。content 解码后必须是可执行的源码。' :
+        '只返回 JSON 或调用 write_files 工具。优先调用 write_files，所有文件内容必须是完整、可执行的源码。',
+      '用 JSON 标准换行转义，解码后的 content 应当有实际换行符，不能包含字面反斜杠和 r/n 充当换行。',
+      ctx.task.acceptance.requiredCases?.length ? '测试只用 node:test、node:assert/strict、node:fs、node:vm 等 Node 内置模块。禁止 jsdom、浏览器包、npm 安装。用最小 document 元素替身运行实际页面脚本并断言结果，避免注释和大段样板。' : '',
       '{"summary":"一句话说明","files":[{"path":"src/x.js","content":"完整文件内容"}]}',
-      'path 必须在上面的允许列表中。不要修改测试文件。',
+      'path 必须在上面的允许列表中。允许创建本任务声明的新测试，保护已有验收测试。',
+      ctx.task.fileClaims.some((file) => /\.cjs$/i.test(file)) ? '.cjs 文件必须使用 CommonJS require，不要使用 import/export。' : '',
     ].join('\n');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -316,12 +324,13 @@ export class QwenProvider implements Provider {
         body: JSON.stringify({
           model: this.model,
           messages: [
-            { role: 'system', content: '你是严格 JSON 代码编辑 Agent。优先调用 write_files 工具，只输出完整文件内容。' },
+            { role: 'system', content: jsonOnly
+              ? '只返回合法 JSON 对象，顶层字段为 summary 和 files。files 每项包含 path 和完整源码 content。正确转义源码内的反斜杠和换行。'
+              : '你是严格 JSON 代码编辑 Agent。优先调用 write_files 工具，只输出完整文件内容。' },
             { role: 'user', content: prompt },
           ],
           temperature: 0,
-          tools: [WRITE_FILES_TOOL],
-          tool_choice: 'auto',
+          ...(jsonOnly ? { response_format: { type: 'json_object' } } : { tools: [WRITE_FILES_TOOL], tool_choice: 'auto' }),
         }),
         signal: controller.signal,
       });
@@ -361,7 +370,7 @@ export class QwenProvider implements Provider {
           try {
             edit = parseJsonTolerant(call.function.arguments) as typeof edit;
           } catch {
-            return { ok: false, summary: 'Qwen write_files 参数不是合法 JSON', errorCode: 'provider_error', retryable: true, usage };
+            return { ok: false, summary: 'Qwen write_files 参数不是合法 JSON', errorCode: 'file_validation', retryable: true, usage };
           }
         }
       }
@@ -369,21 +378,21 @@ export class QwenProvider implements Provider {
         try {
           edit = parseJsonTolerant(stripCodeFence(content)) as typeof edit;
         } catch {
-          return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'provider_error', retryable: true, usage };
+          return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'file_validation', retryable: true, usage };
         }
       }
       if (!edit) {
-        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'provider_error', retryable: true, usage };
+        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'file_validation', retryable: true, usage };
       }
       const editData: { summary?: string; files: Array<{ path?: string; content?: string }> } = edit;
       if (!Array.isArray(editData.files) || !editData.files.length) {
-        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'provider_error', retryable: true, usage };
+        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'file_validation', retryable: true, usage };
       }
       // 全部文件先验证，再写入，避免半写入。
       const writes: Array<{ path: string; content: string }> = [];
       for (const file of editData.files) {
         if (!file.path || typeof file.content !== 'string') {
-          return { ok: false, summary: '文件修改项缺少 path/content', errorCode: 'provider_error', retryable: true, usage };
+          return { ok: false, summary: '文件修改项缺少 path/content', errorCode: 'file_validation', retryable: true, usage };
         }
         const normalized = normalizeClaimPath(file.path);
         if (!ctx.task.fileClaims.map(normalizeClaimPath).includes(normalized)) {
@@ -397,12 +406,17 @@ export class QwenProvider implements Provider {
           };
         }
         try {
+          if (ctx.task.acceptance.requiredCases?.length && /\.(?:[cm]?js)$/i.test(normalized)) {
+            const dependency = [...file.content.matchAll(/\brequire\s*\(\s*[\x27"]([^\x27"\r\n]+)[\x27"]\s*\)/g)]
+              .map((match) => match[1]).find((name) => !isBuiltin(name));
+            if (dependency) throw new Error("验收测试使用了非内置依赖 " + dependency + "，请用 Node 内置模块和页面 DOM 替身");
+          }
           validateJavaScript(file.content, normalized);
         } catch (error) {
           return {
             ok: false,
             summary: (error as Error).message,
-            errorCode: 'provider_error',
+            errorCode: 'file_validation',
             retryable: true,
             usage,
           };

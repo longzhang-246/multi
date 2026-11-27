@@ -138,7 +138,9 @@ export class WorkspaceManager {
 
   createIntegrationWorktree(project: Project, integrationBranch = 'integration'): Workspace {
     assertSafeProjectRoot(project.rootPath);
-    const workspacePath = path.join(this.workspacesDir, project.id, 'integration');
+    const projectWorkspaces = path.join(this.workspacesDir, project.id);
+    fs.mkdirSync(projectWorkspaces, { recursive: true });
+    const workspacePath = resolveInside(projectWorkspaces, integrationBranch);
     if (fs.existsSync(workspacePath)) {
       throw new WorkspaceError(`集成工作区已存在: ${workspacePath}`);
     }
@@ -211,6 +213,10 @@ export class WorkspaceManager {
       git(workspace.path, ['commit', '-m', message]);
     }
     return git(workspace.path, ['rev-parse', 'HEAD']);
+  }
+
+  isTrackedAtHead(workspacePath: string, file: string): boolean {
+    return Boolean(git(workspacePath, ['--literal-pathspecs', 'ls-tree', 'HEAD', '--', file]));
   }
 
   head(workspacePath: string): string {

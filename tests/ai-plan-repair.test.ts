@@ -213,3 +213,23 @@ test('端到端离线：AI Planner 定向补 Provider → 再次校验 → Worke
     fs.copyFileSync(delivered, path.join(evidence, 'index.html'));
   }
 });
+
+test('单文件网页缺用例时只请求验收补丁，保留执行方案', async () => {
+  const original = plan({ goal: '制作单文件 HTML 换算器' });
+  original.tasks[0].provider = 'deepseek';
+  const initial = repairExecutionPlan(original);
+  assert.deepEqual(initial.issuesAfter.map((issue) => issue.errorCode), ['PLAN_FUNCTIONAL_CASES_REQUIRED']);
+  let calls = 0;
+  const repairer = new AiPlanRepairer({
+    async plan() { throw new Error('不得重做完整方案'); },
+    async acceptanceCases(goal) {
+      assert.equal(goal, original.goal);
+      calls++;
+      return ['输入 2 公里，显示 2000 米'];
+    },
+  }, repairOptions());
+  const fixed = await repairer.repair(initial.plan, initial.issuesAfter);
+  assert.equal(calls, 1);
+  assert.deepEqual(fixed.plan.functionalCases, ['输入 2 公里，显示 2000 米']);
+  assert.deepEqual(fixed.plan.tasks.map((task) => task.key), initial.plan.tasks.map((task) => task.key));
+});

@@ -652,15 +652,10 @@
         await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
           method: 'POST', body: JSON.stringify({ content: text, respond: false }),
         }).catch(() => null);
-        const discussion = await api(`/api/projects/${encodeURIComponent(group.projectId)}/discuss`, {
-          method: 'POST', body: JSON.stringify({ goal: text }),
-        });
-        group.conversationId = discussion.conversationId || group.conversationId;
+        const accepted = await api("/api/autonomous/run", { method: "POST", body: JSON.stringify({ projectId: group.projectId, goal: text }) });
+        B.toast("任务已提交，正在后台运行");
         await reloadActive();
-        B.toast('负责人在群里完成分工，开始执行任务');
-        const brief = (discussion.messages || []).map((message) => `${message.agentName}(${message.role}): ${message.content}`).join('\n').slice(0, 1600);
-        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: `${text}\n\n[团队讨论结论，执行时必须遵循负责人分工]\n${brief}` }) });
-        B.toast(`任务已提交 · ${run.runId || '运行中'}`);
+        void watchAutonomousRun(accepted.runId, group.id);
         scheduleRefresh();
       } else {
         const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
@@ -677,6 +672,22 @@
       B.toast(error.message);
     } finally {
       busy = false;
+    }
+  }
+  async function watchAutonomousRun(runId, groupId) {
+    while (runId) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      try {
+        const { run } = await api("/api/orchestrator/runs/" + encodeURIComponent(runId));
+        if (B.activeId === groupId) await reloadActive();
+        if (!["queued", "running", "paused"].includes(run.status)) {
+          if (B.activeId === groupId) B.toast(run.status === "completed" ? "任务已通过验收" : (run.error || "请查看项目进度"));
+          return;
+        }
+      } catch {
+        if (B.activeId === groupId) B.toast("暂时无法刷新进度，请查看项目状态");
+        return;
+      }
     }
   }
   async function reloadActive() {
