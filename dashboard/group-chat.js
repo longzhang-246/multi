@@ -652,15 +652,17 @@
         await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
           method: 'POST', body: JSON.stringify({ content: text, respond: false }),
         }).catch(() => null);
-        const discussion = await api(`/api/projects/${encodeURIComponent(group.projectId)}/discuss`, {
-          method: 'POST', body: JSON.stringify({ goal: text }),
-        });
-        group.conversationId = discussion.conversationId || group.conversationId;
-        await reloadActive();
-        B.toast('负责人在群里完成分工，开始执行任务');
-        const brief = (discussion.messages || []).map((message) => `${message.agentName}(${message.role}): ${message.content}`).join('\n').slice(0, 1600);
-        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: `${text}\n\n[团队讨论结论，执行时必须遵循负责人分工]\n${brief}` }) });
-        B.toast(`任务已提交 · ${run.runId || '运行中'}`);
+        B.toast('正在规划与执行任务');
+        const refresh = setInterval(() => {
+          if (B.activeId === group.id) void reloadActive();
+        }, 3000);
+        try {
+          const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: text }) });
+          await reloadActive();
+          B.toast(run.report?.ok ? '任务已通过验收' : '请查看项目进度');
+        } finally {
+          clearInterval(refresh);
+        }
         scheduleRefresh();
       } else {
         const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {

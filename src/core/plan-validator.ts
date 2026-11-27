@@ -80,17 +80,17 @@ function normalizeKey(raw: unknown, index: number, used: Set<string>): string {
   return candidate;
 }
 
-function hasCycle(tasks: PlannedTask[]): string | undefined {
+function cycleEdge(tasks: PlannedTask[]): { taskKey: string; dependency: string } | undefined {
   const byKey = new Map(tasks.map((task) => [task.key, task]));
   const visiting = new Set<string>();
   const visited = new Set<string>();
-  const visit = (key: string): string | undefined => {
+  const visit = (key: string): { taskKey: string; dependency: string } | undefined => {
     if (visited.has(key)) return undefined;
-    if (visiting.has(key)) return key;
     visiting.add(key);
     const task = byKey.get(key);
     for (const dependency of task?.dependsOn || []) {
       if (!byKey.has(dependency)) continue;
+      if (visiting.has(dependency)) return { taskKey: key, dependency };
       const found = visit(dependency);
       if (found) return found;
     }
@@ -157,7 +157,7 @@ export function validateExecutionPlan(plan: DevelopmentPlan, options: PlanValida
       }
     }
   }
-  const cycle = hasCycle(plan.tasks);
+  const cycle = cycleEdge(plan.tasks)?.taskKey;
   if (cycle) {
     add({ errorCode: 'TASK_DEPENDENCY_CYCLE', fieldPath: 'tasks', taskId: cycle, description: `任务依赖存在循环：${cycle}`, expected: '无环 DAG', actual: cycle, repairHint: '删除形成环的依赖', autoRepairable: true });
   }
@@ -246,13 +246,13 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
     task.dependsOn = task.dependsOn.filter((dependency) => keys.has(dependency) && dependency !== task.key);
     if (task.dependsOn.length !== before) repairs.push(`删除无效依赖：${task.key}`);
   }
-  let cycle = hasCycle(repaired.tasks);
-  let guard = 0;
-  while (cycle && guard++ < repaired.tasks.length) {
-    const task = repaired.tasks.find((entry) => entry.key === cycle);
-    if (task && task.dependsOn.length) task.dependsOn.pop();
-    repairs.push(`断开循环依赖：${cycle}`);
-    cycle = hasCycle(repaired.tasks);
+  let cycle = cycleEdge(repaired.tasks);
+  while (cycle) {
+    const { taskKey, dependency } = cycle;
+    const task = repaired.tasks.find((entry) => entry.key === taskKey)!;
+    task.dependsOn = task.dependsOn.filter((key) => key !== dependency);
+    repairs.push(`断开循环依赖：${taskKey} → ${dependency}`);
+    cycle = cycleEdge(repaired.tasks);
   }
 
   const issuesAfter = validateExecutionPlan(repaired, options);

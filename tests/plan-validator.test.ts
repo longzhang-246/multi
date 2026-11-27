@@ -60,6 +60,15 @@ test('计划校验：缺交付文件会被补齐，缺依赖/循环会被断开'
   assert.equal(result.plan.tasks[0].fileClaims.length > 0, true);
   assert.deepEqual(result.plan.tasks[0].dependsOn, []);
   assert.equal(result.issuesAfter.length, 0);
+  const original = basePlan();
+  const a = original.tasks[0];
+  original.tasks = [
+    { ...a, key: 'a', fileClaims: ['a.html'], dependsOn: ['b'] },
+    { ...a, key: 'b', fileClaims: ['b.html'], dependsOn: ['a', 'c'] },
+    { ...a, key: 'c', fileClaims: ['c.html'], dependsOn: [] },
+  ];
+  const acyclic = repairAndValidatePlan(original).plan;
+  assert.deepEqual(acyclic.tasks.find((task) => task.key === 'b')?.dependsOn, ['c']);
 });
 
 test('计划校验：无法修复的空任务错误会被结构化返回', () => {
