@@ -103,8 +103,16 @@ export async function runAcceptance(
       return true;
     }
   });
-  const evidenceFailure = taskAcceptance.requiredCases?.length && processResult.exitCode === 0
-    ? requiredNodeTestFailure(processResult.stdout, taskAcceptance.expectedFiles || [], taskAcceptance.requiredCases) : undefined;
+  let evidenceFailure: string | undefined;
+  if (taskAcceptance.requiredCases?.length) {
+    if (processResult.exitCode === 0) {
+      evidenceFailure = requiredNodeTestFailure(processResult.stdout, taskAcceptance.expectedFiles || [], taskAcceptance.requiredCases);
+    } else {
+      const unavailable = (processResult.stderr + "\n" + processResult.stdout)
+        .match(/Cannot find (?:module|package) ['"]([@\w./-]{1,120})['"]/u)?.[1];
+      if (unavailable) evidenceFailure = "功能测试引用了不可用的依赖 " + unavailable + "。仅使用 Node 内置模块，直接读取并执行交付页面脚本，不安装依赖。";
+    }
+  }
   const passed = processResult.exitCode === 0 && !processResult.timedOut && missing.length === 0 && !evidenceFailure;
   const digest = createHash('sha256')
     .update(processResult.stdout)

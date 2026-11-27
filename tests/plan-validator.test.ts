@@ -152,6 +152,7 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
   const testFile = 'tests/delivery-test.test.cjs';
   const scripts = {
     empty: '// no test registered',
+    dependency: 'require("jsdom");',
     skipped: 'require("node:test").skip("required case", () => {});',
     superficial: 'require("node:test")("HTML exists", () => require("node:assert/strict").ok(require("node:fs").existsSync("index.html")));',
     passed: 'const test = require("node:test"); const a = require("node:assert/strict"); const code = require("node:fs").readFileSync("index.html", "utf8").split("<script>")[1].split("</script>")[0]; const timer = require("node:vm").runInNewContext(code); test("验收用例 1｜开始计时", () => a.equal(timer.start(), true)); test("验收用例 2｜暂停计时", () => a.equal(timer.pause(), false));',
@@ -168,12 +169,13 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
       const store = new StateStore(path.join(dir, 'data'));
       store.load();
       const project = store.createProject({ name: 'Test', rootPath: root, baseBranch: 'main' });
-      const shouldPass = mode === "passed" || mode === "superficial";
+      const shouldRepair = mode === "superficial" || mode === "dependency";
+      const shouldPass = mode === "passed" || shouldRepair;
       const orchestrator = new AutonomousOrchestrator(store, {
         baseDir: dir, plannerMode: 'rules', reviewerMode: 'deterministic', finalReview: false,
         providerOverride: 'scripted', requireRealProvider: false, allowScriptedForTests: true,
         payloads: { 'index.html': '<html><title>timer</title><script>let running = false; ({ start() { running = true; return running; }, pause() { running = false; return running; } })</script></html>', [testFile]: script },
-        fixPayloads: mode === "superficial" ? { [testFile]: scripts.passed } : undefined,
+        fixPayloads: shouldRepair ? { [testFile]: scripts.passed } : undefined,
         planTransform: (plan) => {
           if (mode === "superficial") {
             plan.goal = "制作单文件 HTML 计时器";
@@ -192,6 +194,10 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
         assert.equal(fs.existsSync(path.join(root, 'index.html')), shouldPass);
         const errors = store.state.runs.map((run) => run.errorMessage).join(' ');
         if (mode === 'empty') assert.match(errors, /没有注册用例/);
+        if (mode === 'dependency') {
+          assert.match(errors, /不可用的依赖 jsdom/);
+          assert.equal(report.tasks.filter((task) => task.role === 'fixer' && task.status === 'Completed').length, 1);
+        }
         if (mode === 'skipped') assert.match(errors, /1 项跳过/);
         if (mode === 'superficial') {
           assert.match(errors, /缺少功能用例通过记录.*开始计时.*暂停计时/);
