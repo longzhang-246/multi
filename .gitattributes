@@ -1,1 +1,2 @@
 recovery/release-source/** -text
+recovery/candidate/** -text
