@@ -333,7 +333,9 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       if (!files.length) continue;
       task.dependsOn = [...new Set([...task.dependsOn, ...implementation.map((item) => item.key)])];
       task.acceptance = { ...verificationCommand(task.fileClaims), args: ["--test", ...files], display: "node --test " + files.join(" ") };
-      const testInstruction = "使用 node:test 测试 " + output + " 的实际行为，不安装依赖。";
+      task.acceptance.referenceFiles = [output];
+      const testInstruction = "使用 node:test 测试 " + output + " 的实际行为，不安装依赖。" +
+        (files.some((file) => file.endsWith(".cjs")) ? " .cjs 是 CommonJS，使用 require，禁止 import/export 语句。" : "");
       if (!task.description.includes(testInstruction)) task.description += "\n" + testInstruction;
       if (requiredCases.length) {
         task.acceptance.requiredCases = requiredCases;

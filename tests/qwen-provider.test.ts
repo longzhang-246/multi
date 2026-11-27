@@ -119,3 +119,51 @@ test('Qwen 生成非法 JS 时拒绝写入，不标记成功', async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Qwen 测试任务读取前置页面，语法出错后带错误重试', async () => {
+  const writes: Array<{ path: string; content: string }> = [];
+  const { dir, ctx } = runContext(writes);
+  try {
+    const file = 'tests/delivery.test.cjs';
+    ctx.task.fileClaims = [file];
+    ctx.task.acceptance.referenceFiles = ['index.html'];
+    ctx.tools.readFile = async (relative: string) => relative === 'index.html' ? '<script>discount()</script>' : '';
+    let calls = 0;
+    const provider = new QwenProvider({ apiKey: 'test', fetchImpl: async (_url, options) => {
+      const prompt = String(options?.body);
+      assert.match(prompt, /discount\(\)/);
+      assert.match(prompt, /CommonJS require/);
+      calls++;
+      if (calls === 2) assert.match(prompt, /上一轮没有通过/);
+      const content = calls === 1 ? 'import test from "node:test";' : 'const test = require("node:test");';
+      return response(JSON.stringify({ files: [{ path: file, content }] }));
+    } });
+    const first = await provider.run(ctx);
+    assert.equal(first.errorCode, 'file_validation');
+    assert.equal(first.retryable, true);
+    assert.equal(writes.length, 0);
+    ctx.task.lastError = first.summary;
+    const second = await provider.run(ctx);
+    assert.equal(second.ok, true);
+    assert.equal(writes.length, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Qwen 的无效写入 JSON 走代码输出修正，不归类为服务异常', async () => {
+  const writes: Array<{ path: string; content: string }> = [];
+  const { dir, ctx } = runContext(writes);
+  try {
+    const malformed = toolResponse('');
+    const raw = JSON.parse(await malformed.text());
+    raw.choices[0].message.tool_calls[0].function.arguments = '{"files":';
+    const provider = new QwenProvider({ apiKey: 'test', fetchImpl: async () => ({ ...malformed, text: async () => JSON.stringify(raw) }) });
+    const result = await provider.run(ctx);
+    assert.equal(result.errorCode, 'file_validation');
+    assert.equal(result.retryable, true);
+    assert.equal(writes.length, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

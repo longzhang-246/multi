@@ -10,6 +10,7 @@ export type FailureType =
   | 'process_exit'
   | 'context_limit'
   | 'heartbeat_timeout'
+  | 'file_validation'
   | 'test_failed'
   | 'budget_exhausted'
   | 'unknown';
@@ -70,7 +71,7 @@ export class ProviderFailureHandler {
       return { type: 'process_exit', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: 'Agent 进程异常退出' };
     }
     if (/file_validation/.test(code)) {
-      return { type: 'provider_unavailable', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: '文件内容校验失败，拒绝写入并可有限重生成/切换模型' };
+      return { type: 'file_validation', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: '生成代码未通过文件校验，由原成员按错误修正' };
     }
     if (/timeout|timed out|etimedout|abort/.test(text) || code === 'timeout') {
       return { type: 'timeout', retryable: true, crossModelRequired: false, sameProviderRetryAllowed: true, reason: 'API/执行超时' };

@@ -280,7 +280,8 @@ export class QwenProvider implements Provider {
       return { ok: false, summary: '未配置 DASHSCOPE_API_KEY', errorCode: 'auth', retryable: false, blocked: true };
     }
     const fileContext: Array<{ path: string; content: string }> = [];
-    for (const claim of ctx.task.fileClaims) {
+    const references = ctx.task.acceptance.referenceFiles || [];
+    for (const claim of new Set([...ctx.task.fileClaims, ...references])) {
       const normalized = normalizeClaimPath(claim);
       try {
         fileContext.push({ path: normalized, content: clipCodeText(await ctx.tools.readFile(normalized), TOKEN_BUDGET.fileChars) });
@@ -293,6 +294,8 @@ export class QwenProvider implements Provider {
       ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
       ctx.task.description,
+      ctx.task.lastError ? "上一轮没有通过，请修正以下错误，并用最短的完整 JSON 写文件：" + ctx.task.lastError : "",
+      references.length ? "仅供阅读的前置成果：" + references.join(", ") : "",
       `只允许修改这些文件：${ctx.task.fileClaims.join(', ')}`,
       `验收命令（由控制平面执行）：${ctx.task.acceptance.display}`,
       ctx.handoffPrompt || '',      '',
@@ -302,7 +305,8 @@ export class QwenProvider implements Provider {
       '只返回 JSON 或调用 write_files 工具。优先调用 write_files，所有文件内容必须是完整、可执行的源码。',
       'content 中换行必须使用真实换行或标准 JSON 转义，不允许使用 ">" 分隔符或 HTML 实体。',
       '{"summary":"一句话说明","files":[{"path":"src/x.js","content":"完整文件内容"}]}',
-      'path 必须在上面的允许列表中。不要修改测试文件。',
+      'path 必须在上面的允许列表中。允许创建本任务声明的新测试，保护已有验收测试。',
+      ctx.task.fileClaims.some((file) => /\.cjs$/i.test(file)) ? '.cjs 文件必须使用 CommonJS require，不要使用 import/export。' : '',
     ].join('\n');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -361,7 +365,7 @@ export class QwenProvider implements Provider {
           try {
             edit = parseJsonTolerant(call.function.arguments) as typeof edit;
           } catch {
-            return { ok: false, summary: 'Qwen write_files 参数不是合法 JSON', errorCode: 'provider_error', retryable: true, usage };
+            return { ok: false, summary: 'Qwen write_files 参数不是合法 JSON', errorCode: 'file_validation', retryable: true, usage };
           }
         }
       }
@@ -369,21 +373,21 @@ export class QwenProvider implements Provider {
         try {
           edit = parseJsonTolerant(stripCodeFence(content)) as typeof edit;
         } catch {
-          return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'provider_error', retryable: true, usage };
+          return { ok: false, summary: '模型输出不是合法 JSON 文件编辑协议', errorCode: 'file_validation', retryable: true, usage };
         }
       }
       if (!edit) {
-        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'provider_error', retryable: true, usage };
+        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'file_validation', retryable: true, usage };
       }
       const editData: { summary?: string; files: Array<{ path?: string; content?: string }> } = edit;
       if (!Array.isArray(editData.files) || !editData.files.length) {
-        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'provider_error', retryable: true, usage };
+        return { ok: false, summary: '模型没有返回任何文件修改', errorCode: 'file_validation', retryable: true, usage };
       }
       // 全部文件先验证，再写入，避免半写入。
       const writes: Array<{ path: string; content: string }> = [];
       for (const file of editData.files) {
         if (!file.path || typeof file.content !== 'string') {
-          return { ok: false, summary: '文件修改项缺少 path/content', errorCode: 'provider_error', retryable: true, usage };
+          return { ok: false, summary: '文件修改项缺少 path/content', errorCode: 'file_validation', retryable: true, usage };
         }
         const normalized = normalizeClaimPath(file.path);
         if (!ctx.task.fileClaims.map(normalizeClaimPath).includes(normalized)) {
@@ -402,7 +406,7 @@ export class QwenProvider implements Provider {
           return {
             ok: false,
             summary: (error as Error).message,
-            errorCode: 'provider_error',
+            errorCode: 'file_validation',
             retryable: true,
             usage,
           };

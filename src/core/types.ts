@@ -128,6 +128,7 @@ export interface AcceptanceSpec {
   /** 是否允许 worker 修改测试文件，默认 false */
   allowTestEdits?: boolean;
   requiredCases?: string[];
+  referenceFiles?: string[];
 }
 
 export interface ScriptedFile {
