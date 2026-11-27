@@ -1,3 +1,4 @@
+import { isBuiltin } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Provider, ProviderHealth, ProviderResult, ProviderRunContext } from '../types';
@@ -303,8 +304,10 @@ export class QwenProvider implements Provider {
       '已有文件内容：',
       ...fileContext.map((file) => `--- ${file.path} ---\n${file.content}`),
       '',
-      '只返回 JSON 或调用 write_files 工具。优先调用 write_files，所有文件内容必须是完整、可执行的源码。',
-      'content 中换行必须使用真实换行或标准 JSON 转义，不允许使用 ">" 分隔符或 HTML 实体。',
+      jsonOnly ? '只输出 JSON 对象，不调用工具。content 解码后必须是可执行的源码。' :
+        '只返回 JSON 或调用 write_files 工具。优先调用 write_files，所有文件内容必须是完整、可执行的源码。',
+      '用 JSON 标准换行转义，解码后的 content 应当有实际换行符，不能包含字面反斜杠和 r/n 充当换行。',
+      ctx.task.acceptance.requiredCases?.length ? '测试只用 node:test、node:assert/strict、node:fs、node:vm 等 Node 内置模块。禁止 jsdom、浏览器包、npm 安装。用最小 document 元素替身运行实际页面脚本并断言结果，避免注释和大段样板。' : '',
       '{"summary":"一句话说明","files":[{"path":"src/x.js","content":"完整文件内容"}]}',
       'path 必须在上面的允许列表中。允许创建本任务声明的新测试，保护已有验收测试。',
       ctx.task.fileClaims.some((file) => /\.cjs$/i.test(file)) ? '.cjs 文件必须使用 CommonJS require，不要使用 import/export。' : '',
@@ -403,6 +406,11 @@ export class QwenProvider implements Provider {
           };
         }
         try {
+          if (ctx.task.acceptance.requiredCases?.length && /\.(?:[cm]?js)$/i.test(normalized)) {
+            const dependency = [...file.content.matchAll(/\brequire\s*\(\s*[\x27"]([^\x27"\r\n]+)[\x27"]\s*\)/g)]
+              .map((match) => match[1]).find((name) => !isBuiltin(name));
+            if (dependency) throw new Error("验收测试使用了非内置依赖 " + dependency + "，请用 Node 内置模块和页面 DOM 替身");
+          }
           validateJavaScript(file.content, normalized);
         } catch (error) {
           return {

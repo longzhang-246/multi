@@ -171,3 +171,19 @@ test('Qwen 的无效写入 JSON 走代码输出修正，不归类为服务异常
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('功能验收拒绝把外部模块写进离线测试', async () => {
+  const writes: Array<{ path: string; content: string }> = [];
+  const { dir, ctx } = runContext(writes);
+  try {
+    ctx.task.acceptance.requiredCases = ['用例'];
+    const provider = new QwenProvider({ apiKey: 'test', fetchImpl: async () =>
+      response(JSON.stringify({ files: [{ path: 'src/a.js', content: 'require("jsdom");' }] })) });
+    const result = await provider.run(ctx);
+    assert.equal(result.errorCode, 'file_validation');
+    assert.match(result.summary, /非内置依赖 jsdom/);
+    assert.equal(writes.length, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
