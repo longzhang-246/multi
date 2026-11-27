@@ -60,10 +60,19 @@ export interface TaskSummary {
   failed: number;
 }
 
+export class StateStoreConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StateStoreConflictError';
+  }
+}
+
 export class StateStore extends EventEmitter {
   readonly dataDir: string;
   readonly statePath: string;
   readonly eventsPath: string;
+  private readonly lockPath: string;
+  private readonly pendingPath: string;
   private data: StoreData = emptyState();
   private loaded = false;
   private statusGuard?: (task: Task, to: TaskStatus, patch: Partial<Task>) => void;
@@ -74,10 +83,89 @@ export class StateStore extends EventEmitter {
     this.dataDir = path.resolve(dataDir);
     this.statePath = path.join(this.dataDir, 'state.json');
     this.eventsPath = path.join(this.dataDir, 'events.jsonl');
+    this.lockPath = path.join(this.dataDir, 'state.lock');
+    this.pendingPath = path.join(this.dataDir, 'event.pending.json');
+  }
+
+  private withLock<T>(operation: () => T): T {
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    const deadline = Date.now() + 5000;
+    let fd: number | undefined;
+    while (fd === undefined) {
+      try {
+        fd = fs.openSync(this.lockPath, 'wx');
+        fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: Date.now() }), 'utf8');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        try {
+          const age = Date.now() - fs.statSync(this.lockPath).mtimeMs;
+          if (age > 30000) {
+            fs.rmSync(this.lockPath, { force: true });
+            continue;
+          }
+        } catch {
+          /* retry */
+        }
+        if (Date.now() >= deadline) throw new StateStoreConflictError('state store is locked by another writer');
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+    }
+    try {
+      return operation();
+    } finally {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* ignore */
+      }
+      try {
+        fs.rmSync(this.lockPath, { force: true });
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  private diskEventSeq(): number {
+    if (!fs.existsSync(this.statePath)) return 0;
+    try {
+      const value = JSON.parse(fs.readFileSync(this.statePath, 'utf8')) as { lastEventSeq?: unknown };
+      return Number.isSafeInteger(value.lastEventSeq) ? Number(value.lastEventSeq) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  private eventExists(seq: number): boolean {
+    if (!fs.existsSync(this.eventsPath)) return false;
+    const lines = fs.readFileSync(this.eventsPath, 'utf8').split('\n').filter(Boolean);
+    for (const line of lines) {
+      try {
+        if ((JSON.parse(line) as EventRecord).seq === seq) return true;
+      } catch {
+        /* ignore torn line */
+      }
+    }
+    return false;
+  }
+
+  private recoverPendingEvent(): void {
+    if (!fs.existsSync(this.pendingPath)) return;
+    try {
+      const event = JSON.parse(fs.readFileSync(this.pendingPath, 'utf8')) as EventRecord;
+      if (Number.isSafeInteger(event.seq) && this.data.lastEventSeq >= event.seq && !this.eventExists(event.seq)) {
+        this.appendDurable(`${redactSecrets(JSON.stringify(event))}\n`);
+      }
+    } catch {
+      /* corrupt pending transaction is discarded */
+    } finally {
+      fs.rmSync(this.pendingPath, { force: true });
+    }
   }
 
   load(): void {
     fs.mkdirSync(this.dataDir, { recursive: true });
+    let recoveryError: string | undefined;
     if (fs.existsSync(this.statePath)) {
       const raw = fs.readFileSync(this.statePath, 'utf8');
       try {
@@ -89,7 +177,7 @@ export class StateStore extends EventEmitter {
         if (fs.existsSync(backup)) {
           const parsed = JSON.parse(fs.readFileSync(backup, 'utf8')) as StoreData;
           this.data = { ...emptyState(), ...parsed };
-          this.appendEvent('state_recovered_from_backup', { data: { error: String(error) } });
+          recoveryError = String(error);
         } else {
           throw new Error(`state.json 损坏且没有 .bak: ${String(error)}`);
         }
@@ -98,7 +186,14 @@ export class StateStore extends EventEmitter {
       this.data = emptyState();
       this.save();
     }
+    // The event may already have reached disk when the previous snapshot
+    // write failed. Never issue that sequence again after a restart.
+    for (const event of this.readEvents(0, Number.MAX_SAFE_INTEGER)) {
+      if (Number.isSafeInteger(event.seq)) this.data.lastEventSeq = Math.max(this.data.lastEventSeq, event.seq);
+    }
     this.loaded = true;
+    this.recoverPendingEvent();
+    if (recoveryError) this.appendEvent('state_recovered_from_backup', { data: { error: recoveryError } });
   }
 
   get state(): StoreData {
@@ -106,12 +201,17 @@ export class StateStore extends EventEmitter {
     return this.data;
   }
 
-  save(): void {
+  private saveUnlocked(): void {
     fs.mkdirSync(this.dataDir, { recursive: true });
     const tmp = `${this.statePath}.tmp`;
     const body = JSON.stringify(this.data, null, 2);
-    fs.writeFileSync(tmp, body, 'utf8');
-    // 备份上一版，供损坏恢复
+    const fd = fs.openSync(tmp, 'w');
+    try {
+      fs.writeFileSync(fd, body, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     if (fs.existsSync(this.statePath)) {
       try {
         fs.copyFileSync(this.statePath, `${this.statePath}.bak`);
@@ -122,24 +222,60 @@ export class StateStore extends EventEmitter {
     fs.renameSync(tmp, this.statePath);
   }
 
+  private appendDurable(line: string): void {
+    const fd = fs.openSync(this.eventsPath, 'a');
+    try {
+      fs.writeFileSync(fd, line, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
+  save(): void {
+    this.withLock(() => {
+      const diskSeq = this.diskEventSeq();
+      if (diskSeq > this.data.lastEventSeq) {
+        throw new StateStoreConflictError(`state event sequence changed on disk (${diskSeq} > ${this.data.lastEventSeq})`);
+      }
+      this.saveUnlocked();
+    });
+  }
+
   appendEvent(type: string, fields: Partial<Omit<EventRecord, 'seq' | 'type' | 'at'>> & { data?: unknown } = {}): EventRecord {
-    const record: EventRecord = {
-      seq: ++this.data.lastEventSeq,
-      at: nowIso(),
-      type,
-      projectId: fields.projectId,
-      orchestrationId: fields.orchestrationId,
-      taskId: fields.taskId,
-      runId: fields.runId,
-      agentId: fields.agentId,
-      data: fields.data ?? {},
-    };
-    const line = redactSecrets(JSON.stringify(record));
-    fs.mkdirSync(this.dataDir, { recursive: true });
-    fs.appendFileSync(this.eventsPath, `${line}\n`, 'utf8');
-    this.save();
-    this.emit('event', record);
-    return record;
+    return this.withLock(() => {
+      const diskSeq = this.diskEventSeq();
+      if (diskSeq > this.data.lastEventSeq) {
+        throw new StateStoreConflictError(`state event sequence changed on disk (${diskSeq} > ${this.data.lastEventSeq})`);
+      }
+      const record: EventRecord = {
+        seq: ++this.data.lastEventSeq,
+        at: nowIso(),
+        type,
+        projectId: fields.projectId,
+        orchestrationId: fields.orchestrationId,
+        taskId: fields.taskId,
+        runId: fields.runId,
+        agentId: fields.agentId,
+        data: fields.data ?? {},
+      };
+      const line = redactSecrets(JSON.stringify(record));
+      fs.mkdirSync(this.dataDir, { recursive: true });
+      // Journal first: if the process dies after the snapshot is durable but
+      // before the event append, startup recovery can complete this record.
+      fs.writeFileSync(this.pendingPath, `${line}\n`, 'utf8');
+      const pendingFd = fs.openSync(this.pendingPath, 'r+');
+      try {
+        fs.fsyncSync(pendingFd);
+      } finally {
+        fs.closeSync(pendingFd);
+      }
+      this.saveUnlocked();
+      if (!this.eventExists(record.seq)) this.appendDurable(`${line}\n`);
+      fs.rmSync(this.pendingPath, { force: true });
+      this.emit('event', record);
+      return record;
+    });
   }
 
   readEvents(afterSeq = 0, limit = 500): EventRecord[] {
@@ -174,7 +310,6 @@ export class StateStore extends EventEmitter {
     const project = this.data.projects.find((item) => item.id === id);
     if (!project) throw new Error('项目不存在');
     Object.assign(project, patch, { id: project.id, updatedAt: nowIso() });
-    this.save();
     this.appendEvent('project_updated', { projectId: id, data: { fields: Object.keys(patch) } });
     return project;
   }
@@ -185,7 +320,6 @@ export class StateStore extends EventEmitter {
     if (!project) throw new Error('项目不存在');
     project.archived = true;
     project.updatedAt = nowIso();
-    this.save();
     this.appendEvent('project_archived', { projectId: id, data: { name: project.name } });
     return project;
   }
@@ -195,7 +329,6 @@ export class StateStore extends EventEmitter {
     if (!project) throw new Error('项目不存在');
     project.archived = false;
     project.updatedAt = nowIso();
-    this.save();
     this.appendEvent('project_restored', { projectId: id, data: { name: project.name } });
     return project;
   }
@@ -222,7 +355,6 @@ export class StateStore extends EventEmitter {
     this.data.reviews = this.data.reviews.filter((review) => !taskIds.has(review.taskId));
     this.data.orchestratorRuns = this.data.orchestratorRuns.filter((run) => run.projectId !== id);
     if (this.data.permissionAudits) this.data.permissionAudits = this.data.permissionAudits.filter((audit) => audit.projectId !== id && !taskIds.has(audit.taskId));
-    this.save();
     this.appendEvent('project_purged', { projectId: id, data: { name: project.name, removedTasks, removedRuns, removedWorkspaces, sourceKept: true } });
     return { project, removedTasks, removedRuns, removedWorkspaces };
   }
@@ -236,7 +368,6 @@ export class StateStore extends EventEmitter {
     }
     const agent: Agent = { ...input, createdAt: nowIso(), updatedAt: nowIso() };
     this.data.agents.push(agent);
-    this.save();
     this.appendEvent('agent_created', { agentId: agent.id, data: { name: agent.name, provider: agent.provider } });
     return agent;
   }
@@ -284,7 +415,6 @@ export class StateStore extends EventEmitter {
     const task = this.getTask(id);
     if (!task) throw new Error(`任务不存在: ${id}`);
     Object.assign(task, patch, { id: task.id, updatedAt: nowIso() });
-    this.save();
     this.appendEvent('task_updated', { taskId: task.id, projectId: task.projectId, data: { fields: Object.keys(patch) } });
     return task;
   }
@@ -367,7 +497,6 @@ export class StateStore extends EventEmitter {
 
   addWorkspace(workspace: Workspace): Workspace {
     this.data.workspaces.push(workspace);
-    this.save();
     this.appendEvent('workspace_created', {
       taskId: workspace.taskId,
       data: { path: workspace.path, branch: workspace.branch },

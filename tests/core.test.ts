@@ -43,6 +43,7 @@ test('日志脱敏不保留明文 Key', () => {
   assert.equal(text.includes('sk-abcdefghijklmnop'), false);
   assert.equal(text.includes('secret123'), false);
   assert.equal(text.includes('REDACTED'), true);
+  assert.equal(redactSecrets('task-task-event'), 'task-task-event');
 });
 
 test('Store 原子写与重新加载', () => {

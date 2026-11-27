@@ -202,7 +202,7 @@ export function buildSafeEnv(extra: Record<string, string> = {}): NodeJS.Process
 
 export function redactSecrets(text: string): string {
   return text
-    .replace(/sk-[A-Za-z0-9_-]{10,}/g, 'sk-***REDACTED***')
+    .replace(/(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{10,}/g, 'sk-***REDACTED***')
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{10,}/gi, 'Bearer ***REDACTED***')
     .replace(/(authorization\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***')
     .replace(/(api[_-]?key\s*[:=]\s*)([^\s,;"']+)/gi, '$1***REDACTED***')

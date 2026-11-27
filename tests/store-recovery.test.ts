@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import test from 'node:test';
+import { StateStore } from '../src/core/store';
+import { tempDir } from './helpers';
+
+function readJson(file: string): any {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.writeFileSync(file, JSON.stringify(value, null, 2), 'utf8');
+}
+
+function eventLines(dataDir: string): any[] {
+  const file = path.join(dataDir, 'events.jsonl');
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+}
+
+test('状态快照已提交但事件未写入时，启动用 pending journal 补齐事件', () => {
+  const dir = tempDir('mdc-pending-');
+  const dataDir = path.join(dir, 'data');
+  const store = new StateStore(dataDir);
+  store.load();
+  store.appendEvent('first');
+
+  const pendingEvent = {
+    seq: 2,
+    at: new Date().toISOString(),
+    type: 'pending_after_crash',
+    data: { expected: true },
+  };
+  writeJson(path.join(dataDir, 'event.pending.json'), pendingEvent);
+  const state = readJson(path.join(dataDir, 'state.json'));
+  state.lastEventSeq = 2;
+  writeJson(path.join(dataDir, 'state.json'), state);
+  assert.equal(eventLines(dataDir).length, 1);
+
+  const recovered = new StateStore(dataDir);
+  recovered.load();
+  assert.deepEqual(eventLines(dataDir).map((event) => event.seq), [1, 2]);
+  assert.equal(fs.existsSync(path.join(dataDir, 'event.pending.json')), false);
+  assert.equal(recovered.state.lastEventSeq, 2);
+});
+
+test('状态快照未提交时，pending journal 被丢弃且不会重复序号', () => {
+  const dir = tempDir('mdc-pending-drop-');
+  const dataDir = path.join(dir, 'data');
+  const store = new StateStore(dataDir);
+  store.load();
+  store.appendEvent('first');
+
+  writeJson(path.join(dataDir, 'event.pending.json'), {
+    seq: 2,
+    at: new Date().toISOString(),
+    type: 'never_committed',
+    data: {},
+  });
+  const recovered = new StateStore(dataDir);
+  recovered.load();
+  assert.deepEqual(eventLines(dataDir).map((event) => event.seq), [1]);
+  assert.equal(fs.existsSync(path.join(dataDir, 'event.pending.json')), false);
+  assert.equal(recovered.appendEvent('next').seq, 2);
+});
+
+test('正常追加后 state 与事件日志序号一致且无 pending 残留', () => {
+  const dir = tempDir('mdc-consistency-');
+  const dataDir = path.join(dir, 'data');
+  const store = new StateStore(dataDir);
+  store.load();
+  for (let i = 0; i < 20; i += 1) store.appendEvent('bulk', { data: { i } });
+  const events = eventLines(dataDir);
+  const state = readJson(path.join(dataDir, 'state.json'));
+  assert.deepEqual(events.map((event) => event.seq), Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.equal(state.lastEventSeq, 20);
+  assert.equal(fs.existsSync(path.join(dataDir, 'event.pending.json')), false);
+});
+
+test('任务状态更新与 task 事件同一次提交，重启后仍对应', () => {
+  const dir = tempDir('mdc-task-event-');
+  const dataDir = path.join(dir, 'data');
+  const store = new StateStore(dataDir);
+  store.load();
+  const project = store.createProject({ name: 'task-event', rootPath: dir, baseBranch: 'main' });
+  const now = new Date().toISOString();
+  const task = store.createTask({
+    id: 'task-task-event',
+    projectId: project.id,
+    taskKey: 'task-key',
+    inputHash: 'task-hash',
+    title: 'task event consistency',
+    description: 'test',
+    role: 'worker',
+    status: 'Pending',
+    priority: 0,
+    dependsOn: [],
+    fileClaims: ['src/a.js'],
+    acceptance: { file: process.execPath, args: ['--test'], display: 'node --test', timeoutMs: 1000 },
+    provider: 'scripted',
+    attempts: 0,
+    maxAttempts: 1,
+    repairCycles: 0,
+    maxRepairCycles: 0,
+    timeoutMs: 1000,
+    createdAt: now,
+    updatedAt: now,
+  });
+  store.setTaskStatus(task.id, 'Ready');
+  store.setTaskStatus(task.id, 'Running');
+  store.updateTask(task.id, { lastError: 'test' });
+  const state = readJson(path.join(dataDir, 'state.json'));
+  const events = eventLines(dataDir);
+  const taskEvents = events.filter((event) => event.taskId === task.id);
+  assert.equal(state.tasks.find((item: any) => item.id === task.id).status, 'Running');
+  assert.equal(state.lastEventSeq, events.at(-1).seq);
+  assert.ok(taskEvents.some((event) => event.type === 'task_created'));
+  assert.ok(taskEvents.some((event) => event.type === 'task_status_changed'));
+  assert.ok(taskEvents.some((event) => event.type === 'task_updated'));
+
+  const restarted = new StateStore(dataDir);
+  restarted.load();
+  assert.equal(restarted.getTask(task.id)?.status, 'Running');
+  assert.equal(restarted.state.lastEventSeq, events.at(-1).seq);
+  assert.equal(fs.existsSync(path.join(dataDir, 'event.pending.json')), false);
+});
+
+test('两个进程同时打开同一 Store 时，至少不会产生重复序号或静默覆盖', async () => {
+  const dir = tempDir('mdc-multiprocess-');
+  const dataDir = path.join(dir, 'data');
+  const seed = new StateStore(dataDir);
+  seed.load();
+
+  const childFile = path.join(dir, 'writer.js');
+  fs.writeFileSync(childFile, `
+const { StateStore } = require(${JSON.stringify(path.join(process.cwd(), 'dist', 'src', 'core', 'store.js'))});
+const store = new StateStore(${JSON.stringify(dataDir)});
+store.load();
+const ready = ${JSON.stringify(path.join(dir, 'ready'))} + '-' + process.pid;
+require('fs').writeFileSync(ready, '1');
+const go = ${JSON.stringify(path.join(dir, 'go'))};
+while (!require('fs').existsSync(go)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+const result = { pid: process.pid, ok: 0, errors: [] };
+for (let i = 0; i < 10; i += 1) {
+  try { store.appendEvent('child_event', { data: { pid: process.pid, i } }); result.ok += 1; }
+  catch (error) { result.errors.push(error.name + ':' + error.message); }
+}
+process.stdout.write(JSON.stringify(result));
+`, 'utf8');
+
+  const run = () => new Promise<any>((resolve) => {
+    const child = spawn(process.execPath, [childFile], { cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (chunk) => { out += chunk; });
+    child.stderr.on('data', (chunk) => { err += chunk; });
+    child.on('close', () => resolve({ out, err }));
+  });
+
+  const first = run();
+  const second = run();
+  for (let i = 0; i < 100 && fs.readdirSync(dir).filter((name) => name.startsWith('ready-')).length < 2; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  fs.writeFileSync(path.join(dir, 'go'), '1', 'utf8');
+  const results = await Promise.all([first, second]);
+  const parsed = results.map((result) => JSON.parse(result.out));
+  const events = eventLines(dataDir);
+  const seqs = events.map((event) => event.seq);
+  assert.equal(new Set(seqs).size, seqs.length, 'event sequence must be unique');
+  assert.deepEqual(seqs, Array.from({ length: seqs.length }, (_, i) => i + 1), 'event sequence must be contiguous');
+  assert.ok(parsed.some((result) => result.ok > 0), 'at least one process must commit');
+  assert.ok(parsed.some((result) => result.errors.length > 0), 'stale concurrent writer must fail explicitly');
+});

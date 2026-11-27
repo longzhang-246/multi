@@ -24,6 +24,7 @@ import { modelFor } from './core/model-config';
 import { VisualSessionManager } from './core/visual/session-manager';
 import { VisualSessionSpec } from './core/visual/types';
 import { ApprovalService } from './core/approvals';
+import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { DynamicPlanner } from './core/planner';
@@ -704,6 +705,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   let latestDemo: { demoId: string; summaryPath: string; finishedAt: string } | null = null;
 
   const activeAutonomousProjects = new Set<string>();
+  const eventStreams = new Set<http.ServerResponse>();
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = url.pathname;
@@ -3543,26 +3545,71 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'GET' && pathname === '/api/events') {
-        const after = Number(url.searchParams.get('after') || '0');
+        const cursor = String(req.headers['last-event-id'] || url.searchParams.get('after') || '0');
+        if (!/^\d+$/.test(cursor) || !Number.isSafeInteger(Number(cursor))) {
+          return writeJson(res, 400, { error: 'Invalid event cursor' });
+        }
+        const after = Number(cursor);
+        const head = store.state.lastEventSeq;
+        const replay = store.readEvents(after, Number.MAX_SAFE_INTEGER);
+        let expected = after;
+        const contiguous = replay.every((event) => event.seq === ++expected) && expected === head;
         res.writeHead(200, {
           'content-type': 'text/event-stream; charset=utf-8',
           'cache-control': 'no-cache, no-transform',
           connection: 'keep-alive',
           'x-accel-buffering': 'no',
         });
-        const send = (event: unknown) => {
-          if (!res.writableEnded) res.write(`data: ${JSON.stringify(event)}\n\n`);
+        const reset = () => {
+          res.end(`event: reset\ndata: ${JSON.stringify({ snapshot: '/api/state', cursor: store.state.lastEventSeq })}\n\n`);
         };
-        for (const event of store.readEvents(after, 1000)) send(event);
-        const listener = (event: unknown) => send(event);
+        if (after > head || !contiguous) {
+          reset();
+          return;
+        }
+        res.flushHeaders();
+        eventStreams.add(res);
+        let cursorSent = after;
+        let replayIndex = 0;
+        let blocked = false;
+        const live: unknown[] = [];
+        const flush = () => {
+          blocked = false;
+          while (!res.writableEnded && (replayIndex < replay.length || live.length)) {
+            const event = (replayIndex < replay.length ? replay[replayIndex++] : live.shift()) as { seq: number };
+            if (event.seq <= cursorSent) continue;
+            if (event.seq !== cursorSent + 1) {
+              reset();
+              return;
+            }
+            cursorSent = event.seq;
+            const data = redactSecrets(JSON.stringify(event));
+            if (!res.write(`id: ${event.seq}\ndata: ${data}\n\n`)) {
+              blocked = true;
+              return;
+            }
+          }
+        };
+        const listener = (event: unknown) => {
+          if (res.writableEnded) return;
+          if (live.length >= 1000) {
+            res.destroy();
+            return;
+          }
+          live.push(event);
+          if (!blocked) flush();
+        };
         store.on('event', listener);
+        res.on('drain', flush);
         const heartbeat = setInterval(() => {
-          if (!res.writableEnded) res.write(': ping\n\n');
+          if (!res.writableEnded && !blocked) blocked = !res.write(': ping\n\n');
         }, 15000);
         res.on('close', () => {
+          eventStreams.delete(res);
           clearInterval(heartbeat);
           store.off('event', listener);
         });
+        flush();
         return;
       }
 
@@ -3609,6 +3656,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     store,
     visual,
     close: async () => {
+      for (const stream of eventStreams) stream.end();
       await orchestrationService.stop();
       visual.stopAll();
       await new Promise<void>((resolve) => {
