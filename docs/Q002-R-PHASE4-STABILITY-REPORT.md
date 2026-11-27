@@ -3,6 +3,7 @@
 - 日期：2026-11-27
 - 分支：`recovery/r001-unified-baseline`
 - 基线 HEAD：`bb3fb64`
+- 报告 HEAD：`ff0b037`
 - 工作目录：`E:\codex\Multi-AI-Studio-recovery`
 - 未安装候选版，未发布，未修改正式用户数据，未调用付费 Provider。
 
@@ -175,7 +176,7 @@ docs/evidence/r24-lifecycle-events.jsonl
 | 轮次 | 目标测试 | 其余测试 | 失败原因 |
 |---|---|---|---|
 | 全量并行（phase4-b） | 失败 1 | 368 | create 2151ms / server 14ms，调度竞争 |
-| 全量串行 | 363/363 | — | 无 |
+| 全量串行（Phase4 前代码） | 363/363 | — | 无 |
 | stable run1 | 1/1 | 366/368 | engineering-rules 选择非确定性、provider HTTP 抖动 |
 | stable run2 | 1/1 | 368/368 | 无 |
 | stable run3 | 1/1 | 368/368 | 无 |
