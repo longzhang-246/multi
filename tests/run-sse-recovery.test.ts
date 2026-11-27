@@ -96,6 +96,32 @@ test('运行级 SSE 游标超前返回 reset，不伪造连续事件', async () 
   }
 });
 
+test('运行级 SSE 超出 500 条保留窗口从最老游标恢复时返回 reset 快照', async () => {
+  const dir = tempDir('mdc-run-window-');
+  const server = await startServer({ port: 0, baseDir: dir, dataDir: path.join(dir, 'data') });
+  try {
+    const project = server.store.createProject({ name: 'run-window', rootPath: dir, baseBranch: 'main' });
+    const run = makeRun(project.id);
+    const at = nowIso();
+    run.events = Array.from({ length: 500 }, (_, index) => ({
+      seq: index + 101,
+      at,
+      stage: 'develop',
+      status: 'info' as const,
+      message: `event-${index + 101}`,
+    }));
+    run.lastEventSeq = 600;
+    server.store.createOrchestrationRun(run);
+    const events = await collect(`${server.url}/api/orchestrator/runs/${run.id}/events`, { 'last-event-id': '1' }, 1);
+    assert.equal(events[0].event, 'reset');
+    assert.equal(events[0].data?.cursor, 600);
+    assert.equal(events[0].data?.run?.lastEventSeq, 600);
+    assert.equal(events[0].data?.run?.events?.length, 500);
+  } finally {
+    await server.close();
+  }
+});
+
 test('运行级 SSE 非法游标返回 400', async () => {
   const dir = tempDir('mdc-run-invalid-');
   const server = await startServer({ port: 0, baseDir: dir, dataDir: path.join(dir, 'data') });

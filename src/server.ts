@@ -3704,12 +3704,20 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     visual,
     close: async () => {
       for (const stream of eventStreams) stream.end();
-      store.releaseWriterLease();
-      await orchestrationService.stop();
-      visual.stopAll();
-      await new Promise<void>((resolve) => {
-        server.close(() => resolve());
-      });
+      let safeToRelease = false;
+      try {
+        await orchestrationService.stop();
+        visual.stopAll();
+        await new Promise<void>((resolve) => {
+          server.close(() => resolve());
+        });
+        safeToRelease = true;
+      } finally {
+        // Keep the writer lease until all in-flight run-event writes finish.
+        // If stop timed out, leave the lease for stale-owner recovery rather
+        // than allowing a late writer to commit after shutdown.
+        if (safeToRelease) store.releaseWriterLease();
+      }
     },
   };
 }

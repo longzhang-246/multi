@@ -127,6 +127,46 @@ test('任务状态更新与 task 事件同一次提交，重启后仍对应', ()
   assert.equal(fs.existsSync(path.join(dataDir, 'event.pending.json')), false);
 });
 
+test('fencing token: old writer cannot commit after takeover', () => {
+  const dir = tempDir('mdc-fencing-');
+  const dataDir = path.join(dir, 'data');
+  const old = new StateStore(dataDir, { writerLease: true });
+  old.load();
+  old.appendEvent('before_takeover');
+  const ownerPath = path.join(dataDir, 'state.owner.json');
+  const owner = readJson(ownerPath);
+  const oldTime = new Date(Date.now() - 60_000);
+  writeJson(ownerPath, { pid: 999999, token: 'replacement-token', fence: Number(owner.fence) + 1, at: Date.now() });
+  fs.utimesSync(ownerPath, oldTime, oldTime);
+
+  assert.throws(() => old.appendEvent('stale_writer'), (error: unknown) => error instanceof StateStoreConflictError);
+  assert.equal(eventLines(dataDir).length, 1);
+
+  const next = new StateStore(dataDir, { writerLease: true });
+  next.load();
+  assert.ok(readJson(ownerPath).fence >= Number(owner.fence) + 1);
+  assert.equal(next.appendEvent('after_takeover').seq, 2);
+  assert.equal(eventLines(dataDir).map((event) => event.type).includes('stale_writer'), false);
+  next.releaseWriterLease();
+});
+
+test('PID reuse with a live-looking foreign token is rejected until lease is stale', () => {
+  const dir = tempDir('mdc-pid-reuse-');
+  const dataDir = path.join(dir, 'data');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const ownerPath = path.join(dataDir, 'state.owner.json');
+  writeJson(ownerPath, { pid: process.pid, token: 'old-process-token', fence: 7, at: Date.now() });
+  const blocked = new StateStore(dataDir, { writerLease: true });
+  assert.throws(() => blocked.load(), (error: unknown) => error instanceof StateStoreConflictError);
+
+  const stale = new Date(Date.now() - 60_000);
+  fs.utimesSync(ownerPath, stale, stale);
+  const recovered = new StateStore(dataDir, { writerLease: true });
+  recovered.load();
+  assert.ok(readJson(ownerPath).fence > 7);
+  recovered.releaseWriterLease();
+});
+
 test('second writer conflicts at startup, lease can be reclaimed after exit', async () => {
   const dir = tempDir('mdc-owner-');
   const dataDir = path.join(dir, 'data');

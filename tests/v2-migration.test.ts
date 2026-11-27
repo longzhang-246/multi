@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { StateStore, newId, nowIso } from '../src/core/store';
+import { StateStore, StateStoreConflictError, newId, nowIso } from '../src/core/store';
 import { SettingsCenter } from '../src/core/settings-center';
 import { migrateStateV2, rollbackStateV2 } from '../src/core/migrate-v2';
 import { makeTask } from './helpers';
@@ -35,6 +35,20 @@ test('state v1 migrates to v2 with team/provider ids and can roll back', () => {
     const rolledBack = JSON.parse(fs.readFileSync(path.join(root, 'state.json'), 'utf8'));
     assert.equal(rolledBack.version, 1);
     assert.equal(rolledBack.usage.length, before.usage.length);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('migration refuses to run while a live writer lease is active', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-v2-migrate-lock-'));
+  try {
+    const writer = new StateStore(root, { writerLease: true });
+    writer.load();
+    const before = fs.readFileSync(path.join(root, 'state.json'), 'utf8');
+    assert.throws(() => migrateStateV2(root), (error: unknown) => error instanceof StateStoreConflictError);
+    assert.equal(fs.readFileSync(path.join(root, 'state.json'), 'utf8'), before);
+    writer.releaseWriterLease();
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

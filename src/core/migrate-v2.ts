@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SettingsCenter } from './settings-center';
+import { StateStore } from './store';
 import { StoreData } from './types';
 
 export interface MigrationReport {
@@ -41,12 +42,44 @@ function restoreFile(root: string, backup: string, name: string): void {
   else fs.rmSync(target, { force: true });
 }
 
+function validateStateEvents(root: string): void {
+  const state = readJson<StoreData>(path.join(root, 'state.json'));
+  if (state.version !== 2) throw new Error(`迁移后 state 版本不是 2: ${state.version}`);
+  if (!Number.isSafeInteger(state.lastEventSeq) || state.lastEventSeq < 0) throw new Error('迁移后 lastEventSeq 非法');
+  const eventsPath = path.join(root, 'events.jsonl');
+  if (!fs.existsSync(eventsPath)) return;
+  let maxSeq = 0;
+  for (const line of fs.readFileSync(eventsPath, 'utf8').split('\n').filter(Boolean)) {
+    let event: { seq?: unknown };
+    try {
+      event = JSON.parse(line) as { seq?: unknown };
+    } catch {
+      throw new Error('迁移后事件日志包含损坏行');
+    }
+    if (!Number.isSafeInteger(event.seq) || Number(event.seq) <= 0) throw new Error('迁移后事件 seq 非法');
+    maxSeq = Math.max(maxSeq, Number(event.seq));
+  }
+  if (maxSeq > state.lastEventSeq) throw new Error(`迁移后事件日志超前于快照: ${maxSeq} > ${state.lastEventSeq}`);
+}
+
 /**
  * Migrate a copy or a user-approved data directory from state v1 to v2.
  * The caller is responsible for backing up / obtaining approval before running
  * this against real user data. Historical usage/tasks/runs are never rewritten.
  */
 export function migrateStateV2(dataDir: string, options: { dryRun?: boolean } = {}): MigrationReport {
+  const root = path.resolve(dataDir);
+  if (!fs.existsSync(path.join(root, 'state.json'))) throw new Error('state.json 不存在');
+  const lease = new StateStore(root, { writerLease: true });
+  lease.load();
+  try {
+    return migrateStateV2Unlocked(root, options);
+  } finally {
+    lease.releaseWriterLease();
+  }
+}
+
+function migrateStateV2Unlocked(dataDir: string, options: { dryRun?: boolean } = {}): MigrationReport {
   const root = path.resolve(dataDir);
   const statePath = path.join(root, 'state.json');
   if (!fs.existsSync(statePath)) throw new Error('state.json 不存在');
@@ -59,7 +92,13 @@ export function migrateStateV2(dataDir: string, options: { dryRun?: boolean } = 
 
   const backupPrefix = path.join(path.dirname(root), `${path.basename(root)}.v1-backup-${stamp()}-`);
   const backupDir = options.dryRun ? backupPrefix : fs.mkdtempSync(backupPrefix);
-  if (!options.dryRun) fs.cpSync(root, backupDir, { recursive: true });
+  if (!options.dryRun) {
+    const ephemeral = new Set(['state.owner.json', 'state.lock', 'event.pending.json']);
+    fs.cpSync(root, backupDir, {
+      recursive: true,
+      filter: (source) => !ephemeral.has(path.basename(source)),
+    });
+  }
 
   const settings = new SettingsCenter(root);
   const team = settings.getDefaultTeam();
@@ -94,6 +133,7 @@ export function migrateStateV2(dataDir: string, options: { dryRun?: boolean } = 
         fromVersion: 1, toVersion: 2, backupDir, migratedAt: new Date().toISOString(),
         projects: projects.length, tasks: tasks.length, usage: state.usage.length, changedProjects, changedTasks,
       });
+      validateStateEvents(root);
     } catch (error) {
       try {
         for (const name of ['state.json', 'settings.json', `settings.json.${process.pid}.tmp`, reportName]) {
@@ -112,6 +152,17 @@ export function migrateStateV2(dataDir: string, options: { dryRun?: boolean } = 
 
 /** Restore a previously created migration backup over the data directory. */
 export function rollbackStateV2(dataDir: string, backupDir: string): void {
+  const root = path.resolve(dataDir);
+  const lease = new StateStore(root, { writerLease: true });
+  lease.load();
+  try {
+    rollbackStateV2Unlocked(root, backupDir);
+  } finally {
+    lease.releaseWriterLease();
+  }
+}
+
+function rollbackStateV2Unlocked(dataDir: string, backupDir: string): void {
   const root = path.resolve(dataDir);
   const backup = path.resolve(backupDir);
   if (!fs.existsSync(backup)) throw new Error('迁移备份不存在');

@@ -81,6 +81,8 @@ export class StateStore extends EventEmitter {
   private readonly ownerPath: string;
   private readonly writerLeaseEnabled: boolean;
   private ownerToken?: string;
+  private ownerFence = 0;
+  private leaseLost = false;
   private ownerTimer?: NodeJS.Timeout;
   private data: StoreData = emptyState();
   private loaded = false;
@@ -110,39 +112,20 @@ export class StateStore extends EventEmitter {
   private claimWriterLease(): void {
     if (this.ownerToken) return;
     fs.mkdirSync(this.dataDir, { recursive: true });
-    const deadline = Date.now() + 3000;
-    while (Date.now() < deadline) {
-      const token = `${process.pid}:${Date.now()}:${randomUUID()}`;
-      let fd: number | undefined;
-      try {
-        fd = fs.openSync(this.ownerPath, 'wx');
-        fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token, at: Date.now() }), 'utf8');
-        fs.closeSync(fd);
-        this.ownerToken = token;
-        this.ownerTimer = setInterval(() => {
-          if (!this.ownerToken) return;
-          try {
-            const now = new Date();
-            fs.utimesSync(this.ownerPath, now, now);
-          } catch {
-            /* owner file may be gone during shutdown */
-          }
-        }, 1000);
-        this.ownerTimer.unref();
-        return;
-      } catch (error) {
-        if (fd !== undefined) {
-          try { fs.closeSync(fd); } catch { /* ignore */ }
-        }
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    this.withLock(() => {
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        let previousFence = 0;
         try {
-          const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { pid?: unknown; token?: unknown };
+          const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { pid?: unknown; token?: unknown; fence?: unknown };
           const pid = Number(owner.pid);
-          if (pid === process.pid) {
-            this.ownerToken = String(owner.token || '');
-            return;
-          }
+          previousFence = Number.isSafeInteger(owner.fence) ? Number(owner.fence) : 0;
           const age = Date.now() - fs.statSync(this.ownerPath).mtimeMs;
+          // Never adopt another process's token, even if the OS reused its PID.
+          // A stale same-PID owner is safe to replace after the heartbeat window.
+          if (pid === process.pid && owner.token !== this.ownerToken && age < 1500) {
+            throw new StateStoreConflictError('state store has a different live writer token for this pid');
+          }
           if (Number.isSafeInteger(pid) && pid > 0 && this.pidAlive(pid) && age < 1500) {
             Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
             continue;
@@ -157,12 +140,59 @@ export class StateStore extends EventEmitter {
             }
             fs.rmSync(this.ownerPath, { force: true });
           } catch {
-            /* retry */
+            /* no owner file: proceed to create */
           }
         }
+        const token = `${process.pid}:${Date.now()}:${randomUUID()}`;
+        let fd: number | undefined;
+        try {
+          fd = fs.openSync(this.ownerPath, 'wx');
+          fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token, fence: previousFence + 1, at: Date.now() }), 'utf8');
+          fs.closeSync(fd);
+          this.ownerToken = token;
+          this.ownerFence = previousFence + 1;
+          this.leaseLost = false;
+          this.ownerTimer = setInterval(() => {
+            if (!this.ownerToken || this.leaseLost) return;
+            try {
+              const now = new Date();
+              fs.utimesSync(this.ownerPath, now, now);
+            } catch {
+              /* owner file may be gone during shutdown; next write fences out */
+            }
+          }, 1000);
+          this.ownerTimer.unref();
+          return;
+        } catch (error) {
+          if (fd !== undefined) {
+            try { fs.closeSync(fd); } catch { /* ignore */ }
+          }
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        }
       }
+      throw new StateStoreConflictError('state store already owned by another live writer');
+    });
+  }
+
+  private assertWriterLeaseLocked(): void {
+    if (!this.writerLeaseEnabled) return;
+    if (this.leaseLost || !this.ownerToken) {
+      this.leaseLost = true;
+      throw new StateStoreConflictError('writer lease lost; refusing to write');
     }
-    throw new StateStoreConflictError('state store already owned by another live writer');
+    try {
+      const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { pid?: unknown; token?: unknown; fence?: unknown };
+      if (Number(owner.pid) !== process.pid || owner.token !== this.ownerToken || Number(owner.fence) !== this.ownerFence) {
+        this.leaseLost = true;
+        if (this.ownerTimer) clearInterval(this.ownerTimer);
+        this.ownerTimer = undefined;
+        throw new StateStoreConflictError('writer lease was taken over by another process; refusing stale write');
+      }
+    } catch (error) {
+      if (error instanceof StateStoreConflictError) throw error;
+      this.leaseLost = true;
+      throw new StateStoreConflictError('writer lease is missing; refusing to write');
+    }
   }
 
   releaseWriterLease(): void {
@@ -172,12 +202,19 @@ export class StateStore extends EventEmitter {
     }
     if (!this.ownerToken) return;
     try {
-      const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { token?: unknown };
-      if (owner.token === this.ownerToken) fs.rmSync(this.ownerPath, { force: true });
+      this.withLock(() => {
+        try {
+          const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { token?: unknown; fence?: unknown };
+          if (owner.token === this.ownerToken && Number(owner.fence) === this.ownerFence) fs.rmSync(this.ownerPath, { force: true });
+        } catch {
+          /* lease already gone */
+        }
+      });
     } catch {
-      /* lease already gone */
+      /* best effort during shutdown */
     }
     this.ownerToken = undefined;
+    this.ownerFence = 0;
   }
 
   private withLock<T>(operation: () => T): T {
@@ -328,6 +365,7 @@ export class StateStore extends EventEmitter {
 
   save(): void {
     this.withLock(() => {
+      this.assertWriterLeaseLocked();
       const diskSeq = this.diskEventSeq();
       if (diskSeq > this.data.lastEventSeq) {
         throw new StateStoreConflictError(`state event sequence changed on disk (${diskSeq} > ${this.data.lastEventSeq})`);
@@ -338,6 +376,7 @@ export class StateStore extends EventEmitter {
 
   appendEvent(type: string, fields: Partial<Omit<EventRecord, 'seq' | 'type' | 'at'>> & { data?: unknown } = {}): EventRecord {
     return this.withLock(() => {
+      this.assertWriterLeaseLocked();
       const diskSeq = this.diskEventSeq();
       if (diskSeq > this.data.lastEventSeq) {
         throw new StateStoreConflictError(`state event sequence changed on disk (${diskSeq} > ${this.data.lastEventSeq})`);

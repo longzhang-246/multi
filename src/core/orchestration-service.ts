@@ -306,6 +306,11 @@ export class OrchestrationService extends EventEmitter {
     for (const runId of [...this.active.keys()]) {
       await this.cancel(runId, 'supervisor-shutdown');
     }
+    const deadline = Date.now() + 30000;
+    while (this.active.size > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    if (this.active.size > 0) throw new Error('orchestration service did not become idle before shutdown');
   }
 
   private pushEvent(run: OrchestrationRun, event: OrchestrationEvent): void {
@@ -420,8 +425,8 @@ export class OrchestrationService extends EventEmitter {
       this.pushEvent(run, { at: nowIso(), stage: 'error', status: 'failed', message: run.error });
     } finally {
       clearTimeout(timer);
-      this.active.delete(runId);
       this.store.updateOrchestrationRun(run.id, run);
+      this.active.delete(runId);
       this.emit('finished', { runId, run });
     }
   }
