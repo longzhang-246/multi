@@ -61,7 +61,9 @@ test('后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消
     assert.equal(response.status, 202);
     const created = (await response.json()) as any;
     assert.ok(created.runId);
-    assert.ok(Date.now() - started < 1500, 'create should return immediately');
+    const elapsed = Date.now() - started;
+    const serverElapsed = response.headers.get('x-mdc-create-ms') || 'n/a';
+    assert.ok(elapsed < 1500, `create should return immediately (${elapsed}ms server=${serverElapsed}ms)`);
     const sse = await fetch(`${server.url}/api/orchestrator/runs/${created.runId}/events`);
     assert.equal(sse.status, 200);
     await sse.body?.cancel();

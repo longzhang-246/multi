@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
-import { StateStore } from '../src/core/store';
+import { StateStore, StateStoreConflictError } from '../src/core/store';
 import { tempDir } from './helpers';
 
 function readJson(file: string): any {
@@ -127,17 +127,75 @@ test('任务状态更新与 task 事件同一次提交，重启后仍对应', ()
   assert.equal(fs.existsSync(path.join(dataDir, 'event.pending.json')), false);
 });
 
+test('second writer conflicts at startup, lease can be reclaimed after exit', async () => {
+  const dir = tempDir('mdc-owner-');
+  const dataDir = path.join(dir, 'data');
+  const seed = new StateStore(dataDir, { writerLease: true });
+  seed.load();
+  seed.releaseWriterLease();
+
+  const childFile = path.join(dir, 'holder.js');
+  const ready = path.join(dir, 'owner-ready');
+  fs.writeFileSync(childFile, `
+const { StateStore } = require(${JSON.stringify(path.join(process.cwd(), 'dist', 'src', 'core', 'store.js'))});
+const store = new StateStore(${JSON.stringify(dataDir)}, { writerLease: true });
+store.load();
+require('fs').writeFileSync(${JSON.stringify(ready)}, '1');
+setTimeout(() => { store.releaseWriterLease(); process.exit(0); }, 6000);
+`, 'utf8');
+  const child = spawn(process.execPath, [childFile], { cwd: process.cwd(), stdio: 'ignore' });
+  try {
+    for (let i = 0; i < 100 && !fs.existsSync(ready); i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(fs.existsSync(ready), true);
+    const second = new StateStore(dataDir, { writerLease: true });
+    assert.throws(() => second.load(), (error: unknown) => error instanceof StateStoreConflictError);
+    await new Promise<void>((resolve) => child.on('close', () => resolve()));
+    const third = new StateStore(dataDir, { writerLease: true });
+    third.load();
+    assert.equal(fs.existsSync(path.join(dataDir, 'state.owner.json')), true);
+    third.releaseWriterLease();
+    assert.equal(fs.existsSync(path.join(dataDir, 'state.owner.json')), false);
+  } finally {
+    if (child.exitCode === null) child.kill();
+  }
+});
+
+test('stale owner lease and stale operation lock are recoverable', () => {
+  const dir = tempDir('mdc-stale-owner-');
+  const dataDir = path.join(dir, 'data');
+  fs.mkdirSync(dataDir, { recursive: true });
+  writeJson(path.join(dataDir, 'state.owner.json'), { pid: 999999, token: 'dead', at: Date.now() });
+  const lockPath = path.join(dataDir, 'state.lock');
+  fs.writeFileSync(lockPath, '{}', 'utf8');
+  const old = new Date(Date.now() - 60_000);
+  fs.utimesSync(lockPath, old, old);
+
+  const store = new StateStore(dataDir, { writerLease: true });
+  store.load();
+  const event = store.appendEvent('after_stale_lock');
+  assert.equal(event.seq, 1);
+  assert.equal(fs.existsSync(lockPath), false);
+  assert.equal(fs.existsSync(path.join(dataDir, 'state.owner.json')), true);
+  store.releaseWriterLease();
+});
+
 test('两个进程同时打开同一 Store 时，至少不会产生重复序号或静默覆盖', async () => {
   const dir = tempDir('mdc-multiprocess-');
   const dataDir = path.join(dir, 'data');
   const seed = new StateStore(dataDir);
   seed.load();
+  seed.releaseWriterLease();
 
   const childFile = path.join(dir, 'writer.js');
   fs.writeFileSync(childFile, `
 const { StateStore } = require(${JSON.stringify(path.join(process.cwd(), 'dist', 'src', 'core', 'store.js'))});
-const store = new StateStore(${JSON.stringify(dataDir)});
-store.load();
+const store = new StateStore(${JSON.stringify(dataDir)}, { writerLease: true });
+try {
+  store.load();
+} catch (error) {
+  process.stdout.write(JSON.stringify({ pid: process.pid, ok: 0, errors: ['load:' + error.name + ':' + error.message] }));
+  process.exit(0);
+}
 const ready = ${JSON.stringify(path.join(dir, 'ready'))} + '-' + process.pid;
 require('fs').writeFileSync(ready, '1');
 const go = ${JSON.stringify(path.join(dir, 'go'))};

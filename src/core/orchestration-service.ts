@@ -81,7 +81,8 @@ export class OrchestrationService extends EventEmitter {
       reviewerMode: input.options?.reviewerMode || this.options.reviewerMode || 'deterministic',
       allowScripted: input.options?.allowScriptedForTests === true,
       providerOverride: input.options?.providerOverride,
-      events: [{ at: nowIso(), stage: 'queue', status: 'info', message: '已创建，等待后台执行' }],
+      events: [{ seq: 1, at: nowIso(), stage: 'queue', status: 'info', message: '已创建，等待后台执行' }],
+      lastEventSeq: 1,
     };
     (run as OrchestrationRun & { priority?: number }).priority = input.priority ?? 0;
     this.store.createOrchestrationRun(run);
@@ -308,6 +309,12 @@ export class OrchestrationService extends EventEmitter {
   }
 
   private pushEvent(run: OrchestrationRun, event: OrchestrationEvent): void {
+    if (!Number.isSafeInteger(run.lastEventSeq)) {
+      run.lastEventSeq = run.events.at(-1)?.seq ?? run.events.length;
+    }
+    const seq = Number(run.lastEventSeq) + 1;
+    run.lastEventSeq = seq;
+    event.seq = seq;
     run.events.push(event);
     if (run.events.length > 500) run.events.splice(0, run.events.length - 500);
     run.currentStage = event.stage;

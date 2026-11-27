@@ -284,7 +284,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   if (scriptedOnly && (!options.baseDir || (fs.existsSync(dataDir) && !fs.existsSync(path.join(dataDir, '.scripted-only'))))) {
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
-  const store = new StateStore(dataDir);
+  const store = new StateStore(dataDir, { writerLease: true });
   store.load();
   if (scriptedOnly) {
     fs.mkdirSync(dataDir, { recursive: true });
@@ -3024,6 +3024,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
           if (testMode) {
+            const createStartedAt = Date.now();
             const run = orchestrationService.create({
               projectId,
               goal,
@@ -3043,6 +3044,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 fixPayloads: body.fixPayloads as Record<string, string> | undefined,
               },
             });
+            res.setHeader('x-mdc-create-ms', String(Date.now() - createStartedAt));
             return writeJson(res, 202, { runId: run.id, run });
           }
           const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;
@@ -3181,23 +3183,52 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (req.method === 'GET' && action === 'events') {
           const run = orchestrationService.get(runId);
           if (!run) return writeJson(res, 404, { error: '运行不存在' });
+          const cursorRaw = req.headers['last-event-id'] || url.searchParams.get('after');
+          if (cursorRaw !== undefined && cursorRaw !== null && !/^\d+$/.test(String(cursorRaw))) {
+            return writeJson(res, 400, { error: 'Invalid event cursor' });
+          }
+          const after = cursorRaw === undefined || cursorRaw === null ? 0 : Number(cursorRaw);
+          const events = run.events.map((event, index) => ({ ...event, seq: event.seq ?? index + 1 }));
+          const head = run.lastEventSeq ?? events.at(-1)?.seq ?? 0;
+          const earliest = events[0]?.seq ?? head + 1;
+          const hasCursor = cursorRaw !== undefined && cursorRaw !== null;
           res.writeHead(200, {
             'content-type': 'text/event-stream; charset=utf-8',
             'cache-control': 'no-store',
             connection: 'keep-alive',
+            'x-accel-buffering': 'no',
           });
-          const send = (payload: unknown) => {
-            if (!res.writableEnded) res.write(`data: ${JSON.stringify(payload)}\n\n`);
+          const writeEvent = (event: { seq?: number }, payload: unknown, eventName?: string) => {
+            if (res.writableEnded) return false;
+            const id = event.seq === undefined ? '' : `id: ${event.seq}\n`;
+            const name = eventName ? `event: ${eventName}\n` : '';
+            return res.write(`${id}${name}data: ${JSON.stringify(payload)}\n\n`);
           };
-          send({ type: 'snapshot', run });
-          const listener = (payload: { runId: string; event: unknown }) => {
-            if (payload.runId === runId) send({ type: 'event', event: payload.event });
+          const snapshot = () => writeEvent({}, { type: 'snapshot', run });
+          if (hasCursor && (after > head || after + 1 < earliest)) {
+            writeEvent({ seq: head }, { type: 'snapshot', run, cursor: head }, 'reset');
+            res.end();
+            return;
+          }
+          snapshot();
+          if (hasCursor) {
+            for (const event of events) {
+              if ((event.seq ?? 0) > after) writeEvent(event, { type: 'event', event });
+            }
+          }
+          eventStreams.add(res);
+          const listener = (payload: { runId: string; event: { seq?: number } }) => {
+            if (payload.runId !== runId || res.writableEnded) return;
+            const seq = payload.event?.seq;
+            if (seq !== undefined && seq <= after) return;
+            writeEvent(payload.event, { type: 'event', event: payload.event });
           };
           orchestrationService.on('event', listener);
           const heartbeat = setInterval(() => {
             if (!res.writableEnded) res.write(': ping\n\n');
           }, 15000);
           req.on('close', () => {
+            eventStreams.delete(res);
             clearInterval(heartbeat);
             orchestrationService.off('event', listener);
           });
@@ -3465,17 +3496,32 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           return writeJson(res, 200, { session });
         }
         if (req.method === 'GET' && action === 'events') {
+          const session = visual.get(sessionId);
+          if (!session) return writeJson(res, 404, { error: '会话不存在' });
+          const cursorRaw = req.headers['last-event-id'] || url.searchParams.get('after');
+          if (cursorRaw !== undefined && cursorRaw !== null && !/^\d+$/.test(String(cursorRaw))) {
+            return writeJson(res, 400, { error: 'Invalid event cursor' });
+          }
+          const hasCursor = cursorRaw !== undefined && cursorRaw !== null;
           res.writeHead(200, {
             'content-type': 'text/event-stream; charset=utf-8',
             'cache-control': 'no-cache, no-transform',
             connection: 'keep-alive',
             'x-accel-buffering': 'no',
           });
+          if (hasCursor && Number(cursorRaw) > 0) {
+            // Terminal output has no durable event history. The authoritative
+            // recovery unit is the full terminal snapshot, not a replay log.
+            res.end(`event: reset\ndata: ${JSON.stringify({ type: 'snapshot', snapshot: `/api/visual/sessions/${encodeURIComponent(sessionId)}`, session, data: visual.history(sessionId) })}\n\n`);
+            return;
+          }
+          let sequence = 0;
           const send = (event: unknown) => {
-            if (!res.writableEnded) res.write(`data: ${JSON.stringify(event)}\n\n`);
+            if (!res.writableEnded) res.write(`id: ${++sequence}\ndata: ${JSON.stringify(event)}\n\n`);
           };
           const snapshot = visual.attach(sessionId);
-          send({ type: 'snapshot', session: snapshot, data: snapshot.history || '' });
+          res.write(`data: ${JSON.stringify({ type: 'snapshot', session: snapshot, data: snapshot.history || '' })}\n\n`);
+          eventStreams.add(res);
           const onData = (event: { sessionId: string; data: string; at: string }) => {
             if (event.sessionId === sessionId) send({ type: 'data', data: event.data, at: event.at });
           };
@@ -3492,6 +3538,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             if (!res.writableEnded) res.write(': ping\n\n');
           }, 15000);
           res.on('close', () => {
+            eventStreams.delete(res);
             clearInterval(heartbeat);
             visual.off('data', onData);
             visual.off('state', onState);
@@ -3657,6 +3704,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     visual,
     close: async () => {
       for (const stream of eventStreams) stream.end();
+      store.releaseWriterLease();
       await orchestrationService.stop();
       visual.stopAll();
       await new Promise<void>((resolve) => {

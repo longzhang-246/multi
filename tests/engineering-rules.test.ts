@@ -56,7 +56,8 @@ test('规则状态：AI 提案只能 DRAFT，用户批准才 ACTIVE，未批准�
 
 test('规则冲突：AI 不得静默覆盖 ACTIVE 规则，必须挂起', () => {
   const c = center();
-  const existing = c.rules.listRules('ACTIVE')[0];
+  const existing = c.rules.listRules('ACTIVE').find((rule) => rule.level === 'critical' || rule.level === 'high');
+  assert.ok(existing);
   const result = c.rules.addRule({ key: existing.key, name: existing.name, content: 'AI 试图覆盖', source: 'qwen' }, 'qwen');
   assert.ok(result.conflict);
   assert.equal(result.rule.state, 'PENDING_REVIEW');

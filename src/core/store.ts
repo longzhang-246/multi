@@ -67,24 +67,117 @@ export class StateStoreConflictError extends Error {
   }
 }
 
+export interface StateStoreOptions {
+  /** Only the long-lived Supervisor process should own the writer lease. */
+  writerLease?: boolean;
+}
+
 export class StateStore extends EventEmitter {
   readonly dataDir: string;
   readonly statePath: string;
   readonly eventsPath: string;
   private readonly lockPath: string;
   private readonly pendingPath: string;
+  private readonly ownerPath: string;
+  private readonly writerLeaseEnabled: boolean;
+  private ownerToken?: string;
+  private ownerTimer?: NodeJS.Timeout;
   private data: StoreData = emptyState();
   private loaded = false;
   private statusGuard?: (task: Task, to: TaskStatus, patch: Partial<Task>) => void;
   private readonly statusGuards = new Map<string, (task: Task, to: TaskStatus, patch: Partial<Task>) => void>();
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, options: StateStoreOptions = {}) {
     super();
     this.dataDir = path.resolve(dataDir);
     this.statePath = path.join(this.dataDir, 'state.json');
     this.eventsPath = path.join(this.dataDir, 'events.jsonl');
     this.lockPath = path.join(this.dataDir, 'state.lock');
     this.pendingPath = path.join(this.dataDir, 'event.pending.json');
+    this.ownerPath = path.join(this.dataDir, 'state.owner.json');
+    this.writerLeaseEnabled = options.writerLease === true;
+  }
+
+  private pidAlive(pid: number): boolean {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'EPERM';
+    }
+  }
+
+  private claimWriterLease(): void {
+    if (this.ownerToken) return;
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    const deadline = Date.now() + 3000;
+    while (Date.now() < deadline) {
+      const token = `${process.pid}:${Date.now()}:${randomUUID()}`;
+      let fd: number | undefined;
+      try {
+        fd = fs.openSync(this.ownerPath, 'wx');
+        fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, token, at: Date.now() }), 'utf8');
+        fs.closeSync(fd);
+        this.ownerToken = token;
+        this.ownerTimer = setInterval(() => {
+          if (!this.ownerToken) return;
+          try {
+            const now = new Date();
+            fs.utimesSync(this.ownerPath, now, now);
+          } catch {
+            /* owner file may be gone during shutdown */
+          }
+        }, 1000);
+        this.ownerTimer.unref();
+        return;
+      } catch (error) {
+        if (fd !== undefined) {
+          try { fs.closeSync(fd); } catch { /* ignore */ }
+        }
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        try {
+          const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { pid?: unknown; token?: unknown };
+          const pid = Number(owner.pid);
+          if (pid === process.pid) {
+            this.ownerToken = String(owner.token || '');
+            return;
+          }
+          const age = Date.now() - fs.statSync(this.ownerPath).mtimeMs;
+          if (Number.isSafeInteger(pid) && pid > 0 && this.pidAlive(pid) && age < 1500) {
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+            continue;
+          }
+          fs.rmSync(this.ownerPath, { force: true });
+        } catch (inspectError) {
+          if (inspectError instanceof StateStoreConflictError) throw inspectError;
+          try {
+            if (Date.now() - fs.statSync(this.ownerPath).mtimeMs < 1500) {
+              Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+              continue;
+            }
+            fs.rmSync(this.ownerPath, { force: true });
+          } catch {
+            /* retry */
+          }
+        }
+      }
+    }
+    throw new StateStoreConflictError('state store already owned by another live writer');
+  }
+
+  releaseWriterLease(): void {
+    if (this.ownerTimer) {
+      clearInterval(this.ownerTimer);
+      this.ownerTimer = undefined;
+    }
+    if (!this.ownerToken) return;
+    try {
+      const owner = JSON.parse(fs.readFileSync(this.ownerPath, 'utf8')) as { token?: unknown };
+      if (owner.token === this.ownerToken) fs.rmSync(this.ownerPath, { force: true });
+    } catch {
+      /* lease already gone */
+    }
+    this.ownerToken = undefined;
   }
 
   private withLock<T>(operation: () => T): T {
@@ -165,6 +258,7 @@ export class StateStore extends EventEmitter {
 
   load(): void {
     fs.mkdirSync(this.dataDir, { recursive: true });
+    if (this.writerLeaseEnabled) this.claimWriterLease();
     let recoveryError: string | undefined;
     if (fs.existsSync(this.statePath)) {
       const raw = fs.readFileSync(this.statePath, 'utf8');

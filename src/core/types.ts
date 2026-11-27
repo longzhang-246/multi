@@ -406,6 +406,7 @@ export type OrchestrationStatus =
   | 'interrupted';
 
 export interface OrchestrationEvent {
+  seq?: number;
   at: string;
   stage: string;
   status: 'started' | 'completed' | 'failed' | 'info' | 'paused' | 'cancelled';
@@ -441,6 +442,7 @@ export interface OrchestrationRun {
   blockedReason?: string;
   reportPath?: string;
   reportSummary?: Record<string, unknown>;
+  lastEventSeq?: number;
   events: OrchestrationEvent[];
 }
 
