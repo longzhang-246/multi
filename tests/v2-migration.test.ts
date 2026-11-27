@@ -39,3 +39,46 @@ test('state v1 migrates to v2 with team/provider ids and can roll back', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+for (const failure of ['settings', 'state', 'report']) test('failed migration restores all files at ' + failure, () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-v2-failed-migrate-'));
+  const data = path.join(parent, 'data');
+  const rename = fs.renameSync;
+  try {
+    const store = new StateStore(data);
+    store.load();
+    const snapshot = () => Object.fromEntries(fs.readdirSync(data).map((name) =>
+      [name, fs.readFileSync(path.join(data, name)).toString('base64')]));
+    const before = snapshot();
+    fs.renameSync = (source, destination) => {
+      const name = path.basename(destination.toString());
+      if ((failure === 'settings' && name === 'settings.json') ||
+          (failure === 'state' && name === 'state.json') ||
+          (failure === 'report' && name.startsWith('migration-v2-'))) {
+        throw new Error('injected migration failure');
+      }
+      rename(source, destination);
+    };
+    assert.throws(() => migrateStateV2(data), /injected migration failure/);
+    assert.deepEqual(snapshot(), before);
+  } finally {
+    fs.renameSync = rename;
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test('manual rollback removes migration artifacts and preserves unrelated files', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-v2-rollback-'));
+  const data = path.join(parent, 'data');
+  try {
+    new StateStore(data).load();
+    const before = fs.readdirSync(data);
+    const { backupDir } = migrateStateV2(data);
+    fs.writeFileSync(path.join(data, 'unrelated.txt'), 'keep');
+    rollbackStateV2(data, backupDir);
+    assert.deepEqual(fs.readdirSync(data), [...before, 'unrelated.txt'].sort());
+    assert.equal(fs.readFileSync(path.join(data, 'unrelated.txt'), 'utf8'), 'keep');
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});

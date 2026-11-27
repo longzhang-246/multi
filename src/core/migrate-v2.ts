@@ -26,8 +26,19 @@ function readJson<T>(file: string): T {
 
 function atomicWrite(file: string, value: unknown): void {
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
-  fs.renameSync(tmp, file);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+function restoreFile(root: string, backup: string, name: string): void {
+  const original = path.join(backup, name);
+  const target = path.join(root, name);
+  if (fs.existsSync(original)) fs.copyFileSync(original, target);
+  else fs.rmSync(target, { force: true });
 }
 
 /**
@@ -46,7 +57,8 @@ export function migrateStateV2(dataDir: string, options: { dryRun?: boolean } = 
   }
   if (state.version !== 1) throw new Error(`不支持的 state 版本: ${state.version}`);
 
-  const backupDir = path.join(path.dirname(root), `${path.basename(root)}.v1-backup-${stamp()}`);
+  const backupPrefix = path.join(path.dirname(root), `${path.basename(root)}.v1-backup-${stamp()}-`);
+  const backupDir = options.dryRun ? backupPrefix : fs.mkdtempSync(backupPrefix);
   if (!options.dryRun) fs.cpSync(root, backupDir, { recursive: true });
 
   const settings = new SettingsCenter(root);
@@ -74,13 +86,24 @@ export function migrateStateV2(dataDir: string, options: { dryRun?: boolean } = 
   const migrated: StoreData = { ...state, version: 2, projects, tasks };
 
   if (!options.dryRun) {
-    // Persist normalized settings/team shape first, then the state snapshot.
-    settings.updateSettings({});
-    atomicWrite(statePath, migrated);
-    atomicWrite(path.join(root, `migration-v2-${stamp()}.json`), {
-      fromVersion: 1, toVersion: 2, backupDir, migratedAt: new Date().toISOString(),
-      projects: projects.length, tasks: tasks.length, usage: state.usage.length, changedProjects, changedTasks,
-    });
+    const reportName = `migration-v2-${stamp()}.json`;
+    try {
+      settings.updateSettings({});
+      atomicWrite(statePath, migrated);
+      atomicWrite(path.join(root, reportName), {
+        fromVersion: 1, toVersion: 2, backupDir, migratedAt: new Date().toISOString(),
+        projects: projects.length, tasks: tasks.length, usage: state.usage.length, changedProjects, changedTasks,
+      });
+    } catch (error) {
+      try {
+        for (const name of ['state.json', 'settings.json', `settings.json.${process.pid}.tmp`, reportName]) {
+          restoreFile(root, backupDir, name);
+        }
+      } catch (rollbackError) {
+        throw new AggregateError([error, rollbackError], `迁移失败且自动回滚未完成，备份：${backupDir}`);
+      }
+      throw error;
+    }
   }
   return { fromVersion: 1, toVersion: 2, backupDir, migratedAt: new Date().toISOString(),
     projects: projects.length, tasks: tasks.length, usage: state.usage.length, changedProjects, changedTasks,
@@ -94,5 +117,18 @@ export function rollbackStateV2(dataDir: string, backupDir: string): void {
   if (!fs.existsSync(backup)) throw new Error('迁移备份不存在');
   const state = readJson<StoreData>(path.join(backup, 'state.json'));
   if (state.version !== 1) throw new Error('备份不是 v1 state，拒绝回滚');
+  const reports = fs.readdirSync(root, { withFileTypes: true }).filter((entry) => {
+    if (!entry.isFile() || !/^migration-v2-.*\.json$/.test(entry.name)) return false;
+    if (fs.existsSync(path.join(backup, entry.name))) return false;
+    try {
+      return readJson<MigrationReport>(path.join(root, entry.name)).backupDir === backup;
+    } catch {
+      return false;
+    }
+  });
   fs.cpSync(backup, root, { recursive: true, force: true });
+  if (reports.length) {
+    restoreFile(root, backup, 'settings.json');
+    for (const report of reports) fs.rmSync(path.join(root, report.name));
+  }
 }
