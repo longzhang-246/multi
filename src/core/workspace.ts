@@ -215,6 +215,10 @@ export class WorkspaceManager {
     return git(workspace.path, ['rev-parse', 'HEAD']);
   }
 
+  isTrackedAtHead(workspacePath: string, file: string): boolean {
+    return Boolean(git(workspacePath, ['--literal-pathspecs', 'ls-tree', 'HEAD', '--', file]));
+  }
+
   head(workspacePath: string): string {
     return git(workspacePath, ['rev-parse', 'HEAD']);
   }

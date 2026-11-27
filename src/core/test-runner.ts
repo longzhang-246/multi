@@ -26,7 +26,8 @@ export function verifyChangedFiles(
   for (const file of changed) {
     if (file.startsWith('.git/')) continue;
     if (!allowed.has(file)) violations.push(`未声明文件: ${file}`);
-    if (!allowTestEdits && /(^|\/)tests?\//i.test(file)) {
+    if (!allowTestEdits && /(^|\/)tests?\//i.test(file) &&
+      (!allowed.has(file) || workspaces.isTrackedAtHead(workspace.path, file))) {
       violations.push(`验收测试被修改: ${file}`);
     }
   }

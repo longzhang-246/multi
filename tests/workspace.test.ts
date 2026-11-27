@@ -5,6 +5,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { WorkspaceManager } from '../src/core/workspace';
 import { verifyChangedFiles } from '../src/core/test-runner';
+import { AgentRuntime } from '../src/core/agent-runtime';
+import { ScriptedProvider } from '../src/core/providers/scripted';
 import { createStore, makeTask, tempDir } from './helpers';
 
 function initRepo(dir: string): void {
@@ -68,4 +70,72 @@ test('未声明文件变更被验收规则拦截', () => {
 
   manager.remove(workspace, repo);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('声明的新测试可写，已有测试仍受保护', () => {
+  const dir = tempDir();
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(repo, { recursive: true });
+  initRepo(repo);
+  const store = createStore(dir);
+  const project = store.createProject({ name: 'P', rootPath: repo, baseBranch: 'main' });
+  const task = store.createTask(makeTask(project.id, { fileClaims: ['tests/new.test.js', 'tests/a.test.js'] }));
+  const manager = new WorkspaceManager(path.join(dir, 'workspaces'));
+  const workspace = manager.createTaskWorktree(project, task);
+  try {
+    manager.writeClaimedFile(workspace, 'tests/new.test.js', 'console.log("new test")');
+    assert.equal(verifyChangedFiles(workspace, manager).violation, undefined);
+    manager.writeClaimedFile(workspace, 'tests/a.test.js', 'console.log("changed test")');
+    fs.writeFileSync(path.join(workspace.path, 'tests', 'other.test.js'), 'undeclared');
+    const reason = verifyChangedFiles(workspace, manager).violation || '';
+    assert.match(reason, /验收测试被修改: tests\/a.test.js/);
+    assert.match(reason, /未声明文件: tests\/other.test.js/);
+  } finally {
+    manager.remove(workspace, repo);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('依赖任务启动前收到前置任务已提交的同一文件', async () => {
+  const dir = tempDir();
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(repo, { recursive: true });
+  initRepo(repo);
+  const store = createStore(dir);
+  const project = store.createProject({ name: 'P', rootPath: repo, baseBranch: 'main' });
+  const manager = new WorkspaceManager(path.join(dir, 'workspaces'));
+  const file = 'src/shared.js';
+  const parent = store.createTask(makeTask(project.id, { status: 'Completed', fileClaims: [file] }));
+  const parentWorkspace = manager.createTaskWorktree(project, parent);
+  manager.writeClaimedFile(parentWorkspace, file, 'module.exports = "before";');
+  const parentCommit = manager.commit(parentWorkspace, 'parent');
+  store.addWorkspace(parentWorkspace);
+  const child = store.createTask(makeTask(project.id, {
+    dependsOn: [parent.id], fileClaims: [file], provider: 'scripted',
+    acceptance: { file: process.execPath, args: ['--test'], display: 'node --test', expectedFiles: [file] },
+    payload: { files: [{ path: file, content: 'module.exports = "after";' }] },
+  }));
+  class CheckingProvider extends ScriptedProvider {
+    override async run(ctx: Parameters<ScriptedProvider['run']>[0]) {
+      assert.match(fs.readFileSync(path.join(ctx.workspacePath, file), 'utf8'), /before/);
+      return super.run(ctx);
+    }
+  }
+  const runtime = new AgentRuntime(store, manager, {
+    runsDir: path.join(dir, 'runs'),
+    workspacesDir: manager.workspacesDir,
+    providerFactory: () => new CheckingProvider(0),
+  });
+  try {
+    const result = await runtime.execute(child, {
+      id: 'dependency-test-agent', name: 'Worker', provider: 'scripted', role: 'worker',
+      status: 'idle', createdAt: child.createdAt, updatedAt: child.updatedAt,
+    }, new AbortController().signal);
+    assert.equal(result.ok, true, result.summary);
+    const childWorkspace = store.state.workspaces.find((item) => item.taskId === child.id)!;
+    execFileSync('git', ['-C', childWorkspace.path, 'merge-base', '--is-ancestor', parentCommit, 'HEAD']);
+    assert.match(fs.readFileSync(path.join(childWorkspace.path, file), 'utf8'), /after/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

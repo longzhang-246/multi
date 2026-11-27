@@ -42,6 +42,18 @@ function looksHtml(goal: string): boolean {
   return /(?:html|网页|离线打开|离线页面|单页|百分比换算器)/i.test(goal);
 }
 
+function singleHtmlDelivery(goal: string): boolean {
+  return /(?:单文件|一个\s*(?:独立|可离线打开的)?\s*HTML\s*文件|single[- ]file)/i.test(goal) && looksHtml(goal);
+}
+
+function isTestClaim(file: string): boolean {
+  return /(^|[/\\])tests?[/\\]/i.test(file);
+}
+
+function isWebRuntimeClaim(file: string): boolean {
+  return !isTestClaim(file) && /\.(?:html?|css|[cm]?js|tsx?)$/i.test(file);
+}
+
 function inferredFile(goal: string, task?: PlannedTask): string {
   const text = `${goal} ${task?.title || ''} ${task?.description || ''}`;
   const match = text.match(/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:html?|js|ts|tsx|jsx|css|py|md|json)\b/i);
@@ -157,6 +169,12 @@ export function validateExecutionPlan(plan: DevelopmentPlan, options: PlanValida
       }
     }
   }
+  if (singleHtmlDelivery(plan.goal)) {
+    const files = [...new Set(plan.tasks.flatMap((task) => task.fileClaims || []).filter(isWebRuntimeClaim))];
+    if (files.length !== 1 || !/\.html?$/i.test(files[0] || "")) {
+      add({ errorCode: "PLAN_SINGLE_HTML_REQUIRED", fieldPath: "tasks", description: "单文件网页必须只声明一个 HTML 运行产物", expected: "一个内联脚本和样式的 HTML 文件", actual: files, repairHint: "将网页实现合并到同一个 HTML 交付文件，保留独立测试任务", autoRepairable: true });
+    }
+  }
   const cycle = cycleEdge(plan.tasks)?.taskKey;
   if (cycle) {
     add({ errorCode: 'TASK_DEPENDENCY_CYCLE', fieldPath: 'tasks', taskId: cycle, description: `任务依赖存在循环：${cycle}`, expected: '无环 DAG', actual: cycle, repairHint: '删除形成环的依赖', autoRepairable: true });
@@ -224,6 +242,33 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       }
     }
     if (!task.role) task.role = 'worker';
+  }
+
+  if (singleHtmlDelivery(repaired.goal)) {
+    for (const task of repaired.tasks) {
+      if (!/^(?:编写|开发|创建|新增)?(?:自动化|单元|集成|功能)测试|^(?:write|add|create)\s+.*tests?/i.test(task.title) || task.fileClaims.some(isTestClaim)) continue;
+      task.fileClaims = ["tests/" + task.key.replace(/[^\w.-]/g, "-") + ".test.cjs"];
+      task.acceptance = verificationCommand(task.fileClaims);
+      repairs.push("隔离独立测试任务的交付文件：" + task.key);
+    }
+    const implementation = repaired.tasks.filter((task) => task.fileClaims.some(isWebRuntimeClaim));
+    const output = implementation.flatMap((task) => task.fileClaims).find((file) => !isTestClaim(file) && /\.html?$/i.test(file)) || "index.html";
+    for (const task of implementation) {
+      const files = [...new Set(task.fileClaims.map((file) => isWebRuntimeClaim(file) ? output : file))];
+      if (files.length !== task.fileClaims.length || files.some((file, index) => task.fileClaims[index] !== file)) {
+        task.fileClaims = files;
+        task.acceptance = verificationCommand(files);
+        repairs.push("合并单文件网页交付：" + task.key);
+      }
+      task.description += "\n将执行部分写入 " + output + "，CSS 与 JavaScript 均内联，不创建或引用外部运行文件。";
+    }
+    for (const task of repaired.tasks.filter((item) => item.fileClaims.every(isTestClaim))) {
+      const files = task.fileClaims.filter((file) => /\.(?:test|spec)\.(?:[cm]?js)$/i.test(file));
+      if (!files.length) continue;
+      task.dependsOn = [...new Set([...task.dependsOn, ...implementation.map((item) => item.key)])];
+      task.acceptance = { ...verificationCommand(task.fileClaims), args: ["--test", ...files], display: "node --test " + files.join(" ") };
+      task.description += "\n使用 node:test 测试 " + output + " 的实际行为，不安装依赖。";
+    }
   }
 
   // 同一文件、无依赖关系的任务按顺序加依赖，避免调度器文件冲突。

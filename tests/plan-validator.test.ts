@@ -131,3 +131,18 @@ test('端到端离线：目标 → 计划 → 故意缺验收 → 自动补齐 �
   assert.ok(store.state.runs.some((run) => run.taskId === report.tasks[0].id), 'run must be persisted');
   assert.ok(report.ok === true, report.blockedReason || JSON.stringify(report.integration));
 });
+
+test('单文件网页合并 CSS 声明，测试依赖最终实现', () => {
+  const plan = basePlan({ goal: '交付一份单文件 HTML 计时器' });
+  const original = plan.tasks[0];
+  plan.tasks = [
+    { ...original, key: 'page', fileClaims: ['src/timer.html'] },
+    { ...original, key: 'style', fileClaims: ['src/timer.css'], dependsOn: ['page'] },
+    { ...original, key: 'test', fileClaims: ['test/timer.test.js'] },
+  ];
+  const repaired = repairAndValidatePlan(plan);
+  assert.ok(repaired.issuesBefore.some((issue) => issue.errorCode === 'PLAN_SINGLE_HTML_REQUIRED'));
+  assert.deepEqual(repaired.plan.tasks[1].fileClaims, ['src/timer.html']);
+  assert.deepEqual(repaired.plan.tasks[2].dependsOn, ['page', 'style']);
+  assert.deepEqual(repaired.plan.tasks[2].acceptance.args, ['--test', 'test/timer.test.js']);
+});
