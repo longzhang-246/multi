@@ -1,0 +1,4 @@
+﻿tsc -p tsconfig.json
+result: PASS
+commit: 1fa8d92
+
