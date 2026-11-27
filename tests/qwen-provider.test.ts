@@ -127,10 +127,14 @@ test('Qwen 测试任务读取前置页面，语法出错后带错误重试', asy
     const file = 'tests/delivery.test.cjs';
     ctx.task.fileClaims = [file];
     ctx.task.acceptance.referenceFiles = ['index.html'];
+    ctx.task.acceptance.requiredCases = ['验收用例 1｜正常折扣'];
     ctx.tools.readFile = async (relative: string) => relative === 'index.html' ? '<script>discount()</script>' : '';
     let calls = 0;
     const provider = new QwenProvider({ apiKey: 'test', fetchImpl: async (_url, options) => {
       const prompt = String(options?.body);
+      const payload = JSON.parse(prompt);
+      assert.deepEqual(payload.response_format, { type: "json_object" });
+      assert.equal(payload.tools, undefined);
       assert.match(prompt, /discount\(\)/);
       assert.match(prompt, /CommonJS require/);
       calls++;

@@ -281,6 +281,7 @@ export class QwenProvider implements Provider {
     }
     const fileContext: Array<{ path: string; content: string }> = [];
     const references = ctx.task.acceptance.referenceFiles || [];
+    const jsonOnly = Boolean(ctx.task.acceptance.requiredCases?.length || /不(?:是合法|合法的) JSON|文件编辑协议/.test(ctx.task.lastError || ""));
     for (const claim of new Set([...ctx.task.fileClaims, ...references])) {
       const normalized = normalizeClaimPath(claim);
       try {
@@ -320,12 +321,13 @@ export class QwenProvider implements Provider {
         body: JSON.stringify({
           model: this.model,
           messages: [
-            { role: 'system', content: '你是严格 JSON 代码编辑 Agent。优先调用 write_files 工具，只输出完整文件内容。' },
+            { role: 'system', content: jsonOnly
+              ? '只返回合法 JSON 对象，顶层字段为 summary 和 files。files 每项包含 path 和完整源码 content。正确转义源码内的反斜杠和换行。'
+              : '你是严格 JSON 代码编辑 Agent。优先调用 write_files 工具，只输出完整文件内容。' },
             { role: 'user', content: prompt },
           ],
           temperature: 0,
-          tools: [WRITE_FILES_TOOL],
-          tool_choice: 'auto',
+          ...(jsonOnly ? { response_format: { type: 'json_object' } } : { tools: [WRITE_FILES_TOOL], tool_choice: 'auto' }),
         }),
         signal: controller.signal,
       });
