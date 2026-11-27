@@ -173,6 +173,7 @@ export interface Task {
   maxRepairCycles: number;
   /** 续接/修复任务的父任务；用于 Handoff 和修复轮次追踪。 */
   parentTaskId?: string;
+  repairCoversTaskIds?: string[];
   handoffId?: string;
   /** 后台自主编排运行 ID；同一项目多次 run 必须隔离。 */
   orchestrationId?: string;
