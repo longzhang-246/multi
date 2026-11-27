@@ -148,12 +148,13 @@ test('单文件网页合并 CSS 声明，测试依赖最终实现', () => {
 });
 
 test('必需的功能测试会自动补齐，只有实际通过后才合入主分支', async (t) => {
-  const goal = '制作单文件 HTML 计时器，自动验收真实计时行为';
+  const goal = '制作单文件 HTML 计时器，自动验收。功能用例：开始计时、以及暂停计时。';
   const testFile = 'tests/delivery-test.test.cjs';
   const scripts = {
     empty: '// no test registered',
     skipped: 'require("node:test").skip("required case", () => {});',
-    passed: 'const fs = require("node:fs"); const assert = require("node:assert/strict"); require("node:test")("actual HTML", () => assert.match(fs.readFileSync("index.html", "utf8"), /timer/));',
+    superficial: 'require("node:test")("HTML exists", () => require("node:assert/strict").ok(require("node:fs").existsSync("index.html")));',
+    passed: 'const test = require("node:test"); const a = require("node:assert/strict"); const code = require("node:fs").readFileSync("index.html", "utf8").split("<script>")[1].split("</script>")[0]; const timer = require("node:vm").runInNewContext(code); test("验收用例 1｜开始计时", () => a.equal(timer.start(), true)); test("验收用例 2｜暂停计时", () => a.equal(timer.pause(), false));',
   };
   for (const [mode, script] of Object.entries(scripts)) {
     await t.test(mode, async () => {
@@ -170,7 +171,7 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
       const orchestrator = new AutonomousOrchestrator(store, {
         baseDir: dir, plannerMode: 'rules', reviewerMode: 'deterministic', finalReview: false,
         providerOverride: 'scripted', requireRealProvider: false, allowScriptedForTests: true,
-        payloads: { 'index.html': '<html><title>timer</title></html>', [testFile]: script },
+        payloads: { 'index.html': '<html><title>timer</title><script>let running = false; ({ start() { running = true; return running; }, pause() { running = false; return running; } })</script></html>', [testFile]: script },
         planTransform: (plan) => {
           const repaired = repairAndValidatePlan(plan);
           assert.ok(repaired.issuesBefore.some((issue) => issue.errorCode === 'PLAN_HTML_TEST_REQUIRED'));
@@ -183,6 +184,7 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
         assert.equal(report.ok, mode === 'passed', report.blockedReason);
         assert.equal(fs.existsSync(path.join(root, 'index.html')), mode === 'passed');
         if (mode === 'empty') assert.match(report.blockedReason || '', /没有注册用例/);
+        if (mode === 'superficial') assert.match(report.blockedReason || "", /缺少功能用例通过记录.*开始计时.*暂停计时/);
         if (mode === 'skipped') assert.match(report.blockedReason || '', /1 项跳过/);
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { htmlFunctionalTestFiles, requiresHtmlFunctionalTests } from './plan-validator';
+import { explicitHtmlAcceptanceCases, htmlFunctionalTestFiles, requiresHtmlFunctionalTests } from './plan-validator';
 import { requiredNodeTestFailure } from './test-runner';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -1409,7 +1409,7 @@ export class AutonomousOrchestrator {
       });
       await this.options.control?.waitIfPaused();
       this.options.control?.signal.throwIfAborted();
-      const evidenceFailure = requireFunctionalTests && result.exitCode === 0 ? requiredNodeTestFailure(result.stdout, functionalFiles) : undefined;
+      const evidenceFailure = requireFunctionalTests && result.exitCode === 0 ? requiredNodeTestFailure(result.stdout, functionalFiles, explicitHtmlAcceptanceCases(plan.goal)) : undefined;
       this.store.addTestResult({
         id: newId('tr'),
         taskId: integrationTask.id,

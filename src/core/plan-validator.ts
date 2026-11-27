@@ -54,6 +54,14 @@ export function requiresHtmlFunctionalTests(goal: string): boolean {
   return singleHtmlDelivery(goal) && /自动(?:化)?(?:测试|验收)|功能测试|automated tests?/i.test(goal);
 }
 
+export function explicitHtmlAcceptanceCases(goal: string): string[] {
+  if (!requiresHtmlFunctionalTests(goal)) return [];
+  const clauses = [...goal.matchAll(/(?:功能用例|验收用例|验收项)\s*[:：]\s*([^。！？\n]+)/g)];
+  const cases = clauses.flatMap((clause) => clause[1].split(/[、，；;]/u))
+    .map((item) => item.trim().replace(/^(?:以及|和)\s*/u, "").trim()).filter(Boolean);
+  return [...new Set(cases)].map((item, index) => "验收用例 " + (index + 1) + "｜" + item);
+}
+
 function isRunnableNodeTest(file: string): boolean {
   return isTestClaim(file) && /\.(?:[cm]?js)$/i.test(file);
 }
@@ -293,12 +301,18 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       });
       repairs.push("补齐必需的自动测试任务：" + key);
     }
+    const requiredCases = explicitHtmlAcceptanceCases(repaired.goal);
     for (const task of repaired.tasks.filter((item) => item.fileClaims.every(isRunnableNodeTest))) {
       const files = task.fileClaims;
       if (!files.length) continue;
       task.dependsOn = [...new Set([...task.dependsOn, ...implementation.map((item) => item.key)])];
       task.acceptance = { ...verificationCommand(task.fileClaims), args: ["--test", ...files], display: "node --test " + files.join(" ") };
-      task.description += "\n使用 node:test 测试 " + output + " 的实际行为，不安装依赖。";
+      const testInstruction = "使用 node:test 测试 " + output + " 的实际行为，不安装依赖。";
+      if (!task.description.includes(testInstruction)) task.description += "\n" + testInstruction;
+      if (requiredCases.length) {
+        const casesInstruction = "按以下名称注册测试，逐项执行网页实际脚本并断言结果。任一行为未实现必须失败，不能用文件结构或语法检查代替：\n" + requiredCases.join("\n");
+        if (!task.description.includes(casesInstruction)) task.description += "\n" + casesInstruction;
+      }
     }
   }
 

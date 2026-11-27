@@ -7,7 +7,7 @@ import { WorkspaceManager } from './workspace';
 import { normalizeClaimPath } from './security';
 import { TestResult, Workspace } from './types';
 
-export function requiredNodeTestFailure(output: string, expectedFiles: string[]): string | undefined {
+export function requiredNodeTestFailure(output: string, expectedFiles: string[], requiredCases: string[] = []): string | undefined {
   const count = (name: string) => {
     const summary = output.match(new RegExp("^# " + name + " (\\d+)\\s*$", "m"));
     return summary ? Number(summary[1]) : undefined;
@@ -26,6 +26,9 @@ export function requiredNodeTestFailure(output: string, expectedFiles: string[])
   if (emptyFile) return "测试文件没有注册用例：" + emptyFile;
   if (skipped || todo) return "集成验收有 " + skipped + " 项跳过、" + todo + " 项待补测试";
   if (failed || passed !== tests) return "集成验收存在未通过的测试";
+  const passedCases = new Set([...output.matchAll(/^[ \t]*ok \d+ - (.+)$/gm)].map((match) => match[1].trim()));
+  const missing = requiredCases.filter((name) => !passedCases.has(name));
+  if (missing.length) return "缺少功能用例通过记录：" + missing.join("；");
   return undefined;
 }
 
