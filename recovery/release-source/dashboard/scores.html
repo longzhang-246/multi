@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 评分系统</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#7c9184;--line:#dfeae3;--bg:#f3f7f4;--soft:#fbfdfb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.7}
+header{background:linear-gradient(120deg,#e7f5ec,#fbfdfb);border-bottom:1px solid var(--line);padding:20px 26px;display:flex;align-items:center;gap:14px}
+header .mark{width:42px;height:42px;border-radius:11px;background:#242b34;display:grid;place-items:center;overflow:hidden}
+header .mark img{width:100%;height:100%;object-fit:cover;display:block}
+header h1{margin:0;font-size:23px;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+a.btn,button.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;text-decoration:none;cursor:pointer}
+main{max-width:1120px;margin:0 auto;padding:22px 18px 50px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 4px 15px rgba(29,65,45,.04)}
+.panel-head{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head h2{font-size:16px;margin:0}
+.panel-head p{margin:0;color:var(--muted);font-size:11px}
+.panel-head .spacer{flex:1}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+th,td{text-align:left;padding:9px;border-bottom:1px solid #edf4ef;vertical-align:top}
+th{position:sticky;top:0;background:#f5faf7;color:#587565;font-size:10px;font-weight:750;letter-spacing:.03em;z-index:2}
+th:first-child,td:first-child{position:sticky;left:0;z-index:3;background:#f7fbf8;min-width:150px;max-width:220px;white-space:normal}
+th:first-child{z-index:4;background:#eef8f2}
+tbody tr:hover td{background:#f8fcf9}
+tbody tr:hover td:first-child{background:#eef8f2}
+td.group b{font-size:12px;color:#284b39}
+td.group small{display:block;color:#92a497;font-size:9px;margin-top:2px}
+.member-cell{display:flex;flex-direction:column;gap:1px;min-width:100px}
+.score{font-size:16px;font-weight:800;color:#2b6b4d;white-space:nowrap}
+.score small{font-size:9px;font-weight:500;color:#91a397}
+.score.mid{color:#8a6a2f}.score.low{color:#a05247}.score.none{color:#9aada0;font-size:11px;font-weight:600}
+.member-cell small{font-size:9px;color:#91a397}
+.bar{height:4px;border-radius:99px;background:#edf4ef;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:#4d9b70;border-radius:99px}
+.total-row td{background:#eef8f2;color:#245a41;font-weight:800}
+.empty{padding:24px;text-align:center;color:#91a397;font-size:11px}
+.note{margin-top:12px;color:#7e9285;font-size:10px;line-height:1.7;border:1px dashed #d8e6dd;border-radius:8px;padding:9px 11px;background:#fbfdfb}
+@media(max-width:720px){header{padding:15px}header h1{font-size:19px}main{padding:12px}table{font-size:11px}th,td{padding:7px 5px}td.group{max-width:100px}}
+</style>
+<link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body>
+<header>
+  <div class="mark"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>评分系统</h1><p>跨群 AI 审查评分 · 只参考已完成任务的历史分数</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+  <button class="btn" id="refresh" type="button">刷新</button>
+</header>
+<main>
+  <div class="panel">
+    <div class="panel-head"><div><h2>群聊评分表</h2><p>左侧项目群聊 · 顶部参与成员 · 单元格为已完成任务的审查分数。</p></div><div class="spacer"></div><span id="updated" style="font-size:10px;color:#91a397"></span></div>
+    <table><thead><tr id="headRow"><th>项目群聊</th><th>成员</th><th>群平均</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="empty">正在读取…</td></tr></tbody></table>
+    <div class="note">评分来自各群已完成任务的审查记录，按模型跨群汇总。未完成任务、阻塞失败或没有评分记录的模型不会进入参考；新群分配时只把已有分数作为参考，不突破权限和额度。</div>
+  </div>
+</main>
+<script>
+(async function () {
+  let token = '';
+  try { token = await window.mdcAuth.getToken(); } catch { /* no desktop auth */ }
+  const headers = token ? { 'x-mdc-token': token } : {};
+  const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const scoreClass = (score) => score >= 90 ? '' : score >= 75 ? 'mid' : 'low';
+  async function render() {
+    const rows = document.querySelector('#rows');
+    const projects = [];
+    try {
+      const result = await (await fetch('/api/projects', { headers })).json();
+      for (const item of (result.items || [])) projects.push({ id: item.id, name: item.name });
+    } catch { /* projects unavailable */ }
+    const records = [];
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i) || '';
+        if (!key.startsWith('mdc.agentScores.v1.')) continue;
+        const projectId = key.slice('mdc.agentScores.v1.'.length);
+        const map = JSON.parse(localStorage.getItem(key) || '{}');
+        const members = Object.values(map).filter((item) => item && item.score !== null && Number(item.done || 0) > 0);
+        if (!members.length) continue;
+        const project = projects.find((item) => item.id === projectId);
+        records.push({ projectId, name: project?.name || projectId, members: members.sort((a, b) => Number(b.score) - Number(a.score)) });
+      }
+    } catch { /* ignore malformed records */ }
+    if (!records.length) {
+      document.querySelector('#headRow').innerHTML = '<th>项目群聊</th><th>成员</th><th>群平均</th>';
+      rows.innerHTML = '<tr><td colspan="3" class="empty">还没有任何群产生已完成任务的评分。<br>任务完成并审查后，这里会自动出现记录。</td></tr>';
+    } else {
+      const memberNames = [...new Set(records.flatMap((record) => record.members.map((item) => item.name || item.model || 'AI')))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+      document.querySelector('#headRow').innerHTML = '<th>项目群聊</th>' + memberNames.map((name) => `<th>${esc(name)}</th>`).join('') + '<th>群平均</th>';
+      const html = records.sort((a, b) => a.name.localeCompare(b.name)).map((record) => {
+        const byName = new Map(record.members.map((item) => [item.name || item.model || 'AI', item]));
+        const scores = record.members.map((item) => Number(item.score));
+        const avg = Math.round(scores.reduce((sum, value) => sum + value, 0) / Math.max(1, scores.length));
+        const cells = memberNames.map((name) => {
+          const item = byName.get(name);
+          if (!item) return '<td><span class="score none">—</span></td>';
+          const score = Number(item.score);
+          return `<td><div class="member-cell"><span class="score ${scoreClass(score)}">${score}<small> 分</small></span><small>完成 ${item.done || 0} · 阻塞 ${item.blocked || 0} · 重试 ${item.retries || 0}</small><div class="bar"><i style="width:${Math.max(0, Math.min(100, score))}%"></i></div></div></td>`;
+        }).join('');
+        return `<tr><td class="group"><b>${esc(record.name)}</b><small>${record.members.length} 个有评分成员</small></td>${cells}<td><div class="score ${scoreClass(avg)}">${avg}<small> 平均</small></div><small style="display:block;color:#91a397;font-size:9px">参与 ${record.members.length} 人</small></td></tr>`;
+      });
+      const averages = memberNames.map((name) => {
+        const values = records.flatMap((record) => record.members.filter((item) => (item.name || item.model || 'AI') === name).map((item) => Number(item.score)));
+        return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+      });
+      html.push(`<tr class="total-row"><td>全部平均</td>${averages.map((value) => `<td>${value == null ? '—' : value + ' 分'}</td>`).join('')}<td>—</td></tr>`);
+      rows.innerHTML = html.join('');
+    }
+    document.querySelector('#updated').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  }
+  document.querySelector('#refresh')?.addEventListener('click', render);
+  render();
+  setInterval(render, 5000);
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

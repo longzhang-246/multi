@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 帮助文档</title>
+<link rel="stylesheet" href="/boss-ui.css">
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f3f8f4}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 500px at 8% -10%,#fff,transparent 60%),radial-gradient(800px 500px at 100% 0,#e2f1e7,transparent 58%),#f3f8f4;color:var(--ink);font:14px/1.8 "Segoe UI","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:30;background:rgba(250,253,251,.9);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding:15px 24px;display:flex;align-items:center;gap:13px;flex-wrap:wrap;box-shadow:0 8px 26px rgba(31,70,49,.05)}
+header .logo{width:44px;height:44px;border-radius:13px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:23px;letter-spacing:-.03em}
+header p{margin:3px 0 0;font-size:10px;color:#789083}
+header .spacer{flex:1}
+header .btn{border-radius:10px;padding:7px 10px;font-size:10px;font-weight:700;border:1px solid #cfe3d7;background:#fff;color:#2c6b4f;text-decoration:none;cursor:pointer}
+header .btn.primary{background:#2b7a58;border-color:#2b7a58;color:#fff}
+.layout{max-width:1180px;margin:0 auto;padding:20px 22px 70px;display:grid;grid-template-columns:245px minmax(0,1fr);gap:18px;align-items:start}
+aside{position:sticky;top:76px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px;max-height:calc(100vh - 96px);overflow:auto;box-shadow:0 8px 24px rgba(31,70,49,.05)}
+.search{width:100%;border:1px solid #d7e6dc;border-radius:9px;background:#fbfdfb;padding:8px 9px;font:inherit;font-size:11px;color:#385a48;outline:none;margin-bottom:8px}
+.search:focus{border-color:#a9cdb8;background:#fff;box-shadow:0 0 0 3px rgba(39,116,91,.08)}
+.toc-title{font-size:9px;letter-spacing:.12em;color:#8a9d91;font-weight:750;padding:6px 6px 4px}
+aside a{display:block;text-decoration:none;color:#557363;font-size:11px;line-height:1.45;padding:5px 7px;border-radius:7px}
+aside a:hover{background:#eef8f2;color:#246b4d}
+aside a.toc-3{padding-left:18px;font-size:10px;color:#7b9182}
+main{min-width:0}
+.doc-section{background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:14px;padding:17px 21px;margin-bottom:13px;box-shadow:0 6px 20px rgba(31,70,49,.04);scroll-margin-top:82px}
+.doc-section h2{margin:0 0 8px;font-size:19px;letter-spacing:-.025em;color:#294d3b}
+.doc-section h3{margin:16px 0 5px;font-size:14px;color:#355b47}
+.doc-section p{margin:6px 0;color:#4e6a5b;font-size:12px}
+.doc-section ul,.doc-section ol{margin:6px 0 6px 19px;padding:0;color:#4e6a5b;font-size:12px}
+.doc-section li{margin:2px 0}
+.doc-section code{font-family:Consolas,monospace;font-size:11px;background:#f2f8f4;border:1px solid #e1ece5;border-radius:4px;padding:1px 4px;color:#2d6b4f}
+.doc-section pre{background:#15241c;color:#dcefe2;border-radius:10px;padding:11px 13px;overflow:auto;font-size:11px;line-height:1.6;margin:8px 0}
+.doc-section pre code{background:none;border:0;padding:0;color:inherit}
+.doc-section blockquote{margin:7px 0;padding:8px 11px;border-left:3px solid #9ac9ad;background:#f4faf6;color:#557363;border-radius:0 8px 8px 0;font-size:11px}
+.doc-section a{color:#27745a;text-decoration:none;border-bottom:1px dotted #9ec9b0}
+.table-wrap{overflow:auto;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{border:1px solid #e2ede6;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4faf6;color:#4f705d;font-weight:750}
+tr:nth-child(even) td{background:#fbfdfb}
+.empty{display:none;text-align:center;color:#8a9f90;padding:30px}
+@media(max-width:900px){.layout{grid-template-columns:1fr;padding:14px}aside{position:static;max-height:none;order:2}header h1{font-size:20px}header .spacer{display:none}}
+@media print{header{position:static}aside,.search,header .btn,.boss-dock{display:none!important}.layout{display:block;max-width:none;padding:0}.doc-section{box-shadow:none;border:0;padding:7px 0;break-inside:avoid}body{background:#fff}header{padding:0 0 14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>Multi 帮助文档 <span style="font-size:10px;color:#2b7a58;background:#e8f7ee;border:1px solid #c7e6d3;border-radius:99px;padding:2px 7px;vertical-align:2px">2.0.0</span></h1><p>当前版本的功能、逻辑、自动化边界和已知限制</p></div>
+  <div class="spacer"></div>
+  <a class="btn primary" href="/help.md" download="Multi-2.0.0-功能与逻辑说明.md">下载 Markdown</a>
+  <a class="btn" href="/help.pdf" download="Multi-2.0.0-功能与逻辑说明.pdf">下载 PDF</a>
+  <button class="btn" type="button" onclick="window.print()">打印 / 存为 PDF</button>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+</header>
+<div class="layout">
+  <aside>
+    <input class="search" id="search" placeholder="搜索功能、按钮、问题…" autocomplete="off" aria-label="搜索帮助">
+    <div class="toc-title">目录</div>
+    <a class="toc-2" href="#sec-1" data-target="sec-1">0. 先看这一页</a><a class="toc-2" href="#sec-2" data-target="sec-2">1. 安装、启动与数据位置</a><a class="toc-3" href="#sec-3" data-target="sec-3">1.1 应用位置</a><a class="toc-3" href="#sec-4" data-target="sec-4">1.2 数据目录</a><a class="toc-3" href="#sec-5" data-target="sec-5">1.3 启动结构</a><a class="toc-2" href="#sec-6" data-target="sec-6">2. 页面与 BOSS 入口</a><a class="toc-3" href="#sec-7" data-target="sec-7">2.1 群聊</a><a class="toc-3" href="#sec-8" data-target="sec-8">2.2 API 连接</a><a class="toc-3" href="#sec-9" data-target="sec-9">2.3 设置</a><a class="toc-3" href="#sec-10" data-target="sec-10">2.4 其他页面</a><a class="toc-2" href="#sec-11" data-target="sec-11">3. 群聊逻辑</a><a class="toc-3" href="#sec-12" data-target="sec-12">3.1 三种模式</a><a class="toc-3" href="#sec-13" data-target="sec-13">3.2 谁会回复</a><a class="toc-3" href="#sec-14" data-target="sec-14">3.3 群聊节奏</a><a class="toc-3" href="#sec-15" data-target="sec-15">3.4 BOSS 显示</a><a class="toc-3" href="#sec-16" data-target="sec-16">3.5 空群</a><a class="toc-3" href="#sec-17" data-target="sec-17">3.6 群状态</a><a class="toc-3" href="#sec-18" data-target="sec-18">3.7 群信息</a><a class="toc-3" href="#sec-19" data-target="sec-19">3.8 新建群</a><a class="toc-2" href="#sec-20" data-target="sec-20">4. 任务执行逻辑</a><a class="toc-3" href="#sec-21" data-target="sec-21">4.1 从需求到开发</a><a class="toc-3" href="#sec-22" data-target="sec-22">4.2 任务分配</a><a class="toc-3" href="#sec-23" data-target="sec-23">4.3 执行隔离</a><a class="toc-3" href="#sec-24" data-target="sec-24">4.4 审查与修复</a><a class="toc-3" href="#sec-25" data-target="sec-25">4.5 状态</a><a class="toc-2" href="#sec-26" data-target="sec-26">5. 模型、服务商与选择逻辑</a><a class="toc-3" href="#sec-27" data-target="sec-27">5.1 服务商</a><a class="toc-3" href="#sec-28" data-target="sec-28">5.2 模型切换</a><a class="toc-3" href="#sec-29" data-target="sec-29">5.3 额度与预算</a><a class="toc-3" href="#sec-30" data-target="sec-30">5.4 必须手动的密钥</a><a class="toc-2" href="#sec-31" data-target="sec-31">6. 记忆逻辑</a><a class="toc-3" href="#sec-32" data-target="sec-32">6.1 按群隔离</a><a class="toc-3" href="#sec-33" data-target="sec-33">6.2 入口</a><a class="toc-3" href="#sec-34" data-target="sec-34">6.3 自动提炼</a><a class="toc-3" href="#sec-35" data-target="sec-35">6.4 手动与 AI 提炼</a><a class="toc-2" href="#sec-36" data-target="sec-36">7. 公共好点子</a><a class="toc-3" href="#sec-37" data-target="sec-37">7.1 定位</a><a class="toc-3" href="#sec-38" data-target="sec-38">7.2 候选来源</a><a class="toc-3" href="#sec-39" data-target="sec-39">7.3 候选字段</a><a class="toc-3" href="#sec-40" data-target="sec-40">7.4 安全过滤</a><a class="toc-3" href="#sec-41" data-target="sec-41">7.5 语义去重</a><a class="toc-3" href="#sec-42" data-target="sec-42">7.6 初评与 BOSS 批准</a><a class="toc-3" href="#sec-43" data-target="sec-43">7.7 页面</a><a class="toc-2" href="#sec-44" data-target="sec-44">8. 消费记录与计费</a><a class="toc-3" href="#sec-45" data-target="sec-45">8.1 原则</a><a class="toc-3" href="#sec-46" data-target="sec-46">8.2 单位</a><a class="toc-3" href="#sec-47" data-target="sec-47">8.3 Kimi</a><a class="toc-3" href="#sec-48" data-target="sec-48">8.4 WorkBuddy</a><a class="toc-3" href="#sec-49" data-target="sec-49">8.5 群与删除</a><a class="toc-3" href="#sec-50" data-target="sec-50">8.6 CSV</a><a class="toc-2" href="#sec-51" data-target="sec-51">9. 公共技能与规则</a><a class="toc-3" href="#sec-52" data-target="sec-52">9.1 公共技能</a><a class="toc-3" href="#sec-53" data-target="sec-53">9.2 规则经验</a><a class="toc-2" href="#sec-54" data-target="sec-54">10. 小工具、Moments、远程访问</a><a class="toc-3" href="#sec-55" data-target="sec-55">10.1 小工具</a><a class="toc-3" href="#sec-56" data-target="sec-56">10.2 Moments</a><a class="toc-3" href="#sec-57" data-target="sec-57">10.3 局域网访问</a><a class="toc-2" href="#sec-58" data-target="sec-58">11. 自动化与必须手动的部分</a><a class="toc-3" href="#sec-59" data-target="sec-59">11.1 已自动</a><a class="toc-3" href="#sec-60" data-target="sec-60">11.2 必须手动</a><a class="toc-2" href="#sec-61" data-target="sec-61">12. 安全边界</a><a class="toc-2" href="#sec-62" data-target="sec-62">13. 已知限制</a><a class="toc-2" href="#sec-63" data-target="sec-63">14. 常见问题</a><a class="toc-3" href="#sec-64" data-target="sec-64">14.1 为什么设置页没有 API Key？</a><a class="toc-3" href="#sec-65" data-target="sec-65">14.2 为什么群聊普通消息只有一个人回？</a><a class="toc-3" href="#sec-66" data-target="sec-66">14.3 为什么没有“任务模式”按钮？</a><a class="toc-3" href="#sec-67" data-target="sec-67">14.4 为什么“本群记忆”默认关闭？</a><a class="toc-3" href="#sec-68" data-target="sec-68">14.5 为什么公共点子库是空的？</a><a class="toc-3" href="#sec-69" data-target="sec-69">14.6 为什么消费记录某些群是 0？</a><a class="toc-3" href="#sec-70" data-target="sec-70">14.7 为什么 Kimi 是人民币？</a><a class="toc-3" href="#sec-71" data-target="sec-71">14.8 为什么 WorkBuddy 和消费记录对不上？</a><a class="toc-3" href="#sec-72" data-target="sec-72">14.9 文档里的截图为什么标注旧截图？</a><a class="toc-2" href="#sec-73" data-target="sec-73">15. 当前验证</a>
+  </aside>
+  <main id="doc">
+    <blockquote>更新：2026-11-26  </blockquote>
+<blockquote>适用：Windows 桌面版 Multi 2.0.0  </blockquote>
+<blockquote>说明：本文按当前软件实际行为编写。界面、按钮和后端逻辑如再次调整，应重新生成本文档与 PDF。</blockquote>
+<section class="doc-section" id="sec-1" data-search="0. 先看这一页">
+<h2>0. 先看这一页</h2>
+<p>Multi 是一个本地多模型协作工作台，不是普通聊天壳。</p>
+<p>它把下面几件事放在一个桌面应用里：</p>
+<ul><li>项目群聊</li><li>多个模型/Agent 分工</li><li>任务分配与确认</li><li>隔离工作区执行</li><li>审查、测试和交付</li><li>按群隔离的长期记忆</li><li>实际花费记录</li><li>公共好点子库</li><li>本机数据与密钥管理</li></ul>
+<p>重要原则：</p>
+<ul><li>群聊文字不等于文件交付。</li><li>模型说“完成”不等于真的完成，必须看任务状态和实际文件。</li><li>花费按实际调用记录，不用余额差值倒推。</li><li>群记忆按项目群隔离，不串群。</li><li>公共点子只有 BOSS 批准后才会进入公共库。</li><li>必须手填的只有密钥、外部路径、充值/余额确认和审批类操作。</li></ul>
+</section>
+<section class="doc-section" id="sec-2" data-search="1. 安装、启动与数据位置">
+<h2>1. 安装、启动与数据位置</h2>
+<h3 id="sec-3">1.1 应用位置</h3>
+<p>默认安装目录：</p>
+<pre><code>C:\Users\&lt;用户名&gt;\AppData\Local\Programs\Multi-AI Studio</code></pre>
+<p>主程序：</p>
+<pre><code>Multi-AI Studio.exe</code></pre>
+<h3 id="sec-4">1.2 数据目录</h3>
+<p>本机数据默认在：</p>
+<pre><code>%APPDATA%\Multi-AI Studio\studio\data</code></pre>
+<p>常见文件：</p>
+<div class="table-wrap"><table><thead><tr><th>文件/目录</th><th>作用</th></tr></thead><tbody><tr><td><code>state.json</code></td><td>项目、任务、运行、事件等主状态</td></tr><tr><td><code>agent-memory.json</code></td><td>Agent/群记忆条目</td></tr><tr><td><code>public-ideas.json</code></td><td>公共点子候选与已批准条目</td></tr><tr><td><code>events.jsonl</code></td><td>追加式事件流</td></tr><tr><td><code>runs/</code></td><td>任务运行记录与日志</td></tr><tr><td><code>workspaces/</code></td><td>隔离工作区</td></tr><tr><td><code>backups/</code></td><td>删除/归档前的备份</td></tr></tbody></table></div>
+<p>Supervisor 地址和本机令牌在：</p>
+<pre><code>%APPDATA%\Multi-AI Studio\studio\data\supervisor.json</code></pre>
+<p>不要手动修改运行中的数据文件。需要迁移或备份时，先退出应用。</p>
+<h3 id="sec-5">1.3 启动结构</h3>
+<pre><code>Electron 桌面窗口
+→ 本地 Supervisor（Node 服务）
+→ Dashboard 静态页面
+→ Provider / Codex CLI / WorkBuddy CLI
+→ 任务 Orchestrator 与隔离工作区</code></pre>
+<p>如果 Supervisor 启动失败，群聊会显示错误遮罩，不会把演示数据当成真实项目。</p>
+</section>
+<section class="doc-section" id="sec-6" data-search="2. 页面与 BOSS 入口">
+<h2>2. 页面与 BOSS 入口</h2>
+<h3 id="sec-7">2.1 群聊</h3>
+<p>主页面，负责：</p>
+<ul><li>选群</li><li>聊天</li><li>@ 成员</li><li>任务需求</li><li>查看项目进展</li><li>打开额度面板</li><li>打开群信息</li></ul>
+<h3 id="sec-8">2.2 API 连接</h3>
+<p>独立页面：</p>
+<pre><code>/api.html</code></pre>
+<p>只放：</p>
+<ul><li>服务商</li><li>API Key / Base URL</li><li>模型</li><li>本机额度</li><li>GPT 账单权限</li><li>阿里云账单权限</li><li>火山引擎账单权限</li></ul>
+<h3 id="sec-9">2.3 设置</h3>
+<p>独立页面：</p>
+<pre><code>/settings.html</code></pre>
+<p>只放：</p>
+<ul><li>任务执行器偏好</li><li>职务权限模板</li><li>规则经验</li><li>联网研究</li><li>领导群源码目录</li></ul>
+<p>API 内容不再混进设置页。</p>
+<h3 id="sec-10">2.4 其他页面</h3>
+<div class="table-wrap"><table><thead><tr><th>页面</th><th>用途</th></tr></thead><tbody><tr><td>公共好点子</td><td>候选、初评、BOSS 批准</td></tr><tr><td>消费记录</td><td>按项目群/服务商/模型查看实际花费</td></tr><tr><td>额度面板</td><td>独立悬浮窗</td></tr><tr><td>记忆管理</td><td>按群筛选、添加、提炼、删除记忆</td></tr><tr><td>Agent 主页</td><td>Agent 身份、模型、历史</td></tr><tr><td>Moments</td><td>项目进展和结论记录</td></tr><tr><td>小工具</td><td>提示词快捷方式、Office 文件生成</td></tr><tr><td>服务商优势</td><td>选型参考</td></tr><tr><td>评分系统</td><td>已完成任务的审查评分</td></tr><tr><td>公共技能</td><td>所有 Agent 继承的只读技能</td></tr><tr><td>局域网访问</td><td>手机/平板配对</td></tr><tr><td>帮助文档</td><td>本文件</td></tr></tbody></table></div>
+<p>二级页底部有 BOSS 导航：</p>
+<pre><code>群聊 | 消费 | 点子 | 设置 | 帮助</code></pre>
+</section>
+<section class="doc-section" id="sec-11" data-search="3. 群聊逻辑">
+<h2>3. 群聊逻辑</h2>
+<h3 id="sec-12">3.1 三种模式</h3>
+<p>输入框上方：</p>
+<pre><code>闲聊 | 工作 | 评审</code></pre>
+<ul><li><strong>闲聊</strong>：短句、自然回应，不强制编号。</li><li><strong>工作</strong>：结论先行，任务和依据说清楚。</li><li><strong>评审</strong>：只报阻塞问题、证据和修改建议，区分阻塞/非阻塞。</li></ul>
+<p>模式保存在本机，下一次打开继续使用。初始默认是“闲聊”；要派任务或让大脑分配，切到“工作”。</p>
+<p>群聊里不使用成员编号，不报数，也不按编号点名；成员只用名字称呼。即使消息里出现“报数/点名”，也不会照做。旧版本留下的编号报到消息会在界面上隐藏，不再显示在群聊和左侧预览。</p>
+<p>每个成员身份锁定，只能代表自己；如果回复冒充成其他成员，会自动纠正重试，仍错误就停止这条回复。</p>
+<p>如果模型把英文思考过程、系统提示或“We need...”当成回复，系统会拦截并重试；仍泄漏就不发，历史中的这类脏回复也会从界面隐藏。</p>
+<h3 id="sec-13">3.2 谁会回复</h3>
+<p>普通消息：</p>
+<pre><code>工作模式：默认只由群负责人/大脑主答
+闲聊模式：上一位说话的成员继续对话，@ 才额外加入成员</code></pre>
+<p>指定成员：</p>
+<pre><code>工作模式 @某个 Agent
+→ 只让该成员回复
+闲聊模式 @某个 Agent
+→ 被 @ 的成员回复，上一位说话成员也可补充
+@多个 Agent
+→ 被 @ 的成员分别回复</code></pre>
+<p>全员：</p>
+<pre><code>@所有人 / @全体
+消息里出现“大家 / 各位 / 你们 / 所有人 / 全员”
+→ 启用的群成员参与</code></pre>
+<p>工作模式下普通消息不会让所有成员抢答；闲聊模式也不是全员，只让上一位说话成员继续，@ 才加入被点名的人。<code>@全体</code> 才全员，并受“全员响应上限”和禁言限制。</p>
+<p>模型返回空内容时会自动用最小上下文重试一次；仍然为空才显示“模型响应没有有效内容”。闲聊模式不会在大脑开头后再追加一次大脑总结，避免同一轮出现两次大脑回复。</p>
+<p>如果成员回复失败，4.5 秒后会在后台用最小上下文再试一次；成功后自动补上回复，成员状态恢复“在线”。额度用完、鉴权失败这类错误不会盲目重试。恢复成功会自动刷新，旧的失败提示会隐藏；仍失败才保留。</p>
+<p>也可以直接说“其他人呢”“让他们都出来聊聊”“都来聊聊”，系统会按全员请求处理。</p>
+<p>大脑在回复里写 <code>@所有人</code> 时，系统也会触发其他成员回应，不再只是聊天文字。</p>
+<p>大脑在回复里 <code>@某个成员</code> 时，系统只触发该成员回应。</p>
+<p>BOSS 一次 @ 多个成员时，被 @ 的成员都会回应，不再只取第一个。</p>
+<p>也可以右键成员头像、成员状态或消息，直接把 <code>@成员</code> 填进输入框。</p>
+<p>成员 A 回复里 <code>@成员 B</code> 时，会触发 B 补一轮；B 再 @ A，A 还能回应。最多 6 跳、12 次成员接话；到 6 次会提示，达到上限会明确提示“可能还没形成结论”，不会假装已经收口。</p>
+<p>如果成员交流后还没有结论，负责人会再主持一轮：要么 @ 相关成员继续补充，要么直接给出结论和未解决项；这一轮仍不能形成结论时会明确提示 BOSS。</p>
+<h3 id="sec-14">3.3 群聊节奏</h3>
+<p>群信息里的群聊规则：</p>
+<ul><li>活跃度：正常 / 仅 @</li><li>全员响应上限：1-20</li><li>禁言成员</li><li>固定评审员</li><li>本群记忆开关</li></ul>
+<p>默认固定评审员为“不固定，由大脑分配”。如果指定，只在出现审查任务时优先使用。</p>
+<h3 id="sec-15">3.4 BOSS 显示</h3>
+<p>群主消息统一显示：</p>
+<pre><code>BOSS</code></pre>
+<p>Agent/大脑回复带：</p>
+<pre><code>→ BOSS</code></pre>
+<p>提示词要求成员称呼群主为 BOSS，不写“你/用户”。</p>
+<h3 id="sec-16">3.5 空群</h3>
+<p>没有消息时显示欢迎区，可直接点建议：</p>
+<ul><li>检查当前项目</li><li>继续上次任务</li><li>总结最近进展</li></ul>
+<p>这些按钮只把文字填进输入框，不会自动发送。</p>
+<h3 id="sec-17">3.6 群状态</h3>
+<p>群名旁会显示：</p>
+<pre><code>待任务
+已分配
+正在开发</code></pre>
+<ul><li><strong>待任务</strong>：没有任务。</li><li><strong>已分配</strong>：任务已创建，但还没有进入运行/测试/审查。</li><li><strong>正在开发</strong>：任务正在运行、测试、审查或修复。</li></ul>
+<h3 id="sec-18">3.7 群信息</h3>
+<p>默认显示：</p>
+<ul><li>成员卡片</li><li>群聊规则</li><li>固定评审员</li><li>本群记忆开关</li><li>添加成员 / 重命名 / 更多管理</li></ul>
+<p>高级折叠：</p>
+<ul><li>响应上限、禁言、自动记忆</li><li>更换成员模型</li></ul>
+<p>更多管理：</p>
+<ul><li>提交改进建议</li><li>我的建议记录</li><li>归档群聊</li><li>彻底删除</li><li>清空聊天记录</li></ul>
+<p>删除说明：</p>
+<ul><li>归档只隐藏群聊，源码、任务和历史保留。</li><li>彻底删除会清除项目记录、任务、历史，并删除源码目录；删除前会尝试备份。</li><li>清空聊天只删当前会话消息，不删成员、文件、任务。</li></ul>
+<h3 id="sec-19">3.8 新建群</h3>
+<p>新建群会自动：</p>
+<ul><li>自动生成群名，可修改</li><li>自动选择每个已接通服务商的一个模型</li><li>自动生成大脑和成员</li><li>项目文件夹可选</li><li>留空路径时使用托管目录</li></ul>
+<p>要手填的只有：</p>
+<ul><li>群名（可留空自动生成）</li><li>外部项目路径（可选）</li><li>API Key（如果还没配置）</li></ul>
+</section>
+<section class="doc-section" id="sec-20" data-search="4. 任务执行逻辑">
+<h2>4. 任务执行逻辑</h2>
+<h3 id="sec-21">4.1 从需求到开发</h3>
+<p>当前版本没有单独的“任务模式”按钮。</p>
+<p>在工作模式下直接说清任务：</p>
+<pre><code>目标
+验收标准
+输出文件（如果涉及文件）
+允许目录</code></pre>
+<p>系统会：</p>
+<ol><li>识别为任务需求</li><li>让团队讨论</li><li>大脑把完整方案作为一条普通群消息发出来，不弹确认窗</li><li>BOSS 在聊天里回复“确认/开始/按这个做”，系统按这份方案启动</li><li>群聊写入“开始开发”系统消息</li><li>右侧项目进展出现任务</li></ol>
+<p>方案里必须写清每项任务、负责人、交付文件、验收标准和依赖；不能写“另一位/某人”，也不能用不在群里的成员。BOSS 确认前不会启动。如果 BOSS 在确认前继续讨论或要求修改，旧方案失效，需要大脑重新生成；不会偷跑旧方案。</p>
+<p>群聊层级：BOSS 只对接大脑/负责人；成员的任务回复发给派发者或负责人，不直接向 BOSS 汇报。大脑负责汇总后向 BOSS 收口。</p>
+<h3 id="sec-22">4.2 任务分配</h3>
+<ul><li>大脑/负责人确定分工。</li><li>成员有不同角色：方案、开发、审查、测试、交付/集成、修复。</li><li>固定评审员存在时，出现审查任务优先使用它。</li><li>分配会参考模型能力、额度、预算和权限。</li></ul>
+<h3 id="sec-23">4.3 执行隔离</h3>
+<ul><li>任务在隔离工作区/worktree 执行。</li><li>不直接污染主目录。</li><li>文件写入、终端、Git 等需要声明权限。</li><li>没有权限的动作会被拒绝。</li></ul>
+<h3 id="sec-24">4.4 审查与修复</h3>
+<ul><li>ReviewGate 检查改动、测试和验收。</li><li>失败/阻塞会反馈修复，最多 3 轮。</li><li>不会无限重试。</li><li>模型说“完成”不等于交付；必须看任务状态和实际文件。</li></ul>
+<h3 id="sec-25">4.5 状态</h3>
+<p>任务状态包括：</p>
+<pre><code>排队 / 已分配 / 运行中 / 测试 / 审查 / 修复 / 阻塞 / 完成</code></pre>
+<p>右侧“项目进展”显示：</p>
+<ul><li>任务明细（有任务时才显示）</li><li>模型消耗</li><li>成员状态（显示姓名，不用模型 ID；标注在线/离线/额度异常/回复异常/待重试）</li><li>执行成员与责任</li><li>建议列表（有建议时才出现）</li></ul>
+</section>
+<section class="doc-section" id="sec-26" data-search="5. 模型、服务商与选择逻辑">
+<h2>5. 模型、服务商与选择逻辑</h2>
+<h3 id="sec-27">5.1 服务商</h3>
+<p>当前支持：</p>
+<pre><code>DeepSeek
+OpenAI GPT
+Qwen
+Codex CLI
+豆包
+WorkBuddy CLI
+Kimi</code></pre>
+<h3 id="sec-28">5.2 模型切换</h3>
+<p>建群时确定服务商和成员。</p>
+<p>大脑分配任务时：</p>
+<ul><li>可以在同一服务商内按任务换模型</li><li>不换服务商</li><li>不永久锁死具体模型</li></ul>
+<p>群信息高级里可以设置默认模型；保存后下一次任务生效。</p>
+<h3 id="sec-29">5.3 额度与预算</h3>
+<ul><li>发送/执行前会检查连接、额度和预算。</li><li>Codex 额度不足时可降级到其他可用模型。</li><li>预算不足会停止新运行，不会假装继续。</li><li>额度面板是独立悬浮窗，约 15 秒刷新。</li></ul>
+<h3 id="sec-30">5.4 必须手动的密钥</h3>
+<p>API Key、Base URL、账单权限、外部路径属于安全边界，必须手动配置。软件不会也不能代替你获取这些凭据。</p>
+</section>
+<section class="doc-section" id="sec-31" data-search="6. 记忆逻辑">
+<h2>6. 记忆逻辑</h2>
+<h3 id="sec-32">6.1 按群隔离</h3>
+<p>每条记忆带：</p>
+<pre><code>projectId</code></pre>
+<p>群聊和任务只读取当前群记忆。</p>
+<p>旧的无群记忆不会注入任何群，只在“全部记忆”里可见。</p>
+<p>公共好点子单独存储，不会混进群记忆。</p>
+<h3 id="sec-33">6.2 入口</h3>
+<p>群聊：</p>
+<pre><code>群信息 → 本群记忆</code></pre>
+<p>或：</p>
+<pre><code>设置 → 记忆管理
+/memory.html</code></pre>
+<h3 id="sec-34">6.3 自动提炼</h3>
+<p>群信息顶部“本群记忆”卡片：</p>
+<pre><code>自动提炼 [开关]
+查看记忆
+保存</code></pre>
+<p>默认关闭，因为会产生模型调用费用。</p>
+<p>开启后：</p>
+<ul><li>长消息可能触发后台提炼</li><li>只提取稳定偏好、规则、项目事实、踩坑</li><li>一次性任务细节一般忽略</li><li>只保存到当前群</li><li>可在记忆管理中删除/合并</li></ul>
+<h3 id="sec-35">6.4 手动与 AI 提炼</h3>
+<p>记忆管理支持：</p>
+<ul><li>手动新增</li><li>粘贴对话让模型提炼，确认后保存</li><li>合并重复</li><li>删除</li></ul>
+<p>冲突时以当前对话事实为准。</p>
+</section>
+<section class="doc-section" id="sec-36" data-search="7. 公共好点子">
+<h2>7. 公共好点子</h2>
+<h3 id="sec-37">7.1 定位</h3>
+<p>公共库只放“可复用到其他任务/群的真实工作方法”。</p>
+<p>不是项目临时操作，不是单项目业务规则，不是密钥/客户隐私。</p>
+<h3 id="sec-38">7.2 候选来源</h3>
+<ol><li>Agent 在群聊回复或任务结果里明确标注候选。</li><li>任务完成事件中，结果包含经验/方法/流程/规则/检查/避免/可复用/踩坑/根因/回滚/验收等信号时，系统自动生成候选。</li></ol>
+<p>任务自动候选是启发式，不保证每个好任务都会生成，也不保证生成的都值得公开。</p>
+<h3 id="sec-39">7.3 候选字段</h3>
+<ul><li>标题</li><li>做法</li><li>证据</li><li>适用范围</li><li>预期收益</li><li>风险</li><li>来源群</li><li>提案者</li></ul>
+<p>缺少必需字段不会进入候选区。</p>
+<h3 id="sec-40">7.4 安全过滤</h3>
+<p>会拒绝：</p>
+<ul><li>密钥/Token</li><li>客户隐私、身份证、手机号、银行卡</li><li>重复或高度相似条目</li></ul>
+<h3 id="sec-41">7.5 语义去重</h3>
+<p>当前版本：</p>
+<ul><li>先做文字级重复检查</li><li>有现有条目时，调用模型做语义等价判定</li><li>模型判断“同一个可复用方法”则拦截</li><li>模型不可用时回退到文字相似检查</li></ul>
+<p>这不是向量去重；文档不把它说成向量。</p>
+<h3 id="sec-42">7.6 初评与 BOSS 批准</h3>
+<ul><li>系统按证据/范围/收益/安全生成“系统初评”。</li><li>Agent 自己提供意见时显示“大脑意见”。</li><li>只有 BOSS 批准才进入公共库。</li><li>批准后所有 Agent 在下一次群聊/任务调用时读取。</li><li>未批准不会注入。</li></ul>
+<h3 id="sec-43">7.7 页面</h3>
+<pre><code>群聊 → 更多 → 公共好点子
+设置 → 功能入口 → 公共好点子
+/ideas.html</code></pre>
+<p>页面只保留候选、初评、证据折叠、BOSS 批准，不要求 BOSS 填技术表单。</p>
+</section>
+<section class="doc-section" id="sec-44" data-search="8. 消费记录与计费">
+<h2>8. 消费记录与计费</h2>
+<h3 id="sec-45">8.1 原则</h3>
+<p>消费记录按实际调用记录，不用账户余额差值倒推。</p>
+<p>不显示账户余额，不显示调用次数。</p>
+<h3 id="sec-46">8.2 单位</h3>
+<div class="table-wrap"><table><thead><tr><th>服务商</th><th>单位</th></tr></thead><tbody><tr><td>OpenAI</td><td>USD</td></tr><tr><td>DeepSeek</td><td>CNY</td></tr><tr><td>Qwen</td><td>CNY</td></tr><tr><td>Kimi</td><td>CNY</td></tr><tr><td>豆包</td><td>TOK</td></tr><tr><td>Codex</td><td>5小时/周额度 %</td></tr><tr><td>WorkBuddy</td><td>积分</td></tr><tr><td>即梦</td><td>积分</td></tr></tbody></table></div>
+<h3 id="sec-47">8.3 Kimi</h3>
+<p>Kimi 官方 API 只返回 token，不返回每次费用。</p>
+<p>按官方 K3 单价计算：</p>
+<pre><code>输入 ¥20 / 1M tokens
+输出 ¥100 / 1M tokens
+按 cache miss 计算</code></pre>
+<p>再乘当前群实际 token。</p>
+<h3 id="sec-48">8.4 WorkBuddy</h3>
+<p>从本机 CLI 日志读取：</p>
+<pre><code>%USERPROFILE%\.codebuddy\logs\YYYY-MM-DD\*.log</code></pre>
+<p>匹配：</p>
+<pre><code>Credit received ... source=response_done ... credit=...</code></pre>
+<p>用调用时间与日志时间在 5 秒内匹配，一笔 credit 只分配一次。</p>
+<p>无法匹配的 CLI credit 会留在未归属，不会按比例摊到群。</p>
+<h3 id="sec-49">8.5 群与删除</h3>
+<ul><li>每个群一行。</li><li>每个服务商一列。</li><li>群还在但没有花费：显示 0。</li><li>建群没花费然后删除/归档：不保留。</li><li>删除前有花费：保留群名和花费（彻底删除前写入 usage 快照）。</li><li>归档群有花费保留；无花费不显示。</li></ul>
+<h3 id="sec-50">8.6 CSV</h3>
+<p>消费记录可下载 CSV，包含：</p>
+<ul><li>群聊</li><li>服务商</li><li>模型</li><li>原单位</li><li>原单位数值</li><li>输入/输出 token</li><li>最近使用</li></ul>
+<p>不包含账户余额、不包含调用次数。</p>
+</section>
+<section class="doc-section" id="sec-51" data-search="9. 公共技能与规则">
+<h2>9. 公共技能与规则</h2>
+<h3 id="sec-52">9.1 公共技能</h3>
+<p>所有 Agent 继承的只读能力/规则，注入群聊、任务分配和执行。</p>
+<p>不能由 Agent 自己修改。</p>
+<h3 id="sec-53">9.2 规则经验</h3>
+<p>规则来自：</p>
+<ul><li>任务失败</li><li>Reviewer 拒绝</li><li>集成/测试失败</li><li>规则违规</li><li>用户手动记录</li></ul>
+<p>成员只能阅读和遵守，不能修改规则或帮助文档。</p>
+</section>
+<section class="doc-section" id="sec-54" data-search="10. 小工具、Moments、远程访问">
+<h2>10. 小工具、Moments、远程访问</h2>
+<h3 id="sec-55">10.1 小工具</h3>
+<p>保存常用提示词卡片：</p>
+<ul><li>群聊提示词：运行后直接在该项目群执行并显示回复。</li><li>带入群聊：只把提示词填进输入框，适合还要补材料。</li><li>PPT/Word/Excel：生成真实文件，输出到 <code>data/liveware-output</code>。</li></ul>
+<h3 id="sec-56">10.2 Moments</h3>
+<p>记录项目进展、结论和值得留下的片段。任务完成会自动创建 Moments。</p>
+<h3 id="sec-57">10.3 局域网访问</h3>
+<p>用一次性配对码让手机/平板连接本机 Multi。</p>
+<ul><li>HTTP 只建议在可信局域网。</li><li>公网访问需要 HTTPS 反向代理或隧道。</li><li>不把配对码发给不可信的人。</li></ul>
+</section>
+<section class="doc-section" id="sec-58" data-search="11. 自动化与必须手动的部分">
+<h2>11. 自动化与必须手动的部分</h2>
+<h3 id="sec-59">11.1 已自动</h3>
+<ul><li>新建群自动命名</li><li>自动选择每个服务商的一个模型</li><li>自动生成大脑和成员</li><li>项目文件夹可留空自动托管</li><li>群聊模式记忆</li><li>群状态识别</li><li>群记忆按群注入</li><li>公共点子语义判定</li><li>任务完成自动候选（启发式）</li><li>消费记录按实际调用归集</li></ul>
+<h3 id="sec-60">11.2 必须手动</h3>
+<ul><li>API Key / 登录凭据</li><li>外部项目路径</li><li>OpenAI 余额</li><li>充值 / 套餐</li><li>局域网配对码</li><li>BOSS 批准</li><li>公共点子的最终发布</li></ul>
+<p>这些是安全边界，不应自动化。</p>
+</section>
+<section class="doc-section" id="sec-61" data-search="12. 安全边界">
+<h2>12. 安全边界</h2>
+<ul><li>密钥只提交给本机 Supervisor，前端不回显。</li><li>公共点子拒绝密钥和隐私。</li><li>文件写入、终端、Git 需要任务声明权限。</li><li>任务在隔离工作区执行。</li><li>密钥/客户数据不能写进公共库。</li><li>远程访问需要认证；HTTP 仅限可信局域网。</li><li>不会声称有原生全桌面鼠标键盘控制。</li></ul>
+</section>
+<section class="doc-section" id="sec-62" data-search="13. 已知限制">
+<h2>13. 已知限制</h2>
+<p>必须如实了解：</p>
+<ol><li>公共点子语义去重依赖模型；模型不可用时回退到文字相似，可能漏判。</li><li>任务完成自动候选是启发式，不是每个任务都会生成，也不是自动批准。</li><li>任务完成自动候选已用临时测试任务触发真实 <code>task.completed</code> 事件验证；测试任务、候选和测试入口已清理。</li><li>WorkBuddy 无法匹配的 CLI credit 会留在未归属。</li><li>所有花费以本机实际调用记录为准；缺失的 provider 记录不会被估算成“实际花费”。</li><li>帮助 PDF 是生成时的快照；界面更新后应重新生成。</li><li>群聊失败会显示错误，不会用演示数据冒充真实项目。</li></ol>
+</section>
+<section class="doc-section" id="sec-63" data-search="14. 常见问题">
+<h2>14. 常见问题</h2>
+<h3 id="sec-64">14.1 为什么设置页没有 API Key？</h3>
+<p>API 和设置已经拆成两个页面：</p>
+<pre><code>API 连接 → /api.html
+设置     → /settings.html</code></pre>
+<h3 id="sec-65">14.2 为什么群聊普通消息只有一个人回？</h3>
+<p>默认主答人是负责人/大脑。要全员回复用 <code>@所有人</code>，或直接说“其他人呢”“让他们都出来聊聊”。</p>
+<h3 id="sec-66">14.3 为什么没有“任务模式”按钮？</h3>
+<p>当前版本直接在工作模式里发任务需求，大脑分配后弹确认，确认才开始开发。</p>
+<h3 id="sec-67">14.4 为什么“本群记忆”默认关闭？</h3>
+<p>自动提炼会产生模型调用费用。需要时在群信息顶部打开并保存。</p>
+<h3 id="sec-68">14.5 为什么公共点子库是空的？</h3>
+<p>只有 Agent 明确标注候选，或任务完成命中自动候选条件，才会进入候选区。没有候选时为空是正常的。</p>
+<h3 id="sec-69">14.6 为什么消费记录某些群是 0？</h3>
+<p>群还在但还没有实际调用，显示 0。建群没花费就删除的群不会保留。</p>
+<h3 id="sec-70">14.7 为什么 Kimi 是人民币？</h3>
+<p>Kimi 官方 K3 按人民币计价，文档和页面按 CNY 显示，不再用 USD 或余额差值。</p>
+<h3 id="sec-71">14.8 为什么 WorkBuddy 和消费记录对不上？</h3>
+<p>WorkBuddy 按 CLI credit 日志逐笔匹配；无法匹配的 credit 留在未归属，不会按比例摊到群。</p>
+<h3 id="sec-72">14.9 文档里的截图为什么标注旧截图？</h3>
+<p>界面更新后截图可能滞后；以文字说明和当前页面为准。需要最新截图时应重新生成。</p>
+</section>
+<section class="doc-section" id="sec-73" data-search="15. 当前验证">
+<h2>15. 当前验证</h2>
+<p>本次整理后的关键检查：</p>
+<pre><code>应用健康            200
+群聊页面            200
+公共好点子页面      200
+设置页面            200
+API 页面            200
+记忆管理页面        200
+消费记录页面        200
+帮助页面            200
+help.md             200
+help.pdf            200</code></pre>
+<p>功能和逻辑以当前安装版本为准；更新软件或改动页面后，应重新生成本帮助文档和 PDF。</p>
+</section>
+
+    <div class="empty" id="empty">没有匹配的章节。</div>
+  </main>
+</div>
+<script>
+const search = document.querySelector('#search');
+search.addEventListener('input', () => {
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('.doc-section').forEach((section) => {
+    const hit = !q || section.textContent.toLowerCase().includes(q);
+    section.style.display = hit ? '' : 'none';
+    if (hit) shown += 1;
+  });
+  document.querySelector('#empty').style.display = shown ? 'none' : 'block';
+});
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

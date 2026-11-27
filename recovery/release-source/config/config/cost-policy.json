@@ -1,0 +1,34 @@
+{
+  "enabled": true,
+  "daily": { "costUsd": 5 },
+  "monthly": {},
+  "providers": {},
+  "models": {},
+  "warningPercent": [50, 80, 100],
+  "routing": { "mode": "auto", "allowFallback": false, "unknownPricePenalty": 5 },
+  "prices": [
+    {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "inputPerMillionUsd": 0.15,
+      "cachedInputPerMillionUsd": 0.003,
+      "outputPerMillionUsd": 0.6,
+      "inputPerMillionUsdPeak": 0.3,
+      "cachedInputPerMillionUsdPeak": 0.006,
+      "outputPerMillionUsdPeak": 1.2,
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "effectiveAt": "2026-11-23T00:00:00Z",
+      "priceVersion": "deepseek-v4.1-flash-1017-2026-11-23"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputPerMillionUsd": 2,
+      "cachedInputPerMillionUsd": 0.1,
+      "outputPerMillionUsd": 10,
+      "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "effectiveAt": "2026-11-23T00:00:00Z",
+      "priceVersion": "openai-gpt-6.2-sol-standard-2026-11-23"
+    }
+  ]
+}
