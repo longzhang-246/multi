@@ -695,23 +695,30 @@ export class AutonomousOrchestrator {
     return undefined;
   }
 
-  private prepareFunctionalFix(source: Task, fix: Task): Task {
+  private functionalRepairTarget(source: Task) {
     const run = this.store.state.runs.filter((item) => item.taskId === source.id).at(-1);
     const test = run && this.store.state.testResults.filter((item) => item.runId === run.id && item.taskId === source.id).at(-1);
     const page = source.acceptance.referenceFiles?.find((file) => /\.html?$/i.test(file));
-    if (!test?.failedFunctionalCases?.length || !page || !source.fileClaims.every((file) => /(^|[/\\])tests?[/\\]/i.test(file))) return fix;
+    if (!test?.failedFunctionalCases?.length || !page || !source.fileClaims.every((file) => /(^|[/\\])tests?[/\\]/i.test(file))) return undefined;
     const workspace = this.workspaceForTask(source);
-    if (!workspace || verifyChangedFiles(workspace, this.workspaces).violation) return fix;
+    if (!workspace || verifyChangedFiles(workspace, this.workspaces).violation || source.repairCycles >= source.maxRepairCycles) return undefined;
+    return { page, workspace, failedCases: test.failedFunctionalCases };
+  }
+
+  private prepareFunctionalFix(source: Task, fix: Task): Task {
+    const target = this.functionalRepairTarget(source);
+    if (!target) return fix;
+    const { page, workspace, failedCases } = target;
     // Preserve the generated test as a read-only checkpoint before handing off the implementation.
     const baseCommit = this.workspaces.commit(workspace, "checkpoint: preserve functional tests");
     const acceptance = { ...fix.acceptance, expectedFiles: [page], referenceFiles: [...source.fileClaims], allowTestEdits: false };
     const prepared = this.store.updateTask(fix.id, {
       title: "修复页面功能：" + source.title,
-      description: "只修页面，保持现有测试文件不变。修正这些功能断言后运行原测试：\n" + test.failedFunctionalCases.join("\n"),
+      description: "只修页面，保持现有测试文件不变。修正这些功能断言后运行原测试：\n" + failedCases.join("\n"),
       fileClaims: [page], acceptance, dependsOn: [...source.dependsOn],
     });
     this.store.addWorkspace({ ...workspace, id: newId("ws"), taskId: fix.id, baseCommit, fileClaims: [page], createdAt: nowIso(), updatedAt: nowIso() });
-    this.store.appendEvent("functional_implementation_repair", { projectId: source.projectId, taskId: fix.id, data: { tests: source.fileClaims, page, failedCases: test.failedFunctionalCases, baseCommit } });
+    this.store.appendEvent("functional_implementation_repair", { projectId: source.projectId, taskId: fix.id, data: { tests: source.fileClaims, page, failedCases, baseCommit } });
     return prepared;
   }
 
@@ -776,6 +783,14 @@ export class AutonomousOrchestrator {
       const tasks = this.ownTasks(projectId).filter(
         (task) => (['worker', 'fixer', 'reviewer', 'tester'].includes(task.role) && task.status === 'Completed') || repairable.has(task.id),
       );
+      const pageFixSources = new Map<string, Task>();
+      for (const source of tasks) {
+        if (!repairable.has(source.id) || state.reviews.some((review) => review.taskId === source.id)) continue;
+        const target = this.functionalRepairTarget(source);
+        if (target && !pageFixSources.has(target.page)) pageFixSources.set(target.page, source);
+      }
+      const pendingFindings = new Map<string, Array<{ taskId: string; issues: string[] }>>();
+      const pageFixes = new Map<string, Task>();
       let createdFix = false;
       for (const task of tasks) {
         if (state.reviews.some((review) => review.taskId === task.id)) continue;
@@ -792,7 +807,9 @@ export class AutonomousOrchestrator {
         const reviewerWorkerId = `reviewer-${reviewerProvider}-${task.id}`;
         const reviewer = this.createAgent('reviewer', reviewerProvider, state.agentsByTask.size + 1);
         state.reviewerByTask.set(task.id, reviewer);
-        const result = gate.review(task.id, reviewer.id);
+        const pageFixSource = task.status === "Completed" && task.fileClaims.length === 1 ? pageFixSources.get(task.fileClaims[0]) : undefined;
+        const deferRepair = Boolean(pageFixSource?.dependsOn.includes(task.id));
+        const result = gate.review(task.id, reviewer.id, !deferRepair);
         state.reviews.push({
           ...result.review,
           reviewLayer: 'deterministic',
@@ -914,7 +931,7 @@ export class AutonomousOrchestrator {
             result.review.issues.push(consensus.reason);
             if (!consensus.findings.some((finding) => finding.severity === 'Critical' || finding.severity === 'High')) {
               consensusBlocked = true;
-            } else if (!result.fixTask) {
+            } else if (!result.fixTask && !deferRepair) {
               result.fixTask = gate.createFixTask(task, result.review.issues);
               if (!result.fixTask) result.maxRepairReached = true;
             }
@@ -996,7 +1013,7 @@ export class AutonomousOrchestrator {
           if (!aiReview.approved) {
             result.review.approved = false;
             result.review.issues.push(...aiReview.issues);
-            if (!result.fixTask) {
+            if (!result.fixTask && !deferRepair) {
               result.fixTask = gate.createFixTask(task, aiReview.issues);
               if (!result.fixTask) result.maxRepairReached = true;
             }
@@ -1006,8 +1023,15 @@ export class AutonomousOrchestrator {
           this.store.upsertAgent({ ...reviewer, status: 'idle', currentTaskId: undefined });
           continue;
         }
+        if (deferRepair && pageFixSource) {
+          const findings = pendingFindings.get(pageFixSource.id) || [];
+          findings.push({ taskId: task.id, issues: [...result.review.issues] });
+          pendingFindings.set(pageFixSource.id, findings);
+          continue;
+        }
         if (result.fixTask) {
           result.fixTask = this.prepareFunctionalFix(task, result.fixTask);
+          if (result.fixTask.fileClaims.length === 1 && pageFixSources.get(result.fixTask.fileClaims[0])?.id === task.id) pageFixes.set(task.id, result.fixTask);
           if (this.engineeringRules) {
             const parent = this.store.getTask(task.id);
             if (parent?.ruleIds) this.store.updateTask(result.fixTask.id, { ruleIds: parent.ruleIds, ruleContext: parent.ruleContext });
@@ -1045,6 +1069,14 @@ export class AutonomousOrchestrator {
           this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: 'Consensus 阻止：Reviewer 故障或未达成安全结论' });
           taskBlocked = true;
         }
+      }
+      for (const [sourceId, findings] of pendingFindings) {
+        const fix = pageFixes.get(sourceId);
+        if (!fix) return { passed: false, exhausted: false, reason: "同一页面的审查问题未能挂到功能返工任务" };
+        this.store.updateTask(fix.id, {
+          description: fix.description + "\n同时修复页面审查问题：\n" + findings.flatMap((entry) => entry.issues).join("\n"),
+          repairCoversTaskIds: findings.map((entry) => entry.taskId),
+        });
       }
       if (taskBlocked) {
         return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
@@ -1298,8 +1330,9 @@ export class AutonomousOrchestrator {
       return { attempted: false, passed: false, reason: `仍有未完成任务: ${invalid.map((task) => task.title).join('; ')}` };
     }
     // 被 Fixer 接管的原始任务不直接合并；只合并最终叶子任务，避免把带 bug 的分支合入。
+    const coveredTasks = new Set(tasks.flatMap((task) => task.repairCoversTaskIds || []));
     const leafTasks = tasks.filter(
-      (task) => !allTasks.some((other) => other.parentTaskId === task.id),
+      (task) => !coveredTasks.has(task.id) && !allTasks.some((other) => other.parentTaskId === task.id),
     );
     const review = new ReviewGate(this.store, this.workspaces);
     for (const task of leafTasks) {

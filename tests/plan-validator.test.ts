@@ -175,7 +175,7 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
       const orchestrator = new AutonomousOrchestrator(store, {
         baseDir: dir, plannerMode: 'rules', reviewerMode: 'deterministic', finalReview: false,
         providerOverride: 'scripted', requireRealProvider: false, allowScriptedForTests: true,
-        payloads: { 'index.html': mode === "behavior" ? page.replace("pause() { running = false", "pause() { running = true") : page, [testFile]: script },
+        payloads: { 'index.html': mode === "behavior" ? page.replace("pause() { running = false", "pause() { running = true").replace("<script>", "<script>const password = 'admin123'; ") : page, [testFile]: script },
         fixPayloads: mode === "behavior" ? { "index.html": page } : shouldRepair ? { [testFile]: scripts.passed } : undefined,
         planTransform: (plan) => {
           if (mode === "superficial") {
@@ -198,6 +198,8 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
           const fixer = report.tasks.find((task) => task.role === 'fixer');
           assert.ok(fixer && fixer.status === 'Completed');
           assert.deepEqual(store.getTask(fixer.id)?.fileClaims, ['index.html']);
+          assert.equal(report.tasks.filter((task) => task.role === 'fixer').length, 1);
+          assert.equal(store.getTask(fixer.id)?.repairCoversTaskIds?.length, 1);
           assert.equal(fs.readFileSync(path.join(root, testFile), 'utf8').trim(), script);
           assert.match(errors, /页面功能断言失败.*暂停计时/);
         }

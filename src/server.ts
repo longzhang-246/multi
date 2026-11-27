@@ -493,7 +493,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     for (const member of roleMembers) {
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
       if (selected?.agentId !== member.agentId || (requiredProvider && selected.provider !== requiredProvider)) continue;
-      if (strictTeam && (role === 'worker' || role === 'fixer') && !selected.permissions.includes('file.write')) continue;
+      if (strictTeam && (role === 'worker' || role === 'fixer' || (role === 'tester' && task?.role === 'worker')) && !selected.permissions.includes('file.write')) continue;
       if (task) task.providerId = selected.providerId;
       return constrain(selected);
     }
@@ -3327,7 +3327,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           fixPayloads: scriptedOnly?.fixPayloads,
           payloads: scriptedOnly?.payloads ?? (testMode && body.payloads && typeof body.payloads === 'object' ? body.payloads as Record<string, string> : undefined),
           providerFactory: executionProvider,
-          agentSelector: scriptedOnly ? undefined : (role, task) => selectProjectAgent(task.projectId, role, undefined, task, true),
+          agentSelector: scriptedOnly ? undefined : (role, task) => {
+            if (role === 'worker' && task.acceptance.requiredCases?.length && task.fileClaims.every((file) => /(^|[/\\])tests?[/\\]/i.test(file))) {
+              const tester = selectProjectAgent(task.projectId, 'tester', undefined, task, true);
+              if (tester) return tester;
+            }
+            return selectProjectAgent(task.projectId, role, undefined, task, true);
+          },
           agentLifecycleResolver: (agentProfileId) => settingsCenter.listAgents().find((agent) => agent.id === agentProfileId)?.lifecycle,
         };
         const run = orchestrationService.create({ projectId, goal, options: runOptions });

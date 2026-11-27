@@ -143,7 +143,7 @@ export class ReviewGate {
     });
   }
 
-  review(taskId: string, reviewerAgentId?: string): ReviewResult {
+  review(taskId: string, reviewerAgentId?: string, createFix = true): ReviewResult {
     const task = this.store.getTask(taskId);
     if (!task) throw new Error(`任务不存在: ${taskId}`);
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === taskId);
@@ -189,7 +189,7 @@ export class ReviewGate {
 
     let fixTask: Task | undefined;
     let maxRepairReached = false;
-    if (!approved) {
+    if (!approved && createFix) {
       fixTask = this.createFixTask(task, issues);
       if (!fixTask) maxRepairReached = true;
     }
