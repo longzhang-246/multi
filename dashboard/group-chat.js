@@ -652,17 +652,10 @@
         await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
           method: 'POST', body: JSON.stringify({ content: text, respond: false }),
         }).catch(() => null);
-        B.toast('正在规划与执行任务');
-        const refresh = setInterval(() => {
-          if (B.activeId === group.id) void reloadActive();
-        }, 3000);
-        try {
-          const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: text }) });
-          await reloadActive();
-          B.toast(run.report?.ok ? '任务已通过验收' : '请查看项目进度');
-        } finally {
-          clearInterval(refresh);
-        }
+        const accepted = await api("/api/autonomous/run", { method: "POST", body: JSON.stringify({ projectId: group.projectId, goal: text }) });
+        B.toast("任务已提交，正在后台运行");
+        await reloadActive();
+        void watchAutonomousRun(accepted.runId, group.id);
         scheduleRefresh();
       } else {
         const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
@@ -679,6 +672,22 @@
       B.toast(error.message);
     } finally {
       busy = false;
+    }
+  }
+  async function watchAutonomousRun(runId, groupId) {
+    while (runId) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      try {
+        const { run } = await api("/api/orchestrator/runs/" + encodeURIComponent(runId));
+        if (B.activeId === groupId) await reloadActive();
+        if (!["queued", "running", "paused"].includes(run.status)) {
+          if (B.activeId === groupId) B.toast(run.status === "completed" ? "任务已通过验收" : (run.error || "请查看项目进度"));
+          return;
+        }
+      } catch {
+        if (B.activeId === groupId) B.toast("暂时无法刷新进度，请查看项目状态");
+        return;
+      }
     }
   }
   async function reloadActive() {

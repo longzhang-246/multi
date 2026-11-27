@@ -15,7 +15,17 @@ export interface TakeoverResult {
   fallback?: FailureFallback;
 }
 
+export interface TakeoverAgent {
+  agentId?: string;
+  providerId?: string;
+  model?: string;
+  name?: string;
+  permissions?: string[];
+  lifecycle?: string;
+}
+
 export interface HandoffCoordinatorOptions {
+  fallbackAgent?: (task: Task, provider: ProviderKind) => TakeoverAgent | undefined;
   workspaces: WorkspaceManager;
   registry: ModelRegistry;
   contextLimitTokens?: number;
@@ -96,17 +106,28 @@ export class AgentHandoffCoordinator {
     if (!workspace) {
       return { recovered: false, mode: 'none', reason: '没有活动 worktree，拒绝接管' };
     }
+    const agents = new Map<ProviderKind, TakeoverAgent>();
+    const preferred = this.options.fallbackAgent
+      ? (this.options.fallbackPreference || this.options.registry.candidates(this.roleFor(task)).map((record) => record.provider)).filter((provider) => {
+          if (attemptedProviders.has(provider)) return false;
+          const agent = this.options.fallbackAgent?.(task, provider);
+          if (!agent) return false;
+          agents.set(provider, agent);
+          return true;
+        })
+      : this.options.fallbackPreference;
     const fallback = this.failures.chooseFallback(
       this.options.registry,
       task.provider,
       this.roleFor(task),
       classification,
-      this.options.fallbackPreference,
+      preferred,
       attemptedProviders,
     );
+    const selected = fallback && agents.get(fallback.provider);
     if (fallback && this.options.budget) {
       try {
-        this.options.budget.preflightCall({ provider: fallback.provider, model: fallback.record.model, taskId: task.id });
+        this.options.budget.preflightCall({ provider: fallback.provider, model: selected?.model || fallback.record.model, taskId: task.id, projectId: task.projectId });
       } catch (error) {
         const reason = `Fallback 预算阻断: ${(error as Error).message}`;
         this.store.appendEvent('model_takeover_blocked', { taskId: task.id, projectId: task.projectId, data: { reason, provider: fallback.provider, model: fallback.record.model } });
@@ -218,9 +239,10 @@ export class AgentHandoffCoordinator {
     const failedProvider = task.provider;
     this.store.updateTask(task.id, {
       provider: fallback.provider,
-      providerId: undefined,
-      model: fallback.record.model,
-      agentName: `${fallback.provider} Agent`,
+      providerId: selected?.providerId,
+      model: selected?.model || fallback.record.model,
+      agentName: selected?.name || `${fallback.provider} Agent`,
+      ...(selected ? { agentProfileId: selected.agentId, agentPermissions: selected.permissions, agentLifecycle: selected.lifecycle } : {}),
       handoffId: handoff.id,
       takeoverCount: count + 1,
       lastError: undefined,

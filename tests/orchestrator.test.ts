@@ -145,10 +145,21 @@ test('群聊任务入口：只接受一份执行请求并交付项目文件', as
       body: JSON.stringify({ projectId: project.id, goal }),
     });
     const results = await Promise.all([submit(), submit()]);
-    assert.deepEqual(results.map((response) => response.status).sort(), [200, 409]);
-    const accepted = await results.find((response) => response.ok)!.json() as { report: { ok: boolean; realAi: boolean } };
-    assert.equal(accepted.report.ok, true);
-    assert.equal(accepted.report.realAi, false);
+    assert.deepEqual(results.map((response) => response.status).sort(), [202, 409]);
+    const accepted = await results.find((response) => response.ok)!.json() as { runId: string; run: { status: string } };
+    assert.equal(accepted.run.status, "queued");
+    const deadline = Date.now() + 25000;
+    for (;;) {
+      const result = await fetch(app.url + "/api/orchestrator/runs/" + accepted.runId, { headers: { authorization: "Bearer " + token } });
+      const { run } = await result.json() as { run: { status: string; realAi: boolean; error?: string } };
+      if (!["queued", "running"].includes(run.status)) {
+        assert.equal(run.status, "completed", run.error);
+        assert.equal(run.realAi, false);
+        break;
+      }
+      assert.ok(Date.now() < deadline, "background run did not finish");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
     const rejected = await results.find((response) => !response.ok)!.json() as { code: string };
     assert.equal(rejected.code, 'project_run_active');
     assert.match(git(root, ['show', 'HEAD:src/multiply.js']), /return a \* b/);

@@ -106,6 +106,7 @@ export interface OrchestratorOptions {
   reviewConsensus?: boolean;
   consensusReviewers?: ProviderKind[];
   takeoverPreference?: ProviderKind[];
+  fallbackAgent?: import("./agent-handoff-coordinator").HandoffCoordinatorOptions["fallbackAgent"];
   maxTakeovers?: number;
   providerLocked?: boolean;
   engineeringRules?: import('./engineering-rules').EngineeringRuleCenter;
@@ -497,6 +498,7 @@ export class AutonomousOrchestrator {
                 contextLimitTokens: this.options.contextLimitTokens,
                 maxTakeovers: Math.max(0, Math.min(4, this.options.maxTakeovers ?? 2)),
                 fallbackPreference: this.options.takeoverPreference,
+                fallbackAgent: this.options.fallbackAgent,
                 budget: this.budget,
               });
               const result = coordinator.handleFailure(task, outcome);
@@ -518,7 +520,14 @@ export class AutonomousOrchestrator {
                   data: result,
                 });
               }
-              return result.recovered;
+              if (this.options.fallbackAgent && !result.recovered) {
+                if (outcome.errorCode === "timeout") outcome.retryable = false;
+                if (result.reason.startsWith("Fallback 预算阻断")) {
+                  outcome.blocked = true;
+                  outcome.summary = result.reason;
+                }
+              }
+              return result.recovered || (Boolean(this.options.fallbackAgent) && result.paused === true);
             }
           : undefined,
       },
@@ -736,7 +745,9 @@ export class AutonomousOrchestrator {
         this.store.state.testResults.some((test) => test.runId === run.id && !test.passed && typeof test.exitCode === 'number' && test.exitCode !== 0);
     }).map((task) => task.id));
     if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed' && !repairable.has(task.id))) {
-      return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
+      const detail = initialWorkers.filter((task) => task.status !== "Completed")
+        .map((task) => task.title + "：" + (task.blockedReason || task.lastError || task.status)).join("；");
+      return { passed: false, exhausted: false, reason: "初始开发任务未全部完成。" + detail };
     }
     let cycles = 0;
     let consensusBlocked = false;
