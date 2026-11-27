@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { planFunctionalCases, htmlFunctionalTestFiles, requiresPlanFunctionalTests } from './plan-validator';
-import { requiredNodeTestFailure } from './test-runner';
+import { requiredNodeTestFailure, verifyChangedFiles } from './test-runner';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
@@ -695,6 +695,26 @@ export class AutonomousOrchestrator {
     return undefined;
   }
 
+  private prepareFunctionalFix(source: Task, fix: Task): Task {
+    const run = this.store.state.runs.filter((item) => item.taskId === source.id).at(-1);
+    const test = run && this.store.state.testResults.filter((item) => item.runId === run.id && item.taskId === source.id).at(-1);
+    const page = source.acceptance.referenceFiles?.find((file) => /\.html?$/i.test(file));
+    if (!test?.failedFunctionalCases?.length || !page || !source.fileClaims.every((file) => /(^|[/\\])tests?[/\\]/i.test(file))) return fix;
+    const workspace = this.workspaceForTask(source);
+    if (!workspace || verifyChangedFiles(workspace, this.workspaces).violation) return fix;
+    // Preserve the generated test as a read-only checkpoint before handing off the implementation.
+    const baseCommit = this.workspaces.commit(workspace, "checkpoint: preserve functional tests");
+    const acceptance = { ...fix.acceptance, expectedFiles: [page], referenceFiles: [...source.fileClaims], allowTestEdits: false };
+    const prepared = this.store.updateTask(fix.id, {
+      title: "修复页面功能：" + source.title,
+      description: "只修页面，保持现有测试文件不变。修正这些功能断言后运行原测试：\n" + test.failedFunctionalCases.join("\n"),
+      fileClaims: [page], acceptance, dependsOn: [...source.dependsOn],
+    });
+    this.store.addWorkspace({ ...workspace, id: newId("ws"), taskId: fix.id, baseCommit, fileClaims: [page], createdAt: nowIso(), updatedAt: nowIso() });
+    this.store.appendEvent("functional_implementation_repair", { projectId: source.projectId, taskId: fix.id, data: { tests: source.fileClaims, page, failedCases: test.failedFunctionalCases, baseCommit } });
+    return prepared;
+  }
+
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan, audit: RunAuditContext): Promise<ReviewLoopResult> {
     this.engineeringRules?.selectRules({ text: `${plan.summary} ${plan.tasks.map((t) => t.title).join(' ')}`, role: 'reviewer', projectId, stage: 'reviewer' });
     const gate = new ReviewGate(this.store, this.workspaces);
@@ -987,16 +1007,23 @@ export class AutonomousOrchestrator {
           continue;
         }
         if (result.fixTask) {
+          result.fixTask = this.prepareFunctionalFix(task, result.fixTask);
           if (this.engineeringRules) {
             const parent = this.store.getTask(task.id);
             if (parent?.ruleIds) this.store.updateTask(result.fixTask.id, { ruleIds: parent.ruleIds, ruleContext: parent.ruleContext });
             this.engineeringRules.selectRules({ text: `${task.title} ${task.description}`, role: 'fixer', provider: result.fixTask.provider, taskId: result.fixTask.id, projectId, stage: 'fixer' });
           }
           this.applyPayload(result.fixTask, state.fixPayloads);
-          this.assignModelProviders([result.fixTask], state, 'fixer');
+          this.assignModelProviders([result.fixTask], state, "fixer");
+          const selectedFixer = this.options.agentSelector?.("fixer", result.fixTask);
+          if (selectedFixer) result.fixTask = this.store.updateTask(result.fixTask.id, {
+            provider: selectedFixer.provider, providerId: selectedFixer.providerId, model: selectedFixer.model,
+            agentProfileId: selectedFixer.agentId, agentName: selectedFixer.name,
+            agentPermissions: selectedFixer.permissions, agentLifecycle: selectedFixer.lifecycle,
+          });
           state.agentsByTask.set(
             result.fixTask.id,
-            this.createAgent('fixer', result.fixTask.provider, state.agentsByTask.size + 1),
+            this.createAgent('fixer', result.fixTask.provider, state.agentsByTask.size + 1, result.fixTask.agentName),
           );
           createdFix = true;
         } else if (result.maxRepairReached) {

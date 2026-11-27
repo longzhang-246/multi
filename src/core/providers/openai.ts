@@ -105,7 +105,7 @@ export class OpenAiProvider implements Provider {
       '{"summary":"一句话","files":[{"path":"src/x.js","content":"完整文件内容"}]}',
       'path 必须在允许列表中。可以创建当前任务声明的新测试，保护已有验收测试。',
       references.length ? '仅供读取的前置成果：' + references.join('、') : '',
-      ctx.task.acceptance.requiredCases?.length ? '测试只用 Node 内置模块。使用 require 及最小 DOM 替身运行实际页面脚本，逐项断言结果，不安装依赖。' : '',
+      ctx.task.acceptance.requiredCases?.length && ctx.task.fileClaims.every((file) => !/\.html?$/i.test(file)) ? '测试只用 Node 内置模块。使用 require 及最小 DOM 替身运行实际页面脚本，逐项断言结果，不安装依赖。' : '',
       'content 必须是完整、可运行的源码；禁止输出 NUL（U+0000）、\\u0000 转义、占位符或空白内容。',
       '输出前自检 files[].content 是否包含真实实现；校验失败会被拒绝，不会写入。',
     ].join('\n');

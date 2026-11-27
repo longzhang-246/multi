@@ -119,6 +119,12 @@ export async function runAcceptance(
     .update(processResult.stderr)
     .digest('hex');
 
+  const requiredCases = new Set(taskAcceptance.requiredCases || []);
+  const failedFunctionalCases = processResult.exitCode !== 0 && !evidenceFailure
+    ? processResult.stdout.split(/(?=^[ \t]*not ok \d+ - )/m).flatMap((block) => {
+        const name = block.match(/^[ \t]*not ok \d+ - (.+)$/m)?.[1]?.trim();
+        return name && requiredCases.has(name) && /\bERR_ASSERTION\b/.test(block) ? [name] : [];
+      }) : [];
   const result: TestResult = {
     id: newId('tr'),
     taskId,
@@ -131,6 +137,7 @@ export async function runAcceptance(
     stdoutPath,
     stderrPath,
     outputDigest: digest,
+    ...(failedFunctionalCases.length ? { failedFunctionalCases } : {}),
     createdAt: nowIso(),
   };
   store.addTestResult(result);
@@ -138,8 +145,8 @@ export async function runAcceptance(
   const changed = verifyChangedFiles(workspace, workspaces, taskAcceptance.allowTestEdits === true);
   return {
     result,
-    evidenceFailure,
+    evidenceFailure: evidenceFailure || (failedFunctionalCases.length ? "页面功能断言失败" : undefined),
     changedFiles: changed.changedFiles,
-    violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : changed.violation || evidenceFailure,
+    violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : changed.violation || evidenceFailure || (failedFunctionalCases.length ? "页面功能断言失败：" + failedFunctionalCases.join("；") : undefined),
   };
 }

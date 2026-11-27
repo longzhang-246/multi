@@ -260,6 +260,7 @@ export interface TestResult {
   stdoutPath?: string;
   stderrPath?: string;
   outputDigest?: string;
+  failedFunctionalCases?: string[];
   createdAt: string;
 }
 
