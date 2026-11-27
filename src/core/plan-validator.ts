@@ -50,6 +50,21 @@ function isTestClaim(file: string): boolean {
   return /(^|[/\\])tests?[/\\]/i.test(file);
 }
 
+export function requiresHtmlFunctionalTests(goal: string): boolean {
+  return singleHtmlDelivery(goal) && /自动(?:化)?(?:测试|验收)|功能测试|automated tests?/i.test(goal);
+}
+
+function isRunnableNodeTest(file: string): boolean {
+  return isTestClaim(file) && /\.(?:[cm]?js)$/i.test(file);
+}
+
+export function htmlFunctionalTestFiles(plan: DevelopmentPlan): string[] {
+  return [...new Set(plan.tasks.flatMap((task) => {
+    const files = task.fileClaims || [];
+    return files.length && files.every(isRunnableNodeTest) ? files : [];
+  }))];
+}
+
 function isWebRuntimeClaim(file: string): boolean {
   return !isTestClaim(file) && /\.(?:html?|css|[cm]?js|tsx?)$/i.test(file);
 }
@@ -175,6 +190,9 @@ export function validateExecutionPlan(plan: DevelopmentPlan, options: PlanValida
       add({ errorCode: "PLAN_SINGLE_HTML_REQUIRED", fieldPath: "tasks", description: "单文件网页必须只声明一个 HTML 运行产物", expected: "一个内联脚本和样式的 HTML 文件", actual: files, repairHint: "将网页实现合并到同一个 HTML 交付文件，保留独立测试任务", autoRepairable: true });
     }
   }
+  if (requiresHtmlFunctionalTests(plan.goal) && !htmlFunctionalTestFiles(plan).length) {
+    add({ errorCode: "PLAN_HTML_TEST_REQUIRED", fieldPath: "tasks", description: "单文件 HTML 缺少必需的自动功能测试任务", expected: "独立 Node 测试文件", actual: [], repairHint: "新增测试任务，覆盖用户功能并依赖实施任务", autoRepairable: true });
+  }
   const cycle = cycleEdge(plan.tasks)?.taskKey;
   if (cycle) {
     add({ errorCode: 'TASK_DEPENDENCY_CYCLE', fieldPath: 'tasks', taskId: cycle, description: `任务依赖存在循环：${cycle}`, expected: '无环 DAG', actual: cycle, repairHint: '删除形成环的依赖', autoRepairable: true });
@@ -262,8 +280,21 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       }
       task.description += "\n将执行部分写入 " + output + "，CSS 与 JavaScript 均内联，不创建或引用外部运行文件。";
     }
-    for (const task of repaired.tasks.filter((item) => item.fileClaims.every(isTestClaim))) {
-      const files = task.fileClaims.filter((file) => /\.(?:test|spec)\.(?:[cm]?js)$/i.test(file));
+    if (requiresHtmlFunctionalTests(repaired.goal) && implementation.length && !htmlFunctionalTestFiles(repaired).length) {
+      const key = normalizeKey("delivery-test", repaired.tasks.length, used);
+      const claimed = new Set(repaired.tasks.flatMap((task) => task.fileClaims));
+      const existing = new Set(repaired.scan?.files || []);
+      let file = "tests/" + key + ".test.cjs";
+      for (let suffix = 2; claimed.has(file) || existing.has(file); suffix++) file = "tests/" + key + "-" + suffix + ".test.cjs";
+      repaired.tasks.push({
+        key, title: "自动验证网页功能", role: "worker", provider: implementation[0].provider,
+        description: "编写 Node 自动测试，直接执行交付 HTML 内的脚本，覆盖每项用户功能。找不到实现时让用例失败。不得跳过用例或只检查文件存在。用户目标：" + repaired.goal,
+        dependsOn: [], fileClaims: [file], acceptance: verificationCommand([file]),
+      });
+      repairs.push("补齐必需的自动测试任务：" + key);
+    }
+    for (const task of repaired.tasks.filter((item) => item.fileClaims.every(isRunnableNodeTest))) {
+      const files = task.fileClaims;
       if (!files.length) continue;
       task.dependsOn = [...new Set([...task.dependsOn, ...implementation.map((item) => item.key)])];
       task.acceptance = { ...verificationCommand(task.fileClaims), args: ["--test", ...files], display: "node --test " + files.join(" ") };

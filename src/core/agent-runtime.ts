@@ -147,7 +147,9 @@ export class AgentRuntime {
       return dependency?.projectId === task.projectId && dependency.status === "Completed" && output && output.branch !== workspace.branch
         ? [output.branch] : [];
     });
+    if (!branches.length) return;
     this.workspaces.merge(workspace, [...new Set(branches)]);
+    workspace.baseCommit = this.workspaces.head(workspace.path);
   }
 
   private appendLog(file: string, event: ProviderEvent | Record<string, unknown>): void {

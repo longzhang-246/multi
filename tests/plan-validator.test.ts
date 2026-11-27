@@ -146,3 +146,47 @@ test('单文件网页合并 CSS 声明，测试依赖最终实现', () => {
   assert.deepEqual(repaired.plan.tasks[2].dependsOn, ['page', 'style']);
   assert.deepEqual(repaired.plan.tasks[2].acceptance.args, ['--test', 'test/timer.test.js']);
 });
+
+test('必需的功能测试会自动补齐，只有实际通过后才合入主分支', async (t) => {
+  const goal = '制作单文件 HTML 计时器，自动验收真实计时行为';
+  const testFile = 'tests/delivery-test.test.cjs';
+  const scripts = {
+    empty: '// no test registered',
+    skipped: 'require("node:test").skip("required case", () => {});',
+    passed: 'const fs = require("node:fs"); const assert = require("node:assert/strict"); require("node:test")("actual HTML", () => assert.match(fs.readFileSync("index.html", "utf8"), /timer/));',
+  };
+  for (const [mode, script] of Object.entries(scripts)) {
+    await t.test(mode, async () => {
+      const dir = tempDir();
+      const root = path.join(dir, 'project');
+      fs.mkdirSync(root);
+      git(root, ['init', '-q', '-b', 'main']);
+      git(root, ['config', 'user.name', 'Test']);
+      git(root, ['config', 'user.email', 'test@local']);
+      git(root, ['commit', '-qm', 'fixture', '--allow-empty']);
+      const store = new StateStore(path.join(dir, 'data'));
+      store.load();
+      const project = store.createProject({ name: 'Test', rootPath: root, baseBranch: 'main' });
+      const orchestrator = new AutonomousOrchestrator(store, {
+        baseDir: dir, plannerMode: 'rules', reviewerMode: 'deterministic', finalReview: false,
+        providerOverride: 'scripted', requireRealProvider: false, allowScriptedForTests: true,
+        payloads: { 'index.html': '<html><title>timer</title></html>', [testFile]: script },
+        planTransform: (plan) => {
+          const repaired = repairAndValidatePlan(plan);
+          assert.ok(repaired.issuesBefore.some((issue) => issue.errorCode === 'PLAN_HTML_TEST_REQUIRED'));
+          assert.ok(repaired.plan.tasks.some((task) => task.fileClaims.includes(testFile) && task.dependsOn.length));
+          return repaired.plan;
+        },
+      });
+      try {
+        const report = await orchestrator.run(project.id, goal);
+        assert.equal(report.ok, mode === 'passed', report.blockedReason);
+        assert.equal(fs.existsSync(path.join(root, 'index.html')), mode === 'passed');
+        if (mode === 'empty') assert.match(report.blockedReason || '', /没有注册用例/);
+        if (mode === 'skipped') assert.match(report.blockedReason || '', /1 项跳过/);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  }
+});

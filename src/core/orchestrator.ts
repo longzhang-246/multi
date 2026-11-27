@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { htmlFunctionalTestFiles, requiresHtmlFunctionalTests } from './plan-validator';
+import { requiredNodeTestFailure } from './test-runner';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
@@ -1267,7 +1269,13 @@ export class AutonomousOrchestrator {
         return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
       }
     }
-    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : this.options.manualIntegrator?.acceptance || plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
+    const requireFunctionalTests = !scopeTaskIds && requiresHtmlFunctionalTests(plan.goal);
+    const functionalFiles = requireFunctionalTests ? htmlFunctionalTestFiles(plan) : [];
+    if (requireFunctionalTests && !functionalFiles.length)
+      return { attempted: false, passed: false, reason: "交付缺少可运行的功能测试任务" };
+    const testCommand = requireFunctionalTests
+      ? { file: process.execPath, args: ["--test", "--test-reporter=tap", ...functionalFiles], display: "node --test " + functionalFiles.join(" "), timeoutMs: 120000 }
+      : scopeTaskIds ? tasks[0]?.acceptance : this.options.manualIntegrator?.acceptance || plan.tasks.find((task) => task.key === 'integration')?.acceptance || tasks[0]?.acceptance || plan.scan.testCommand;
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
@@ -1390,27 +1398,28 @@ export class AutonomousOrchestrator {
       });
       await this.options.control?.waitIfPaused();
       this.options.control?.signal.throwIfAborted();
+      const evidenceFailure = requireFunctionalTests && result.exitCode === 0 ? requiredNodeTestFailure(result.stdout, functionalFiles) : undefined;
       this.store.addTestResult({
         id: newId('tr'),
         taskId: integrationTask.id,
         command: testCommand.display,
         cwd: integrationWorkspace.path,
         exitCode: result.exitCode,
-        passed: result.exitCode === 0,
+        passed: result.exitCode === 0 && !evidenceFailure,
         durationMs: result.durationMs,
         createdAt: nowIso(),
       });
-      if (result.exitCode !== 0) {
+      if (result.exitCode !== 0 || evidenceFailure) {
         audit.consistency?.releaseIntegration(integrationKey);
         this.store.setTaskStatus(integrationTask.id, 'Failed', {
-          lastError: `集成测试失败: exit ${result.exitCode}`,
+          lastError: evidenceFailure || `集成测试失败: exit ${result.exitCode}`,
         });
         return {
           attempted: true,
           passed: false,
           taskId: integrationTask.id,
           test: { command: testCommand.display, passed: false, exitCode: result.exitCode },
-          reason: result.stderr.slice(0, 2000),
+          reason: evidenceFailure || result.stderr.slice(0, 2000),
         };
       }
       const commit = this.workspaces.commit(integrationWorkspace, `integration: ${plan.summary}`);

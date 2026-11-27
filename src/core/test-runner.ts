@@ -7,6 +7,28 @@ import { WorkspaceManager } from './workspace';
 import { normalizeClaimPath } from './security';
 import { TestResult, Workspace } from './types';
 
+export function requiredNodeTestFailure(output: string, expectedFiles: string[]): string | undefined {
+  const count = (name: string) => {
+    const summary = output.match(new RegExp("^# " + name + " (\\d+)\\s*$", "m"));
+    return summary ? Number(summary[1]) : undefined;
+  };
+  const tests = count("tests");
+  const passed = count("pass");
+  const failed = count("fail");
+  const skipped = count("skipped");
+  const todo = count("todo");
+  if (tests === undefined || passed === undefined || failed === undefined || skipped === undefined || todo === undefined)
+    return "集成验收缺少 Node 测试统计";
+  if (tests === 0) return "集成验收实际运行 0 项测试";
+  const fileNames = expectedFiles.map((file) => file.replaceAll("\\", "/"));
+  const emptyFile = [...output.matchAll(/^ok \d+ - (.+)$/gm)].map((match) => match[1].trim().replaceAll("\\", "/").replace(/\/{2,}/g, "/"))
+    .find((name) => fileNames.some((file) => name === file || name.endsWith("/" + file)));
+  if (emptyFile) return "测试文件没有注册用例：" + emptyFile;
+  if (skipped || todo) return "集成验收有 " + skipped + " 项跳过、" + todo + " 项待补测试";
+  if (failed || passed !== tests) return "集成验收存在未通过的测试";
+  return undefined;
+}
+
 export interface AcceptanceOutcome {
   result: TestResult;
   changedFiles: string[];
