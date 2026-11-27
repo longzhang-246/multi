@@ -1,0 +1,166 @@
+L1095 if (scriptedOnly && pathname.startsWith('/api/')) {
+L1096 const allowedPost = req.method === 'POST' && (pathname === '/api/orchestrator/runs' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
+L1097 /^\/api\/orchestrator\/runs\/[^/]+\/(?:tasks\/[^/]+\/)?(pause|resume|cancel|recover)$/.test(pathname) ||
+L1098 /^\/api\/manual\/plans(?:\/[^/]+\/(?:approve|reject|execute|tasks\/[^/]+\/(?:approve|reject|cancel)))?$/.test(pathname) ||
+L1099 /^\/api\/rules\/approvals\/[^/]+\/(approve|deny)$/.test(pathname) ||
+L1100 /^\/api\/settings\/(?:providers(?:\/[^/]+\/test)?|teams)$/.test(pathname) ||
+L1101 /^\/api\/public-ideas(?:\/[^/]+\/(?:review|approve))?$/.test(pathname) ||
+L1102 /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname));
+L1103 const readOnly = req.method === 'GET' && (/^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) || pathname === '/api/connectors' ||
+L1104 /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
+L1105 /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
+L1106 /^\/api\/projects\/[^/]+\/(?:activity|progress)$/.test(pathname) ||
+L1107 /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/(?:messages|summary))?$/.test(pathname) ||
+L1108 /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname) || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname) || /^\/api\/public-ideas(?:\?.*)?$/.test(pathname));
+L1109 const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
+L1110 || /^\/api\/settings\/providers\/[^/]+$/.test(pathname) || /^\/api\/settings\/teams\/[^/]+$/.test(pathname));
+L1111 const isolatedPricing = req.method === 'PUT' && /^\/api\/settings\/providers\/[^/]+\/models\/[^/]+\/price$/.test(pathname);
+L1119 if (req.method === 'POST' && pathname === '/api/auth/remote') {
+L1130 if (pathname.startsWith('/api/') && pathname !== '/api/health' && auth.enabled) {
+L1138 if (req.method === 'POST' && pathname === '/api/auth/session') {
+L1156 if (pathname === '/api/remote-access/tunnel') {
+L1169 if (pathname === '/api/remote-access/devices') {
+L1173 const deviceMatch = /^\/api\/remote-access\/devices\/([^/]+)$/.exec(pathname);
+L1178 if (pathname === '/api/remote-access/ca') {
+L1185 if (pathname === '/api/remote-access/tls') {
+L1190 if (pathname === '/api/remote-access') {
+L1210 if (pathname === '/api/push/public-key') {
+L1214 if (pathname === '/api/push/subscribe') {
+L1226 if (pathname === '/api/push/status') {
+L1229 if (pathname === '/api/moments' || pathname.startsWith('/api/moments/')) {
+L1230 if (req.method === 'GET' && pathname === '/api/moments') {
+L1234 if (req.method === 'POST' && pathname === '/api/moments') {
+L1245 const momentMatch = /^\/api\/moments\/([^/]+)$/.exec(pathname);
+L1252 if (pathname === '/api/liveware' || pathname.startsWith('/api/liveware/')) {
+L1253 if (req.method === 'GET' && pathname === '/api/liveware')
+L1255 if (req.method === 'POST' && pathname === '/api/liveware') {
+L1263 const toolMatch = /^\/api\/liveware\/([^/]+)$/.exec(pathname);
+L1268 const runMatch = /^\/api\/liveware\/([^/]+)\/run$/.exec(pathname);
+L1312 if (pathname === '/api/public-ideas') {
+L1325 const publicIdeaReviewMatch = /^\/api\/public-ideas\/([^/]+)\/(review|approve)$/.exec(pathname);
+L1337 if (pathname === '/api/agent-memory' || pathname.startsWith('/api/agent-memory/')) {
+L1339 if (req.method === 'GET' && pathname === '/api/agent-memory') {
+L1345 if (req.method === 'POST' && pathname === '/api/agent-memory') {
+L1356 if (req.method === 'POST' && pathname === '/api/agent-memory/consolidate') {
+L1362 if (req.method === 'POST' && pathname === '/api/agent-memory/extract') {
+L1373 const memoryMatch = /^\/api\/agent-memory\/([^/]+)$/.exec(pathname);
+L1382 if (req.method === 'GET' && pathname === '/api/rules') {
+L1395 if (req.method === 'GET' && pathname === '/api/rules/errors') {
+L1398 if (req.method === 'POST' && pathname === '/api/rules/errors') {
+L1405 const errorMatch = /^\/api\/rules\/errors\/([^/]+)$/.exec(pathname);
+L1411 if (req.method === 'GET' && pathname === '/api/rules/rules') {
+L1414 if (req.method === 'POST' && pathname === '/api/rules/rules') {
+L1422 const approveMatch = /^\/api\/rules\/rules\/([^/]+)\/(approve|deprecate)$/.exec(pathname);
+L1430 if (req.method === 'GET' && pathname === '/api/rules/defects') {
+L1433 if (req.method === 'POST' && pathname === '/api/rules/defects') {
+L1441 const defectMatch = /^\/api\/rules\/defects\/([^/]+)$/.exec(pathname);
+L1447 const ruleReviewMatch = /^\/api\/rules\/rules\/([^/]+)\/(approve|review|reject)$/.exec(pathname);
+L1455 if (req.method === 'GET' && pathname === '/api/rules/approvals') {
+L1458 const ruleApprovalMatch = /^\/api\/rules\/approvals\/([^/]+)\/(approve|deny)$/.exec(pathname);
+L1464 const conflictMatch = /^\/api\/rules\/conflicts\/([^/]+)\/resolve$/.exec(pathname);
+L1472 if (req.method === 'POST' && pathname === '/api/rules/import') {
+L1480 if (req.method === 'GET' && pathname === '/api/rules/hits') {
+L1483 if (req.method === 'GET' && pathname === '/api/rules/stats') {
+L1486 if (req.method === 'GET' && pathname === '/api/state') {
+L1496 if (pathname === '/api/projects' && req.method === 'POST') {
+L1541 if (pathname === '/api/projects' && req.method === 'GET') {
+L1544 const softwareReportMatch = /^\/api\/projects\/([^/]+)\/software-reports$/.exec(pathname);
+L1608 const softwareReportChecklistMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(checklist|check|complete-all)$/.exec(pathname);
+L1723 const softwareReportDismissMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/dismiss$/.exec(pathname);
+L1761 const softwareReportActionMatch = /^\/api\/projects\/([^/]+)\/software-reports\/([^/]+)\/(process|resolve)$/.exec(pathname);
+L1817 const softwareReleaseMatch = /^\/api\/projects\/([^/]+)\/software-release\/approve$/.exec(pathname);
+L1818 const softwareReleaseListMatch = /^\/api\/projects\/([^/]+)\/software-release\/candidates$/.exec(pathname);
+L1866 const planChangeListMatch = /^\/api\/projects\/([^/]+)\/plan-changes$/.exec(pathname);
+L1891 const planChangeDecisionMatch = /^\/api\/projects\/([^/]+)\/plan-changes\/([^/]+)\/(approve|reject)$/.exec(pathname);
+L1982 const discussMatch = /^\/api\/projects\/([^/]+)\/discuss$/.exec(pathname);
+L2292 const assignMatch = /^\/api\/projects\/([^/]+)\/assign$/.exec(pathname);
+L2845 const conversationListMatch = /^\/api\/projects\/([^/]+)\/conversations$/.exec(pathname);
+L2858 const conversationSummaryMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/summary$/.exec(pathname);
+L2919 const memberRetryMatch = /^\/api\/projects\/([^/]+)\/members\/([^/]+)\/retry$/.exec(pathname);
+L2976 const conversationMessagesMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/messages$/.exec(pathname);
+L3763 const continuePlanMatch = /^\/api\/projects\/([^/]+)\/plans\/continue$/.exec(pathname);
+L3827 const projectTasksMatch = /^\/api\/projects\/([^/]+)\/tasks$/.exec(pathname);
+L3835 const projectActivityMatch = /^\/api\/projects\/([^/]+)\/activity$/.exec(pathname);
+L3847 const projectProgressMatch = /^\/api\/projects\/([^/]+)\/progress$/.exec(pathname);
+L3861 const projectRestoreMatch = /^\/api\/projects\/([^/]+)\/restore$/.exec(pathname);
+L3866 const projectMatch = /^\/api\/projects\/([^/]+)$/.exec(pathname);
+L3976 if (pathname === '/api/tasks' && req.method === 'GET') {
+L3980 const taskMatch = /^\/api\/tasks\/([^/]+)$/.exec(pathname);
+L4020 const projectFilesMatch = /^\/api\/projects\/([^/]+)\/files$/.exec(pathname);
+L4021 const projectFileMatch = /^\/api\/projects\/([^/]+)\/file$/.exec(pathname);
+L4022 const projectDiffMatch = /^\/api\/projects\/([^/]+)\/diff$/.exec(pathname);
+L4104 if (req.method === 'GET' && pathname === '/api/health') {
+L4107 if (req.method === 'GET' && pathname === '/api/system') {
+L4128 if (req.method === 'GET' && pathname === '/api/workers') {
+L4131 if (req.method === 'POST' && pathname === '/api/workers') {
+L4179 const workerMatch = /^\/api\/workers\/([^/]+)(\/(?:result|logs|pause|resume|cancel))?$/.exec(pathname);
+L4222 if (req.method === 'GET' && pathname === '/api/costs') {
+L4225 if (req.method === 'GET' && pathname === '/api/costs/history') {
+L4230 if (req.method === 'GET' && pathname === '/api/usage/workbuddy-credits') {
+L4234 if (req.method === 'GET' && pathname === '/api/usage') {
+L4241 if (req.method === 'GET' && pathname === '/api/usage/summary') {
+L4263 if (req.method === 'GET' && pathname === '/api/cost-prices/history') {
+L4266 if (req.method === 'GET' && pathname === '/api/cost-policy') {
+L4270 if (req.method === 'GET' && pathname === '/api/model-routes') {
+L4277 if (req.method === 'GET' && pathname === '/api/takeover-blocks') {
+L4280 if (req.method === 'GET' && pathname === '/api/fallback-attempts') {
+L4284 if (req.method === 'POST' && pathname === '/api/cost-policy') {
+L4296 if (req.method === 'GET' && pathname === '/api/gpt/status') {
+L4299 if (req.method === 'GET' && pathname === '/api/qwen/status') {
+L4310 if (req.method === 'GET' && pathname === '/api/models') {
+L4314 if (req.method === 'GET' && pathname === '/api/connectors') {
+L4317 if (pathname === '/api/manual' || pathname.startsWith('/api/manual/')) {
+L4319 if (req.method === 'GET' && pathname === '/api/manual/plans') {
+L4322 if (req.method === 'POST' && pathname === '/api/manual/plans') {
+L4326 const planMatch = /^\/api\/manual\/plans\/([^/]+)$/.exec(pathname);
+L4341 const planAction = /^\/api\/manual\/plans\/([^/]+)\/(approve|reject|execute)$/.exec(pathname);
+L4406 const taskAction = /^\/api\/manual\/plans\/([^/]+)\/tasks\/([^/]+)\/(approve|reject|cancel)$/.exec(pathname);
+L4422 if (req.method === 'POST' && pathname === '/api/settings/billing/aliyun') {
+L4432 if (req.method === 'POST' && pathname === '/api/settings/billing/volcengine') {
+L4442 if (req.method === 'POST' && pathname === '/api/settings/billing/volc-quota') {
+L4452 if (req.method === 'GET' && pathname === '/api/settings/billing') {
+L4455 if (req.method === 'POST' && pathname === '/api/settings/billing/openai') {
+L4465 if (req.method === 'GET' && pathname === '/api/media/status') {
+L4473 if (req.method === 'GET' && pathname === '/api/quotas') {
+L4549 if (pathname === '/api/settings' || pathname.startsWith('/api/settings/')) {
+L4551 if (req.method === 'GET' && pathname === '/api/settings') {
+L4604 if (req.method === 'PATCH' && pathname === '/api/settings/budget') {
+L4611 if (req.method === 'POST' && pathname === '/api/settings/budget/reset') {
+L4618 if (req.method === 'GET' && pathname === '/api/settings/update-check') {
+L4628 if (req.method === 'PATCH' && pathname === '/api/settings') {
+L4632 if (req.method === 'GET' && pathname === '/api/settings/teams') {
+L4635 if (req.method === 'POST' && pathname === '/api/settings/teams') {
+L4639 const teamMatch = /^\/api\/settings\/teams\/([^/]+)$/.exec(pathname);
+L4648 if (req.method === 'POST' && pathname === '/api/settings/providers') {
+L4652 const providerMatch = /^\/api\/settings\/providers\/([^/]+)$/.exec(pathname);
+L4661 const manualBalanceMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)\/balance$/.exec(pathname);
+L4691 const providerTestMatch = /^\/api\/settings\/providers\/([^/]+)\/test$/.exec(pathname);
+L4786 const modelsMatch = /^\/api\/settings\/providers\/([^/]+)\/models$/.exec(pathname);
+L4791 const discoverMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/discover$/.exec(pathname);
+L4837 const modelMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)$/.exec(pathname);
+L4838 const priceMatch = /^\/api\/settings\/providers\/([^/]+)\/models\/([^/]+)\/price$/.exec(pathname);
+L4879 if (req.method === 'GET' && pathname === '/api/settings/role-templates') {
+L4882 if (req.method === 'PATCH' && pathname === '/api/settings/role-templates') {
+L4886 if (req.method === 'GET' && pathname === '/api/settings/agents') {
+L4889 if (req.method === 'POST' && pathname === '/api/settings/agents') {
+L4893 const agentMatch = /^\/api\/settings\/agents\/([^/]+)$/.exec(pathname);
+L4902 const agentAction = /^\/api\/settings\/agents\/([^/]+)\/(clone|test|enable|disable)$/.exec(pathname);
+L4921 if (req.method === 'GET' && pathname === '/api/queue') {
+L4929 if (req.method === 'POST' && pathname === '/api/queue/tick') {
+L4933 if (req.method === 'GET' && pathname === '/api/agents/health') {
+L4936 if (req.method === 'GET' && pathname === '/api/approvals') {
+L4939 if (req.method === 'POST' && pathname === '/api/planner/preview') {
+L4958 if (req.method === 'POST' && pathname === '/api/planner/apply') {
+L4979 if (req.method === 'GET' && pathname === '/api/handoffs') {
+L4982 const taskControl = /^\/api\/orchestrator\/runs\/([^/]+)\/tasks\/([^/]+)\/(pause|resume|cancel)$/.exec(pathname);
+L5002 const orchestratorMatch = pathname.match(/^\/api\/orchestrator\/runs(?:\/([^/]+))?(?:\/(events|workspace|pause|resume|cancel|recovery|recover))?$/);
+L5260 if (req.method === 'POST' && pathname === '/api/autonomous/run') {
+L5475 const recoveryMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/primary-recovery$/);
+L5487 const handoffMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/handoff$/);
+L5500 const reviewMatch = pathname.match(/^\/api\/tasks\/([^/]+)\/(review|merge-gate)$/);
+L5517 const approvalMatch = pathname.match(/^\/api\/approvals\/([^/]+)\/decision$/);
+L5530 if (req.method === 'GET' && pathname === '/api/visual/sessions') {
+L5533 if (req.method === 'POST' && pathname === '/api/visual/sessions') {
+L5556 const visualMatch = pathname.match(/^\/api\/visual\/sessions\/([^/]+)(?:\/([a-z-]+))?$/);
+L5652 if (req.method === 'GET' && pathname === '/api/events') {
+L5678 if (req.method === 'POST' && pathname === '/api/demo') {

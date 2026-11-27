@@ -6,6 +6,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if (Test-Path -LiteralPath (Join-Path $repo 'recovery/release-files.json')) {
+  throw 'Recovery branch: use build-recovery-candidate.js. The legacy release entry cannot package this branch.'
+}
 $stageRoot = [IO.Path]::GetFullPath($Stage)
 $outRoot = [IO.Path]::GetFullPath($Output)
 if (Test-Path -LiteralPath $stageRoot) { throw 'Use a fresh staging directory.' }

@@ -1,0 +1,84 @@
+{
+  "pages": {
+    "agents.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "api.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "group-chat.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "help-print.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "help.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "ideas.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "liveware.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "memory.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "moments.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "providers.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "quota.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "remote-access.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "remote.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "scores.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "settings.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "skills.html": {
+      "status": 200,
+      "matchesRecovered": true
+    },
+    "usage.html": {
+      "status": 200,
+      "matchesRecovered": true
+    }
+  },
+  "selectedReadOnlyApis": {
+    "health": 200,
+    "projects": 200,
+    "tasks": 200,
+    "settings": 200,
+    "usage": 200,
+    "workers": 200,
+    "connectors": 200,
+    "agent-memory": 200,
+    "rules": 200,
+    "orchestrator/runs": 200
+  }
+}

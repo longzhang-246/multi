@@ -1,0 +1,23 @@
+{
+  "phase": "initial",
+  "startedAt": "2026-11-27T11:23:46.754Z",
+  "exceptions": [],
+  "pages": [
+    {
+      "route": "group-chat.html",
+      "title": "Multi"
+    },
+    {
+      "route": "api.html",
+      "title": "Multi · API 连接"
+    },
+    {
+      "route": "settings.html",
+      "title": "Multi · 设置"
+    }
+  ],
+  "images": [],
+  "startupMs": 2840,
+  "pid": 8584,
+  "ok": true
+}
