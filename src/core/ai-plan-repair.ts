@@ -14,6 +14,7 @@ export interface PlanRepairPlanner {
   provider?: string;
   model?: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+  acceptanceCases?(goal: string): Promise<string[]>;
   plan(input: PlanRepairPlannerInput): Promise<DevelopmentPlan>;
 }
 
@@ -141,11 +142,11 @@ export class AiPlanRepairer {
       const prompt = this.buildPrompt(current, currentIssues);
       let candidate: DevelopmentPlan;
       try {
-        candidate = await this.planner.plan({
-          project: this.options.project,
-          goal: prompt,
-          scan: this.options.scan || current.scan,
-        });
+        if (this.planner.acceptanceCases && currentIssues.every((issue) => issue.errorCode === "PLAN_FUNCTIONAL_CASES_REQUIRED")) {
+          candidate = { ...current, functionalCases: await this.planner.acceptanceCases(current.goal) };
+        } else {
+          candidate = await this.planner.plan({ project: this.options.project, goal: prompt, scan: this.options.scan || current.scan });
+        }
         this.options.recordUsage?.(this.planner.lastUsage, attempt);
       } catch (error) {
         const record: PlanRepairAttempt = {

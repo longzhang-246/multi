@@ -203,3 +203,14 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
     });
   }
 });
+
+test('逗号合写的规划清单拆开，原仓库真实文件名保留', () => {
+  const plan = basePlan({ goal: '制作离线计算器' });
+  const task = plan.tasks[0];
+  task.fileClaims = ['index.html, style.css，src/app.js', 'docs/a,b.md'];
+  task.acceptance.expectedFiles = task.fileClaims;
+  plan.scan.files = ['docs/a,b.md'];
+  const { plan: fixed } = repairAndValidatePlan(plan);
+  assert.deepEqual(fixed.tasks[0].fileClaims, ['index.html', 'style.css', 'src/app.js', 'docs/a,b.md']);
+  assert.deepEqual(fixed.tasks[0].acceptance.expectedFiles, fixed.tasks[0].fileClaims);
+});

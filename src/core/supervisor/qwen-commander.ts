@@ -65,6 +65,16 @@ export class QwenCommander implements Commander {
     return { content: result.content, usage: result.usage };
   }
 
+  async acceptanceCases(goal: string): Promise<string[]> {
+    const { content } = await this.complete(
+      "你负责从需求提炼可执行的验收用例。只返回 JSON：{\"functionalCases\":[\"输入与操作 → 预期结果\"]}。数组不能为空，不输出任务或计划。",
+      "原始需求：\n" + goal + "\n覆盖每项明确要求和有意义的异常输入。每条必须写出可观察结果。",
+    );
+    const cases: unknown = JSON.parse(stripFence(content)).functionalCases;
+    if (!Array.isArray(cases)) throw new Error("验收用例必须是 functionalCases 数组");
+    return cases.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).slice(0, 12);
+  }
+
   async plan(input: CommanderPlanInput): Promise<DevelopmentPlan> {
     const prompt = [
       `用户目标：${input.goal}`,

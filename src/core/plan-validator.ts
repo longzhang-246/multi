@@ -84,6 +84,12 @@ export function htmlFunctionalTestFiles(plan: DevelopmentPlan): string[] {
   }))];
 }
 
+function splitGroupedClaim(claim: string, knownFiles: Set<string>): string[] {
+  if (knownFiles.has(claim)) return [claim];
+  const parts = claim.split(/[,，]/u).map((part) => part.trim());
+  return parts.length > 1 && parts.every((part) => /^(?:[\w. -]+[/\\])*[\w. -]+\.[\w-]+$/u.test(part)) ? parts : [claim];
+}
+
 function isWebRuntimeClaim(file: string): boolean {
   return !isTestClaim(file) && /\.(?:html?|css|[cm]?js|tsx?)$/i.test(file);
 }
@@ -255,6 +261,7 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
   }
 
   const used = new Set<string>();
+  const knownFiles = new Set(repaired.scan?.files || []);
   for (const [index, task] of repaired.tasks.entries()) {
     const oldKey = task.key;
     task.key = normalizeKey(task.key, index, used);
@@ -262,7 +269,12 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
     task.title = String(task.title || task.description || repaired.goal || `任务 ${index + 1}`).trim();
     task.description = String(task.description || task.title);
     task.dependsOn = Array.isArray(task.dependsOn) ? [...new Set(task.dependsOn.map(String).filter(Boolean))] : [];
-    task.fileClaims = Array.isArray(task.fileClaims) ? [...new Set(task.fileClaims.map(String).filter(Boolean))] : [];
+    const claims = Array.isArray(task.fileClaims) ? task.fileClaims.map(String).filter(Boolean) : [];
+    task.fileClaims = [...new Set(claims.flatMap((claim) => splitGroupedClaim(claim, knownFiles)))];
+    if (task.fileClaims.length !== claims.length || task.fileClaims.some((file, index) => file !== claims[index])) {
+      if (validAcceptance(task.acceptance)) task.acceptance = { ...task.acceptance, expectedFiles: [...task.fileClaims] };
+      repairs.push("规范化任务文件清单：" + task.key);
+    }
     if (!task.fileClaims.length) {
       task.fileClaims = [inferredFile(repaired.goal, task)];
       repairs.push(`补交付文件：${task.key} → ${task.fileClaims[0]}`);
