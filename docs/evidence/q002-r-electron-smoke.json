@@ -1,23 +1,10 @@
 {
-  "phase": "initial",
-  "startedAt": "2026-11-27T11:23:46.754Z",
-  "exceptions": [],
-  "pages": [
-    {
-      "route": "group-chat.html",
-      "title": "Multi"
-    },
-    {
-      "route": "api.html",
-      "title": "Multi · API 连接"
-    },
-    {
-      "route": "settings.html",
-      "title": "Multi · 设置"
-    }
-  ],
-  "images": [],
-  "startupMs": 2840,
-  "pid": 8584,
-  "ok": true
+  "startedAt": "2026-11-27T12:45:57.529Z",
+  "ok": true,
+  "errors": [],
+  "title": "Multi",
+  "url": "http://127.0.0.1:62789/group-chat.html",
+  "bodyLength": 1088,
+  "hasGroupList": true,
+  "hasApiEntry": true
 }
