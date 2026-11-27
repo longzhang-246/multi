@@ -1166,5 +1166,12 @@
       "input": "recovery/release-source/tools/tools/SuspendedLauncher.exe",
       "origin": "verified-release-recovery"
     }
+  ],
+  "candidateOverrides": [
+    {
+      "path": "dist/src/core/migrate-v2.js",
+      "input": "dist/src/core/migrate-v2.js",
+      "sha256": "ac855f9611bd0e09e83cb04e25e3b651f267aa20e051d39704ec6f4fcfa0c0d7"
+    }
   ]
 }
