@@ -42,6 +42,7 @@ export interface DevelopmentPlan {
   goal: string;
   summary: string;
   assumptions: string[];
+  functionalCases?: string[];
   risks: string[];
   scan: RepoScan;
   tasks: PlannedTask[];

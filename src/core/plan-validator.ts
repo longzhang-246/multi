@@ -54,6 +54,17 @@ export function requiresHtmlFunctionalTests(goal: string): boolean {
   return singleHtmlDelivery(goal) && /自动(?:化)?(?:测试|验收)|功能测试|automated tests?/i.test(goal);
 }
 
+export function requiresPlanFunctionalTests(plan: DevelopmentPlan): boolean {
+  return requiresHtmlFunctionalTests(plan.goal) || (plan.aiBacked && singleHtmlDelivery(plan.goal));
+}
+
+export function planFunctionalCases(plan: DevelopmentPlan): string[] {
+  const explicit = explicitHtmlAcceptanceCases(plan.goal);
+  if (explicit.length) return explicit;
+  return [...new Set((plan.functionalCases || []).filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))]
+    .map((item, index) => "验收用例 " + (index + 1) + "｜" + item);
+}
+
 export function explicitHtmlAcceptanceCases(goal: string): string[] {
   if (!requiresHtmlFunctionalTests(goal)) return [];
   const clauses = [...goal.matchAll(/(?:功能用例|验收用例|验收项)\s*[:：]\s*([^。！？\n]+)/g)];
@@ -198,7 +209,10 @@ export function validateExecutionPlan(plan: DevelopmentPlan, options: PlanValida
       add({ errorCode: "PLAN_SINGLE_HTML_REQUIRED", fieldPath: "tasks", description: "单文件网页必须只声明一个 HTML 运行产物", expected: "一个内联脚本和样式的 HTML 文件", actual: files, repairHint: "将网页实现合并到同一个 HTML 交付文件，保留独立测试任务", autoRepairable: true });
     }
   }
-  if (requiresHtmlFunctionalTests(plan.goal) && !htmlFunctionalTestFiles(plan).length) {
+  if (plan.aiBacked && singleHtmlDelivery(plan.goal) && !planFunctionalCases(plan).length) {
+    add({ errorCode: "PLAN_FUNCTIONAL_CASES_REQUIRED", fieldPath: "functionalCases", description: "需从原始需求补全功能验收用例", expected: "每条包含操作与预期结果", actual: [], repairHint: "填写 functionalCases，覆盖用户要求", autoRepairable: true });
+  }
+  if (requiresPlanFunctionalTests(plan) && !htmlFunctionalTestFiles(plan).length) {
     add({ errorCode: "PLAN_HTML_TEST_REQUIRED", fieldPath: "tasks", description: "单文件 HTML 缺少必需的自动功能测试任务", expected: "独立 Node 测试文件", actual: [], repairHint: "新增测试任务，覆盖用户功能并依赖实施任务", autoRepairable: true });
   }
   const cycle = cycleEdge(plan.tasks)?.taskKey;
@@ -288,7 +302,7 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       }
       task.description += "\n将执行部分写入 " + output + "，CSS 与 JavaScript 均内联，不创建或引用外部运行文件。";
     }
-    if (requiresHtmlFunctionalTests(repaired.goal) && implementation.length && !htmlFunctionalTestFiles(repaired).length) {
+    if (requiresPlanFunctionalTests(repaired) && implementation.length && !htmlFunctionalTestFiles(repaired).length) {
       const key = normalizeKey("delivery-test", repaired.tasks.length, used);
       const claimed = new Set(repaired.tasks.flatMap((task) => task.fileClaims));
       const existing = new Set(repaired.scan?.files || []);
@@ -301,7 +315,7 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       });
       repairs.push("补齐必需的自动测试任务：" + key);
     }
-    const requiredCases = explicitHtmlAcceptanceCases(repaired.goal);
+    const requiredCases = planFunctionalCases(repaired);
     for (const task of repaired.tasks.filter((item) => item.fileClaims.every(isRunnableNodeTest))) {
       const files = task.fileClaims;
       if (!files.length) continue;
@@ -310,6 +324,7 @@ export function repairExecutionPlan(plan: DevelopmentPlan, options: PlanValidati
       const testInstruction = "使用 node:test 测试 " + output + " 的实际行为，不安装依赖。";
       if (!task.description.includes(testInstruction)) task.description += "\n" + testInstruction;
       if (requiredCases.length) {
+        task.acceptance.requiredCases = requiredCases;
         const casesInstruction = "按以下名称注册测试，逐项执行网页实际脚本并断言结果。任一行为未实现必须失败，不能用文件结构或语法检查代替：\n" + requiredCases.join("\n");
         if (!task.description.includes(casesInstruction)) task.description += "\n" + casesInstruction;
       }

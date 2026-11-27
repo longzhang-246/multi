@@ -110,7 +110,8 @@ export class DeepSeekPlanner {
       `文件列表（截断）：${JSON.stringify(input.scan.files.slice(0, 300))}`,
       '',
       '返回严格 JSON：',
-      '{"summary":"计划摘要","assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","role":"worker","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
+      "简单工具控制任务数。同一个 HTML 的界面、逻辑和样式交给一个实施者；仅独立文件或独立成果才并行。根据用户需求填 functionalCases，每条写可运行的操作和预期结果，覆盖主要功能及合理的异常输入。",
+      '{"summary":"计划摘要","functionalCases":["可执行的输入、操作和预期结果"],"assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","role":"worker","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
       '要求：任务必须能并行执行；fileClaims 必须具体；不要让两个无依赖任务声明同一文件；不要编造不存在的技术栈；至少一个集成任务不是必须，由编排器创建。',
     ].join('\n');
     const result = await this.client.complete(
@@ -123,6 +124,7 @@ export class DeepSeekPlanner {
       calls: 1,
     };
     let parsed: {
+      functionalCases?: unknown;
       summary?: string;
       assumptions?: string[];
       risks?: string[];
@@ -170,6 +172,7 @@ export class DeepSeekPlanner {
       projectId: input.project.id,
       goal: input.goal,
       summary: String(parsed.summary || 'AI Planner 生成'),
+      functionalCases: Array.isArray(parsed.functionalCases) ? parsed.functionalCases.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).slice(0, 12) : undefined,
       assumptions: parsed.assumptions || [],
       risks: parsed.risks || [],
       scan: input.scan,

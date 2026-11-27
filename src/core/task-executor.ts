@@ -24,6 +24,7 @@ export interface TaskExecutorPorts {
     result: TestResult;
     changedFiles: string[];
     violation?: string;
+    evidenceFailure?: string;
   }>;
   commit(): string;
   log(event: ProviderEvent): void;
@@ -211,7 +212,7 @@ export class TaskExecutor {
           ok: false,
           summary: reason,
           errorCode: 'test_failed',
-          retryable: task.attempts < task.maxAttempts,
+          retryable: !acceptance.evidenceFailure && task.attempts < task.maxAttempts,
           evidence: { testResult: acceptance.result, changedFiles: acceptance.changedFiles },
         };
       }

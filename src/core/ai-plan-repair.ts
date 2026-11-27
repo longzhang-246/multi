@@ -86,6 +86,10 @@ function clonePlan(plan: DevelopmentPlan): DevelopmentPlan {
 export function mergePlanRepair(original: DevelopmentPlan, candidate: DevelopmentPlan, issues: PlanIssue[]): { plan: DevelopmentPlan; applied: string[] } {
   const merged = clonePlan(original);
   const applied: string[] = [];
+  if (issues.some((issue) => issue.errorCode === "PLAN_FUNCTIONAL_CASES_REQUIRED") && candidate.functionalCases?.length) {
+    merged.functionalCases = candidate.functionalCases;
+    applied.push("补齐用户需求的功能验收用例");
+  }
   const candidateTasks = new Map((candidate?.tasks || []).map((task) => [taskKey(task), task]));
   const taskKeys = issueTaskKeys(issues);
   const originalKeys = new Set(merged.tasks.map(taskKey));

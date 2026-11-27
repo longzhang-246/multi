@@ -120,7 +120,7 @@ export class ReviewGate {
     const run = this.store.state.runs.filter((item) => item.taskId === task.id).at(-1);
     const test = this.latestTest(task.id);
     const failedTest = task.status === 'Failed' && run?.errorCode === 'test_failed' &&
-      test?.runId === run.id && typeof test.exitCode === 'number' && test.exitCode !== 0;
+      test?.runId === run.id && (typeof test.exitCode === 'number' && test.exitCode !== 0 || Boolean(task.acceptance.requiredCases?.length && !test.passed));
     const now = nowIso();
     return this.store.createTask({
       ...task,
@@ -128,7 +128,7 @@ export class ReviewGate {
       taskKey: `${task.taskKey}:review-fix:${newId('rv')}`,
       inputHash: `${task.inputHash}:review-fix:${now}`,
       title: `修复 Review: ${task.title}`,
-      description: `Review 未通过：${issues.join('；')}\n修复后重新 Review + Test。`,
+      description: `Review 未通过：${issues.join('；')}\n修复后重新 Review + Test。${task.acceptance.requiredCases?.length ? "\n必须执行的用例：\n" + task.acceptance.requiredCases.join("\n") : ""}`,
       role: 'fixer',
       status: 'Pending',
       // A failed test has already ended the parent attempt; a Fixer may reuse its worktree.
@@ -159,7 +159,7 @@ export class ReviewGate {
     const issues: string[] = [];
     const testPassed = Boolean(test?.passed);
     if (!test) issues.push('缺少测试结果');
-    else if (!test.passed) issues.push(`测试失败: ${test.command} (exit ${test.exitCode})`);
+    else if (!test.passed) issues.push(run?.errorMessage || `测试失败: ${test.command} (exit ${test.exitCode})`);
     for (const file of changedFiles) {
       const normalizedFile = file.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/+/g, '/');
       if (task.fileClaims.length && !task.fileClaims.some((claim) => {

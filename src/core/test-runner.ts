@@ -36,6 +36,7 @@ export interface AcceptanceOutcome {
   result: TestResult;
   changedFiles: string[];
   violation?: string;
+  evidenceFailure?: string;
 }
 
 /** 检查 Agent 是否修改了未声明文件/验收测试。 */
@@ -74,6 +75,7 @@ export async function runAcceptance(
     timeoutMs?: number;
     expectedFiles?: string[];
     allowTestEdits?: boolean;
+    requiredCases?: string[];
   },
 ): Promise<AcceptanceOutcome> {
   fs.mkdirSync(artifactDir, { recursive: true });
@@ -101,7 +103,9 @@ export async function runAcceptance(
       return true;
     }
   });
-  const passed = processResult.exitCode === 0 && !processResult.timedOut && missing.length === 0;
+  const evidenceFailure = taskAcceptance.requiredCases?.length && processResult.exitCode === 0
+    ? requiredNodeTestFailure(processResult.stdout, taskAcceptance.expectedFiles || [], taskAcceptance.requiredCases) : undefined;
+  const passed = processResult.exitCode === 0 && !processResult.timedOut && missing.length === 0 && !evidenceFailure;
   const digest = createHash('sha256')
     .update(processResult.stdout)
     .update(processResult.stderr)
@@ -126,7 +130,8 @@ export async function runAcceptance(
   const changed = verifyChangedFiles(workspace, workspaces, taskAcceptance.allowTestEdits === true);
   return {
     result,
+    evidenceFailure,
     changedFiles: changed.changedFiles,
-    violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : changed.violation,
+    violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : changed.violation || evidenceFailure,
   };
 }

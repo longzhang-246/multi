@@ -518,7 +518,7 @@ export class AgentRuntime {
           ok: false,
           summary: reason,
           errorCode: 'test_failed',
-          retryable: task.attempts < task.maxAttempts,
+          retryable: !acceptance.evidenceFailure && task.attempts < task.maxAttempts,
           evidence: { testResult: acceptance.result, changedFiles: acceptance.changedFiles },
         };
       }

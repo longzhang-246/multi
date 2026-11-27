@@ -168,11 +168,18 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
       const store = new StateStore(path.join(dir, 'data'));
       store.load();
       const project = store.createProject({ name: 'Test', rootPath: root, baseBranch: 'main' });
+      const shouldPass = mode === "passed" || mode === "superficial";
       const orchestrator = new AutonomousOrchestrator(store, {
         baseDir: dir, plannerMode: 'rules', reviewerMode: 'deterministic', finalReview: false,
         providerOverride: 'scripted', requireRealProvider: false, allowScriptedForTests: true,
         payloads: { 'index.html': '<html><title>timer</title><script>let running = false; ({ start() { running = true; return running; }, pause() { running = false; return running; } })</script></html>', [testFile]: script },
+        fixPayloads: mode === "superficial" ? { [testFile]: scripts.passed } : undefined,
         planTransform: (plan) => {
+          if (mode === "superficial") {
+            plan.goal = "制作单文件 HTML 计时器";
+            plan.aiBacked = true;
+            plan.functionalCases = ["开始计时", "暂停计时"];
+          }
           const repaired = repairAndValidatePlan(plan);
           assert.ok(repaired.issuesBefore.some((issue) => issue.errorCode === 'PLAN_HTML_TEST_REQUIRED'));
           assert.ok(repaired.plan.tasks.some((task) => task.fileClaims.includes(testFile) && task.dependsOn.length));
@@ -181,11 +188,15 @@ test('必需的功能测试会自动补齐，只有实际通过后才合入主�
       });
       try {
         const report = await orchestrator.run(project.id, goal);
-        assert.equal(report.ok, mode === 'passed', report.blockedReason);
-        assert.equal(fs.existsSync(path.join(root, 'index.html')), mode === 'passed');
-        if (mode === 'empty') assert.match(report.blockedReason || '', /没有注册用例/);
-        if (mode === 'superficial') assert.match(report.blockedReason || "", /缺少功能用例通过记录.*开始计时.*暂停计时/);
-        if (mode === 'skipped') assert.match(report.blockedReason || '', /1 项跳过/);
+        assert.equal(report.ok, shouldPass, report.blockedReason);
+        assert.equal(fs.existsSync(path.join(root, 'index.html')), shouldPass);
+        const errors = store.state.runs.map((run) => run.errorMessage).join(' ');
+        if (mode === 'empty') assert.match(errors, /没有注册用例/);
+        if (mode === 'skipped') assert.match(errors, /1 项跳过/);
+        if (mode === 'superficial') {
+          assert.match(errors, /缺少功能用例通过记录.*开始计时.*暂停计时/);
+          assert.equal(report.tasks.filter((task) => task.role === 'fixer' && task.status === 'Completed').length, 1);
+        }
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
       }

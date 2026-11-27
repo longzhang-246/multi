@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { explicitHtmlAcceptanceCases, htmlFunctionalTestFiles, requiresHtmlFunctionalTests } from './plan-validator';
+import { planFunctionalCases, htmlFunctionalTestFiles, requiresPlanFunctionalTests } from './plan-validator';
 import { requiredNodeTestFailure } from './test-runner';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -742,7 +742,7 @@ export class AutonomousOrchestrator {
       if (task.status !== 'Failed' || !this.workspaceForTask(task)) return false;
       const run = this.store.state.runs.filter((item) => item.taskId === task.id).at(-1);
       return run?.errorCode === 'test_failed' &&
-        this.store.state.testResults.some((test) => test.runId === run.id && !test.passed && typeof test.exitCode === 'number' && test.exitCode !== 0);
+        this.store.state.testResults.some((test) => test.runId === run.id && !test.passed && typeof test.exitCode === 'number' && (test.exitCode !== 0 || Boolean(task.acceptance.requiredCases?.length)));
     }).map((task) => task.id));
     if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed' && !repairable.has(task.id))) {
       const detail = initialWorkers.filter((task) => task.status !== "Completed")
@@ -760,10 +760,11 @@ export class AutonomousOrchestrator {
       for (const task of tasks) {
         if (state.reviews.some((review) => review.taskId === task.id)) continue;
         const developer = state.agentsByTask.get(task.id);
-        const reviewerImpl = this.aiReviewEnabled()
+        const needsAiReview = this.aiReviewEnabled() && !(repairable.has(task.id) && task.acceptance.requiredCases?.length);
+        const reviewerImpl = needsAiReview
           ? this.reviewerForTask(task, developer?.provider)
           : undefined;
-        if (this.aiReviewEnabled() && !reviewerImpl) {
+        if (needsAiReview && !reviewerImpl) {
           throw new Error('AI Reviewer 模式需要可用的 aiReviewer/aiReviewers；不能把确定性 Review 冒充 AI Review');
         }
         const reviewerProvider = reviewerImpl?.provider || developer?.provider || 'scripted';
@@ -785,7 +786,7 @@ export class AutonomousOrchestrator {
           parseError?: string;
           repairAttempts?: number;
         } | null = null;
-        if (this.aiReviewEnabled() && this.reviewConsensus) {
+        if (needsAiReview && this.reviewConsensus) {
           const workspace = this.workspaceForTask(task);
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
           const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
@@ -898,7 +899,7 @@ export class AutonomousOrchestrator {
               if (!result.fixTask) result.maxRepairReached = true;
             }
           }
-        } else if (this.aiReviewEnabled()) {
+        } else if (needsAiReview) {
           if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
           const workspace = this.workspaceForTask(task);
           const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
@@ -1280,7 +1281,7 @@ export class AutonomousOrchestrator {
         return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
       }
     }
-    const requireFunctionalTests = !scopeTaskIds && requiresHtmlFunctionalTests(plan.goal);
+    const requireFunctionalTests = !scopeTaskIds && requiresPlanFunctionalTests(plan);
     const functionalFiles = requireFunctionalTests ? htmlFunctionalTestFiles(plan) : [];
     if (requireFunctionalTests && !functionalFiles.length)
       return { attempted: false, passed: false, reason: "交付缺少可运行的功能测试任务" };
@@ -1409,7 +1410,7 @@ export class AutonomousOrchestrator {
       });
       await this.options.control?.waitIfPaused();
       this.options.control?.signal.throwIfAborted();
-      const evidenceFailure = requireFunctionalTests && result.exitCode === 0 ? requiredNodeTestFailure(result.stdout, functionalFiles, explicitHtmlAcceptanceCases(plan.goal)) : undefined;
+      const evidenceFailure = requireFunctionalTests && result.exitCode === 0 ? requiredNodeTestFailure(result.stdout, functionalFiles, planFunctionalCases(plan)) : undefined;
       this.store.addTestResult({
         id: newId('tr'),
         taskId: integrationTask.id,
@@ -1917,7 +1918,8 @@ export class AutonomousOrchestrator {
       report.parallel = {
         workerRuns: workerRuns.length,
         startDeltaMs,
-        overlapping: startDeltaMs !== null && startDeltaMs < 1000,
+        overlapping: workerRuns.some((run, index) => run.endedAt && workerRuns.slice(index + 1).some((other) =>
+          other.taskId !== run.taskId && Date.parse(other.startedAt) < Date.parse(run.endedAt!))),
       };
       return this.finish(report, logDir, audit);
     } catch (error) {
