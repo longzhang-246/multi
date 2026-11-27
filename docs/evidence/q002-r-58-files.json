@@ -1,0 +1,1941 @@
+{
+  "scope": "Static literal imports, exports and selected launch references. Computed loads and consumers inside string templates remain unresolved.",
+  "files": [
+    {
+      "output": "dist/src/core/agent-handoff-coordinator.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/agent-handoff-coordinator.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "b5f44bc1f8d0af97f6a272bc0195c76ef3bd4890932db3aa347f9e03ea343231"
+      },
+      "functionalitySymbols": [
+        "AgentHandoffCoordinator"
+      ],
+      "directDependencies": [
+        "dist/src/core/failure-handler.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/orchestrator.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/agent-handoff-coordinator.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/agent-memory.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/agent-memory.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "9b0c8d1334a3e064112a8a98832a7fd9547ce7482e5d0ffd0f569429c2c1ebc4"
+      },
+      "functionalitySymbols": [
+        "AgentMemory"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/agent-permissions.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/agent-permissions.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "549b43292965dcfc78f69f0c614b611c4b25b44b2ac848b389cf3720039fcbe1"
+      },
+      "functionalitySymbols": [
+        "PermissionDeniedError",
+        "effectiveRolePermissions",
+        "permissionLabel",
+        "assertPermission",
+        "checkAgentPermission",
+        "safeWorkspacePath",
+        "ROLE_PERMISSION_CAPS",
+        "unwrapTerminalCommand"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/server.js",
+        "dist/src/worker/worker-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/agent-permissions.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/agent-runtime.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/agent-runtime.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "6c17e0116095e2663c0fdf566cce3ee4d497daed6b660bb026c4c0999393817d"
+      },
+      "functionalitySymbols": [
+        "AgentRuntime"
+      ],
+      "directDependencies": [
+        "dist/src/core/agent-permissions.js",
+        "dist/src/core/arkcli-media.js",
+        "dist/src/core/budget-manager.js",
+        "dist/src/core/budget.js",
+        "dist/src/core/doubao-image.js",
+        "dist/src/core/dreamina.js",
+        "dist/src/core/image-generator.js",
+        "dist/src/core/mcp-client.js",
+        "dist/src/core/model-config.js",
+        "dist/src/core/office-generator.js",
+        "dist/src/core/providers/index.js",
+        "dist/src/core/security.js",
+        "dist/src/core/store.js",
+        "dist/src/core/task-executor.js",
+        "dist/src/core/test-runner.js",
+        "dist/src/core/token-budget.js",
+        "dist/src/core/worker/worker-registry.js",
+        "dist/src/core/worker/worker-supervisor.js",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/demo.js",
+        "dist/src/core/orchestrator.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/agent-runtime.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/ai-plan-repair.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/ai-plan-repair.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "496ee39f535779933c9b8823871afd393187db34b10733f62f7696c1edcbb9da"
+      },
+      "functionalitySymbols": [
+        "AiPlanRepairer",
+        "mergePlanRepair",
+        "PlanAiRepairError",
+        "taskKey",
+        "issueTaskKeys",
+        "cloneTask",
+        "clonePlan"
+      ],
+      "directDependencies": [
+        "dist/src/core/delivery-contract.js",
+        "dist/src/core/plan-validator.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/ai-plan-repair.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/ai-planner.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/ai-planner.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "e48225f3e9ddee8904196f732bf762ac0fd373f489355da2ee849d2a6fb9d733"
+      },
+      "functionalitySymbols": [
+        "DeepSeekReviewer",
+        "AiUnavailableError",
+        "DeepSeekPlanningClient",
+        "DeepSeekPlanner",
+        "stripFence"
+      ],
+      "directDependencies": [
+        "dist/src/core/model-config.js",
+        "dist/src/core/review-schema.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/ai-planner.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/arkcli-mcp-server.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/arkcli-mcp-server.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "3f898a03a6aac1e04fb31ac7c18cf48e4847122681e7cb4e24afb39b538d5588"
+      },
+      "functionalitySymbols": [
+        "send",
+        "result",
+        "error",
+        "textContent",
+        "callTool"
+      ],
+      "directDependencies": [
+        "dist/src/core/arkcli-media.js",
+        "node:fs",
+        "node:path",
+        "node:readline"
+      ],
+      "knownCallers": [],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/arkcli-media.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/arkcli-media.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "c560ea677e1808a7864ba1ce9cfdba4b565ecaa5903fed88fadf76044222ab17"
+      },
+      "functionalitySymbols": [
+        "generateArkcliMedia",
+        "getArkcliStatus",
+        "findArkcli",
+        "tempDir",
+        "freeConfigPath",
+        "isFreeDefault",
+        "parseJsonOutput"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/arkcli-mcp-server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/auth.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/auth.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "1cf177771ed12501d17faab064b1f5734b3323a21c6489582dd2dbb9d9b0872a"
+      },
+      "functionalitySymbols": [
+        "AuthService",
+        "extractToken",
+        "newAdminToken"
+      ],
+      "directDependencies": [
+        "node:crypto"
+      ],
+      "knownCallers": [
+        "dist/src/server.js",
+        "dist/src/supervisor-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/auth.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/budget-manager.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/budget-manager.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "cb5afe744079e1ee00c406e240fe78b7ef14004e3b4fe8fcc32e8ccb1631d286"
+      },
+      "functionalitySymbols": [
+        "BudgetManager",
+        "UnknownModelPriceError"
+      ],
+      "directDependencies": [
+        "dist/src/core/budget.js",
+        "dist/src/core/cost-policy.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/budget-manager.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/chat-attachments.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/chat-attachments.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "4ef1f5f21fb129ccecaea048d3c65389cccbc0231a2c78aac13adc88ace1bf26"
+      },
+      "functionalitySymbols": [
+        "filePath",
+        "saveAttachment",
+        "documentExcerpt",
+        "pageNumber",
+        "pdfPageRange",
+        "runDocumentReader",
+        "readWorkbook",
+        "readPdf",
+        "decodeXmlText",
+        "readDocx",
+        "inspectAttachment",
+        "videoFormat"
+      ],
+      "directDependencies": [
+        "dist/src/core/chat-document-reader.py",
+        "node:child_process",
+        "node:crypto",
+        "node:fs",
+        "node:fs/promises",
+        "node:os",
+        "node:path",
+        "node:stream/promises",
+        "node:util"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/chat-document-reader.py",
+      "maintenanceInput": "recovery/release-source/dist/src/core/chat-document-reader.py",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "ccb96386cab55931747650ae62fc2df4869ed55530be2e258c5c335a98162def"
+      },
+      "functionalitySymbols": [
+        "workbook",
+        "scanned_pdf",
+        "main"
+      ],
+      "directDependencies": [
+        "base64",
+        "io",
+        "json",
+        "re",
+        "sys"
+      ],
+      "knownCallers": [
+        "dist/src/core/chat-attachments.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Maintain Python interface; check the subprocess JSON contract.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/codex-chat.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/codex-chat.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "af53321318527bcceed81d0c7aceb021a13104888779f83ef9a3de9ea625bd94"
+      },
+      "functionalitySymbols": [
+        "chatWithCodex"
+      ],
+      "directDependencies": [
+        "dist/src/core/providers/codex.js",
+        "node:child_process",
+        "node:fs"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/codex-chat.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/collaboration.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/collaboration.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "3a46c296e64eb9530f683fbc430d7b0ce14fd74e610f9b94def274a2a47512d6"
+      },
+      "functionalitySymbols": [
+        "CollaborationStore",
+        "assertId",
+        "nowIso",
+        "newId"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/collaboration.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/delivery-contract.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/delivery-contract.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "f5b6724e26c27fa1d7137a6d9728c8b4cad322012d8047e60900c1ec1273384c"
+      },
+      "functionalitySymbols": [
+        "requestsWindowsExe",
+        "exeClaims",
+        "requiredExePaths",
+        "verifyPortableExecutable",
+        "checkDesktopStartup",
+        "verifyExeDelivery",
+        "requiredArtifactPaths",
+        "isDeliveredFile",
+        "validateDeliveryAssignments",
+        "verifyArtifacts",
+        "assertAcceptanceEvidence",
+        "requirementClauses",
+        "validateRequirementCoverage"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/ai-plan-repair.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/core/plan-validator.js",
+        "dist/src/core/supervisor/qwen-commander.js",
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/doubao-image.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/doubao-image.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "635368c6bdb26710fe6ef31c73a97923c89fc7e2ba5282924401c8c46ad6fbb6"
+      },
+      "functionalitySymbols": [
+        "generateDoubaoImage",
+        "getDoubaoImageStatus",
+        "dataDir",
+        "resolveProvider"
+      ],
+      "directDependencies": [
+        "dist/src/core/settings-center.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/dreamina.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/dreamina.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "5290ee9ca7b304351c221fa40e647cecb3844c57eba3097b82125351f0297832"
+      },
+      "functionalitySymbols": [
+        "findExecutable",
+        "getMediaStatus",
+        "generateMedia",
+        "runCli",
+        "readState",
+        "writeState",
+        "ensureCanvas",
+        "nodeIdFrom",
+        "resourceFrom"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:crypto",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/exec.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/exec.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "e03f4ef183b268d0820839b62f8e986f7fe6ae718eaab2a51a15260f84f87d7f"
+      },
+      "functionalitySymbols": [
+        "findSuspendedLauncher",
+        "killProcessTree",
+        "runProcess"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js",
+        "dist/src/core/security/elevation.js",
+        "dist/src/core/supervisor/job-keeper.js",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/codex-reviewer.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/core/providers/codex.js",
+        "dist/src/core/test-runner.js",
+        "dist/src/core/worker/worker-supervisor.js",
+        "dist/src/worker/worker-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/exec.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/failure-handler.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/failure-handler.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "145ca00e0226b9c27611559f8253e1de28d44d459ccd165e06c9b0712762b549"
+      },
+      "functionalitySymbols": [
+        "ProviderFailureHandler"
+      ],
+      "directDependencies": [],
+      "knownCallers": [
+        "dist/src/core/agent-handoff-coordinator.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/failure-handler.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/image-generator.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/image-generator.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "162a82d386f627a70856e6d77c82bd88e6ee1f2df97df8cb871a5d59c55d7cf7"
+      },
+      "functionalitySymbols": [
+        "findPython",
+        "generateImage"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/liveware.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/liveware.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "f051dfe5264865d5ba5692bbced55277f362f9424522934f83eb870f4c4d2530"
+      },
+      "functionalitySymbols": [
+        "LivewareStore"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/mcp-client.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/mcp-client.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "2cd16ca734b080bb8a89730e7f1e8e8016a5460e51e78426af8145e842adbec9"
+      },
+      "functionalitySymbols": [
+        "callMcpTool",
+        "listMcpTools",
+        "configCandidates",
+        "loadServers",
+        "commandFor",
+        "parseResponses"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/memory-extractor.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/memory-extractor.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "9e544d5d3eaa746ef5c2dcb6ba002017712f82b348adcb3358f6c2af3c8f94d8"
+      },
+      "functionalitySymbols": [
+        "extractMemories",
+        "pickProvider"
+      ],
+      "directDependencies": [
+        "dist/src/core/provider-probe.js",
+        "dist/src/core/settings-center.js",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/model-rules.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/model-rules.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "819502fcf8488828e8cf899bf76e74fedc7ce51c78bbd2a7e546664b8d868138"
+      },
+      "functionalitySymbols": [
+        "MODEL_HARD_RULES",
+        "modelRules"
+      ],
+      "directDependencies": [
+        "dist/src/core/token-budget.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/codex-reviewer.js",
+        "dist/src/core/gpt-reviewer.js",
+        "dist/src/core/providers/claude.js",
+        "dist/src/core/providers/codex.js",
+        "dist/src/core/providers/deepseek.js",
+        "dist/src/core/providers/openai.js",
+        "dist/src/core/providers/qwen-provider.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/model-rules.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/moments.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/moments.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "bbbff64350fb4e80bccc282d468f7cd32fec69f6752ad8d269766be153a7d713"
+      },
+      "functionalitySymbols": [
+        "MomentsStore"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/office-generator.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/office-generator.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "73206cee6b622eb8d9a9dda771bf9d43d2feb72ee6af1356dcf04046c394d2ec"
+      },
+      "functionalitySymbols": [
+        "findPython",
+        "generateOffice",
+        "generatePptx",
+        "generateDocx",
+        "generateXlsx"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/orchestrator.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/orchestrator.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "3a0fdc6d6dd39358125601c958938c2c1d737d81eb45b2bb5a400b185597ac3f"
+      },
+      "functionalitySymbols": [
+        "AutonomousOrchestrator",
+        "reconcileSeverity",
+        "agentName"
+      ],
+      "directDependencies": [
+        "dist/src/core/agent-handoff-coordinator.js",
+        "dist/src/core/agent-permissions.js",
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/budget-manager.js",
+        "dist/src/core/context-manager.js",
+        "dist/src/core/cost-policy.js",
+        "dist/src/core/delivery-contract.js",
+        "dist/src/core/exec.js",
+        "dist/src/core/execution-router.js",
+        "dist/src/core/log-consistency.js",
+        "dist/src/core/model-config.js",
+        "dist/src/core/orchestration-lease.js",
+        "dist/src/core/planner.js",
+        "dist/src/core/project-log.js",
+        "dist/src/core/project-session-log.js",
+        "dist/src/core/providers/index.js",
+        "dist/src/core/review-consensus.js",
+        "dist/src/core/review-schema.js",
+        "dist/src/core/review.js",
+        "dist/src/core/scheduler.js",
+        "dist/src/core/store.js",
+        "dist/src/core/workspace.js",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/orchestration-service.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/orchestrator.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/plan-store.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/plan-store.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "274898c491e2e89f1124cafe927efc5d06a7a7db48fe35ea794f86894a13f61b"
+      },
+      "functionalitySymbols": [
+        "makeId",
+        "GroupPlanStore"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/plan-validator.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/plan-validator.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "2a4ffd913f0a8644b1fa055a6e972ac8430e4214822040a29de67ba3227f4a99"
+      },
+      "functionalitySymbols": [
+        "PlanValidationError",
+        "validateExecutionPlan",
+        "repairExecutionPlan",
+        "repairAndValidatePlan",
+        "looksHtml",
+        "inferredFile",
+        "verificationCommand",
+        "validAcceptance",
+        "normalizeKey",
+        "hasCycle"
+      ],
+      "directDependencies": [
+        "dist/src/core/delivery-contract.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/ai-plan-repair.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/plan-validator.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/planner.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/planner.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "16424299c4a5a19279db29c3c19c1cbac2704442aa67a6324c316a730daa0d76"
+      },
+      "functionalitySymbols": [
+        "DynamicPlanner",
+        "pythonTestCommand",
+        "walkFiles",
+        "git"
+      ],
+      "directDependencies": [
+        "dist/src/core/store.js",
+        "node:child_process",
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/orchestrator.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/planner.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/pptx-generator.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/pptx-generator.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "e1475e8c7eaf47bc4e69e76a5f14249cff2824916ecd79caa3aa4949061b1fe7"
+      },
+      "functionalitySymbols": [
+        "findPython",
+        "generatePptx"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/provider-probe.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/provider-probe.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "052e814bac58921b401fbc8016bdc1e4cbcd88a4989bb1d19552ecf697d8d603"
+      },
+      "functionalitySymbols": [
+        "PROBE_OUTPUT_TOKEN_LIMIT",
+        "probeEndpoint",
+        "probeProviderModel",
+        "chatWithProvider",
+        "PROBE_INPUT_TOKEN_BUDGET",
+        "redact",
+        "errorMessage",
+        "finite"
+      ],
+      "directDependencies": [],
+      "knownCallers": [
+        "dist/src/core/memory-extractor.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/provider-probe.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/providers/claude.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/providers/claude.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "14eb188c3665c461fc735777591906938f665281ccd250eb97bf54b407a1d838"
+      },
+      "functionalitySymbols": [
+        "ClaudeProvider",
+        "stripCodeFence",
+        "parseJsonLoose"
+      ],
+      "directDependencies": [
+        "dist/src/core/file-content-validator.js",
+        "dist/src/core/model-rules.js",
+        "dist/src/core/security.js",
+        "dist/src/core/tool-actions.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/providers/index.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/providers/claude.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/providers/codex.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/providers/codex.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "85c2275433cbee68069a8ec3527e2ba9784841288bb1e41ec90b9b26113fdfc5"
+      },
+      "functionalitySymbols": [
+        "CodexProvider",
+        "listCodexModels",
+        "findExecutable",
+        "codexModelOverride",
+        "parseJsonLines"
+      ],
+      "directDependencies": [
+        "dist/src/core/exec.js",
+        "dist/src/core/model-rules.js",
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/codex-chat.js",
+        "dist/src/core/codex-reviewer.js",
+        "dist/src/core/connectors/registry.js",
+        "dist/src/core/doctor.js",
+        "dist/src/core/providers/index.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/providers/codex.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/providers/deepseek.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/providers/deepseek.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "ba48a4eedf7cd9eba5aabfb8a926ed5a946cdce3ab77805a99619f904e97b901"
+      },
+      "functionalitySymbols": [
+        "DeepSeekProvider",
+        "stripCodeFence"
+      ],
+      "directDependencies": [
+        "dist/src/core/model-config.js",
+        "dist/src/core/model-rules.js",
+        "dist/src/core/security.js",
+        "dist/src/core/token-budget.js",
+        "dist/src/core/tool-actions.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/doctor.js",
+        "dist/src/core/providers/index.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/providers/deepseek.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/providers/openai.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/providers/openai.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "b4f7eceaca8ca9d2da44cc0a9331407ea3747b1db237515537c5f6d3bbe3afd3"
+      },
+      "functionalitySymbols": [
+        "OpenAiProvider",
+        "stripCodeFence",
+        "parseJsonLoose"
+      ],
+      "directDependencies": [
+        "dist/src/core/file-content-validator.js",
+        "dist/src/core/model-rules.js",
+        "dist/src/core/security.js",
+        "dist/src/core/supervisor/gpt-supervisor.js",
+        "dist/src/core/token-budget.js",
+        "dist/src/core/tool-actions.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/providers/index.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/providers/openai.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/providers/qwen-provider.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/providers/qwen-provider.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "22e8087bb08560f7d831112a3b3cc3ef5b3ec0b568df2719f1046468179a986a"
+      },
+      "functionalitySymbols": [
+        "QwenProvider",
+        "qwenUsage",
+        "validateJavaScript",
+        "stripCodeFence",
+        "parseJsonTolerant"
+      ],
+      "directDependencies": [
+        "dist/src/core/model-rules.js",
+        "dist/src/core/security.js",
+        "dist/src/core/token-budget.js",
+        "dist/src/core/tool-actions.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/providers/index.js",
+        "dist/src/core/supervisor/qwen-commander.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/providers/qwen-provider.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/providers/workbuddy.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/providers/workbuddy.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "f253261bd634fcfc0acab41306dd74adcb58b4eb3bfab99d9b424bc5f6854c3f"
+      },
+      "functionalitySymbols": [
+        "findWorkBuddyCli",
+        "WorkBuddyProvider"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/public-ideas.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/public-ideas.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "2716817d3d38632ae3623a8d32507f129ca64b87d2a22bd09a399452c36f658d"
+      },
+      "functionalitySymbols": [
+        "PublicIdeas"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/push.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/push.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "245ae3e899ef46915e542cc850a269ed9306bc04c95887086d89982f340e3cf3"
+      },
+      "functionalitySymbols": [
+        "PushService"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path",
+        "web-push"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/remote-access.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/remote-access.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "f6b36f7a286f7a697d952fc1ad9829bef8de05ccb803113d043caf15e4ae295a"
+      },
+      "functionalitySymbols": [
+        "RemoteAccess",
+        "makeCode"
+      ],
+      "directDependencies": [
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js",
+        "dist/src/supervisor-main.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/research.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/research.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "63f5c8f2e25bb56f7868098b985dfa170adc395ce757618412c8c85f5f86736d"
+      },
+      "functionalitySymbols": [
+        "searchWeb",
+        "fetchPage",
+        "buildResearchContext",
+        "buildDeepResearchContext",
+        "decodeEntities",
+        "stripHtml",
+        "decodeBingUrl",
+        "request"
+      ],
+      "directDependencies": [],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/review.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/review.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "0e7a56e303fca65fff8757feebb650374823391f91322873af9442dfc1368d5e"
+      },
+      "functionalitySymbols": [
+        "ReviewGate",
+        "toReviewFindings"
+      ],
+      "directDependencies": [
+        "dist/src/core/security-rules.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/orchestrator.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/review.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/scheduler.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/scheduler.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "76add09daca49b8d90017561861067e15fa12216f5c4a336643f64ffc130401b"
+      },
+      "functionalitySymbols": [
+        "Scheduler",
+        "defaultOptions"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js",
+        "dist/src/core/state-machine.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/demo.js",
+        "dist/src/core/orchestrator.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/scheduler.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/security.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/security.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "a95aa037d7fc1a1fc2d89ffeb2c7988956cf776395b2e1a6486f1a07e5338ac1"
+      },
+      "functionalitySymbols": [
+        "SecurityError",
+        "normalizeClaimPath",
+        "resolveInside",
+        "assertInside",
+        "classifyCommand",
+        "assertCommandAllowed",
+        "assertSafeEnvValue",
+        "buildSafeEnv",
+        "redactSecrets",
+        "realPathIfExists"
+      ],
+      "directDependencies": [
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/collaboration.js",
+        "dist/src/core/delivery-contract.js",
+        "dist/src/core/exec.js",
+        "dist/src/core/file-content-validator.js",
+        "dist/src/core/project-session-log.js",
+        "dist/src/core/providers/claude.js",
+        "dist/src/core/providers/deepseek.js",
+        "dist/src/core/providers/openai.js",
+        "dist/src/core/providers/qwen-provider.js",
+        "dist/src/core/scheduler.js",
+        "dist/src/core/store.js",
+        "dist/src/core/test-runner.js",
+        "dist/src/core/tool-actions.js",
+        "dist/src/core/visual/action-log.js",
+        "dist/src/core/visual/terminal-policy.js",
+        "dist/src/core/visual/terminal.js",
+        "dist/src/core/worker/ipc-event-log.js",
+        "dist/src/core/worker/worker-registry.js",
+        "dist/src/core/workspace.js",
+        "dist/src/server.js",
+        "dist/src/worker/worker-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/security.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/settings-center.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/settings-center.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "7ebfca5e0b7b185f3cb40a9561e0ea516df11ce7d5488f41b551eaa510848619"
+      },
+      "functionalitySymbols": [
+        "SettingsCenter",
+        "dpapi",
+        "protectSecret",
+        "unprotectSecret"
+      ],
+      "directDependencies": [
+        "dist/src/core/model-config.js",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/doubao-image.js",
+        "dist/src/core/memory-extractor.js",
+        "dist/src/core/migrate-v2.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/settings-center.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/store.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/store.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "4dce6333d69aeb7133d179dd0d4f116a9c31345f860161d0c2a3d5dca7955a7f"
+      },
+      "functionalitySymbols": [
+        "StateStore",
+        "newId",
+        "nowIso",
+        "emptyState"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js",
+        "dist/src/core/state-machine.js",
+        "node:crypto",
+        "node:events",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/cli.js",
+        "dist/src/core/agent-handoff-coordinator.js",
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/ai-plan-repair.js",
+        "dist/src/core/ai-planner.js",
+        "dist/src/core/approvals.js",
+        "dist/src/core/budget-manager.js",
+        "dist/src/core/context-manager.js",
+        "dist/src/core/demo.js",
+        "dist/src/core/engineering-rules.js",
+        "dist/src/core/orchestration-service.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/core/planner.js",
+        "dist/src/core/recovery.js",
+        "dist/src/core/review.js",
+        "dist/src/core/scheduler.js",
+        "dist/src/core/supervisor/qwen-commander.js",
+        "dist/src/core/test-runner.js",
+        "dist/src/core/visual/session-manager.js",
+        "dist/src/core/workspace.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/store.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/supervisor/gpt-supervisor.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/supervisor/gpt-supervisor.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "0585233a19bcc5631b8e2145d54778c8dd0243e62b51be172e1a2472c29a1f44"
+      },
+      "functionalitySymbols": [
+        "GptSupervisor",
+        "GptUnavailableError",
+        "GptResponseError",
+        "OpenAiGptProvider"
+      ],
+      "directDependencies": [
+        "dist/src/core/model-config.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/gpt-reviewer.js",
+        "dist/src/core/providers/openai.js",
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/supervisor/gpt-supervisor.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/supervisor/qwen-commander.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/supervisor/qwen-commander.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "03b8a7fd3ad675b9b87a29f8e2edf83cead8faa7d7b4ea6baea47ed2e20d91ea"
+      },
+      "functionalitySymbols": [
+        "QwenCommander",
+        "stripFence",
+        "calibrateFinding",
+        "assertFindingEvidence"
+      ],
+      "directDependencies": [
+        "dist/src/core/delivery-contract.js",
+        "dist/src/core/providers/qwen-provider.js",
+        "dist/src/core/review-schema.js",
+        "dist/src/core/store.js"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/supervisor/qwen-commander.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/task-executor.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/task-executor.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "ebf056c8745fac3755d7be4354d77bf5c8c2eb1efd03090affea513765d3827c"
+      },
+      "functionalitySymbols": [
+        "TaskExecutor"
+      ],
+      "directDependencies": [],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/worker/worker-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/task-executor.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/test-runner.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/test-runner.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "b62ee17084effac125296d9ba2460dec31517f7dbd8f54c32e60e977fdf84bb0"
+      },
+      "functionalitySymbols": [
+        "verifyChangedFiles",
+        "runAcceptance"
+      ],
+      "directDependencies": [
+        "dist/src/core/exec.js",
+        "dist/src/core/security.js",
+        "dist/src/core/store.js",
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/agent-runtime.js",
+        "dist/src/core/demo.js",
+        "dist/src/worker/worker-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/test-runner.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/tls.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/tls.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "fe5932cb379fd87a5b2fade72edcd6b034c3b8270437e8fbc1e6ecf12f89cfba"
+      },
+      "functionalitySymbols": [
+        "ensureTls",
+        "tlsStatus",
+        "findOpenSsl"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js",
+        "dist/src/supervisor-main.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/tool-actions.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/tool-actions.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "1a22535e17a2ea331db8f51599be730d4a70c50427c4ba45dbffcba263521ef7"
+      },
+      "functionalitySymbols": [
+        "applyToolActions",
+        "permissionSet"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js"
+      ],
+      "knownCallers": [
+        "dist/src/core/providers/claude.js",
+        "dist/src/core/providers/deepseek.js",
+        "dist/src/core/providers/openai.js",
+        "dist/src/core/providers/qwen-provider.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/tunnel.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/tunnel.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "1102de76bad5af8454af596f4a8762bfb239ad6bc3609d90574115586e46789b"
+      },
+      "functionalitySymbols": [
+        "TunnelService"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/server.js"
+      ],
+      "typescript": null,
+      "typeRecovery": "Add typed declarations when a TypeScript consumer is introduced; preserve current JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/workbuddy-quota.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/workbuddy-quota.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "e9a8f40258c8fd283c7be041cfa4df224fcf1efe103e9573d968539d1d83b304"
+      },
+      "functionalitySymbols": [
+        "readWorkBuddyQuota",
+        "workBuddyRunning",
+        "ensureDebugPort",
+        "getJson"
+      ],
+      "directDependencies": [
+        "node:child_process",
+        "node:fs",
+        "node:http",
+        "ws"
+      ],
+      "knownCallers": [
+        "dist/src/core/quota-bridge.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/workbuddy-quota.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "medium",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/core/workspace.js",
+      "maintenanceInput": "recovery/release-source/dist/src/core/workspace.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "7ce3e75c8f34fc57388534d80b0722237bda7b790571c178ee518b2ad06b9b1f"
+      },
+      "functionalitySymbols": [
+        "WorkspaceManager",
+        "WorkspaceError",
+        "git"
+      ],
+      "directDependencies": [
+        "dist/src/core/security.js",
+        "dist/src/core/source-protection.js",
+        "dist/src/core/store.js",
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "dist/src/core/demo.js",
+        "dist/src/core/orchestration-service.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/server.js",
+        "dist/src/worker/worker-main.js"
+      ],
+      "typescript": {
+        "candidate": "src/core/workspace.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/server.js",
+      "maintenanceInput": "recovery/release-source/dist/src/server.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "034b3946f0d38767abb5b84f839304425370e2d89843ee593f5a14221b04b3c8"
+      },
+      "functionalitySymbols": [
+        "startServer",
+        "validateDispatchDependencies",
+        "validateVideoDispatch",
+        "readWorkbuddyCreditDays",
+        "writeJson",
+        "readBody",
+        "serveStatic",
+        "publicState",
+        "projectPath",
+        "listProjectFiles",
+        "gitOutput"
+      ],
+      "directDependencies": [
+        "../../package.json",
+        "dist/src/core/agent-health.js",
+        "dist/src/core/agent-memory.js",
+        "dist/src/core/agent-permissions.js",
+        "dist/src/core/ai-plan-repair.js",
+        "dist/src/core/ai-planner.js",
+        "dist/src/core/approvals.js",
+        "dist/src/core/auth.js",
+        "dist/src/core/budget-manager.js",
+        "dist/src/core/budget-settings.js",
+        "dist/src/core/budget.js",
+        "dist/src/core/chat-attachments.js",
+        "dist/src/core/codex-chat.js",
+        "dist/src/core/codex-reviewer.js",
+        "dist/src/core/collaboration.js",
+        "dist/src/core/connectors/registry.js",
+        "dist/src/core/context-config.js",
+        "dist/src/core/context-manager.js",
+        "dist/src/core/cost-policy.js",
+        "dist/src/core/cost-report.js",
+        "dist/src/core/delivery-contract.js",
+        "dist/src/core/demo.js",
+        "dist/src/core/dreamina.js",
+        "dist/src/core/engineering-rules.js",
+        "dist/src/core/gpt-reviewer.js",
+        "dist/src/core/liveware.js",
+        "dist/src/core/manual-plans.js",
+        "dist/src/core/memory-extractor.js",
+        "dist/src/core/model-config.js",
+        "dist/src/core/model-registry.js",
+        "dist/src/core/model-rules.js",
+        "dist/src/core/moments.js",
+        "dist/src/core/office-generator.js",
+        "dist/src/core/orchestration-service.js",
+        "dist/src/core/orchestrator.js",
+        "dist/src/core/plan-store.js",
+        "dist/src/core/plan-validator.js",
+        "dist/src/core/planner.js",
+        "dist/src/core/primary-recovery.js",
+        "dist/src/core/provider-connection-status.js",
+        "dist/src/core/provider-probe.js",
+        "dist/src/core/providers/claude.js",
+        "dist/src/core/providers/codex.js",
+        "dist/src/core/providers/deepseek.js",
+        "dist/src/core/providers/openai.js",
+        "dist/src/core/providers/qwen-provider.js",
+        "dist/src/core/providers/scripted.js",
+        "dist/src/core/providers/workbuddy.js",
+        "dist/src/core/public-ideas.js",
+        "dist/src/core/push.js",
+        "dist/src/core/quota-bridge.js",
+        "dist/src/core/recovery.js",
+        "dist/src/core/remote-access.js",
+        "dist/src/core/research.js",
+        "dist/src/core/review.js",
+        "dist/src/core/run-queue.js",
+        "dist/src/core/security.js",
+        "dist/src/core/settings-center.js",
+        "dist/src/core/store.js",
+        "dist/src/core/supervisor/gpt-supervisor.js",
+        "dist/src/core/supervisor/qwen-commander.js",
+        "dist/src/core/task-progress.js",
+        "dist/src/core/tls.js",
+        "dist/src/core/token-budget.js",
+        "dist/src/core/tunnel.js",
+        "dist/src/core/visual/session-manager.js",
+        "dist/src/core/workbuddy-gateway.js",
+        "dist/src/core/worker/worker-registry.js",
+        "dist/src/core/worker/worker-supervisor.js",
+        "dist/src/core/workspace.js",
+        "dist/src/management.js",
+        "node:child_process",
+        "node:fs",
+        "node:http",
+        "node:https",
+        "node:os",
+        "node:path",
+        "node:perf_hooks",
+        "node:url"
+      ],
+      "knownCallers": [
+        "dist/src/cli.js",
+        "dist/src/supervisor-main.js",
+        "desktop/main.js (development entry); dashboard (HTTP/SSE)"
+      ],
+      "typescript": {
+        "candidate": "src/server.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    },
+    {
+      "output": "dist/src/supervisor-main.js",
+      "maintenanceInput": "recovery/release-source/dist/src/supervisor-main.js",
+      "provenance": {
+        "kind": "verified installed 2.0.1 runtime",
+        "backupManifest": "F25F8BD177E267F495093DE0E86B513C0D33325FDC2AEC2C22DF2EBE40B32BBA",
+        "sha256": "a17cdbb6b7f91c855a4166f957f4579d2ae0e3d24a71c374f4732da78a3512d5"
+      },
+      "functionalitySymbols": [
+        "log",
+        "main"
+      ],
+      "directDependencies": [
+        "dist/src/core/auth.js",
+        "dist/src/core/remote-access.js",
+        "dist/src/core/tls.js",
+        "dist/src/server.js",
+        "node:fs",
+        "node:path"
+      ],
+      "knownCallers": [
+        "desktop/main.js (process entry)"
+      ],
+      "typescript": {
+        "candidate": "src/supervisor-main.ts",
+        "commit": "754e501b2204a706e9422e07005143c39f271a06",
+        "exact": false
+      },
+      "typeRecovery": "Reconcile exported types with recovered runtime before replacing JavaScript.",
+      "risk": "high",
+      "maintenance": "Edit the verified recovery input on the recovery branch, with runtime regression. Replace with TypeScript only after functional parity."
+    }
+  ]
+}
