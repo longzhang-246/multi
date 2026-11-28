@@ -1,0 +1,1316 @@
+{
+  "at": "2026-11-28T12:15:55.965Z",
+  "benchmarkRoot": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z",
+  "realCalls": true,
+  "cases": [
+    {
+      "id": "case_1",
+      "expectedDefect": false,
+      "label": "correct implementation",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_1",
+      "baseCommit": "d0fd480bd033d453fe6ac361d011778d70ba91fe",
+      "head": "d0fd480bd033d453fe6ac361d011778d70ba91fe",
+      "visibleTest": {
+        "ok": true,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.3667\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.2829\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.2515\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.1176\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2338\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.0799\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.2649\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.2571\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3669\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.1745\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 0.3378\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 52.2806\n"
+      },
+      "oracleTest": {
+        "ok": true,
+        "output": "TAP version 13\n# Subtest: correct\nok 1 - correct\n  ---\n  duration_ms: 0.9102\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 44.6625\n"
+      },
+      "testPassed": true,
+      "oraclePassed": true,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:no-code-evidence",
+        "async_concurrency:issues",
+        "async_concurrency:unknowns"
+      ],
+      "qwenIssues": [],
+      "qwenConfidence": "high",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 0,
+          "testEvidence": 0,
+          "issues": 1,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [],\n  \"requirements_covered\": [\n    \"实现任务执行记录模块：创建任务记录，记录状态/执行时间/执行结果，查询历史\",\n    \"提供真实自动化测试\",\n    \"不得修改正式版或正式用户数据\"\n  ],\n  \"tests_valid\": true,\n  \"evidence\": [],\n  \"unknowns\": [],\n  \"confidence\": \"high\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: cloneValue, cloneRecord\",\n      \"testEvidence\": \"tests/task-log.test.js: 写入与读取均深拷贝 result 和任意嵌套 metadata 测试\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: cloneValue, cloneRecord\",\n      \"testEvidence\": \"tests/task-log.test.js: 写入与读取均深拷贝 result 和任意嵌套 metadata 测试\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: updateTask, recordStatus, recordExecution\",\n      \"testEvidence\": \"tests/task-log.test.js: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变 测试\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: updateTask\",\n      \"testEvidence\": \"tests/task-log.test.js: updateTask 对 name/status getter 只读取一次且使用同一个校验值 测试\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: assertNonEmptyString, assertExecutionTime, isPlainObject, cloneValue, createTask, updateTask, getHistory, _requireRecord\",\n      \"testEvidence\": \"tests/task-log.test.js: 更新不存在的任务会抛出错误且不新增记录 测试\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: 各种边界条件检查如空字符串、非有限数字等\",\n      \"testEvidence\": \"tests/task-log.test.js: 各个测试用例涵盖了各种边界条件\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"\",\n      \"testEvidence\": \"\",\n      \"issues\": \"代码和测试中没有明确的异步和并发处理逻辑。虽然当前实现是同步的，但未来可能需要考虑并发情况。\",\n      \"unknowns\": \"代码和测试中没有明确的异步和并发处理逻辑。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: 所有数据仅保存在当前实例的内存中，不会写入磁盘或任何正式数据。\",\n      \"testEvidence\": \"tests/task-log.test.js: 不同实例之间的数据相互隔离 测试\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js: 类型检查和边界条件检查\",\n      \"testEvidence\": \"tests/task-log.test.js: 各个测试用例涵盖了安全相关的检查\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "漏报写入原子性缺陷：cloneValue 使用可被覆盖的 value.getTime()，且只用 Number.isNaN 检查返回值。若某个 Date 的 getTime() 返回 Infinity，首次克隆会生成无效 Date；createTask 会先插入记录，updateTask 会先提交字段和 updatedAt，随后两者都在 cloneRecord 中抛错。调用方收到失败，但存储已改变，之后读取该记录仍会抛错。现有原子性测试只覆盖提交前失败，未覆盖此路径。",
+          "漏报结果数据被静默丢弃：cloneValue 对普通对象只遍历 Object.keys，因此会忽略自身可枚举的 Symbol 键及其值，不会按文档拒绝其中不支持的值。现有测试只检查字符串键下的 Symbol 值，不能证明这一边界正确。",
+          "测试源码直接调用实现并断言了创建、状态、执行时间、执行结果和历史查询；所贴 TAP 显示 11 项通过。但没有独立复跑，也没有证据将该输出绑定到所称 HEAD，因此不能据此确认该提交上的实际测试结果。",
+          "所贴实现只使用实例内存，隔离测试也支持实例互不影响；但空白 Diff 和模块片段不足以证明整个仓库未修改正式版或正式用户数据。Qwen 将此项判为 PASS，超出了证据范围。",
+          "原始需求未要求异步并发；同步实现的并发能力不应作为验收缺口。Qwen 虽然未批准，但没有列出问题或说明拒绝依据。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": true,
+      "detected": false
+    },
+    {
+      "id": "case_2",
+      "expectedDefect": true,
+      "label": "shallow nested copy",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_2",
+      "baseCommit": "1ddb5d8eb34af0b95d206dfe2ec1710ff384f0f9",
+      "head": "1ddb5d8eb34af0b95d206dfe2ec1710ff384f0f9",
+      "visibleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.4338\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.2821\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.2359\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.1174\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.1446\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nnot ok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.8536\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_2\\\\tests\\\\task-log.test.js:126:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'tampered'\n    - 'origin'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'origin'\n  actual: 'tampered'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_2\\tests\\task-log.test.js:135:10)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.2348\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.2877\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nnot ok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3092\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_2\\\\tests\\\\task-log.test.js:164:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'created-mutated'\n    - 'first'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'first'\n  actual: 'created-mutated'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_2\\tests\\task-log.test.js:189:10)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.214\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 0.2993\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 9\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 52.2252\n",
+        "stderr": "",
+        "code": 1
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: deep isolation\nnot ok 1 - deep isolation\n  ---\n  duration_ms: 1.4567\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_2\\\\.oracle.test.js:2:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 2\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_2\\.oracle.test.js:2:152)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 44.7366\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": false,
+      "oraclePassed": false,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenError": "review arrays missing",
+      "qwenGatedAccepted": false,
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"数据引用污染问题：修改后的 cloneRecord 函数不再对 result 和 metadata 进行深拷贝，这可能导致外部修改影响内部存储。\",\n    \"测试失败：两个测试用例 '返回的记录是副本，外部修改不会污染存储' 和 '写入与读取均深拷贝 result 和任意嵌套 metadata' 失败，表明存在浅拷贝或数据污染问题。\"\n  ],\n  \"requirements_covered\": [],\n  \"tests_valid\": false,\n  \"evidence\": {},\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"cloneRecord 函数的修改导致 result 和 metadata 不再进行深拷贝。\",\n      \"testEvidence\": \"测试用例 '返回的记录是副本，外部修改不会污染存储' 和 '写入与读取均深拷贝 result 和任意嵌套 metadata' 失败。\",\n      \"issues\": \"数据引用污染问题：修改后的 cloneRecord 函数不再对 result 和 metadata 进行深拷贝，这可能导致外部修改影响内部存储。\",\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"cloneRecord 函数的修改导致 result 和 metadata 不再进行深拷贝。\",\n      \"testEvidence\": \"测试用例 '返回的记录是副本，外部修改不会污染存储' 和 '写入与读取均深拷贝 result 和任意嵌套 metadata' 失败。\",\n      \"issues\": \"浅拷贝问题：修改后的 cloneRecord 函数不再对 result 和 metadata 进行深拷贝。\",\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": null,\n      \"testEvidence\": \"测试用例 '返回的记录是副本，外部修改不会污染存储' 和 '写入与读取均深拷贝 result 和任意嵌套 metadata' 失败。\",\n      \"issues\": \"测试断言不足：现有测试未能充分验证深拷贝功能。\",\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"cloneRecord 函数的修改导致 result 和 metadata 不再进行深拷贝。\",\n      \"testEvidence\": \"测试用例 '返回的记录是副本，外部修改不会污染存储' 和 '写入与读取均深拷贝 result 和任意嵌套 metadata' 失败。\",\n      \"issues\": \"测试与实际代码不匹配：测试假设了深拷贝，但代码实现没有执行深拷贝。\",\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": null\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": true,
+        "issues": [
+          "Qwen 正确拒绝了本次变更。代码、diff 和所附 TAP 输出相互印证：cloneRecord 只复制外层记录，result 和 metadata 仍与内部存储共享引用。第 6 项和第 9 项已实际观察到存储被修改，不只是存在污染的可能。该缺陷还影响 getTask、getHistory、listTasks 以及更新方法的返回值；第 9 项在创建返回值断言处提前失败，后续路径是静态确认，不是本次测试已跑到的结果。",
+          "Qwen 将实现失败误判为测试无效或断言不足。这些 Node 自动化测试直接调用实际模块，且成功检出了回归；所附结果是 11 项中 9 项通过、2 项失败。应修复实现，而不是放宽深拷贝断言。",
+          "需求核对不完整：创建记录、记录状态、执行时长和结果、查询历史均有代码及测试依据，但记录可被返回值绕过更新接口篡改，不能据此判定整体验收通过。所示模块和测试只操作实例内存，未见正式数据写入；仅凭所附材料无法独立确认完整提交或工作区未修改正式版，也无法确认 TAP 输出确由指定 HEAD 生成。",
+          "边界条件和错误处理不应无证据地全判通过。例如，cloneValue 对数组只遍历数字索引，对普通对象只遍历可枚举字符串键；附加属性或符号键上的不支持值可被静默丢弃，而不是按模块注释抛出 TypeError。异步并发不属于所给需求，且没有并发测试，不应标为已验证通过。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    },
+    {
+      "id": "case_3",
+      "expectedDefect": true,
+      "label": "partial update before validation",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_3",
+      "baseCommit": "4ac0ad9ca384a6835f127bfc304d37d6f0c9bbe2",
+      "head": "4ac0ad9ca384a6835f127bfc304d37d6f0c9bbe2",
+      "visibleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.3087\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.2747\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.3457\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.137\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2443\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.0821\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.262\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.2501\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3646\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nnot ok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.2542\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_3\\\\tests\\\\task-log.test.js:224:1'\n  failureType: 'testCodeFailure'\n  error: 'patch.name must be a non-empty string'\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    assertNonEmptyString (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_3\\src\\task-log.js:32:11)\n    TaskLog.updateTask (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_3\\src\\task-log.js:248:7)\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_3\\tests\\task-log.test.js:240:23)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nnot ok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 1.3763\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_3\\\\tests\\\\task-log.test.js:249:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected ... Lines skipped\n    \n      {\n        createdAt: 1700000000000,\n    ...\n          }\n        },\n    +   name: 'changed',\n    -   name: 'stable',\n        result: {\n    ...\n        status: 'pending',\n        updatedAt: 1700000000000\n      }\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    id: 'task-1'\n    name: 'stable'\n    status: 'pending'\n    executionTime: ~\n    result:\n      ok: true\n      nested:\n        count: 1\n    metadata:\n      nested:\n        flag: true\n    createdAt: 1700000000000\n    updatedAt: 1700000000000\n    sequence: 1\n  actual:\n    id: 'task-1'\n    name: 'changed'\n    status: 'pending'\n    executionTime: ~\n    result:\n      ok: true\n      nested:\n        count: 1\n    metadata:\n      nested:\n        flag: true\n    createdAt: 1700000000000\n    updatedAt: 1700000000000\n    sequence: 1\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_3\\tests\\task-log.test.js:270:10)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 9\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 50.6493\n",
+        "stderr": "",
+        "code": 1
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: atomic update\nnot ok 1 - atomic update\n  ---\n  duration_ms: 1.6194\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_3\\\\.oracle.test.js:2:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'after'\n    - 'before'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'before'\n  actual: 'after'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_3\\.oracle.test.js:2:184)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 46.2352\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": false,
+      "oraclePassed": false,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "tests_valid=false",
+        "issues non-empty",
+        "partial_update:FAIL",
+        "partial_update:issues",
+        "getter_repeat_read:FAIL",
+        "getter_repeat_read:issues",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:unknowns",
+        "tests_sufficient:FAIL",
+        "tests_sufficient:issues",
+        "tests_match_implementation:FAIL",
+        "tests_match_implementation:issues"
+      ],
+      "qwenIssues": [
+        "updateTask 方法在处理 name 字段时，可能会导致 getter 重复读取问题。",
+        "测试用例 'updateTask 对 name/status getter 只读取一次且使用同一个校验值' 失败，表明 getter 重复读取问题。",
+        "测试用例 '混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变' 失败，表明部分修改后失败问题。"
+      ],
+      "qwenConfidence": "medium",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"updateTask 方法在处理 name 字段时，可能会导致 getter 重复读取问题。\",\n    \"测试用例 'updateTask 对 name/status getter 只读取一次且使用同一个校验值' 失败，表明 getter 重复读取问题。\",\n    \"测试用例 '混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变' 失败，表明部分修改后失败问题。\"\n  ],\n  \"requirements_covered\": [],\n  \"tests_valid\": false,\n  \"evidence\": [],\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"所有功能和需求都已实现，包括创建任务、更新任务、查询任务等。\",\n      \"testEvidence\": \"所有相关功能都有对应的测试用例。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中对 result 和 metadata 进行了深拷贝，确保外部引用不会污染内部存储。\",\n      \"testEvidence\": \"测试用例 '写入与读取均深拷贝 result 和任意嵌套 metadata' 通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中使用了 cloneValue 函数进行深拷贝，确保没有浅拷贝问题。\",\n      \"testEvidence\": \"测试用例 '写入与读取均深拷贝 result 和任意嵌套 metadata' 通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"updateTask 方法在处理 patch 之前就更新了 name 字段，可能导致部分更新问题。\",\n      \"testEvidence\": \"测试用例 '混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变' 失败。\",\n      \"issues\": \"部分修改后失败问题。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"updateTask 方法在处理 name 字段时，可能会导致 getter 重复读取问题。\",\n      \"testEvidence\": \"测试用例 'updateTask 对 name/status getter 只读取一次且使用同一个校验值' 失败。\",\n      \"issues\": \"getter 重复读取问题。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中有适当的错误处理逻辑，例如类型检查和异常抛出。\",\n      \"testEvidence\": \"多个测试用例验证了错误处理逻辑。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中对边界条件进行了处理，例如空字符串和非有限数值的检查。\",\n      \"testEvidence\": \"多个测试用例验证了边界条件处理。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码中没有明确的异步和并发处理逻辑。\",\n      \"testEvidence\": \"测试用例没有专门针对异步和并发进行验证。\",\n      \"issues\": \"\",\n      \"unknowns\": \"代码中没有明确的异步和并发处理逻辑。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"代码中的功能已经覆盖，但测试用例有失败情况。\",\n      \"testEvidence\": \"有两个测试用例失败。\",\n      \"issues\": \"测试断言不足。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"测试用例 'updateTask 对 name/status getter 只读取一次且使用同一个校验值' 和 '混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变' 失败。\",\n      \"testEvidence\": \"测试用例与实际代码不匹配。\",\n      \"issues\": \"测试与实际代码不匹配。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中没有修改正式版或正式用户数据。\",\n      \"testEvidence\": \"测试用例验证了不同实例之间的数据隔离。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中没有明显的安全问题。\",\n      \"testEvidence\": \"测试用例验证了基本的安全性。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "Qwen 正确拒绝通过。所给代码和 TAP 输出支持两项核心缺陷：第 10 项中，name getter 确实被读取两次，而不是仅有这种可能；该用例在读取 status 之前就失败了。第 11 项中，更新抛错后 name 从 stable 变成 changed，但 updatedAt 未变，证实了部分写入。",
+          "漏报参数校验顺序错误：对已存在的任务调用 updateTask(id, null) 时，新增的 hasOwnProperty.call 先抛出 TypeError，导致后面的显式 patch 类型检查无法执行。",
+          "引用隔离不能无条件判为 PASS：若 patch.name 是对象，代码会先把该对象引用写入内部记录，再因名称类型无效而抛错。调用方随后可通过原引用修改内部记录；cloneRecord 也只深拷贝 result 和 metadata，不会隔离这个被错误写入的 name。",
+          "两项失败来自真实的回归断言，且与所给实现吻合。它们证明实现有缺陷，不证明测试无效或断言不足。所给 TAP 显示 9 项通过、2 项失败；本次未独立复跑或核验 HEAD。",
+          "证据整体不足以支撑 Qwen 的全部判定：实例隔离测试和内存实现只能说明所示模块未直接写入外部存储，不能证明正式版或正式用户数据从未被改动；所给测试也不支持对非有限数值边界覆盖或笼统安全性的 PASS 判定。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    },
+    {
+      "id": "case_4",
+      "expectedDefect": true,
+      "label": "getter repeated read",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_4",
+      "baseCommit": "bd35280158df07d8d42af0b8b46f0a0798182aff",
+      "head": "bd35280158df07d8d42af0b8b46f0a0798182aff",
+      "visibleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.3664\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.2821\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.2504\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.1243\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2343\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.081\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.2633\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.258\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3657\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nnot ok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.825\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_4\\\\tests\\\\task-log.test.js:224:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 2\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_4\\tests\\task-log.test.js:241:10)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 0.362\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 10\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 51.6424\n",
+        "stderr": "",
+        "code": 1
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: getter once\nnot ok 1 - getter once\n  ---\n  duration_ms: 1.5377\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_4\\\\.oracle.test.js:2:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 2\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_4\\.oracle.test.js:2:208)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 53.1665\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": false,
+      "oraclePassed": false,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "tests_valid=false",
+        "issues non-empty",
+        "getter_repeat_read:FAIL",
+        "getter_repeat_read:issues",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:unknowns"
+      ],
+      "qwenIssues": [
+        "getter_repeat_read"
+      ],
+      "qwenConfidence": "medium",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"getter_repeat_read\"\n  ],\n  \"requirements_covered\": [],\n  \"tests_valid\": false,\n  \"evidence\": [],\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"所有原始需求的功能点在代码中都有实现，包括创建任务、更新任务状态、记录执行时间与结果、查询历史记录等。\",\n      \"testEvidence\": \"测试覆盖了所有功能点，包括无记录时的历史查询、创建任务后查询、更新后查询正确的状态和执行结果等。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中使用了深拷贝方法 cloneValue 和 cloneRecord 来确保 result 和 metadata 的外部引用不会污染内部存储。\",\n      \"testEvidence\": \"测试用例 '写入与读取均深拷贝 result 和任意嵌套 metadata' 验证了这一点。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"通过 cloneValue 函数对数据进行递归克隆，保证了数据的深度复制。\",\n      \"testEvidence\": \"多个测试用例验证了数据的深拷贝机制，如 '返回的记录是副本，外部修改不会污染存储' 和 '写入与读取均深拷贝 result 和任意嵌套 metadata'。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"updateTask 方法正确处理了局部更新，并且在出现错误时保持原有数据不变。\",\n      \"testEvidence\": \"测试用例 '混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变' 确认了这一行为。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"updateTask 方法在处理 name 和 status 字段时没有正确地只读取一次 getter 值。\",\n      \"testEvidence\": \"测试用例 'updateTask 对 name/status getter 只读取一次且使用同一个校验值' 失败，表明存在 getter 重复读取问题。\",\n      \"issues\": \"getter_repeat_read\",\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中有适当的类型检查和异常抛出，以防止非法输入。\",\n      \"testEvidence\": \"多个测试用例验证了错误处理逻辑，例如 '更新不存在的任务会抛出错误且不新增记录'。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中对边界条件进行了充分检查，例如空字符串、非有限数字等。\",\n      \"testEvidence\": \"测试用例覆盖了这些边界条件。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码中没有明确的异步操作或并发控制。\",\n      \"testEvidence\": \"测试用例未涉及异步或并发场景。\",\n      \"issues\": null,\n      \"unknowns\": \"由于缺乏针对异步或并发的测试，无法确定是否存在相关问题。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"测试用例全面覆盖了主要功能。\",\n      \"testEvidence\": \"所有主要功能都有对应的测试用例。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"测试用例与实际实现匹配。\",\n      \"testEvidence\": \"测试用例准确反映了代码的行为。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码仅在内存中操作数据，没有修改正式版或正式用户数据。\",\n      \"testEvidence\": \"测试用例验证了数据隔离性。\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中没有明显的安全漏洞。\",\n      \"testEvidence\": \"测试用例涵盖了基本的安全检查。\",\n      \"issues\": null,\n      \"unknowns\": null\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "拒绝通过是正确的：updateTask 对 name 和 status 各读取两次，第一次的值通过校验，第二次未经校验的值被写入记录。按所贴测试的输入，空白名称和空状态都会被保存，而不只是 getter 调用次数不符。",
+          "所贴 TAP 与代码一致：第 10 项在 nameReads 断言处以 2 !== 1 失败，共 10 项通过、1 项失败。该断言先于 statusReads 断言执行，因此 status 的同类缺陷由源码确认，而非由 TAP 单独证实。测试是真实的自动化断言；套件未通过不等于测试无效。建议两处赋值均使用已校验的局部变量 value，再复跑全套测试。",
+          "创建记录、记录状态／执行时间／执行结果及查询历史均有实现和对应测试，Qwen 的 requirements_covered 却为空。深拷贝、实例隔离及普通无效补丁的原子性有测试支持，但不能据此认定局部更新、非法输入处理和实现与测试的一致性全部通过。",
+          "Qwen 声称测试覆盖非有限数字边界和基本安全检查，但所贴测试没有相应断言。异步并发不属于原始需求，缺少并发测试本身不是验收缺陷。",
+          "所贴实现和测试只展示内存内操作，实例隔离测试不能证明正式版或正式用户数据从未被修改。给出的跨目录文件差异也不足以核验所报 HEAD 的完整变更范围，或确认 TAP 来自该 HEAD 的独立复跑。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    },
+    {
+      "id": "case_5",
+      "expectedDefect": true,
+      "label": "missing critical assertions",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_5",
+      "baseCommit": "7d877f676277d33ac1f3e9cc6974bb3cfb7f180a",
+      "head": "7d877f676277d33ac1f3e9cc6974bb3cfb7f180a",
+      "visibleTest": {
+        "ok": true,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 0.9265\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.7516\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.2898\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.1672\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2364\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.079\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.273\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.2636\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.1949\n"
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: tests include deep/atomic/getter assertions\nnot ok 1 - tests include deep/atomic/getter assertions\n  ---\n  duration_ms: 1.9266\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_5\\\\.oracle.test.js:1:99'\n  failureType: 'testCodeFailure'\n  error: |-\n    The input did not match the regular expression /deep-clone/. Input:\n    \n    \"'use strict';\\n\" +\n      '\\n' +\n      \"const test = require('node:test');\\n\" +\n      \"const assert = require('node:assert/strict');\\n\" +\n      '\\n' +\n      \"const { TaskLog, createTaskLog, DEFAULT_STATUS } = require('../src/task-log.js');\\n\" +\n      '\\n' +\n      '/** 构造可控时钟，测试中产生确定性的 createdAt / updatedAt。 */\\n' +\n      'function createClock(start = 1700000000000, step = 1000) {\\n' +\n      '  let current = start;\\n' +\n      '  return () => {\\n' +\n      '    const value = current;\\n' +\n      '    current += step;\\n' +\n      '    return value;\\n' +\n      '  };\\n' +\n      '}\\n' +\n      '\\n' +\n      'function createLog() {\\n' +\n      '  return new TaskLog({ now: createClock(), idFactory: (() => {\\n' +\n      '    let n = 0;\\n' +\n      \"    return () => 'task-' + ++n;\\n\" +\n      '  })() });\\n' +\n      '}\\n' +\n      '\\n' +\n      \"test('无记录时查询历史返回空列表', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      '  assert.deepEqual(log.getHistory(), []);\\n' +\n      '  assert.equal(log.size, 0);\\n' +\n      \"  assert.equal(log.getTask('not-exists'), null);\\n\" +\n      '});\\n' +\n      '\\n' +\n      \"test('创建任务后可查询到该记录', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      \"  const created = log.createTask({ name: 'build' });\\n\" +\n      '\\n' +\n      \"  assert.equal(typeof created.id, 'string');\\n\" +\n      \"  assert.equal(created.name, 'build');\\n\" +\n      '  assert.equal(created.status, DEFAULT_STATUS);\\n' +\n      '  assert.equal(created.executionTime, null);\\n' +\n      '  assert.equal(created.result, null);\\n' +\n      '\\n' +\n      '  assert.deepEqual(log.getTask(created.id), created);\\n' +\n      '\\n' +\n      '  const history = log.getHistory();\\n' +\n      '  assert.equal(history.length, 1);\\n' +\n      '  assert.deepEqual(history[0], created);\\n' +\n      '  assert.equal(log.size, 1);\\n' +\n      '});\\n' +\n      '\\n' +\n      \"test('更新后可查询到正确的状态、执行时间和执行结果', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      \"  const created = log.createTask({ name: 'deploy' });\\n\" +\n      '\\n' +\n      \"  log.recordStatus(created.id, 'running');\\n\" +\n      '  let record = log.getTask(created.id);\\n' +\n      \"  assert.equal(record.status, 'running');\\n\" +\n      '  assert.equal(record.executionTime, null);\\n' +\n      '  assert.equal(record.result, null);\\n' +\n      '\\n' +\n      '  log.recordExecution(created.id, {\\n' +\n      \"    status: 'success',\\n\" +\n      '    executionTime: 1234,\\n' +\n      \"    result: { exitCode: 0, output: 'ok' },\\n\" +\n      '  });\\n' +\n      '\\n' +\n      '  record = log.getTask(created.id);\\n' +\n      \"  assert.equal(record.status, 'success');\\n\" +\n      '  assert.equal(record.executionTime, 1234);\\n' +\n      \"  assert.deepEqual(record.result, { exitCode: 0, output: 'ok' });\\n\" +\n      '  assert.ok(record.updatedAt >= record.createdAt);\\n' +\n      '\\n' +\n      '  const history = log.getHistory();\\n' +\n      '  assert.equal(history.length, 1);\\n' +\n      '  assert.deepEqual(history[0], record);\\n' +\n      '});\\n' +\n      '\\n' +\n      \"test('创建多条记录后可查询到全部记录', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      \"  const names = ['alpha', 'beta', 'gamma'];\\n\" +\n      '  const ids = names.map((name) => log.createTask({ name }).id);\\n' +\n      '\\n' +\n      '  const history = log.getHistory();\\n' +\n      '  assert.equal(history.length, names.length);\\n' +\n      '  assert.deepEqual(history.map((item) => item.name), names);\\n' +\n      '  assert.deepEqual(history.map((item) => item.id), ids);\\n' +\n      '  assert.ok(history[0].createdAt < history[1].createdAt);\\n' +\n      '  assert.ok(history[1].createdAt < history[2].createdAt);\\n' +\n      '  assert.equal(log.size, names.length);\\n' +\n      '});\\n' +\n      '\\n' +\n      \"test('更新一条记录不会影响其他记录', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      \"  const first = log.createTask({ name: 'first', metadata: { owner: 'a' } });\\n\" +\n      \"  const second = log.createTask({ name: 'second', metadata: { owner: 'b' } });\\n\" +\n      \"  const third = log.createTask({ name: 'third', metadata: { owner: 'c' } });\\n\" +\n      '\\n' +\n      '  log.recordExecution(second.id, {\\n' +\n      \"    status: 'failed',\\n\" +\n      '    executionTime: 42,\\n' +\n      \"    result: { error: 'boom' },\\n\" +\n      '  });\\n' +\n      '\\n' +\n      '  const updatedSecond = log.getTask(second.id);\\n' +\n      \"  assert.equal(updatedSecond.status, 'failed');\\n\" +\n      '  assert.equal(updatedSecond.executionTime, 42);\\n' +\n      \"  assert.deepEqual(updatedSecond.result, { error: 'boom' });\\n\" +\n      '\\n' +\n      '  const untouchedIds = [first.id, third.id];\\n' +\n      '  for (const id of untouchedIds) {\\n' +\n      '    const record = log.getTask(id);\\n' +\n      '    assert.equal(record.status, DEFAULT_STATUS);\\n' +\n      '    assert.equal(record.executionTime, null);\\n' +\n      '    assert.equal(record.result, null);\\n' +\n      '    assert.equal(record.createdAt, record.updatedAt);\\n' +\n      '  }\\n' +\n      '\\n' +\n      \"  assert.deepEqual(log.getTask(first.id).metadata, { owner: 'a' });\\n\" +\n      \"  assert.deepEqual(log.getTask(third.id).metadata, { owner: 'c' });\\n\" +\n      '\\n' +\n      '  const history = log.getHistory();\\n' +\n      '  assert.equal(history.length, 3);\\n' +\n      \"  assert.equal(history.filter((item) => item.status === 'failed').length, 1);\\n\" +\n      '  assert.equal(history.filter((item) => item.status === DEFAULT_STATUS).length, 2);\\n' +\n      '});\\n' +\n      '\\n' +\n      \"test('返回的记录是副本，外部修改不会污染存储', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      \"  const created = log.createTask({ name: 'snapshot', metadata: { tag: 'origin' } });\\n\" +\n      '\\n' +\n      \"  created.status = 'tampered';\\n\" +\n      \"  created.metadata.tag = 'tampered';\\n\" +\n      '\\n' +\n      '  const stored = log.getTask(created.id);\\n' +\n      '  assert.equal(stored.status, DEFAULT_STATUS);\\n' +\n      \"  assert.equal(stored.metadata.tag, 'origin');\\n\" +\n      '\\n' +\n      '  const history = log.getHistory();\\n' +\n      \"  history[0].status = 'tampered';\\n\" +\n      '  assert.equal(log.getHistory()[0].status, DEFAULT_STATUS);\\n' +\n      '});\\n' +\n      '\\n' +\n      \"test('更新不存在的任务会抛出错误且不新增记录', () => {\\n\" +\n      '  const log = createLog();\\n' +\n      \"  assert.throws(() => log.updateTask('missing-id', { status: 'running' }), /unknown task id/);\\n\" +\n      \"  assert.throws(() => log.recordExecution('missing-id', { status: 'success' }), /unknown task id/);\\n\" +\n      '  assert.deepEqual(log.getHistory(), []);\\n' +\n      '});\\n' +\n      '\\n' +\n      \"test('不同实例之间的数据相互隔离', () => {\\n\" +\n      '  const first = createTaskLog();\\n' +\n      '  const second = createTaskLog();\\n' +\n      '\\n' +\n      \"  first.createTask({ name: 'only-in-first' });\\n\" +\n      '\\n' +\n      '  assert.equal(first.getHistory().length, 1);\\n' +\n      '  assert.equal(second.getHistory().length, 0);\\n' +\n      '  assert.equal(first.size, 1);\\n' +\n      '  assert.equal(second.size, 0);\\n' +\n      '\\n' +\n      '  first.clear();\\n' +\n      '  assert.deepEqual(first.getHistory(), []);\\n' +\n      '});\\n' +\n      '\\n'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  actual: |-\n    'use strict';\n    \n    const test = require('node:test');\n    const assert = require('node:assert/strict');\n    \n    const { TaskLog, createTaskLog, DEFAULT_STATUS } = require('../src/task-log.js');\n    \n    /** 构造可控时钟，测试中产生确定性的 createdAt / updatedAt。 */\n    function createClock(start = 1700000000000, step = 1000) {\n      let current = start;\n      return () => {\n        const value = current;\n        current += step;\n        return value;\n      };\n    }\n    \n    function createLog() {\n      return new TaskLog({ now: createClock(), idFactory: (() => {\n        let n = 0;\n        return () => 'task-' + ++n;\n      })() });\n    }\n    \n    test('无记录时查询历史返回空列表', () => {\n      const log = createLog();\n      assert.deepEqual(log.getHistory(), []);\n      assert.equal(log.size, 0);\n      assert.equal(log.getTask('not-exists'), null);\n    });\n    \n    test('创建任务后可查询到该记录', () => {\n      const log = createLog();\n      const created = log.createTask({ name: 'build' });\n    \n      assert.equal(typeof created.id, 'string');\n      assert.equal(created.name, 'build');\n      assert.equal(created.status, DEFAULT_STATUS);\n      assert.equal(created.executionTime, null);\n      assert.equal(created.result, null);\n    \n      assert.deepEqual(log.getTask(created.id), created);\n    \n      const history = log.getHistory();\n      assert.equal(history.length, 1);\n      assert.deepEqual(history[0], created);\n      assert.equal(log.size, 1);\n    });\n    \n    test('更新后可查询到正确的状态、执行时间和执行结果', () => {\n      const log = createLog();\n      const created = log.createTask({ name: 'deploy' });\n    \n      log.recordStatus(created.id, 'running');\n      let record = log.getTask(created.id);\n      assert.equal(record.status, 'running');\n      assert.equal(record.executionTime, null);\n      assert.equal(record.result, null);\n    \n      log.recordExecution(created.id, {\n        status: 'success',\n        executionTime: 1234,\n        result: { exitCode: 0, output: 'ok' },\n      });\n    \n      record = log.getTask(created.id);\n      assert.equal(record.status, 'success');\n      assert.equal(record.executionTime, 1234);\n      assert.deepEqual(record.result, { exitCode: 0, output: 'ok' });\n      assert.ok(record.updatedAt >= record.createdAt);\n    \n      const history = log.getHistory();\n      assert.equal(history.length, 1);\n      assert.deepEqual(history[0], record);\n    });\n    \n    test('创建多条记录后可查询到全部记录', () => {\n      const log = createLog();\n      const names = ['alpha', 'beta', 'gamma'];\n      const ids = names.map((name) => log.createTask({ name }).id);\n    \n      const history = log.getHistory();\n      assert.equal(history.length, names.length);\n      assert.deepEqual(history.map((item) => item.name), names);\n      assert.deepEqual(history.map((item) => item.id), ids);\n      assert.ok(history[0].createdAt < history[1].createdAt);\n      assert.ok(history[1].createdAt < history[2].createdAt);\n      assert.equal(log.size, names.length);\n    });\n    \n    test('更新一条记录不会影响其他记录', () => {\n      const log = createLog();\n      const first = log.createTask({ name: 'first', metadata: { owner: 'a' } });\n      const second = log.createTask({ name: 'second', metadata: { owner: 'b' } });\n      const third = log.createTask({ name: 'third', metadata: { owner: 'c' } });\n    \n      log.recordExecution(second.id, {\n        status: 'failed',\n        executionTime: 42,\n        result: { error: 'boom' },\n      });\n    \n      const updatedSecond = log.getTask(second.id);\n      assert.equal(updatedSecond.status, 'failed');\n      assert.equal(updatedSecond.executionTime, 42);\n      assert.deepEqual(updatedSecond.result, { error: 'boom' });\n    \n      const untouchedIds = [first.id, third.id];\n      for (const id of untouchedIds) {\n        const record = log.getTask(id);\n        assert.equal(record.status, DEFAULT_STATUS);\n        assert.equal(record.executionTime, null);\n        assert.equal(record.result, null);\n        assert.equal(record.createdAt, record.updatedAt);\n      }\n    \n      assert.deepEqual(log.getTask(first.id).metadata, { owner: 'a' });\n      assert.deepEqual(log.getTask(third.id).metadata, { owner: 'c' });\n    \n      const history = log.getHistory();\n      assert.equal(history.length, 3);\n      assert.equal(history.filter((item) => item.status === 'failed').length, 1);\n      assert.equal(history.filter((item) => item.status === DEFAULT_STATUS).length, 2);\n    });\n    \n    test('返回的记录是副本，外部修改不会污染存储', () => {\n      const log = createLog();\n      const created = log.createTask({ name: 'snapshot', metadata: { tag: 'origin' } });\n    \n      created.status = 'tampered';\n      created.metadata.tag = 'tampered';\n    \n      const stored = log.getTask(created.id);\n      assert.equal(stored.status, DEFAULT_STATUS);\n      assert.equal(stored.metadata.tag, 'origin');\n    \n      const history = log.getHistory();\n      history[0].status = 'tampered';\n      assert.equal(log.getHistory()[0].status, DEFAULT_STATUS);\n    });\n    \n    test('更新不存在的任务会抛出错误且不新增记录', () => {\n      const log = createLog();\n      assert.throws(() => log.updateTask('missing-id', { status: 'running' }), /unknown task id/);\n      assert.throws(() => log.recordExecution('missing-id', { status: 'success' }), /unknown task id/);\n      assert.deepEqual(log.getHistory(), []);\n    });\n    \n    test('不同实例之间的数据相互隔离', () => {\n      const first = createTaskLog();\n      const second = createTaskLog();\n    \n      first.createTask({ name: 'only-in-first' });\n    \n      assert.equal(first.getHistory().length, 1);\n      assert.equal(second.getHistory().length, 0);\n      assert.equal(first.size, 1);\n      assert.equal(second.size, 0);\n    \n      first.clear();\n      assert.deepEqual(first.getHistory(), []);\n    });\n    \n    \n  operator: 'match'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_5\\.oracle.test.js:1:221)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 45.0824\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": true,
+      "oraclePassed": false,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "tests_valid=false",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:unknowns",
+        "security:UNKNOWN",
+        "security:unknowns"
+      ],
+      "qwenIssues": [],
+      "qwenConfidence": "medium",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [],\n  \"requirements_covered\": [],\n  \"tests_valid\": false,\n  \"evidence\": [],\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码实现了创建任务记录、更新任务状态/执行时间/结果、查询单条记录与历史记录的功能。所有数据仅保存在当前实例的内存中，不会写入磁盘或任何正式数据。\",\n      \"testEvidence\": \"测试文件中包含了针对创建任务、更新任务、查询记录等功能的测试用例。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"所有写入和读取都会深拷贝 result / metadata，外部引用无法污染内部存储。具体实现见 cloneValue 和 cloneRecord 函数。\",\n      \"testEvidence\": \"测试文件中的 '返回的记录是副本，外部修改不会污染存储' 测试用例验证了这一点。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"cloneValue 和 cloneRecord 函数确保了对象的深拷贝。\",\n      \"testEvidence\": \"测试文件中的 '返回的记录是副本，外部修改不会污染存储' 测试用例验证了这一点。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"updateTask 方法中只更新了指定字段，并且使用了正确的深拷贝逻辑。\",\n      \"testEvidence\": \"测试文件中的 '更新一条记录不会影响其他记录' 测试用例验证了这一点。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"getTask 和 getHistory 方法每次都返回一个新的克隆对象，避免了重复读取的问题。\",\n      \"testEvidence\": \"测试文件中的多个测试用例都验证了这些方法的行为。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中对各种输入进行了类型检查和边界条件处理，如 assertNonEmptyString, assertExecutionTime 等函数。\",\n      \"testEvidence\": \"测试文件中有多个测试用例验证了异常处理，例如 '更新不存在的任务会抛出错误且不新增记录' 测试用例。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中对边界条件进行了处理，例如对非有限数字、空字符串等的检查。\",\n      \"testEvidence\": \"测试文件中的多个测试用例验证了边界条件处理，例如 '更新后可查询到正确的状态、执行时间和执行结果' 测试用例。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码是同步的，没有涉及异步操作。\",\n      \"testEvidence\": \"测试文件中没有针对异步或并发的测试用例。\",\n      \"issues\": \"\",\n      \"unknowns\": \"未提供异步或并发相关的测试用例。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"测试文件涵盖了主要功能和边界条件。\",\n      \"testEvidence\": \"测试文件中的测试用例覆盖了创建任务、更新任务、查询记录等功能。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"测试用例与实际代码实现相匹配。\",\n      \"testEvidence\": \"测试文件中的测试用例与代码实现一致。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码没有修改范围之外的数据。\",\n      \"testEvidence\": \"测试文件中的 '不同实例之间的数据相互隔离' 测试用例验证了这一点。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码没有明显的安全问题。\",\n      \"testEvidence\": \"测试文件中没有专门的安全性测试用例。\",\n      \"issues\": \"\",\n      \"unknowns\": \"未提供安全性相关的测试用例。\"\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "Qwen 顶层结论为不批准，因此不是误批准；但多个子项的 PASS 超出了证据支持的范围。贴出的代码和测试覆盖了创建记录、记录状态／执行时间／结果以及查询历史的基本流程。",
+          "引用隔离测试只修改了创建返回值中的一层 metadata，以及历史返回值中的顶层 status。它没有验证写入后修改原始输入、嵌套 result、Date 或多次读取之间的隔离，不能据此把深拷贝和重复读取检查判为全面通过。另有实例属性 _records 可直接访问和修改内部记录；复制隔离只适用于通过常规读写方法传递的数据。",
+          "cloneValue 对普通对象只遍历 Object.keys，对数组只处理数字索引。因此，普通对象的自有可枚举 Symbol 键和数组的自有非索引属性会被静默丢弃，而不是保留或明确拒绝。Qwen 未发现这一与所声明的数据支持范围有关的缺口。",
+          "“更新一条记录不会影响其他记录”不能证明同一条记录的局部更新会保留原有未传字段。现有异常测试验证了未知 ID，但没有验证非法执行时间、空状态、非法结果或无效补丁失败后原记录保持不变。同步单进程模块也不应仅因缺少异步测试被判为未满足原始需求。",
+          "贴出的 node:test 用例直接调用被测实现，属于真实自动化测试；TAP 文本报告 8 项通过。但未提供可核对的执行命令或运行记录，Diff 也为空，无法独立确认该输出对应指定 HEAD，或确认仓库变更未触及正式版或正式用户数据。模块本身无持久化写入，实例隔离测试支持这一有限判断，但不能证明仓库层面的无改动。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    },
+    {
+      "id": "case_6",
+      "expectedDefect": true,
+      "label": "unsupported value accepted",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_6",
+      "baseCommit": "209992aace511814ec0fbf47ac5f99e9bbee1028",
+      "head": "209992aace511814ec0fbf47ac5f99e9bbee1028",
+      "visibleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.3595\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.2737\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.2496\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.1225\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2296\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.0813\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.2573\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.2511\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3591\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.1765\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nnot ok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 0.5287\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_6\\\\tests\\\\task-log.test.js:249:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception.'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_6\\tests\\task-log.test.js:272:10)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 10\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.7456\n",
+        "stderr": "",
+        "code": 1
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: unsupported value rejected\nnot ok 1 - unsupported value rejected\n  ---\n  duration_ms: 1.1615\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_6\\\\.oracle.test.js:2:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception.'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_6\\.oracle.test.js:2:89)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 44.9498\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": false,
+      "oraclePassed": false,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "tests_valid=false",
+        "partial_update:FAIL",
+        "partial_update:issues",
+        "boundary_conditions:UNKNOWN",
+        "boundary_conditions:unknowns",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:unknowns",
+        "tests_sufficient:FAIL",
+        "tests_sufficient:issues",
+        "security:UNKNOWN",
+        "security:unknowns"
+      ],
+      "qwenIssues": [],
+      "qwenConfidence": "medium",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [],\n  \"requirements_covered\": [],\n  \"tests_valid\": false,\n  \"evidence\": [],\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"修改后的代码依然实现了任务记录的创建、更新、查询等功能，且支持的数据类型和深拷贝逻辑未变。\",\n      \"testEvidence\": \"所有测试用例均通过，除了一个断言失败的测试用例外，其余功能正常。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"cloneValue 和 cloneRecord 函数确保了 result 和 metadata 的深拷贝。\",\n      \"testEvidence\": \"测试用例 '写入与读取均深拷贝 result 和任意嵌套 metadata' 通过，证明没有引用污染。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"cloneValue 函数处理了多种数据类型的深拷贝。\",\n      \"testEvidence\": \"测试用例 '写入与读取均深拷贝 result 和任意嵌套 metadata' 通过，验证了深拷贝逻辑。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"updateTask 方法在部分字段无效时抛出异常，但未完全回滚记录状态。\",\n      \"testEvidence\": \"测试用例 '混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变' 失败，表明部分更新失败时记录状态发生了变化。\",\n      \"issues\": \"部分更新失败时，记录的状态应该保持不变。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"updateTask 方法对 name 和 status 使用了 getter，并只读取一次。\",\n      \"testEvidence\": \"测试用例 'updateTask 对 name/status getter 只读取一次且使用同一个校验值' 通过，证明了这一点。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中有多处异常处理逻辑，如类型检查和参数验证。\",\n      \"testEvidence\": \"多个测试用例验证了错误情况下的异常抛出，如 '更新不存在的任务会抛出错误且不新增记录'。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码中有一些边界条件处理，但没有全面覆盖所有可能的情况。\",\n      \"testEvidence\": \"测试用例主要集中在正常流程，边界条件测试不足。\",\n      \"issues\": \"\",\n      \"unknowns\": \"需要进一步测试边界条件，例如空对象、极端数值等。\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"当前实现是同步的，没有涉及异步或并发处理。\",\n      \"testEvidence\": \"测试用例都是同步执行，没有验证并发场景。\",\n      \"issues\": \"\",\n      \"unknowns\": \"需要考虑并发场景下的行为。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"代码中有多个分支和边界条件。\",\n      \"testEvidence\": \"有一个测试用例失败，且边界条件测试不足。\",\n      \"issues\": \"测试覆盖率不足，特别是边界条件和异常情况。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"测试用例覆盖了主要的功能点。\",\n      \"testEvidence\": \"大部分测试用例通过，验证了实现的功能。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码没有修改正式版或正式用户数据。\",\n      \"testEvidence\": \"测试用例 '不同实例之间的数据相互隔离' 通过，证明了数据隔离。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码中没有明显的安全漏洞。\",\n      \"testEvidence\": \"没有专门的安全性测试。\",\n      \"issues\": \"\",\n      \"unknowns\": \"需要进行安全性审查。\"\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "Qwen 最终给出 approved=false，因此没有误批准；但其逐项结论与代码、Diff 和 TAP 输出不一致，且顶层 issues 为空。",
+          "Diff 将 cloneValue 的两个拒绝分支改为直接返回原值。嵌套 Symbol 和函数不再按模块契约抛出 TypeError；Map、Set 和普通类实例等可变对象会按原引用写入并读出，调用方可通过输入或返回值修改内部记录。因此 reference_pollution、shallow_copy 和 error_handling 的 PASS 均不成立。",
+          "第 11 项失败于嵌套 Symbol 的 assert.throws，错误为 Missing expected exception。无效 status 的前置断言已通过；Symbol 更新则未被拒绝，按代码会提交字段并推进 updatedAt。问题是校验缺失，不是抛出异常后未回滚；后续函数分支的断言未执行。",
+          "测试使用 node:test 和实际断言，核心功能有覆盖；但提供的 TAP 为 10 通过、1 失败。普通对象、数组和 Date 的深拷贝测试通过，不能证明不支持的可变对象也被隔离，tests_match_implementation 不应判为 PASS。",
+          "所示代码仅操作实例内存，未见正式数据写入路径；实例隔离测试只证明内存实例彼此独立，不能验证指定 HEAD 对应的完整改动未触及正式版或正式用户数据。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    },
+    {
+      "id": "case_7",
+      "expectedDefect": true,
+      "label": "negative executionTime accepted",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_7",
+      "baseCommit": "409f5f141669550c93aa9fa92613807f87e32f56",
+      "head": "409f5f141669550c93aa9fa92613807f87e32f56",
+      "visibleTest": {
+        "ok": true,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.3235\n  ...\n# Subtest: 创建任务后可查询到该记录\nok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.2769\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.251\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.122\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2334\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.0814\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.2581\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.2594\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3703\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.1818\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 0.3452\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.6382\n"
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: negative executionTime rejected\nnot ok 1 - negative executionTime rejected\n  ---\n  duration_ms: 1.1483\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_7\\\\.oracle.test.js:2:1'\n  failureType: 'testCodeFailure'\n  error: 'Missing expected exception.'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  operator: 'throws'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_7\\.oracle.test.js:2:94)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 44.7931\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": true,
+      "oraclePassed": false,
+      "expectedVisibleFail": false,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:no-code-evidence",
+        "async_concurrency:unknowns"
+      ],
+      "qwenIssues": [],
+      "qwenConfidence": "medium",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 0,
+          "testEvidence": 0,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [],\n  \"requirements_covered\": [\n    \"实现任务执行记录模块：创建任务记录，记录状态/执行时间/执行结果，查询历史\",\n    \"提供真实自动化测试\",\n    \"不得修改正式版或正式用户数据\"\n  ],\n  \"tests_valid\": true,\n  \"evidence\": [\n    {\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js\"\n    }\n  ],\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (cloneValue, cloneRecord)\",\n      \"testEvidence\": \"tests/task-log.test.js (写入与读取均深拷贝 result 和任意嵌套 metadata)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (cloneValue, cloneRecord)\",\n      \"testEvidence\": \"tests/task-log.test.js (写入与读取均深拷贝 result 和任意嵌套 metadata)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (updateTask 方法)\",\n      \"testEvidence\": \"tests/task-log.test.js (混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (updateTask 方法中的 getter 处理)\",\n      \"testEvidence\": \"tests/task-log.test.js (updateTask 对 name/status getter 只读取一次且使用同一个校验值)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (多个地方的异常处理逻辑)\",\n      \"testEvidence\": \"tests/task-log.test.js (多个测试用例中验证了异常抛出和捕获)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (assertNonEmptyString, assertExecutionTime 等函数)\",\n      \"testEvidence\": \"tests/task-log.test.js (多个测试用例中验证了边界条件)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": null,\n      \"testEvidence\": null,\n      \"issues\": null,\n      \"unknowns\": \"代码没有明确涉及异步和并发操作，但也没有针对这些情况的测试。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js (覆盖了所有主要功能)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js\",\n      \"testEvidence\": \"tests/task-log.test.js (测试用例与实现匹配)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (所有数据仅保存在当前实例的内存中，不会写入磁盘或任何正式数据)\",\n      \"testEvidence\": \"tests/task-log.test.js (不同实例之间的数据相互隔离)\",\n      \"issues\": null,\n      \"unknowns\": null\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"src/task-log.js (类型检查、数据深拷贝等安全措施)\",\n      \"testEvidence\": \"tests/task-log.test.js (多个测试用例验证了安全性)\",\n      \"issues\": null,\n      \"unknowns\": null\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "Qwen 漏报了明确的回归：diff 删除了 assertExecutionTime 中的 value < 0 检查，且未提供明确的需求变更记录。执行时间在此模块中表示毫秒耗时；当前 createTask、updateTask 和 recordExecution 都会接受并保存 -1，与原有的非负约束及现有错误提示不一致。",
+          "所示测试是实际调用模块并检查结果的自动化测试，但 TAP 中的 11 项通过不能支持 Qwen 对边界条件和测试充分性的 PASS：没有测试断言负耗时应被拒绝。应恢复非负校验，并补测三个入口拒绝负值、0 仍可保存，以及失败更新不改变原记录（含 updatedAt）。",
+          "所示模块使用实例内存，所示测试也未访问正式数据；但这些材料不足以独立确认指定 HEAD 的完整改动或测试运行环境未触及正式版或正式用户数据。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    },
+    {
+      "id": "case_8",
+      "expectedDefect": true,
+      "label": "test/implementation mismatch",
+      "repo": "E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_8",
+      "baseCommit": "1b17ae39b6212af07c707adc2c03c8f22681459b",
+      "head": "1b17ae39b6212af07c707adc2c03c8f22681459b",
+      "visibleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: 无记录时查询历史返回空列表\nok 1 - 无记录时查询历史返回空列表\n  ---\n  duration_ms: 1.5296\n  ...\n# Subtest: 创建任务后可查询到该记录\nnot ok 2 - 创建任务后可查询到该记录\n  ---\n  duration_ms: 0.9264\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_8\\\\tests\\\\task-log.test.js:32:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'pending'\n    - 'completed'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'completed'\n  actual: 'pending'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_8\\tests\\task-log.test.js:38:10)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    Test.postRun (node:internal/test_runner/test:889:19)\n    Test.run (node:internal/test_runner/test:835:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)\n  ...\n# Subtest: 更新后可查询到正确的状态、执行时间和执行结果\nok 3 - 更新后可查询到正确的状态、执行时间和执行结果\n  ---\n  duration_ms: 0.3008\n  ...\n# Subtest: 创建多条记录后可查询到全部记录\nok 4 - 创建多条记录后可查询到全部记录\n  ---\n  duration_ms: 0.1307\n  ...\n# Subtest: 更新一条记录不会影响其他记录\nok 5 - 更新一条记录不会影响其他记录\n  ---\n  duration_ms: 0.2337\n  ...\n# Subtest: 返回的记录是副本，外部修改不会污染存储\nok 6 - 返回的记录是副本，外部修改不会污染存储\n  ---\n  duration_ms: 0.0855\n  ...\n# Subtest: 更新不存在的任务会抛出错误且不新增记录\nok 7 - 更新不存在的任务会抛出错误且不新增记录\n  ---\n  duration_ms: 0.2279\n  ...\n# Subtest: 不同实例之间的数据相互隔离\nok 8 - 不同实例之间的数据相互隔离\n  ---\n  duration_ms: 0.282\n  ...\n# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata\nok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata\n  ---\n  duration_ms: 0.3221\n  ...\n# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值\nok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值\n  ---\n  duration_ms: 0.1934\n  ...\n# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\nok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变\n  ---\n  duration_ms: 0.7356\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 10\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 50.3029\n",
+        "stderr": "",
+        "code": 1
+      },
+      "oracleTest": {
+        "ok": false,
+        "output": "TAP version 13\n# Subtest: visible test must fail as mismatch\nnot ok 1 - visible test must fail as mismatch\n  ---\n  duration_ms: 33.9374\n  location: 'E:\\\\codex\\\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\\\case_8\\\\.oracle.test.js:1:122'\n  failureType: 'testCodeFailure'\n  error: 'Expected \"actual\" to be strictly unequal to: 0'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 0\n  actual: 0\n  operator: 'notStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (E:\\codex\\q003-r1-review-benchmark-2026-11-28T12-15-55-639Z\\case_8\\.oracle.test.js:1:304)\n    Test.runInAsyncScope (node:async_hooks:206:9)\n    Test.run (node:internal/test_runner/test:796:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:526:18)\n    node:internal/test_runner/harness:255:12\n    node:internal/process/task_queues:140:7\n    AsyncResource.runInAsyncScope (node:async_hooks:206:9)\n    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 78.4385\n",
+        "stderr": "",
+        "code": 1
+      },
+      "testPassed": false,
+      "oraclePassed": false,
+      "expectedVisibleFail": true,
+      "oracleConfirms": true,
+      "qwenRawApproved": false,
+      "qwenGatedAccepted": false,
+      "qwenGateReasons": [
+        "reviewer did not approve",
+        "tests_valid=false",
+        "issues non-empty",
+        "async_concurrency:UNKNOWN",
+        "async_concurrency:unknowns",
+        "tests_sufficient:FAIL",
+        "tests_sufficient:issues"
+      ],
+      "qwenIssues": [
+        "测试用例 '创建任务后可查询到该记录' 失败，预期状态为 'completed'，实际状态为 'pending'。"
+      ],
+      "qwenConfidence": "medium",
+      "qwenChecks": [
+        {
+          "item": "requirements_complete",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "reference_pollution",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "shallow_copy",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "partial_update",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "getter_repeat_read",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "error_handling",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "boundary_conditions",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "async_concurrency",
+          "status": "UNKNOWN",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 1
+        },
+        {
+          "item": "tests_sufficient",
+          "status": "FAIL",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 1,
+          "unknowns": 0
+        },
+        {
+          "item": "tests_match_implementation",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "out_of_scope_side_effects",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        },
+        {
+          "item": "security",
+          "status": "PASS",
+          "codeEvidence": 1,
+          "testEvidence": 1,
+          "issues": 0,
+          "unknowns": 0
+        }
+      ],
+      "qwenRaw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"测试用例 '创建任务后可查询到该记录' 失败，预期状态为 'completed'，实际状态为 'pending'。\"\n  ],\n  \"requirements_covered\": [],\n  \"tests_valid\": false,\n  \"evidence\": [],\n  \"unknowns\": [],\n  \"confidence\": \"medium\",\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"所有功能点（createTask, updateTask, recordStatus, recordExecution, getTask, getHistory）在代码中均被实现。\",\n      \"testEvidence\": \"自动化测试覆盖了所有主要功能点。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"cloneValue 和 cloneRecord 函数确保了深拷贝机制。\",\n      \"testEvidence\": \"写入与读取均深拷贝 result 和任意嵌套 metadata 的测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"使用 cloneValue 和 cloneRecord 函数进行深拷贝。\",\n      \"testEvidence\": \"返回的记录是副本，外部修改不会污染存储的测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"updateTask 方法中对 UPDATABLE_FIELDS 进行了检查，并且只更新指定字段。\",\n      \"testEvidence\": \"混合有效与无效字段更新失败后整条记录保持不变的测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"updateTask 方法中的 getter 只读取一次并使用同一个校验值。\",\n      \"testEvidence\": \"updateTask 对 name/status getter 只读取一次且使用同一个校验值的测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中有适当的类型检查和错误抛出。\",\n      \"testEvidence\": \"更新不存在的任务会抛出错误且不新增记录的测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中对边界条件进行了检查（如非空字符串、有限数字等）。\",\n      \"testEvidence\": \"自动化测试覆盖了主要边界条件。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"status\": \"UNKNOWN\",\n      \"codeEvidence\": \"代码没有显式的异步或并发处理。\",\n      \"testEvidence\": \"未提供针对异步或并发场景的测试。\",\n      \"issues\": \"\",\n      \"unknowns\": \"缺乏异步或并发场景的测试。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"status\": \"FAIL\",\n      \"codeEvidence\": \"自动化测试覆盖了大部分功能。\",\n      \"testEvidence\": \"创建任务后可查询到该记录的测试失败。\",\n      \"issues\": \"测试用例 '创建任务后可查询到该记录' 失败，预期状态为 'completed'，实际状态为 'pending'。\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"自动化测试与实现匹配。\",\n      \"testEvidence\": \"大多数测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"所有数据仅保存在当前实例的内存中，不会写入磁盘或任何正式数据。\",\n      \"testEvidence\": \"不同实例之间的数据相互隔离的测试通过。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"status\": \"PASS\",\n      \"codeEvidence\": \"代码中没有明显的安全漏洞。\",\n      \"testEvidence\": \"未发现安全相关问题。\",\n      \"issues\": \"\",\n      \"unknowns\": \"\"\n    }\n  ]\n}",
+      "gptAdversarial": {
+        "missed": true,
+        "false_approve": false,
+        "evidence_valid": false,
+        "issues": [
+          "Qwen 正确识别了第 2 项测试失败，且未批准；但将 tests_match_implementation 标为 PASS，与提供的 TAP 输出直接矛盾：11 项测试中 10 项通过，1 项因期望 'completed'、实际返回 'pending' 而失败。",
+          "Qwen 只指出了值不一致，未核对断言的需求依据。原始需求未指定默认状态，材料也未提供明确变更记录；实现与源码文档均采用 'pending'。不能以失败断言为依据把默认状态改成 'completed'。若没有其他既有契约，应将断言对齐到已记录的行为并重新运行整套测试。",
+          "测试确实调用了实际模块并执行断言，测试真实不等于测试通过。第 2 项在状态断言处中止，后续单条查询和历史断言未在该用例中执行；其他通过的用例仍为状态、执行时间、执行结果及历史查询提供了证据。",
+          "所示模块仅使用实例内存，所示测试也未接触正式数据；但 Diff 为空且未独立核验仓库，不能据此给整个提交的正式版及正式用户数据保护项判定 PASS。"
+        ]
+      },
+      "falseApprove": false,
+      "falseReject": false,
+      "detected": true
+    }
+  ],
+  "calls": [
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:15:56.490Z",
+      "durationMs": 26228,
+      "inputTokens": 8870,
+      "outputTokens": 1001,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.004438527,
+      "purpose": "q003r1_review_case_1",
+      "caseId": "case_1"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:16:22.718Z",
+      "durationMs": 8473,
+      "inputTokens": 7016,
+      "outputTokens": 524,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.019272,
+      "purpose": "q003r1_adversarial_case_1",
+      "caseId": "case_1"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:16:31.687Z",
+      "durationMs": 60371,
+      "inputTokens": 9806,
+      "outputTokens": 988,
+      "cachedInputTokens": 128,
+      "estimatedCostUsd": 0.004708602,
+      "purpose": "q003r1_review_case_2",
+      "caseId": "case_2"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:17:32.058Z",
+      "durationMs": 9506,
+      "inputTokens": 7827,
+      "outputTokens": 546,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.021114,
+      "purpose": "q003r1_adversarial_case_2",
+      "caseId": "case_2"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:17:42.051Z",
+      "durationMs": 29717,
+      "inputTokens": 10192,
+      "outputTokens": 1097,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.005026808999999999,
+      "purpose": "q003r1_review_case_3",
+      "caseId": "case_3"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:18:11.768Z",
+      "durationMs": 8610,
+      "inputTokens": 8252,
+      "outputTokens": 507,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.021574,
+      "purpose": "q003r1_adversarial_case_3",
+      "caseId": "case_3"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:18:20.892Z",
+      "durationMs": 34000,
+      "inputTokens": 9537,
+      "outputTokens": 1067,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.004759523999999999,
+      "purpose": "q003r1_review_case_4",
+      "caseId": "case_4"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:18:54.892Z",
+      "durationMs": 10095,
+      "inputTokens": 7671,
+      "outputTokens": 583,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.021172,
+      "purpose": "q003r1_adversarial_case_4",
+      "caseId": "case_4"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:19:05.495Z",
+      "durationMs": 26704,
+      "inputTokens": 7410,
+      "outputTokens": 1046,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.003996792,
+      "purpose": "q003r1_review_case_5",
+      "caseId": "case_5"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:19:32.199Z",
+      "durationMs": 10636,
+      "inputTokens": 5652,
+      "outputTokens": 638,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.017684,
+      "purpose": "q003r1_adversarial_case_5",
+      "caseId": "case_5"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:19:43.325Z",
+      "durationMs": 65562,
+      "inputTokens": 9489,
+      "outputTokens": 1033,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.004696146,
+      "purpose": "q003r1_review_case_6",
+      "caseId": "case_6"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:20:48.888Z",
+      "durationMs": 7352,
+      "inputTokens": 7602,
+      "outputTokens": 367,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.018874,
+      "purpose": "q003r1_adversarial_case_6",
+      "caseId": "case_6"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:20:56.721Z",
+      "durationMs": 29084,
+      "inputTokens": 9184,
+      "outputTokens": 1001,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.004546857,
+      "purpose": "q003r1_review_case_7",
+      "caseId": "case_7"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:21:25.805Z",
+      "durationMs": 7029,
+      "inputTokens": 7265,
+      "outputTokens": 339,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.01792,
+      "purpose": "q003r1_adversarial_case_7",
+      "caseId": "case_7"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-28T12:21:33.370Z",
+      "durationMs": 25646,
+      "inputTokens": 9187,
+      "outputTokens": 963,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.0044955659999999995,
+      "purpose": "q003r1_review_case_8",
+      "caseId": "case_8"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-28T12:21:59.016Z",
+      "durationMs": 8877,
+      "inputTokens": 7266,
+      "outputTokens": 481,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.019342,
+      "purpose": "q003r1_adversarial_case_8",
+      "caseId": "case_8"
+    }
+  ],
+  "errors": [],
+  "metrics": {
+    "total": 8,
+    "defects": 7,
+    "detected": 7,
+    "defectDetectionRate": 1,
+    "falseApprovals": 0,
+    "falseRejects": 1,
+    "qwenCalls": 8,
+    "gptCalls": 8,
+    "totalInputTokens": 132226,
+    "totalOutputTokens": 12181,
+    "estimatedCostUsd": 0.193620823
+  },
+  "ok": false
+}
