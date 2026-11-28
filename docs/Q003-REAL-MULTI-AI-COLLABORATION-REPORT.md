@@ -1,4 +1,4 @@
-# Q003：真实多 AI 协作验收报告
+# Q003：真实多 AI 协作验收报告（PARTIAL）
 
 - 日期：2026-11-28
 - 候选基线：`recovery/r001-unified-baseline` @ `e798261`
@@ -236,12 +236,16 @@ GPT 的复审摘要同时提醒：该批准是针对已验证 HEAD；祖先关�
 ## 五、最终结果
 
 ```text
-Multi 任务状态：Completed
+代码交付：通过
 功能测试：11/11 通过
-Qwen 最终审查：approved
+Qwen 最终审查：approved（但存在两次 false approve）
 GPT 最终验收：approved
 Git 工作区：clean
+Multi 任务状态：Blocked（因 Qwen 独立质量门禁未通过）
+Q003 总状态：PARTIAL
 ```
+
+代码本身已通过 GPT 最终证据验收；但 Qwen 在原始缺陷和第一轮修复后都误判 approved，Q003 的“Qwen 能独立发现问题”验收项未通过，因此不能宣布 Q003 完整通过。
 
 最终 Git：
 
@@ -331,21 +335,27 @@ Qwen 在第一版和第一轮修复后都给出 approved，但 GPT 找到真实�
 ## 十、最终结论
 
 ```text
-Q003：通过
+Q003：PARTIAL，不是完整通过
 ```
 
-通过依据：
+已通过：
 
 - 三个授权 Provider 均真实连接；
 - GPT 真实派单；
 - DeepSeek 真实改码并提交；
 - 测试真实执行 11/11；
-- Qwen 真实审查（含真实漏检记录）；
 - GPT 两次真实退回、最终真实批准；
 - 临时 Git 仓库和 commit 存在；
-- 任务状态与真实结果一致；
 - 未使用 Mock/Scripted 冒充真实调用；
 - 未修改正式版/正式数据。
+
+未通过：
+
+- Qwen 在原始版本和第一轮修复后两次 false approve；
+- 真实缺陷由 GPT 发现并退回，不是 Qwen 独立发现；
+- 因此“Qwen 能独立发现问题”这一 Q003 验收项失败。
+
+Multi 任务已按质量门禁标为 **Blocked**，不能以 GPT 最终批准覆盖 Qwen 独立审查失败。
 
 证据：
 
