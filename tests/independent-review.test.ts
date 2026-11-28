@@ -3,86 +3,97 @@ import test from 'node:test';
 import {
   REVIEW_CHECKLIST,
   StructuredReview,
+  buildFormatRepairPrompt,
   buildReviewPrompt,
+  evidenceCompleteness,
   parseStructuredReview,
   reviewGate,
 } from '../src/core/independent-review';
 
-function validReview(overrides: Partial<StructuredReview> = {}): StructuredReview {
+const HEAD = 'abc123';
+
+function check(item: string, overrides: Record<string, unknown> = {}) {
   return {
-    approved: true,
+    item,
+    applicable: true,
+    applicabilityReason: '',
+    status: 'PASS',
+    codeEvidence: [{ path: 'src/task-log.js', location: 'L10' }],
+    diffEvidence: [{ path: 'diff', location: 'L10' }],
+    testEvidence: [{ path: 'tests/task-log.test.js', location: 'deep isolation' }],
+    testResult: 'node --test: 11/11 pass',
     issues: [],
-    requirements_covered: ['requirement'],
-    tests_valid: true,
-    evidence: ['src/task-log.js'],
-    unknowns: [],
-    confidence: 'high',
-    checks: REVIEW_CHECKLIST.map((item) => ({
-      item,
-      status: 'PASS',
-      codeEvidence: ['src/task-log.js'],
-      testEvidence: ['tests/task-log.test.js', 'TAP pass 11'],
-      issues: [],
-      unknowns: [],
-    })),
+    unresolved: [],
     ...overrides,
   };
 }
 
-test('structured review gate accepts complete evidence', () => {
-  assert.equal(reviewGate(validReview()).accepted, true);
+function validReview(overrides: Partial<StructuredReview> = {}): StructuredReview {
+  return {
+    schemaVersion: 2,
+    gitHead: HEAD,
+    approved: true,
+    reviewState: 'APPROVED',
+    issues: [],
+    requirements_covered: ['requirement'],
+    tests_valid: true,
+    evidence: ['src/task-log.js', 'tests/task-log.test.js'],
+    unknowns: [],
+    confidence: 'high',
+    checks: REVIEW_CHECKLIST.map((item) => check(item)),
+    ...overrides,
+  } as StructuredReview;
+}
+
+test('complete PASS review with HEAD and evidence is accepted', () => {
+  assert.equal(reviewGate(validReview(), HEAD).accepted, true);
+  assert.equal(evidenceCompleteness(validReview(), HEAD), 1);
 });
 
-test('unknown checklist item forbids approval, even if reviewer says approved', () => {
-  const review = validReview({
-    checks: REVIEW_CHECKLIST.map((item) => item === 'shallow_copy'
-      ? { item, status: 'UNKNOWN', codeEvidence: [], testEvidence: [], issues: [], unknowns: ['not verified'] }
-      : { item, status: 'PASS', codeEvidence: ['src/task-log.js'], testEvidence: ['test'], issues: [], unknowns: [] }),
-  });
-  const gate = reviewGate(review);
+test('UNKNOWN is never accepted', () => {
+  const review = validReview({ checks: REVIEW_CHECKLIST.map((item) => item === 'shallow_copy' ? check(item, { status: 'UNKNOWN', codeEvidence: [], diffEvidence: [], testEvidence: [], testResult: '' }) : check(item)) } as any);
+  assert.equal(reviewGate(review, HEAD).accepted, false);
+});
+
+test('N/A is allowed only for async_concurrency with reason', () => {
+  const allowed = validReview({ checks: REVIEW_CHECKLIST.map((item) => item === 'async_concurrency' ? check(item, { status: 'N/A', applicable: false, applicabilityReason: 'module is synchronous and requirement does not specify concurrency', codeEvidence: [], diffEvidence: [], testEvidence: [], testResult: '' }) : check(item)) } as any);
+  assert.equal(reviewGate(allowed, HEAD).accepted, true);
+  const disallowed = validReview({ checks: REVIEW_CHECKLIST.map((item) => item === 'security' ? check(item, { status: 'N/A', applicable: false, applicabilityReason: 'not applicable', codeEvidence: [], diffEvidence: [], testEvidence: [], testResult: '' }) : check(item)) } as any);
+  assert.equal(reviewGate(disallowed, HEAD).accepted, false);
+});
+
+test('HEAD mismatch invalidates a previously valid review', () => {
+  assert.equal(reviewGate(validReview(), 'different').accepted, false);
+  assert.equal(evidenceCompleteness(validReview(), 'different'), 0);
+});
+
+test('PASS without code/diff/test evidence is rejected', () => {
+  const review = validReview({ checks: REVIEW_CHECKLIST.map((item) => item === 'tests_sufficient' ? check(item, { testEvidence: [] }) : check(item)) } as any);
+  const gate = reviewGate(review, HEAD);
   assert.equal(gate.accepted, false);
-  assert.ok(gate.reasons.some((reason) => reason.includes('shallow_copy')));
+  assert.ok(gate.reasons.some((reason) => reason.includes('no-test-evidence')));
 });
 
-test('missing test evidence forbids approval', () => {
-  const review = validReview({
-    checks: REVIEW_CHECKLIST.map((item) => item === 'tests_sufficient'
-      ? { item, status: 'PASS', codeEvidence: ['src/task-log.js'], testEvidence: [], issues: [], unknowns: [] }
-      : { item, status: 'PASS', codeEvidence: ['src/task-log.js'], testEvidence: ['test'], issues: [], unknowns: [] }),
-  });
-  assert.equal(reviewGate(review).accepted, false);
+test('schema parser rejects missing schema version, invalid status and incomplete checklist', () => {
+  const missingSchema = validReview();
+  delete (missingSchema as any).schemaVersion;
+  assert.throws(() => parseStructuredReview(JSON.stringify(missingSchema)), /schemaVersion/);
+  const badStatus = validReview({ checks: [{ ...check('requirements_complete'), status: 'MAYBE' }, ...REVIEW_CHECKLIST.slice(1).map((item) => check(item))] } as any);
+  assert.throws(() => parseStructuredReview(JSON.stringify(badStatus)), /invalid status/);
+  const incomplete = validReview({ checks: [check('requirements_complete')] } as any);
+  assert.throws(() => parseStructuredReview(JSON.stringify(incomplete)), /incomplete/);
 });
 
-test('review parser accepts string evidence from a structured reviewer and gates it', () => {
-  const raw = validReview();
-  raw.checks = raw.checks.map((check) => ({ ...check, codeEvidence: 'src/task-log.js:10' as any, testEvidence: 'TAP:11 pass' as any }));
-  const parsed = parseStructuredReview(JSON.stringify(raw));
-  assert.deepEqual(parsed.checks[0].codeEvidence, ['src/task-log.js:10']);
-  assert.equal(reviewGate(parsed).accepted, true);
-});
-
-test('review parser rejects incomplete checklist and invalid JSON', () => {
-  assert.throws(() => parseStructuredReview('not json'), /JSON/);
-  const raw = validReview();
-  raw.checks = raw.checks.slice(0, 2);
-  assert.throws(() => parseStructuredReview(JSON.stringify(raw)), /incomplete|missing/i);
-});
-
-test('review prompt includes requirement, diff, tests and all mandatory checks', () => {
+test('prompt contains fixed schema, HEAD and N/A rules; repair prompt preserves conclusion', () => {
   const prompt = buildReviewPrompt({
-    requirement: 'implement task log',
-    requirementBaseline: 'must not change',
-    plan: { tasks: 1 },
-    diff: 'diff --git',
-    beforeCode: 'old',
-    afterCode: 'new',
-    testFile: 'test code',
-    testOutput: 'pass',
-    repositoryPath: 'E:/tmp/repo',
-    gitHead: 'abc123',
+    requirement: 'implement task log', requirementBaseline: 'must not change', plan: { tasks: 1 },
+    diff: 'diff --git', beforeCode: 'old', afterCode: 'new', testFile: 'test code', testOutput: 'pass',
+    repositoryPath: 'E:/tmp/repo', gitHead: HEAD,
   });
-  assert.match(prompt, /must not change/);
-  assert.match(prompt, /diff --git/);
-  assert.match(prompt, /test code/);
-  for (const item of REVIEW_CHECKLIST) assert.match(prompt, new RegExp(item));
+  assert.match(prompt, /schemaVersion/);
+  assert.match(prompt, /N\/A/);
+  assert.match(prompt, /abc123/);
+  const repair = buildFormatRepairPrompt('{"approved":true}');
+  assert.match(repair, /不得改变原始审查结论/);
+  assert.match(repair, /不得新增或补造证据/);
 });

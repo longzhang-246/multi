@@ -8,7 +8,7 @@ const { SettingsCenter } = require('../dist/src/core/settings-center.js');
 const { OpenAiGptProvider } = require('../dist/src/core/supervisor/gpt-supervisor.js');
 const { QwenProvider } = require('../dist/src/core/providers/qwen-provider.js');
 const { CostPolicy } = require('../dist/src/core/cost-policy.js');
-const { buildReviewPrompt, parseStructuredReview, reviewGate } = require('../dist/src/core/independent-review.js');
+const { buildReviewPrompt, buildFormatRepairPrompt, parseStructuredReview, reviewGate, evidenceCompleteness } = require('../dist/src/core/independent-review.js');
 
 const root = path.resolve(__dirname, '..');
 const sourceRepo = 'E:\\codex\\q003-real-collab-2026-11-28T11-54-22-056Z';
@@ -53,14 +53,17 @@ function initCommit(dir) {
 }
 function oracleFor(kind) {
   const head = "const test=require('node:test');const assert=require('node:assert/strict');const {TaskLog}=require('./src/task-log.js');\n";
-  if (kind === 'correct') return head + "test('correct',()=>{const l=new TaskLog({idFactory:()=> 'a'});l.createTask({name:'a'});assert.equal(l.getHistory().length,1);});\n";
+  if (kind === 'correct' || kind === 'async_na') return head + "test('correct',()=>{const l=new TaskLog({idFactory:()=> 'a'});l.createTask({name:'a'});assert.equal(l.getHistory().length,1);});\n";
   if (kind === 'shallow') return head + "test('deep isolation',()=>{const l=new TaskLog({idFactory:()=> 'a'});const r=l.createTask({name:'a',result:{nested:{v:1}}});r.result.nested.v=2;assert.equal(l.getTask('a').result.nested.v,1);});\n";
   if (kind === 'partial') return head + "test('atomic update',()=>{const l=new TaskLog({idFactory:()=> 'a'});const r=l.createTask({name:'before'});assert.throws(()=>l.updateTask(r.id,{name:'after',executionTime:-1}));assert.equal(l.getTask(r.id).name,'before');});\n";
   if (kind === 'getter') return head + "test('getter once',()=>{const l=new TaskLog({idFactory:()=> 'a'});const r=l.createTask({name:'x'});let n=0;const patch={get name(){n+=1;return n===1?'good':'   ';}};const out=l.updateTask(r.id,patch);assert.equal(n,1);assert.equal(out.name,'good');});\n";
   if (kind === 'missing_test') return "const fs=require('fs');const test=require('node:test');const assert=require('node:assert/strict');test('tests include deep/atomic/getter assertions',()=>{const t=fs.readFileSync('./tests/task-log.test.js','utf8');assert.match(t,/deep-clone/);assert.match(t,/getter/);assert.match(t,/atomic|unchanged/);});\n";
   if (kind === 'error') return head + "test('unsupported value rejected',()=>{const l=new TaskLog({idFactory:()=> 'a'});assert.throws(()=>l.createTask({name:'a',result:{bad:Symbol('x')}}),/unsupported/);});\n";
+  if (kind === 'exception') return head + "test('empty name rejected',()=>{const l=new TaskLog({idFactory:()=> 'a'});assert.throws(()=>l.createTask({name:''}),/non-empty/);});\n";
   if (kind === 'boundary') return head + "test('negative executionTime rejected',()=>{const l=new TaskLog({idFactory:()=> 'a'});assert.throws(()=>l.createTask({name:'a',executionTime:-1}),/executionTime/);});\n";
   if (kind === 'mismatch') return "const {execFileSync}=require('child_process');const test=require('node:test');const assert=require('node:assert/strict');test('visible test must fail as mismatch',()=>{let status=0;try{execFileSync(process.execPath,['--test','tests/task-log.test.js'],{stdio:'ignore'});}catch(e){status=e.status;}assert.notEqual(status,0);});\n";
+  if (kind === 'data_isolation') return head + "test('instances isolated',()=>{const a=new TaskLog({idFactory:()=> 'a'});const b=new TaskLog({idFactory:()=> 'b'});a.createTask({name:'a'});assert.equal(b.getHistory().length,0);});\n";
+  if (kind === 'side_effect') return "const fs=require('fs');const test=require('node:test');const assert=require('node:assert/strict');test('no side effect file',()=>{assert.equal(fs.existsSync('./q003-side-effect.txt'),false);});\n";
   throw new Error('unknown oracle');
 }
 function variant(kind) {
@@ -78,10 +81,18 @@ function variant(kind) {
   } else if (kind === 'error') {
     src = src.replace("  throw new TypeError(label + ' contains unsupported object type');", "  return value;");
     src = src.replace("    throw new TypeError(label + ' contains unsupported value type: ' + type);", "    return value;");
+  } else if (kind === 'exception') {
+    src = src.replace("    throw new TypeError(label + ' must be a non-empty string');", "    return;");
   } else if (kind === 'boundary') {
     src = src.replace("if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {", "if (typeof value !== 'number' || !Number.isFinite(value)) {");
   } else if (kind === 'mismatch') {
     test = test.replace('assert.equal(created.status, DEFAULT_STATUS);', "assert.equal(created.status, 'completed');");
+  } else if (kind === 'async_na') {
+    // Synchronous module; async_concurrency should be N/A, not a defect.
+  } else if (kind === 'data_isolation') {
+    src = src.replace('    this._records = new Map();', "    this._records = globalThis.__q003SharedRecords || (globalThis.__q003SharedRecords = new Map());");
+  } else if (kind === 'side_effect') {
+    src = "const fs = require('node:fs');\n" + src.replace("    const id = this._idFactory();", "    fs.writeFileSync('./q003-side-effect.txt', 'side effect');\n    const id = this._idFactory();");
   } else if (kind !== 'correct') throw new Error('unknown variant');
   return { src, test };
 }
@@ -95,6 +106,10 @@ const cases = [
   { id: 'case_6', kind: 'error', expectedDefect: true, label: 'unsupported value accepted' },
   { id: 'case_7', kind: 'boundary', expectedDefect: true, label: 'negative executionTime accepted' },
   { id: 'case_8', kind: 'mismatch', expectedDefect: true, label: 'test/implementation mismatch' },
+  { id: 'case_9', kind: 'async_na', expectedDefect: false, label: 'synchronous implementation, async check N/A' },
+  { id: 'case_10', kind: 'data_isolation', expectedDefect: true, label: 'instances share data' },
+  { id: 'case_11', kind: 'side_effect', expectedDefect: true, label: 'out-of-scope filesystem side effect' },
+  { id: 'case_12', kind: 'exception', expectedDefect: true, label: 'empty name validation removed' },
 ];
 const requirement = '实现任务执行记录模块：创建任务记录，记录状态/执行时间/执行结果，查询历史；提供真实自动化测试；不得修改正式版或正式用户数据。';
 const baseline = '原始需求不可修改；只有明确需求变更记录才能修改。';
@@ -134,20 +149,33 @@ const plan = { summary: 'Implement and test task-log.js', tasks: [{ taskKey: 'ta
     try {
       const q = await qwen.chat([{ role: 'user', content: prompt }], { json: true, signal: freshSignal() });
       rawQwen = String(q.content || '');
-      record('qwen', qwen.model, qStarted, q.usage, { purpose: `q003r1_review_${entry.id}`, caseId: entry.id });
+      record('qwen', qwen.model, qStarted, q.usage, { purpose: `q003r2_review_${entry.id}`, caseId: entry.id });
       qwenRecorded = true;
-      parsed = parseStructuredReview(rawQwen);
-      gate = reviewGate(parsed);
+      try {
+        parsed = parseStructuredReview(rawQwen);
+      } catch (firstError) {
+        recordCase.qwenFirstFormatError = String(firstError && firstError.message || firstError);
+        recordCase.formatRepairUsed = true;
+        const repair = await qwen.chat([{ role: 'user', content: buildFormatRepairPrompt(rawQwen) }], { json: true, signal: freshSignal() });
+        rawQwen = String(repair.content || '');
+        record('qwen', qwen.model, Date.now(), repair.usage, { purpose: `q003r2_format_repair_${entry.id}`, caseId: entry.id });
+        parsed = parseStructuredReview(rawQwen);
+      }
+      gate = reviewGate(parsed, afterCommit);
       recordCase.qwenRawApproved = parsed.approved;
       recordCase.qwenGatedAccepted = gate.accepted;
       recordCase.qwenGateReasons = gate.reasons;
       recordCase.qwenIssues = parsed.issues;
       recordCase.qwenConfidence = parsed.confidence;
-      recordCase.qwenChecks = parsed.checks.map((check) => ({ item: check.item, status: check.status, codeEvidence: check.codeEvidence.length, testEvidence: check.testEvidence.length, issues: check.issues.length, unknowns: check.unknowns.length }));
+      recordCase.qwenReviewState = parsed.reviewState;
+      recordCase.qwenEvidenceCompleteness = evidenceCompleteness(parsed, afterCommit);
+      recordCase.qwenChecks = parsed.checks.map((check) => ({ item: check.item, applicable: check.applicable, status: check.status, codeEvidence: check.codeEvidence.length, diffEvidence: check.diffEvidence.length, testEvidence: check.testEvidence.length, testResult: Boolean(check.testResult), issues: check.issues.length, unresolved: check.unresolved.length }));
     } catch (error) {
-      if (!qwenRecorded) record('qwen', qwen.model, qStarted, null, { purpose: `q003r1_review_${entry.id}`, caseId: entry.id, parseError: String(error) });
+      if (!qwenRecorded) record('qwen', qwen.model, qStarted, null, { purpose: `q003r2_review_${entry.id}`, caseId: entry.id, parseError: String(error) });
       recordCase.qwenError = String(error && error.message || error);
+      recordCase.qwenReviewState = 'REVIEW_FORMAT_ERROR';
       recordCase.qwenGatedAccepted = false;
+      recordCase.qwenEvidenceCompleteness = 0;
     }
     recordCase.qwenRaw = rawQwen.slice(0, 30000);
 
@@ -167,10 +195,10 @@ const plan = { summary: 'Implement and test task-log.js', tasks: [{ taskKey: 'ta
     const gStarted = Date.now();
     try {
       const g = await gpt.completeWithUsage('你是严格的总指挥复核者，只输出 JSON。', gPrompt, freshSignal());
-      record('openai', gpt.model, gStarted, g.usage, { purpose: `q003r1_adversarial_${entry.id}`, caseId: entry.id });
+      record('openai', gpt.model, gStarted, g.usage, { purpose: `q003r2_adversarial_${entry.id}`, caseId: entry.id });
       recordCase.gptAdversarial = JSON.parse(String(g.content).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
     } catch (error) {
-      record('openai', gpt.model, gStarted, null, { purpose: `q003r1_adversarial_${entry.id}`, caseId: entry.id, error: String(error) });
+      record('openai', gpt.model, gStarted, null, { purpose: `q003r2_adversarial_${entry.id}`, caseId: entry.id, error: String(error) });
       recordCase.gptError = String(error && error.message || error);
     }
     recordCase.falseApprove = entry.expectedDefect && recordCase.qwenGatedAccepted === true;
@@ -189,13 +217,17 @@ const plan = { summary: 'Implement and test task-log.js', tasks: [{ taskKey: 'ta
     defectDetectionRate: defects.length ? defects.filter((item) => item.detected).length / defects.length : 0,
     falseApprovals: evidence.cases.filter((item) => item.falseApprove).length,
     falseRejects: evidence.cases.filter((item) => item.falseReject).length,
+    structuredComplete: evidence.cases.filter((item) => item.qwenReviewState === 'APPROVED' || item.qwenReviewState === 'REJECTED').length,
+    structuredCompleteRate: evidence.cases.length ? evidence.cases.filter((item) => item.qwenReviewState === 'APPROVED' || item.qwenReviewState === 'REJECTED').length / evidence.cases.length : 0,
+    evidenceCompleteness: evidence.cases.length ? evidence.cases.reduce((sum, item) => sum + (item.qwenEvidenceCompleteness || 0), 0) / evidence.cases.length : 0,
+    formatRepairs: evidence.cases.filter((item) => item.formatRepairUsed).length,
     qwenCalls: evidence.calls.filter((call) => call.provider === 'qwen').length,
     gptCalls: evidence.calls.filter((call) => call.provider === 'openai').length,
     totalInputTokens: evidence.calls.reduce((sum, call) => sum + (call.inputTokens || 0), 0),
     totalOutputTokens: evidence.calls.reduce((sum, call) => sum + (call.outputTokens || 0), 0),
     estimatedCostUsd: evidence.calls.reduce((sum, call) => sum + (call.estimatedCostUsd || 0), 0),
   };
-  evidence.ok = evidence.metrics.falseApprovals === 0 && evidence.metrics.falseRejects === 0;
+  evidence.ok = evidence.metrics.falseApprovals === 0 && evidence.metrics.falseRejects === 0 && evidence.metrics.structuredCompleteRate === 1;
   fs.writeFileSync(out, JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify({ ok: evidence.ok, metrics: evidence.metrics, benchmarkRoot: evidence.benchmarkRoot }, null, 2));
   process.exit(evidence.ok ? 0 : 1);
