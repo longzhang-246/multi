@@ -48,6 +48,8 @@ test('collector records real git/diff/files/test/build evidence', () => {
     assert.match(packet.testOutput, /pass 1|# pass 1/);
     assert.equal(packet.buildStatus, 'passed');
     assert.equal(packet.evidence.some((item) => item.kind === 'git_diff'), true);
+    assert.equal(packet.evidence.some((item) => item.kind === 'test_file' && item.path === 'tests/math.test.js'), true);
+    assert.equal(packet.evidence.some((item) => item.kind === 'test_case' && item.testName === 'add'), true);
     assert.equal(packet.evidence.some((item) => item.kind === 'code_slice' && item.path === 'src/math.js' && item.startLine === 1 && item.endLine === 2), true);
     const slice = packet.evidence.find((item) => item.kind === 'code_slice' && item.path === 'src/math.js');
     assert.ok(slice?.sha256);

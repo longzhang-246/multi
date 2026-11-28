@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export type EvidenceKind =
   | 'repository'
   | 'git_status'
@@ -5,6 +7,7 @@ export type EvidenceKind =
   | 'changed_file'
   | 'code_slice'
   | 'test_file'
+  | 'test_case'
   | 'test_output'
   | 'build_output'
   | 'acceptance';
@@ -67,6 +70,22 @@ export interface CollectReviewEvidenceInput {
   baseRef?: string;
   testFiles?: string[];
   timeoutMs?: number;
+}
+
+export function computeEvidenceId(input: {
+  kind: string;
+  taskId: string;
+  repositoryId: string;
+  reviewId: string;
+  commitHash: string;
+  path?: string;
+  startLine?: number;
+  endLine?: number;
+  contentHash?: string;
+  testName?: string;
+  exitCode?: number | null;
+}): string {
+  return `ev_${createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32)}`;
 }
 
 export interface EvidenceIndex {

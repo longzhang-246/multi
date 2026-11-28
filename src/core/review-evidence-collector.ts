@@ -7,6 +7,7 @@ import {
   EvidenceCommand,
   ReviewEvidencePacket,
   ReviewEvidenceRecord,
+  computeEvidenceId,
 } from './review-evidence-types';
 
 const MAX_FILE_BYTES = 400_000;
@@ -64,20 +65,13 @@ function normalizeRelative(repo: string, relative: string): string {
   return path.relative(repo, absolute).replace(/\\/g, '/');
 }
 
-function makeEvidenceId(input: {
-  kind: string; taskId: string; repositoryId: string; reviewId: string; commitHash: string;
-  path?: string; startLine?: number; endLine?: number; contentHash?: string; testName?: string; exitCode?: number | null;
-}): string {
-  return `ev_${sha256(JSON.stringify(input)).slice(0, 32)}`;
-}
-
 function addRecord(
   packet: ReviewEvidencePacket,
   input: Omit<ReviewEvidenceRecord, 'evidenceId' | 'taskId' | 'repositoryId' | 'reviewId' | 'commitHash'>,
 ): ReviewEvidenceRecord {
   const record: ReviewEvidenceRecord = {
     ...input,
-    evidenceId: makeEvidenceId({
+    evidenceId: computeEvidenceId({
       kind: input.kind, taskId: packet.taskId, repositoryId: packet.repositoryId, reviewId: packet.reviewId,
       commitHash: packet.commitHash, path: input.path, startLine: input.startLine, endLine: input.endLine,
       contentHash: input.sha256, testName: input.testName, exitCode: input.exitCode,
@@ -121,6 +115,17 @@ function discoverTestFiles(repositoryPath: string): string[] {
   walk('tests', 0);
   walk('test', 0);
   return found;
+}
+
+function discoverTestCases(content: string): Array<{ name: string; line: number }> {
+  const cases: Array<{ name: string; line: number }> = [];
+  const lines = content.split(/\r?\n/);
+  const pattern = /\b(?:test|it)\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/;
+  lines.forEach((line, index) => {
+    const match = pattern.exec(line);
+    if (match) cases.push({ name: match[2].replace(/\\(['"`\\])/g, '$1'), line: index + 1 });
+  });
+  return cases;
 }
 
 /**
@@ -210,6 +215,12 @@ export function collectReviewEvidence(input: CollectReviewEvidenceInput): Review
     });
     if (testFiles.includes(file)) {
       addRecord(packet, { kind: 'test_file', path: file, sha256: slice.fileSha256 });
+      for (const testCase of discoverTestCases(slice.content)) {
+        addRecord(packet, {
+          kind: 'test_case', path: file, startLine: testCase.line, endLine: testCase.line,
+          testName: testCase.name, content: testCase.name, sha256: sha256(testCase.name),
+        });
+      }
     }
   }
 
