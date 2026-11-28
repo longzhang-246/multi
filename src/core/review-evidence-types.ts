@@ -1,0 +1,84 @@
+export type EvidenceKind =
+  | 'repository'
+  | 'git_status'
+  | 'git_diff'
+  | 'changed_file'
+  | 'code_slice'
+  | 'test_file'
+  | 'test_output'
+  | 'build_output'
+  | 'acceptance';
+
+export interface ReviewEvidenceRecord {
+  evidenceId: string;
+  kind: EvidenceKind;
+  taskId: string;
+  repositoryId: string;
+  reviewId: string;
+  commitHash: string;
+  path?: string;
+  startLine?: number;
+  endLine?: number;
+  sha256?: string;
+  content?: string;
+  testName?: string;
+  exitCode?: number | null;
+  metadata?: Record<string, string | number | boolean | null>;
+}
+
+export interface ReviewEvidencePacket {
+  schemaVersion: 1;
+  taskId: string;
+  repositoryId: string;
+  reviewId: string;
+  commitHash: string;
+  repositoryPath: string;
+  requirement: string;
+  acceptance: string;
+  gitStatus: string;
+  gitDiff: string;
+  changedFiles: string[];
+  testFiles: string[];
+  testCommand: string;
+  testExitCode: number | null;
+  testOutput: string;
+  buildCommand: string;
+  buildExitCode: number | null;
+  buildOutput: string;
+  buildStatus: 'passed' | 'failed' | 'not_configured';
+  evidence: ReviewEvidenceRecord[];
+  createdAt: string;
+}
+
+export interface EvidenceCommand {
+  file: string;
+  args: string[];
+}
+
+export interface CollectReviewEvidenceInput {
+  taskId: string;
+  repositoryId: string;
+  reviewId: string;
+  repositoryPath: string;
+  requirement: string;
+  acceptance: string;
+  testCommand: EvidenceCommand;
+  buildCommand?: EvidenceCommand;
+  baseRef?: string;
+  testFiles?: string[];
+  timeoutMs?: number;
+}
+
+export interface EvidenceIndex {
+  byId: Map<string, ReviewEvidenceRecord>;
+  ids: string[];
+}
+
+export function indexEvidence(packet: ReviewEvidencePacket): EvidenceIndex {
+  const byId = new Map<string, ReviewEvidenceRecord>();
+  for (const record of packet.evidence) {
+    if (byId.has(record.evidenceId)) throw new Error(`duplicate evidence id: ${record.evidenceId}`);
+    byId.set(record.evidenceId, record);
+  }
+  return { byId, ids: [...byId.keys()] };
+}
