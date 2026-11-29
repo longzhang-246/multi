@@ -3827,10 +3827,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 .map((task) => task.key);
               const normalizedTasks = validated.tasks.map((task) => {
                 const packaging = /(打包|exe|build|编译|发布|交付)/i.test(task.title + ' ' + task.description);
+                if (!packaging) return { ...task, providerLocked: testMode };
+                const dependsOn = task.dependsOn.length ? task.dependsOn : implementationKeys;
+                const dependencyClaims = validated.tasks
+                  .filter((candidate) => dependsOn.includes(candidate.key))
+                  .flatMap((candidate) => candidate.fileClaims || []);
+                const entryClaims = dependencyClaims.some((file) => /\.py$/i.test(file)) ? ['src/main.py'] : [];
                 return {
                   ...task,
                   providerLocked: testMode,
-                  ...(packaging && !task.dependsOn.length && implementationKeys.length ? { dependsOn: implementationKeys } : {}),
+                  dependsOn,
+                  fileClaims: [...new Set([...(task.fileClaims || []), ...dependencyClaims, ...entryClaims])],
                 };
               });
               return { ...validated, tasks: normalizedTasks };
