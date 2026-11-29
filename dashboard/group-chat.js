@@ -1569,6 +1569,14 @@
     renderConfiguredRoles();
     const dialog = document.querySelector('#newDialog');
     if (!dialog.open) dialog.showModal();
+    setTimeout(() => {
+      const input = document.querySelector('#newName');
+      if (!input) return;
+      input.readOnly = false;
+      input.disabled = false;
+      input.focus();
+      input.select();
+    }, 0);
     const preview = document.querySelector('#rolePreview');
     if (preview) preview.style.maxHeight = '300px';
   }
