@@ -357,3 +357,6 @@ body.mdc-app-page .sidebar{padding-top:16px!important}
 .side-foot .api-entry small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .side-foot>.btn{height:28px!important;font-size:9px!important;padding:0 8px!important;margin-top:5px!important}
 .side-foot .btn[href="/settings.html"]{display:none!important}
+
+body.mdc-app-page .side-foot{display:none!important}
+body.mdc-app-page .sidebar .project-list{flex:1!important}
