@@ -111,7 +111,8 @@ export function createProjectFromInput(store: StateStore, dataDir: string, input
   if (input.rootPath) {
     const requestedRoot = path.resolve(input.rootPath);
     if (!fs.existsSync(requestedRoot) || !fs.statSync(requestedRoot).isDirectory()) {
-      throw new Error('项目源码目录不存在或不是目录');
+      if (!input.initGit) throw new Error('项目源码目录不存在；勾选“自动初始化 Git 仓库”可直接创建并初始化');
+      fs.mkdirSync(requestedRoot, { recursive: true });
     }
     let repo: { root: string; branch: string };
     try {
