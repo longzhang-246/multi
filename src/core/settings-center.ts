@@ -3,6 +3,13 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ProviderKind, Team, TeamMember, TeamRoleAssignment } from './types';
 import { modelFor } from './model-config';
+import { EXAM_DIMENSIONS, ExamDimension } from './ai-exam';
+
+export type CapabilityAccess = 'allowed' | 'limited' | 'denied';
+const roleCapability: Record<string, ExamDimension> = {
+  planner: 'task_split', worker: 'development', fixer: 'bug_fix',
+  reviewer: 'independent_review', tester: 'testing', integrator: 'collaboration',
+};
 
 export type AgentLifecycle = 'DRAFT' | 'VALIDATING' | 'READY' | 'ENABLED' | 'DISABLED';
 export type AgentPermission = 'project.read' | 'file.read' | 'file.write' | 'git' | 'terminal' | 'network' | 'task.create' | 'task.integrate';
@@ -17,6 +24,7 @@ export interface ModelConfig {
   contextLimit: number;
   /** Model strengths used by the brain for capability matching; editable per model. */
   strengths?: string[];
+  capabilityAccess?: Partial<Record<ExamDimension, CapabilityAccess>>;
   /** Manual or provider-reported remaining balance. Unknown is intentionally undefined. */
   balanceUsd?: number | null;
   balanceCurrency?: string;
@@ -471,6 +479,16 @@ export class SettingsCenter {
     const provider = this.data.providers.find((p) => p.id === providerId);
     const model = provider?.models.find((m) => m.id === modelId);
     if (!model) throw new Error('Model 不存在');
+    if (patch.capabilityAccess !== undefined) {
+      const access = patch.capabilityAccess;
+      if (!access || typeof access !== 'object' || Array.isArray(access) ||
+        Object.entries(access).some(([key, value]) =>
+          !EXAM_DIMENSIONS.includes(key as ExamDimension) ||
+          !['allowed', 'limited', 'denied'].includes(value))) {
+        throw new Error('能力设置无效');
+      }
+      patch = { ...patch, capabilityAccess: { ...access } };
+    }
     if (patch.default) provider!.models.forEach((item) => { item.default = false; });
     Object.assign(model, patch, { default: patch.default ?? model.default });
     const connectionFields = ['modelId', 'name', 'enabled', 'default', 'roles', 'contextLimit'];
@@ -608,12 +626,20 @@ export class SettingsCenter {
   }
 
   selectAgentExecution(role: string, preferredId?: string) {
-    const agent = (preferredId ? this.eligibleAgents().find((item) => item.id === preferredId) : undefined) || this.selectAgent(role);
-    if (!agent) return undefined;
-    const provider = this.data.providers.find((item) => item.id === agent.providerId && item.enabled);
-    const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
-    if (!provider || !model) return undefined;
-    return { name: agent.name, provider: provider.kind, providerId: provider.id, model: model.modelId, agentId: agent.id, permissions: [...agent.permissions], lifecycle: agent.lifecycle };
+    const eligible = this.eligibleAgents();
+    const preferred = eligible.find((item) => item.id === preferredId);
+    const candidates = eligible.filter((item) => item.role === role && item !== preferred);
+    if (preferred) candidates.unshift(preferred);
+    for (const agent of candidates) {
+      const provider = this.data.providers.find((item) => item.id === agent.providerId && item.enabled);
+      const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled);
+      if (!provider || !model) continue;
+      const capability = roleCapability[role];
+      const access = capability && model.capabilityAccess?.[capability];
+      if (access === 'denied' || (access === 'limited' && agent !== preferred)) continue;
+      return { name: agent.name, provider: provider.kind, providerId: provider.id, model: model.modelId, agentId: agent.id, permissions: [...agent.permissions], lifecycle: agent.lifecycle };
+    }
+    return undefined;
   }
 
   private validateAgentInput(input: Partial<AgentProfile>, creating: boolean): AgentProfile {

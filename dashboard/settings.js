@@ -128,18 +128,28 @@ function modelsFor(providerId) {
 
 function showStrengthsForm() {
   const providers = settings.providers || [];
-  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>服务商<select id="strengthProvider">${providerOptions(providers[0]?.id)}</select></label><label>模型<select id="strengthModel"></select></label><label class="full">强项标签（逗号分隔）<input id="strengthTags" placeholder="例如：代码实现,长上下文,低成本"></label><div class="full row"><button class="primary" id="saveStrengths" type="button">保存强项</button><span id="strengthStatus" class="status"></span></div></div>`;
+  const dimensions = { requirements: '需求理解', architecture: '架构', task_split: '任务拆解',
+    development: '开发', bug_fix: '缺陷修复', testing: '测试', independent_review: '独立审查',
+    collaboration: '协作', documentation: '文档', long_task: '长任务' };
+  const capabilityFields = Object.entries(dimensions).map(([key, name]) =>
+    '<label>' + name + '<select data-capability="' + key + '"><option value="">沿用默认</option>' +
+    '<option value="allowed">允许</option><option value="limited">限明确指定</option><option value="denied">禁止</option></select></label>'
+  ).join('');
+  $('#adminForm').innerHTML = `<div class="grid" style="background:#fbfdfb;border:1px solid #e3eee7;border-radius:8px;padding:9px"><label>服务商<select id="strengthProvider">${providerOptions(providers[0]?.id)}</select></label><label>模型<select id="strengthModel"></select></label><label class="full">强项标签（逗号分隔）<input id="strengthTags" placeholder="例如：代码实现,长上下文,低成本"></label>${capabilityFields}<div class="full row"><button class="primary" id="saveStrengths" type="button">保存强项与能力设置</button><span id="strengthStatus" class="status"></span></div></div>`;
+  const fields = [...document.querySelectorAll('#adminForm [data-capability]')];
+  const fillModel = () => {
+    const provider = providers.find(item => item.id === $('#strengthProvider').value);
+    const model = provider?.models.find(item => item.id === $('#strengthModel').value);
+    $('#strengthTags').value = (model?.strengths || []).join(', ');
+    fields.forEach(field => { field.value = model?.capabilityAccess?.[field.dataset.capability] || ''; });
+  };
   const fill = () => {
     const provider = providers.find((item) => item.id === $('#strengthProvider')?.value);
     $('#strengthModel').innerHTML = (provider?.models || []).map((model) => `<option value="${esc(model.id)}" data-tags="${esc((model.strengths || []).join(','))}">${esc(model.modelId)}</option>`).join('');
-    const first = provider?.models?.[0];
-    if (first) $('#strengthTags').value = (first.strengths || []).join(', ');
+    fillModel();
   };
   $('#strengthProvider')?.addEventListener('change', fill);
-  $('#strengthModel')?.addEventListener('change', () => {
-    const option = $('#strengthModel')?.selectedOptions?.[0];
-    if (option) $('#strengthTags').value = option.dataset.tags || '';
-  });
+  $('#strengthModel')?.addEventListener('change', fillModel);
   fill();
   $('#saveStrengths')?.addEventListener('click', async () => {
     const providerId = $('#strengthProvider')?.value;
@@ -147,7 +157,8 @@ function showStrengthsForm() {
     if (!providerId || !modelId) return;
     try {
       const strengths = $('#strengthTags').value.split(/[,，\n]/).map((item) => item.trim()).filter(Boolean);
-      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', body: JSON.stringify({ strengths }) });
+      const capabilityAccess = Object.fromEntries(fields.filter(field => field.value).map(field => [field.dataset.capability, field.value]));
+      await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models/${encodeURIComponent(modelId)}`, { method: 'PATCH', body: JSON.stringify({ strengths, capabilityAccess }) });
       $('#strengthStatus').textContent = '已保存';
       await load();
     } catch (error) { $('#strengthStatus').textContent = '失败：' + error.message; }

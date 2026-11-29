@@ -91,3 +91,23 @@ test('UI-05 Orchestrator 通过 Agent 选择器使用配置式 Agent', async () 
   assert.ok(store.state.tasks.every((task) => task.provider === 'scripted'));
 });
 
+
+test('model capability controls persist and apply to automatic and preferred agent selection', () => {
+  const { dir, center } = fixture();
+  try {
+    const selected = center.selectAgentExecution('worker')!;
+    const agent = center.listAgents().find(item => item.id === selected.agentId)!;
+    assert.ok(agent);
+    center.updateModel(agent.providerId, agent.modelId, { capabilityAccess: { development: 'limited' } });
+    const reopened = new SettingsCenter(dir);
+    assert.notEqual(reopened.selectAgentExecution('worker')?.agentId, agent.id);
+    assert.equal(reopened.selectAgentExecution('worker', agent.id)?.agentId, agent.id);
+    reopened.updateModel(agent.providerId, agent.modelId, { capabilityAccess: { development: 'denied' } });
+    assert.notEqual(reopened.selectAgentExecution('worker', agent.id)?.agentId, agent.id);
+    assert.throws(() => reopened.updateModel(agent.providerId, agent.modelId, {
+      capabilityAccess: { development: 'invalid' as never },
+    }), /能力设置无效/);
+    reopened.updateModel(agent.providerId, agent.modelId, { capabilityAccess: { development: 'allowed' } });
+    assert.equal(reopened.selectAgentExecution('worker', agent.id)?.agentId, agent.id);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
