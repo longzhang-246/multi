@@ -98,7 +98,7 @@ export async function runAcceptance(
 
   if (process.platform === 'win32') {
     const exeFiles = (taskAcceptance.expectedFiles || []).filter((file) => /\.exe$/i.test(file));
-    const validExe = (file) => {
+    const validExe = (file: string) => {
       try {
         const full = path.join(workspace.path, normalizeClaimPath(file));
         return fs.existsSync(full) && fs.statSync(full).size >= 100 * 1024 && fs.readFileSync(full).subarray(0, 2).toString('ascii') === 'MZ';
