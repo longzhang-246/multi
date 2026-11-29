@@ -147,7 +147,7 @@ export function classifyCommand(spec: CommandSpec): {
   if (base.startsWith('pyinstaller')) {
     const allowed = spec.args.every((arg) => arg === '--noconfirm' || arg === '--clean' || arg === '--onefile' || arg === '--windowed'
       || ['--name', '--distpath', '--workpath', '--specpath', '--add-data', '--collect-all'].includes(arg)
-      || /^[A-Za-z0-9_.\\/-]+$/.test(arg));
+      || /^[A-Za-z0-9_.:\\/-]+$/.test(arg));
     return allowed
       ? { allowed: true, requiresApproval: false, risk: 'medium' }
       : { allowed: false, requiresApproval: true, risk: 'high', reason: 'PyInstaller 参数未授权' };
