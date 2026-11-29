@@ -12,7 +12,8 @@ const testsDir = path.resolve(__dirname, '..', 'dist', 'tests');
 const all = fs.readdirSync(testsDir)
   .filter((name) => name.endsWith('.test.js'))
   .sort();
-const isolated = ['orchestration-service.test.js', 'project-workspace-http.test.js', 'plan-validator.test.js'];
+const isolated = ['orchestration-service.test.js', 'project-workspace-http.test.js', 'plan-validator.test.js',
+  'control-ipc-r9.test.js', 'control-ipc-r11.test.js'];
 for (const file of isolated) {
   if (!all.includes(file)) {
     console.error(`missing isolated test: ${file}`);

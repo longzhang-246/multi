@@ -39,5 +39,11 @@
       "linked": true,
       "usage": []
     }
-  ]
+  ],
+  "policyChecks": {
+    "unauthorizedHttpStatus": 401,
+    "deniedCapabilityHttpStatus": 403,
+    "providerUsageEntries": 0,
+    "reason": "需求理解能力已禁止"
+  }
 }

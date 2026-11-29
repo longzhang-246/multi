@@ -369,3 +369,5 @@ BOSS 以 67be9d3 为授权起点，允许 Phase 2～5 连续施工及已接入 P
 | REQ-M12-008 历史版本/证据保留 | CR-078 | PARTIAL | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
 
 本轮运行：管理员复考已将实际 Task、Run、归档证据与 Usage 关联。Qwen Max 完成，DeepSeek Flash 在请求前被价格门禁拦截，未发送付费请求。代码保持 Phase 2 进行中。跨 Provider 真调用、全部执行入口、全题型和完整权限审计仍待验收。见 [隔离执行证据](evidence/MULTI-P2-01-CROSS-PROVIDER-RETEST.json)。
+
+完整回归首轮 414/416，R9 和 R11 在并行运行时出现 Worker 先退出。两文件纳入原有串行隔离组后，保持断言和测试数量，完整回归 416/416（1+1+13+3+3+395）。管理员鉴权和禁止能力的负向验证记录在同一隔离执行证据。此次新增正式关闭需求 0。
