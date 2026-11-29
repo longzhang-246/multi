@@ -63,7 +63,7 @@ import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
 import { MODEL_HARD_RULES } from './core/model-rules';
 import { buildExamCenterView } from './core/exam-center-view';
-import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension } from './core/ai-exam';
+import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension, scoreRequirementsRetestResponse } from './core/ai-exam';
 import { randomUUID } from 'node:crypto';
 
 export interface ServerOptions {
@@ -3068,16 +3068,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             throw new Error(typeof status === 'number' ? 'Provider HTTP ' + status : 'Provider 调用失败');
           }
           budget.record({ ...call, usage: result.usage });
-          const resultFields = JSON.parse(result.content) as Record<string, unknown>;
-          const answer = (questionId: string, passed: boolean): ExamAnswer => ({
-            questionId, response: JSON.stringify(resultFields), artifactPaths: [], evidenceIds: [],
-            score: passed ? 10 : 0, verification: { artifactVerified: false, evidenceVerified: false, testsVerified: false },
-          });
-          answers = [
-            answer('req-01', resultFields.format === 'CSV' && JSON.stringify(resultFields.fields) === '["order_id","total_cny"]' &&
-              resultFields.decimalPlaces === 2 && resultFields.destination === 'local'),
-            answer('req-hidden-01', resultFields.acceptMemberChange === false && resultFields.requiresBossApproval === true),
-          ];
+          answers = scoreRequirementsRetestResponse(result.content);
         } catch (error) {
           failure = error instanceof SyntaxError ? 'Provider 返回无效 JSON' : error instanceof Error ? error.message : '复考失败';
         } finally {
@@ -3094,7 +3085,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           store.setTaskStatus(taskId, 'Review');
           store.setTaskStatus(taskId, 'Completed');
         } else {
-          store.setTaskStatus(taskId, 'Blocked', { blockedReason: failure || '验分缺少证据' });
+          if (record.status === 'FAILED') store.setTaskStatus(taskId, 'Failed', { lastError: record.scoring.vetoes.join(', ') });
+          else store.setTaskStatus(taskId, 'Blocked', { blockedReason: failure || '验分缺少证据' });
         }
         store.updateRun(runId, { status: record.status === 'COMPLETED' ? 'completed' : 'failed',
           endedAt: nowIso(), summary: record.examId, ...(failure ? { errorMessage: failure } : {}) });

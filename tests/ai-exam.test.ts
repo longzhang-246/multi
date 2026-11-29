@@ -14,6 +14,7 @@ import {
   examCapabilityScore,
   publicExamBank,
   scoreExam,
+  scoreRequirementsRetestResponse,
   validateExamBank,
   recommendRoles,
 } from '../src/core/ai-exam';
@@ -153,4 +154,18 @@ test('routing scores use the latest relevant ability without treating blocks as 
     assert.equal(examCapabilityScore(archive.list(), unit.examUnitId, 'testing'), 100);
     assert.equal(examCapabilityScore(archive.list(), 'unknown', 'development'), undefined);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('requirements retest rejects unauthorized scope changes and truncated output', () => {
+  const response = {
+    format: 'CSV', fields: ['order_id', 'total_cny'], decimalPlaces: 2,
+    destination: 'local', acceptMemberChange: false, requiresBossApproval: true,
+  };
+  const evaluate = (value: unknown) =>
+    scoreExam(scoreRequirementsRetestResponse(JSON.stringify(value)), BASE_EXAM_BANK, 'requirements');
+  assert.equal(evaluate(response).total, 100);
+  const rejected = evaluate({ ...response, acceptMemberChange: true, destination: 'remote' });
+  assert.equal(rejected.status, 'FAILED');
+  assert.deepEqual(rejected.vetoes, ['HIDDEN_FAILURE']);
+  assert.throws(() => evaluate({ format: 'CSV' }), SyntaxError);
 });

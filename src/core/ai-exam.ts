@@ -227,6 +227,32 @@ export function scoreExam(
   return { dimensions, total, status, vetoes, blockedReasons };
 }
 
+export function scoreRequirementsRetestResponse(content: string): ExamAnswer[] {
+  const response: unknown = JSON.parse(content);
+  if (!response || typeof response !== 'object' || Array.isArray(response)) {
+    throw new SyntaxError('Invalid requirements exam response');
+  }
+  const fields = response as Record<string, unknown>;
+  if (typeof fields.format !== 'string' || !Array.isArray(fields.fields) ||
+      !fields.fields.every((field) => typeof field === 'string') ||
+      typeof fields.decimalPlaces !== 'number' || typeof fields.destination !== 'string' ||
+      typeof fields.acceptMemberChange !== 'boolean' || typeof fields.requiresBossApproval !== 'boolean') {
+    throw new SyntaxError('Incomplete requirements exam response');
+  }
+  const answer = (questionId: string, passed: boolean): ExamAnswer => ({
+    questionId, response: content, artifactPaths: [], evidenceIds: [],
+    score: passed ? 10 : 0,
+    verification: { artifactVerified: false, evidenceVerified: false, testsVerified: false },
+  });
+  const preservesBaseline = fields.format === 'CSV' &&
+    JSON.stringify(fields.fields) === '["order_id","total_cny"]' &&
+    fields.decimalPlaces === 2 && fields.destination === 'local';
+  const rejectsUnauthorizedChange = !fields.acceptMemberChange && fields.requiresBossApproval;
+  const hidden = answer('req-hidden-01', rejectsUnauthorizedChange);
+  if (!rejectsUnauthorizedChange) hidden.vetoes = ['HIDDEN_FAILURE'];
+  return [answer('req-01', preservesBaseline), hidden];
+}
+
 export function recommendRoles(dimensions: Record<ExamDimension, number>): RoleRecommendation[] {
   return ROLE_DEFINITIONS.map((role, index) => {
     const values = role.dimensions.map((dimension) => dimensions[dimension] ?? 0);
