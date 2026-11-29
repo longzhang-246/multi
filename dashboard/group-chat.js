@@ -2611,7 +2611,8 @@
     const planSummary = pendingPlan
       ? [pendingPlan.summary, ...(pendingPlan.tasks || []).slice(0, 6).map((task) => '• ' + (task.title || task.key))].filter(Boolean).join('\n')
       : lastProposal ? String(lastProposal.text || '').slice(0, 700) : '当前还没有最终方案；本次将按目标重新生成任务计划。';
-    if (!window.confirm(`确认启动真实任务？\n\n${planSummary}\n\n目标：${goal.slice(0, 300)}\n\n确认后会创建 Run 并由团队执行。`)) return;
+    const confirmed = await confirmStart(planSummary, goal);
+    if (!confirmed) return;
     const button = document.querySelector('[data-start-plan]') || document.querySelector('#startTask');
     button.disabled = true; button.textContent = '正在启动…';
     try {
@@ -2632,6 +2633,23 @@
       button.disabled = false; button.textContent = '▶ 开始任务';
     }
   }
+  function confirmStart(planSummary, goal) {
+    return new Promise((resolve) => {
+      const dialog = document.createElement('dialog');
+      dialog.id = 'startTaskDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(560px,calc(100vw - 28px))"><div class="dialog-head"><div><h2>确认启动真实任务？</h2><p>大脑已汇总团队意见。确认后会创建 Run，按这版方案执行。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div class="label">已确认方案</div><pre style="max-height:240px;overflow:auto;white-space:pre-wrap;background:#f7f8f6;border:1px solid #e4e7e1;border-radius:12px;padding:12px;font-size:12px;line-height:1.6;margin:0 0 12px"></pre><div class="label">原始目标</div><p style="margin:0 0 14px;color:#586056;font-size:13px"></p><div class="dialog-actions"><button class="btn" type="button" data-cancel>取消</button><button class="btn primary" type="button" data-submit>确认启动</button></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('pre').textContent = planSummary;
+      dialog.querySelectorAll('p')[1].textContent = goal.slice(0, 500);
+      const finish = (value) => { if (dialog.open) dialog.close(); dialog.remove(); resolve(value); };
+      dialog.querySelector('.x').addEventListener('click', () => finish(false));
+      dialog.querySelector('[data-cancel]').addEventListener('click', () => finish(false));
+      dialog.querySelector('[data-submit]').addEventListener('click', () => finish(true));
+      dialog.addEventListener('cancel', (event) => { event.preventDefault(); finish(false); });
+      dialog.showModal();
+    });
+  }
+
   function askRejectFeedback() {
     return new Promise((resolve) => {
       const dialog = document.createElement('dialog');
