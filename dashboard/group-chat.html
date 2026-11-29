@@ -759,7 +759,7 @@ function renderProgress(){
   const stepCard=document.querySelector('.step-card'); if(stepCard) stepCard.style.display=started?'':'none';
   const stepList=document.querySelector('#steps'); if(stepList) stepList.style.display=started?'':'none';
   const startedKicker=document.querySelector('.kicker'); if(startedKicker) startedKicker.style.display=started?'':'none';
-  if(!started){const planLock=document.querySelector('#planLock'); if(planLock) planLock.innerHTML='<b>方案未确认</b> · 确认后由大脑统一分配方案/开发/审查/测试/交付。'; return;}
+  if(!started){const planLock=document.querySelector('#planLock'); if(planLock) planLock.innerHTML='<b>方案未确认</b> · 确认后由大脑统一分配方案/开发/审查/测试/交付。'; const blocked=document.querySelector('#blocked'); if(blocked) blocked.innerHTML=''; return;}
   const manualDelivery=Boolean(g.activePlan?.manualDelivery&&!g.pendingPlan);
   const finished=(g.activePlan?.status==='completed'&&!g.pendingPlan)||manualDelivery;
   const n=finished?5:idx>=0?idx+1:0;const assignee=g.members.find(m=>m.role===cur.key)||g.members[0];
