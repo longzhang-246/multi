@@ -1,0 +1,18 @@
+{
+  "scenario": "Administrator POST /api/exams/retest using isolated data and configured Qwen API",
+  "sourceCommit": "03b9180",
+  "implementation": "working tree before commit",
+  "httpStatus": 201,
+  "model": "qwen-max",
+  "dimension": "requirements",
+  "examId": "exam_00f18e7b-b44c-4ab2-8d89-12e49b7824e4",
+  "taskId": "exam-task-c84126b4-adff-4068-909d-df3b3055aa17",
+  "status": "COMPLETED",
+  "score": 100,
+  "usage": {
+    "inputTokens": 86,
+    "outputTokens": 53,
+    "costUsd": 0.000102651,
+    "usageStatus": "actual"
+  }
+}

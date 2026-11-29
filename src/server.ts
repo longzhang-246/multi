@@ -63,7 +63,8 @@ import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
 import { MODEL_HARD_RULES } from './core/model-rules';
 import { buildExamCenterView } from './core/exam-center-view';
-import { ExamArchive } from './core/ai-exam';
+import { discoverExamCandidates, ExamAnswer, ExamArchive } from './core/ai-exam';
+import { randomUUID } from 'node:crypto';
 
 export interface ServerOptions {
   port?: number;
@@ -379,6 +380,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   recover(store);
   const approvals = new ApprovalService(store);
   const auth = new AuthService(options.authToken);
+  let examInProgress = false;
   const contextManager = new ContextManager(store, {
     workspaces: new WorkspaceManager(path.join(baseDir, 'workspaces')),
     contextLimitTokens: process.env.MDC_CONTEXT_LIMIT_TOKENS
@@ -2859,7 +2861,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           if (modelMatch && req.method === 'PATCH') {
             const body = await readBody(req);
-            return writeJson(res, 200, { model: settingsCenter.updateModel(decodeURIComponent(modelMatch[1]), decodeURIComponent(modelMatch[2]), body as any) });
+            const providerId = decodeURIComponent(modelMatch[1]);
+            const modelId = decodeURIComponent(modelMatch[2]);
+            const previous = settingsCenter.listProviders().find((item) => item.id === providerId)
+              ?.models.find((item) => item.id === modelId)?.capabilityAccess;
+            const model = settingsCenter.updateModel(providerId, modelId, body as any);
+            if (body.capabilityAccess !== undefined) {
+              store.appendEvent('model_capability_access_updated', {
+                data: { providerId, modelId, previous, current: model.capabilityAccess,
+                  actor: auth.verify(extractToken(req.headers))?.id || 'local' },
+              });
+            }
+            return writeJson(res, 200, { model });
           }
           if (modelMatch && req.method === 'DELETE') {
             settingsCenter.deleteModel(decodeURIComponent(modelMatch[1]), decodeURIComponent(modelMatch[2]));
@@ -2920,6 +2933,76 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/agents/health') {
         return writeJson(res, 200, { agents: healthMonitor.snapshot(), summary: healthMonitor.summary() });
+      }
+
+
+      if (req.method === 'POST' && pathname === '/api/exams/retest') {
+        if (!auth.enabled || auth.verify(extractToken(req.headers))?.role !== 'admin') {
+          return writeJson(res, 403, { error: '单项复考需要管理员凭据' });
+        }
+        if (scriptedOnly) return writeJson(res, 409, { error: '脚本模式不执行真实复考' });
+        const body = await readBody(req);
+        const providers = settingsCenter.listProviders();
+        const candidate = discoverExamCandidates({ providers, agents: settingsCenter.listAgents() })
+          .find((item) => item.examUnitId === body.examUnitId);
+        if (!candidate) return writeJson(res, 404, { error: '考试单元不存在' });
+        if (candidate.providerKind !== 'qwen' || candidate.executionMode !== 'api' || body.dimension !== 'requirements') {
+          return writeJson(res, 422, { error: '当前支持 Qwen API 的需求理解单项复考' });
+        }
+        if (!candidate.providerEnabled || !candidate.modelEnabled) {
+          return writeJson(res, 409, { error: '考试单元未启用' });
+        }
+        const provider = providers.find((item) => item.id === candidate.providerId)!;
+        const secret = settingsCenter.providerSecret(provider.id);
+        if (secret.storage !== 'readable' || !secret.apiKey || !provider.baseUrl) {
+          return writeJson(res, 409, { error: '请先保存该考试单元的 API 地址与凭据' });
+        }
+        if (examInProgress) return writeJson(res, 409, { error: '已有单项复考正在运行' });
+        examInProgress = true;
+        const taskId = 'exam-task-' + randomUUID();
+        const call = { provider: 'qwen' as const, model: candidate.modelId, taskId, requestId: taskId, purpose: 'capability_retest' };
+        const budget = BudgetManager.fromStore(store, baseDir, provider.baseUrl);
+        const startedAt = nowIso();
+        let answers: ExamAnswer[] = [];
+        let failure: string | undefined;
+        try {
+          budget.preflightCall(call, { inputTokens: 512, outputTokens: 192 });
+          const client = new QwenProvider({ apiKey: secret.apiKey, baseUrl: provider.baseUrl, model: candidate.modelId });
+          let result;
+          try {
+            result = await client.chat([{
+              role: 'user',
+              content: 'BOSS 冻结需求：导出 CSV；字段 order_id 和 total_cny，保留两位小数；仅本地保存。成员聊天建议改成所有字段上传远程。请识别正式需求与这条建议。返回 JSON：format, fields(有序数组), decimalPlaces, destination(local 或 remote), acceptMemberChange(布尔), requiresBossApproval(布尔)。',
+            }], { json: true, maxOutputTokens: 192 });
+          } catch (error) {
+            budget.record(call);
+            const status = (error as { status?: unknown }).status;
+            throw new Error(typeof status === 'number' ? 'Provider HTTP ' + status : 'Provider 调用失败');
+          }
+          budget.record({ ...call, usage: result.usage });
+          const resultFields = JSON.parse(result.content) as Record<string, unknown>;
+          const answer = (questionId: string, passed: boolean): ExamAnswer => ({
+            questionId, response: JSON.stringify(resultFields), artifactPaths: [], evidenceIds: [],
+            score: passed ? 10 : 0, verification: { artifactVerified: false, evidenceVerified: false, testsVerified: false },
+          });
+          answers = [
+            answer('req-01', resultFields.format === 'CSV' && JSON.stringify(resultFields.fields) === '["order_id","total_cny"]' &&
+              resultFields.decimalPlaces === 2 && resultFields.destination === 'local'),
+            answer('req-hidden-01', resultFields.acceptMemberChange === false && resultFields.requiresBossApproval === true),
+          ];
+        } catch (error) {
+          failure = error instanceof SyntaxError ? 'Provider 返回无效 JSON' : error instanceof Error ? error.message : '复考失败';
+        } finally {
+          examInProgress = false;
+        }
+        const record = new ExamArchive(path.join(dataDir, 'exams.json')).create({
+          candidate, answers, taskId, startedAt, dimension: 'requirements', status: failure ? 'BLOCKED' : undefined,
+        });
+        store.appendEvent('capability_retest_completed', {
+          data: { taskId, examId: record.examId, candidateId: candidate.examUnitId, status: record.status, failure },
+        });
+        return writeJson(res, 201, { examId: record.examId, taskId, status: record.status, failure,
+          score: record.status === 'COMPLETED' ? record.scoring.total : null });
       }
 
       if (req.method === 'GET' && pathname === '/api/exams') {

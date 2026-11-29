@@ -193,6 +193,7 @@ export class QwenProvider implements Provider {
     options: {
       signal?: AbortSignal;
       json?: boolean;
+      maxOutputTokens?: number;
       tools?: unknown[];
       stream?: boolean;
       onDelta?: (delta: string) => void;
@@ -216,6 +217,7 @@ export class QwenProvider implements Provider {
           model: this.model,
           messages,
           temperature: 0,
+          ...(options.maxOutputTokens ? { max_tokens: options.maxOutputTokens } : {}),
           ...(options.json ? { response_format: { type: 'json_object' } } : {}),
           ...(options.tools?.length ? { tools: options.tools } : {}),
           ...(options.stream ? { stream: true } : {}),
