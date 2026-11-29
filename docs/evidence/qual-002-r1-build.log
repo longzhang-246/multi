@@ -1,0 +1,4 @@
+﻿tsc -p tsconfig.json
+result: PASS
+QUAL-002-R1
+

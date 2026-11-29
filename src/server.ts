@@ -62,6 +62,7 @@ import { ROLE_PERMISSION_CAPS } from './core/agent-permissions';
 import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
 import { MODEL_HARD_RULES } from './core/model-rules';
+import { buildExamCenterView } from './core/exam-center-view';
 
 export interface ServerOptions {
   port?: number;
@@ -721,7 +722,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/messages)?$/.test(pathname)
         );
         const readOnly = req.method === 'GET' && (
-          /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals)$/.test(pathname) || pathname === '/api/connectors' ||
+          /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals|exams)$/.test(pathname) || pathname === '/api/connectors' ||
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
           /^\/api\/projects\/[^/]+\/(?:activity|progress)$/.test(pathname) ||
@@ -2918,6 +2919,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/agents/health') {
         return writeJson(res, 200, { agents: healthMonitor.snapshot(), summary: healthMonitor.summary() });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/exams') {
+        const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
+        const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
+        const inventory = fs.existsSync(inventoryPath) ? JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) : { examUnits: [] };
+        const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
+        return writeJson(res, 200, buildExamCenterView(inventory, archive.records));
       }
 
       if (req.method === 'GET' && pathname === '/api/approvals') {
