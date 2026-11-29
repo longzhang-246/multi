@@ -145,11 +145,20 @@ function serveStatic(res: http.ServerResponse, dashboardDir: string, pathname: s
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found');
       return;
     }
+    const extension = path.extname(file).toLowerCase();
+    let response = data;
+    if (extension === '.html') {
+      const html = data.toString('utf8');
+      if (!html.includes('/ui/shell.js')) {
+        const inject = '<link rel="stylesheet" href="/ui/tokens.css"><script src="/ui/shell.js"></script>';
+        response = Buffer.from(html.replace('</head>', inject + '</head>'), 'utf8');
+      }
+    }
     res.writeHead(200, {
-      'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'content-type': MIME[extension] || 'application/octet-stream',
       'cache-control': 'no-cache',
     });
-    res.end(data);
+    res.end(response);
   });
 }
 

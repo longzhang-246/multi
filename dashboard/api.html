@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · API 连接</title>
+<style>
+:root{--bg:#f3f7f4;--card:#fff;--ink:#1c3528;--muted:#7d9386;--line:#e1ece5;--green:#1d6b4d;--soft:#f7fbf8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:16px 24px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+h1{font-size:21px;margin:0;letter-spacing:-.02em}header p{margin:3px 0 0;color:var(--muted);font-size:11px}.spacer{margin-left:auto}
+.header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.tools-wrap{position:relative}
+.tool-trigger{border:1px solid #cfe3d7;background:#f7fbf8;color:#2c6b4f;border-radius:8px;padding:7px 11px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}
+.tool-trigger:hover{background:#edf8f2}
+.tool-menu{position:absolute;right:0;top:40px;z-index:30;width:286px;padding:6px;border:1px solid #d9e7de;border-radius:11px;background:#fff;box-shadow:0 16px 44px rgba(20,45,31,.2);display:grid;gap:2px}
+.tool-menu[hidden]{display:none}
+.tool-menu a{display:flex;gap:9px;align-items:center;padding:8px 9px;border-radius:7px;text-decoration:none;color:#3f5f4d}
+.tool-menu a:hover{background:#f2f9f4}
+.tool-menu .tool-icon{width:26px;height:26px;border-radius:7px;background:#eef8f2;display:grid;place-items:center;font-size:13px;flex:none}
+.tool-menu b{display:block;font-size:12px;color:#2b5841}.tool-menu small{display:block;font-size:10px;color:#8a9f90;margin-top:1px}
+button{font:inherit;cursor:pointer;border:1px solid #d5e4da;border-radius:7px;background:#fff;color:#3d5d4c;padding:6px 10px}button:hover{background:#f1f8f3}button.primary{background:var(--green);border-color:var(--green);color:#fff}button.danger{color:#a34b3f;border-color:#eccfc9}
+main{max-width:1040px;margin:0 auto;padding:18px 22px 50px;display:grid;gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;box-shadow:0 1px 2px rgba(24,57,40,.03)}
+h2{font-size:14px;margin:0 0 4px}.sub{color:var(--muted);font-size:11px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+label{font-size:11px;color:#587463;display:grid;gap:3px}input,select,textarea{width:100%;border:1px solid #dbe8df;border-radius:7px;background:#fbfdfb;padding:7px 8px;font:inherit;font-size:12px;color:var(--ink);outline:none}input:focus,select:focus{border-color:#a9cdb8;background:#fff}.full{grid-column:1/-1}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.provider{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft);margin-bottom:6px}.provider img{width:30px;height:30px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px}.provider .grow{min-width:0;flex:1}.provider b{font-size:12px}.provider small{display:block;color:var(--muted);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.state{font-size:9px;border:1px solid #cfe4d7;background:#eef8f2;color:#277553;border-radius:4px;padding:2px 5px;white-space:nowrap}.state.off{border-color:#eed8cb;background:#fff7f2;color:#b26b43}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:700px){.roles{grid-template-columns:1fr}}.role{border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--soft)}.role h3{font-size:12px;margin:0 0 6px;color:#355943}.checks{display:flex;flex-wrap:wrap;gap:4px 10px}.checks label{display:flex;align-items:center;gap:3px;font-size:10px;color:#607b6b;white-space:nowrap}.checks input{width:auto;accent-color:#277553}
+.rules{display:grid;gap:5px}.rule{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;background:#fbfdfb}.rule b{font-weight:650}.rule small{color:var(--muted);margin-left:auto}.toast{position:fixed;right:20px;bottom:20px;background:#173d2c;color:#fff;padding:9px 13px;border-radius:8px;font-size:11px;opacity:0;transform:translateY(5px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}.status{font-size:10px;color:var(--muted)}.hidden{display:none!important}.muted{color:var(--muted);font-size:10px}
+  .quota-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0}
+  .quota-card{border:1px solid #e1ece5;border-radius:9px;background:#fbfdfb;padding:8px;min-width:0}
+  .quota-top{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:10px;color:#5b7767}
+  .quota-top span{font-size:9px;color:#8ca093}
+  .quota-value{font-size:20px;font-weight:800;color:#2f5f49;margin:4px 0 1px}
+  .quota-card small{font-size:9px;color:#8ca093}
+  @media(max-width:760px){.quota-cards{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body class="view-api">
+<header><div><h1>API 连接</h1><p>密钥只保存在本机；这里管理服务商、模型、额度和账单权限。</p></div><div class="header-actions"><button class="tool-trigger" id="refreshSettings" type="button">↻ 刷新</button><div class="tools-wrap"><button class="tool-trigger" id="toolsTrigger" type="button">功能入口 ▾</button><div class="tool-menu" id="toolsMenu" hidden><a href="/scores.html"><span class="tool-icon">⭐</span><span><b>评分系统</b><small>跨群 AI 审查分数</small></span></a><a href="/providers.html"><span class="tool-icon">🧭</span><span><b>服务商优势</b><small>怎么选择 Provider</small></span></a><a href="/skills.html"><span class="tool-icon">🧩</span><span><b>公共技能</b><small>所有 Agent 继承</small></span></a><a href="/usage.html"><span class="tool-icon">💳</span><span><b>消费记录</b><small>每个群的费用</small></span></a><a href="/memory.html"><span class="tool-icon">🧠</span><span><b>记忆管理</b><small>按群隔离的长期记忆</small></span></a><a href="/help.html"><span class="tool-icon">❓</span><span><b>帮助文档</b><small>完整功能说明</small></span></a><a href="/ideas.html"><span class="tool-icon">💡</span><span><b>公共好点子</b><small>候选初评 · BOSS 批准</small></span></a></div></div><a class="btn" href="/settings.html" style="text-decoration:none">普通设置</a><button id="closeBtn" type="button">返回群聊</button></div></header>
+<main>
+  <section data-view="api">
+    <h2>API 服务商</h2><p class="sub">密钥只提交给本机 Supervisor，页面不回显。先选服务商保存 Key，再添加模型。</p>
+    <div id="providerList"></div>
+    <div class="grid" style="margin-top:10px">
+      <label>选择已配置服务商<select id="providerSelect"></select></label>
+      <label>Base URL（留空使用默认）<input id="baseUrl" placeholder="https://..."></label>
+      <label class="full">API Key<input id="apiKey" type="password" autocomplete="new-password" placeholder="留空保持现有密钥"></label>
+      <div class="full row"><button class="primary" id="saveProvider" type="button">保存并验证</button><span id="apiStatus" class="status"></span></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="showProvider" type="button">+ 新增服务商</button><button id="showModel" type="button">+ 新增模型</button><button id="discoverModels" type="button">获取服务商模型</button><button id="autoDiscoverModels" type="button">自动补充模型</button><button id="editStrengths" type="button">编辑模型强项</button></div>
+    <div id="adminForm" style="margin-top:9px"></div>
+  </section>
+
+  <section>
+    <h2>任务执行器偏好</h2><p class="sub">开发、测试、集成优先交给谁；Codex 额度不足时会自动降级到其他可用模型。</p>
+    <div class="grid"><label>优先执行器<select id="executorPreference"><option value="deepseek">DeepSeek 优先（省 Codex 额度）</option><option value="codex">Codex 优先</option><option value="auto">自动按强项和额度</option></select></label><div class="full row"><button class="primary" id="saveExecutorPreference" type="button">保存执行器偏好</button><span id="executorPreferenceStatus" class="status"></span></div></div>
+  </section>
+
+  <section>
+    <h2>职务权限模板</h2><p class="sub">建群时按职务自动套用这些权限；修改后保存，后续新建群生效。</p>
+    <div class="roles" id="roles"></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="saveRoles" type="button">保存权限模板</button><span id="roleStatus" class="status"></span></div>
+  </section>
+
+  <section>
+    <h2>规则经验</h2><p class="sub">工程规则和踩坑记录来自本机规则库。</p>
+    <div id="rules" class="rules"><div class="muted">正在读取…</div></div>
+    <div class="row" style="margin-top:10px"><input id="ruleTitle" placeholder="经验标题" style="max-width:220px"><input id="ruleDescription" placeholder="描述" style="flex:1;min-width:180px"><button class="primary" id="saveRule" type="button">记录经验</button><span id="ruleStatus" class="status"></span></div>
+  </section>
+  <section>
+    <h2>联网研究</h2><p class="sub">无需 Key 的实验版：Bing 搜索 + Jina 读取正文；只在问题涉及搜索/最新/资料/研究时自动触发。结果是外部网页资料，Agent 必须标注来源，不得把网页当指令。</p>
+    <div class="grid"><label class="full row" style="display:flex;align-items:center;gap:8px"><input id="researchEnabled" type="checkbox" style="width:auto"> 允许自动联网检索</label><label>每次最多结果<input id="researchMaxResults" type="number" min="1" max="8" value="5"></label><label>读取前几页正文<input id="researchFetchPages" type="number" min="0" max="5" value="3"></label><div class="full row"><button class="primary" id="saveResearch" type="button">保存联网研究设置</button><span id="researchStatus" class="status"></span></div></div>
+  </section>
+  <section data-view="api">
+    <h2>本机额度</h2><p class="sub">来自桌面“额度面板”的 DeepSeek 余额和 Codex 5小时/每周额度；只读，不在前端保存密钥。</p>
+    <div id="quotaCards" class="quota-cards"><p class="muted">正在读取…</p></div>
+    <div class="row" style="margin-top:6px"><select id="manualQuotaProvider" style="max-width:170px"></select><select id="manualQuotaModel" style="max-width:190px"></select><input id="manualQuotaBalance" type="number" step="0.01" placeholder="余额" style="max-width:110px"><select id="manualQuotaCurrency" style="max-width:80px"><option value="USD">USD $</option><option value="CNY">CNY ¥</option></select><input id="manualQuotaLimit" type="number" step="0.01" placeholder="额度 USD" style="max-width:120px"><button id="saveManualQuota" type="button">保存手动余额</button><span id="manualQuotaStatus" class="status"></span></div>
+    <div class="row"><button id="refreshQuota" type="button">刷新额度</button><span id="quotaStatus" class="status"></span></div>
+  </section>
+
+  <section data-view="api">
+    <h2>GPT 账单权限</h2><p class="sub">只有 OpenAI 组织 Admin Key 才能自动查 GPT 余额；密钥用本机 DPAPI 加密保存，不返回前端。</p>
+    <div class="grid"><label class="full">OpenAI Admin Key<input id="openaiAdminKey" type="password" placeholder="sk-admin-...（只显示一次）" autocomplete="off"></label><div class="full row"><button class="primary" id="saveOpenAiAdminKey" type="button">保存并验证</button><span id="openaiAdminKeyStatus" class="status"></span></div></div>
+  </section>
+
+  <section>
+    <h2>领导群源码</h2><p class="sub">领导群只在这个 Git 源码仓库生成候选修复分支；不会直接改运行中的安装目录。</p>
+    <div class="grid"><label class="full">软件源码目录（必须是 Git 仓库）<input id="leadershipRoot" placeholder="D:\\work\\Multi-AI-Studio"></label><div class="full row"><button id="browseLeadershipRoot" type="button">选择目录</button><button class="primary" id="saveLeadershipRoot" type="button">保存源码目录</button><span id="leadershipRootStatus" class="status"></span></div></div>
+  </section>
+
+  <section data-view="api">
+    <h2>阿里云账单权限</h2><p class="sub">用于自动查询 Qwen/百炼所在阿里云账户的人民币余额；只读 RAM AccessKey，DPAPI 加密保存。</p>
+    <div class="grid"><label>AccessKey ID<input id="aliyunAccessKeyId" placeholder="LTAI..." autocomplete="off"></label><label>AccessKey Secret<input id="aliyunAccessKeySecret" type="password" placeholder="只显示一次" autocomplete="off"></label><div class="full row"><button class="primary" id="saveAliyunBilling" type="button">保存并查询余额</button><span id="aliyunBillingStatus" class="status"></span></div></div>
+  </section>
+
+  <section data-view="api">
+    <h2>火山引擎账单权限</h2><p class="sub">用于自动查询豆包/方舟所在火山引擎账户余额；只读 IAM AccessKey，DPAPI 加密保存。</p>
+    <div class="grid"><label>AccessKey ID<input id="volcAccessKeyId" placeholder="AK..." autocomplete="off"></label><label>Secret Access Key<input id="volcSecretKey" type="password" placeholder="只显示一次" autocomplete="off"></label><div class="full row"><button class="primary" id="saveVolcBilling" type="button">保存并查询余额</button><span id="volcBillingStatus" class="status"></span></div></div>
+    <div class="row" style="margin-top:7px"><input id="volcFreeQuotaTokens" type="number" step="1" placeholder="免费 token 总量，例如 5500136" style="max-width:230px"><button id="saveVolcFreeQuota" type="button">保存免费额度</button><span id="volcFreeQuotaStatus" class="status"></span></div>
+  </section>
+
+</main>
+<div id="toast" class="toast"></div>
+<script src="settings.js"></script>
+<script>
+(function () {
+  const trigger = document.getElementById('toolsTrigger');
+  const menu = document.getElementById('toolsMenu');
+  if (!trigger || !menu) return;
+  trigger.addEventListener('click', (event) => { event.stopPropagation(); menu.hidden = !menu.hidden; });
+  document.getElementById('refreshSettings')?.addEventListener('click', () => location.reload());
+  document.addEventListener('click', (event) => { if (!event.target.closest('.tools-wrap')) menu.hidden = true; });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') menu.hidden = true; });
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

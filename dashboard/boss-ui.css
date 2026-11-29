@@ -1,0 +1,161 @@
+/* BOSS workspace polish: shared visual system for secondary pages. */
+:root{
+  --boss-green:#27745a;
+  --boss-green-2:#1f614a;
+  --boss-ink:#263b30;
+  --boss-muted:#71877a;
+  --boss-line:#dbe9df;
+  --boss-soft:#f4faf6;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 520px at 8% -12%,#ffffff 0,transparent 62%),
+    radial-gradient(900px 460px at 100% 0,#e2f1e7 0,transparent 58%),
+    linear-gradient(160deg,#f2f8f4,#edf5ef 55%,#f6faf7) !important;
+  color:var(--boss-ink);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:#cfe9d8;color:#1f4937}
+a{color:var(--boss-green)}
+header{
+  background:rgba(250,253,251,.88) !important;
+  border-bottom:1px solid rgba(207,226,214,.95) !important;
+  box-shadow:0 8px 26px rgba(31,70,49,.055);
+  backdrop-filter:blur(18px) saturate(1.15);
+  position:sticky;
+  top:0;
+  z-index:30;
+  padding:18px 26px !important;
+}
+header h1{
+  font-size:24px !important;
+  letter-spacing:-.035em;
+  font-weight:780 !important;
+  color:#223d30;
+}
+header p{
+  color:#7a9083 !important;
+  font-size:11px !important;
+  line-height:1.65;
+  max-width:860px;
+}
+header .logo{box-shadow:0 8px 22px rgba(31,70,49,.14);border-radius:13px !important}
+header .spacer{flex:1}
+header .btn,header a.btn{
+  border-radius:10px !important;
+  padding:7px 11px !important;
+  font-size:11px !important;
+  font-weight:700;
+}
+main{width:100%}
+.panel,.card,.idea,.agent-item,.memory,.suggestion,.profile,.extract,.note{
+  border-radius:14px !important;
+  border-color:#dfeae3 !important;
+}
+.panel,.card{
+  box-shadow:0 8px 24px rgba(31,70,49,.045);
+  background:rgba(255,255,255,.96) !important;
+}
+.panel h2{letter-spacing:-.02em;color:#294d3b}
+.btn{
+  border-radius:10px !important;
+  border-color:#d3e4d9 !important;
+  background:#fff !important;
+  color:#35634c !important;
+  padding:7px 11px !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  transition:background .15s,border-color .15s,box-shadow .15s,transform .15s;
+}
+.btn:hover{background:#f1f9f4 !important;border-color:#bcd8c7 !important;box-shadow:0 4px 12px rgba(31,70,49,.07)}
+.btn.primary{
+  background:linear-gradient(135deg,#2d7d5a,#23684b) !important;
+  border-color:#23684b !important;
+  color:#fff !important;
+  box-shadow:0 6px 16px rgba(35,104,75,.2);
+}
+.btn.primary:hover{background:linear-gradient(135deg,#338b64,#277457) !important;box-shadow:0 8px 20px rgba(35,104,75,.25)}
+input,textarea,select{
+  border-radius:10px !important;
+  border-color:#d8e6dd !important;
+  background:#fbfdfb !important;
+  color:#2c4a3a !important;
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+input:focus,textarea:focus,select:focus{
+  outline:none !important;
+  border-color:#a9cdb8 !important;
+  background:#fff !important;
+  box-shadow:0 0 0 3px rgba(39,116,91,.08);
+}
+table{border-collapse:separate;border-spacing:0}
+th{
+  background:#f6fbf8 !important;
+  color:#557363 !important;
+  font-weight:750;
+  border-bottom:1px solid #dbe9df !important;
+}
+td,th{border-color:#e5efe8 !important;padding-top:9px !important;padding-bottom:9px !important}
+tr:hover td{background:#fbfdfb}
+.empty{
+  border-radius:14px !important;
+  border-color:#d9e8df !important;
+  background:linear-gradient(145deg,#fbfdfb,#f6faf7);
+  color:#8a9f91 !important;
+}
+.badge{border-radius:99px !important;font-weight:700}
+.note{
+  background:linear-gradient(145deg,#f4faf6,#f8fcf9) !important;
+  border-style:solid !important;
+  color:#5f7a69 !important;
+}
+.memory:hover,.suggestion:hover,.agent-item:hover{background:#f3faf6 !important}
+@media (max-width:720px){
+  header{padding:14px 16px !important;position:static}
+  header h1{font-size:21px !important}
+}
+@media (max-width:980px){
+  .roles{grid-template-columns:1fr !important}
+  .checks label{white-space:normal}
+}
+/* BOSS global dock */
+.header-actions{flex-wrap:wrap;justify-content:flex-end}
+body.view-settings section[data-view="api"]{display:none!important}
+body.view-api section:not([data-view="api"]){display:none!important}
+body.view-api .tools-wrap{display:none!important}
+.boss-dock{
+  position:fixed;
+  left:50%;
+  bottom:16px;
+  transform:translateX(-50%);
+  z-index:80;
+  display:flex;
+  align-items:center;
+  gap:3px;
+  padding:5px;
+  border:1px solid rgba(203,224,211,.95);
+  border-radius:999px;
+  background:rgba(252,254,252,.9);
+  box-shadow:0 12px 34px rgba(24,62,42,.15);
+  backdrop-filter:blur(18px) saturate(1.2);
+}
+.boss-dock a{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:6px 10px;
+  border-radius:999px;
+  color:#5d7869;
+  font-size:10px;
+  font-weight:700;
+  text-decoration:none;
+  white-space:nowrap;
+  transition:background .15s,color .15s;
+}
+.boss-dock a:hover{background:#eef8f2;color:#256b4d}
+.boss-dock a.active{background:#2b7a58;color:#fff;box-shadow:0 4px 12px rgba(35,104,75,.2)}
+.boss-dock .dock-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5}
+@media print{.boss-dock{display:none!important}body.has-boss-dock{padding-bottom:0}}
+@media (max-width:520px){.boss-dock{bottom:8px;gap:1px;padding:4px}.boss-dock a{padding:6px 7px;font-size:9px}}

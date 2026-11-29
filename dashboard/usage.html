@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 消费记录</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f2f7f3;--soft:#fbfdfb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.6}
+a{color:var(--green)}
+header{background:linear-gradient(135deg,#e4f3e9,#f9fcf9);border-bottom:1px solid var(--line);padding:20px 24px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+header .logo{width:46px;height:46px;border-radius:12px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none;box-shadow:0 6px 18px rgba(39,116,91,.18)}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:24px;letter-spacing:-.03em}
+header p{margin:2px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;cursor:pointer;text-decoration:none}
+.btn.primary{background:#2b7a58;border-color:#2b7a58;color:#fff}
+main{max-width:1160px;margin:0 auto;padding:22px 26px 50px}
+.toolbar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar select,.toolbar input{border:1px solid #d7e6dc;border-radius:7px;background:#fbfdfb;padding:6px 8px;font-size:11px;color:#385a48;outline:none}
+.toolbar label{font-size:10px;color:#7c9184}
+.chips{display:flex;gap:4px}
+.chip{border:1px solid #d7e6dc;background:#fbfdfb;color:#557564;border-radius:99px;padding:5px 9px;font-size:10px;cursor:pointer}
+.chip.active{background:#2b7a58;border-color:#2b7a58;color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+.card small{display:block;color:#8a9f90;font-size:9px;letter-spacing:.03em}
+.card b{display:block;font-size:21px;color:#285d45;margin-top:2px;letter-spacing:-.02em}
+.card span{font-size:9px;color:#8fa294}
+.table-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+th{position:sticky;top:0;background:#f4faf6;color:#4e6d5a;font-size:11px;letter-spacing:.01em;text-align:center;padding:10px 9px;border-bottom:1px solid #e4efe8;z-index:2}
+td{padding:9px;border-bottom:1px solid #f0f6f2;vertical-align:middle;text-align:center}
+th:first-child,td:first-child{position:sticky;left:0;z-index:3;background:#f7fbf8;min-width:152px;max-width:220px;white-space:normal;text-align:left}
+th:first-child{z-index:4;background:#eef8f2;text-align:left}
+tbody tr:hover td{background:#f8fcf9}
+tbody tr:hover td:first-child{background:#eef8f2}
+.th-unit{display:block;font-size:9px;font-weight:500;color:#91a397;margin-top:2px}
+.matrix-cell{display:flex;flex-direction:column;gap:2px;min-width:96px;align-items:center}
+.matrix-cost{font-size:12px;font-weight:800;color:#2b5f47;font-variant-numeric:tabular-nums}
+.matrix-sub{font-size:9px;color:#91a397;white-space:nowrap}
+.matrix-calls{font-size:9px;color:#6f8c7b}
+.matrix-empty{color:#b3c2b8;font-size:11px}
+.total-row td{background:#eef8f2;color:#245a41;font-weight:800}
+.num{text-align:center;font-variant-numeric:tabular-nums}
+.unit-total{font-size:13px!important;line-height:1.55!important;color:#2b5f47!important;font-weight:800!important;white-space:normal!important}
+.empty{padding:28px;text-align:center;color:#91a397;font-size:11px}
+.note{font-size:10px;color:#84988a;margin-top:8px;line-height:1.7}
+@media(max-width:700px){header{padding:14px}header h1{font-size:20px}.cards{grid-template-columns:1fr 1fr}}
+</style>
+<link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>消费记录</h1><p>按项目群聊 / 服务商 / 模型汇总，按服务商原始单位显示，可下载 CSV。</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+  <a class="btn" href="/providers.html">服务商优势</a>
+  <button class="btn" id="usageQuota" type="button">额度</button>
+  <button class="btn primary" id="refreshUsage" type="button">↻ 刷新</button>
+</header>
+<main>
+  <div class="toolbar">
+    <div class="chips" id="range">
+      <button class="chip" data-range="today">今天</button>
+      <button class="chip active" data-range="7d">近 7 天</button>
+      <button class="chip" data-range="30d">近 30 天</button>
+      <button class="chip" data-range="all">全部</button>
+    </div>
+    <label>群聊 <select id="project"><option value="all">全部群聊</option></select></label>
+    <label>服务商 <select id="provider"><option value="all">全部服务商</option></select></label>
+    <input id="search" placeholder="搜索模型 / 群聊…" style="min-width:150px">
+    <div class="spacer" style="flex:1"></div>
+    <button class="btn primary" id="download">下载 CSV</button>
+  </div>
+  <div class="table-wrap"><table><thead><tr id="headRow">
+    <th>项目群聊</th><th class="num">合计</th>
+  </tr></thead><tbody id="body"><tr><td colspan="2" class="empty">正在读取消费记录…</td></tr></tbody></table></div>
+  <div class="note">每个已配置服务商都有独立列（即梦也会显示），下面每个项目群聊一行；建群没花费但群还在，显示 0；建群没花费就删除/归档，不保留；删除前有花费，保留群名和花费（彻底删除前会把群名写入 usage 快照）。单位按服务商原单位：OpenAI 用 $、DeepSeek/Qwen/Kimi 用人民币、豆包用 TOK、Codex 用 5小时/周 %、WorkBuddy/即梦用积分。不显示账户余额和调用次数。Kimi 按官方 K3 单价乘本群实际 Token 计算；WorkBuddy 用调用时间匹配 CLI 日志逐笔 credit。</div>
+</main>
+<script>
+const RATE = 7.2;
+let token = '';
+let usage = [];
+let projects = [];
+let teams = [];
+let agents = {};
+let settingsProviders = [];
+let providerMeta = new Map();
+let kindToName = new Map();
+let quotaData = {};
+let workbuddyCreditData = { days: {}, total: 0 };
+const KIMI_PRICE = { inputPerMillion: 20, outputPerMillion: 100 };
+const KIMI_LABEL = 'Kimi K3 官方价：¥20/1M 输入 · ¥100/1M 输出（缓存未命中）';
+let range = '7d';
+let projectFilter = 'all';
+let providerFilter = 'all';
+let search = '';
+const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fmt = (value) => value === undefined || value === null ? '—' : Number(value).toLocaleString('zh-CN');
+const usd = (value) => value === undefined || value === null ? '—' : '$' + Number(value).toFixed(6);
+const cny = (value) => value === undefined || value === null ? '—' : '¥' + (Number(value) * RATE).toFixed(4);
+const UNIT_LABEL = { USD: '$', CNY: '人民币', TOKENS: 'TOK', CODEX: '5小时 / 周 %', CREDITS: '积分', UNKNOWN: '原单位' };
+const canonicalProvider = (name) => {
+  const text = String(name || '').trim();
+  if (/即梦|dreamina/i.test(text)) return '即梦画布';
+  if (/workbuddy/i.test(text)) return 'WorkBuddy';
+  if (/codex/i.test(text)) return 'Codex CLI';
+  if (/openai|gpt/i.test(text)) return 'OpenAI GPT';
+  if (/deepseek/i.test(text)) return 'DeepSeek';
+  if (/qwen|通义/i.test(text)) return 'Qwen';
+  if (/kimi|moonshot/i.test(text)) return 'Kimi';
+  if (/doubao|豆包|volc/i.test(text)) return '豆包';
+  return text || '未知';
+};
+function unitFromProvider(provider) {
+  const models = provider?.models || [];
+  const currencies = models.map((model) => String(model.balanceCurrency || '').toUpperCase()).filter(Boolean);
+  if (currencies.includes('CNY')) return 'CNY';
+  if (currencies.includes('USD')) return 'USD';
+  if (models.some((model) => typeof model.balanceUsd === 'number')) return 'USD';
+  const kind = String(provider?.kind || '').toLowerCase();
+  const name = String(provider?.name || '');
+  if (kind === 'doubao' || /doubao|豆包|volc/i.test(name)) return 'TOKENS';
+  if (kind === 'codex' || /codex/i.test(name)) return 'CODEX';
+  if (/workbuddy/i.test(name)) return 'CREDITS';
+  if (/即梦|dreamina/i.test(name)) return 'CREDITS';
+  if (kind === 'deepseek' || kind === 'qwen' || /kimi|moonshot|deepseek|qwen|通义/i.test(name)) return 'CNY';
+  if (['openai', 'anthropic', 'claude', 'gemini', 'google', 'mistral', 'xai', 'groq', 'cohere'].includes(kind)) return 'USD';
+  return 'UNKNOWN';
+}
+const unitFor = (provider, model = '') => {
+  const meta = providerMeta.get(canonicalProvider(provider));
+  if (meta?.unit) return meta.unit;
+  const text = `${provider} ${model}`.toLowerCase();
+  if (/codex/.test(text)) return 'CODEX';
+  if (/workbuddy|即梦|dreamina/.test(text)) return 'CREDITS';
+  if (/doubao|豆包|volc|(^|\s)ep-/.test(text)) return 'TOKENS';
+  if (/deepseek|qwen|kimi|moonshot|通义/.test(text)) return 'CNY';
+  if (/openai|gpt|anthropic|claude|gemini|google|mistral|xai|groq|cohere/.test(text)) return 'USD';
+  return 'UNKNOWN';
+};
+const providerName = (kind, model, agentId) => {
+  const agent = agents[agentId];
+  if (agent?.providerName) return canonicalProvider(agent.providerName);
+  const byKind = kindToName.get(kind);
+  if (byKind) return byKind;
+  const map = { deepseek: 'DeepSeek', openai: 'OpenAI GPT', qwen: 'Qwen', codex: 'Codex CLI', doubao: '豆包' };
+  if (kind === 'custom') return /kimi|moonshot/i.test(model || '') ? 'Kimi' : /glm|auto|workbuddy/i.test(model || '') ? 'WorkBuddy' : '自定义';
+  return canonicalProvider(map[kind] || kind || '未知');
+};
+function quotaCurrent(name) {
+  if (name === 'Kimi') return Number(quotaData.moonshot?.ok ? quotaData.moonshot.total : NaN);
+  if (name === 'WorkBuddy') return Number(quotaData.workbuddy?.ok ? quotaData.workbuddy.credits : NaN);
+  return NaN;
+}
+function kimiCostForGroup(group) {
+  let cost = 0;
+  for (const record of usage) {
+    if (!inRange(record)) continue;
+    if (providerName(record.provider, record.model, record.agentId) !== 'Kimi') continue;
+    if (group !== '__total__' && projectFor(record) !== group) continue;
+    cost += Number(record.inputTokens || 0) / 1000000 * KIMI_PRICE.inputPerMillion;
+    cost += Number(record.outputTokens || 0) / 1000000 * KIMI_PRICE.outputPerMillion;
+  }
+  return cost;
+}
+function estimateTotal(name) {
+  if (name === 'Kimi') return kimiCostForGroup('__total__');
+  if (name !== 'WorkBuddy') return 0;
+  const days = Object.keys(workbuddyCreditData.days || {});
+  if (!days.length) return 0;
+  const cutoff = range === 'all' ? 0 : Date.now() - (range === 'today' ? 1 : range === '7d' ? 7 : 30) * 86400000;
+  return days.reduce((sum, day) => Date.parse(day + 'T00:00:00') >= cutoff ? sum + Number(workbuddyCreditData.days[day] || 0) : sum, 0);
+}
+function workbuddyCostForGroup(group) {
+  const events = (workbuddyCreditData.events || []).map((event) => ({ ...event, time: Date.parse(event.at) })).filter((event) => Number.isFinite(event.time));
+  const records = usage.filter((record) => inRange(record) && providerName(record.provider, record.model, record.agentId) === 'WorkBuddy' && (group === '__total__' || projectFor(record) === group));
+  if (group === '__total__') return estimateTotal('WorkBuddy');
+  if (!events.length || !records.length) return 0;
+  const used = new Set();
+  let total = 0;
+  for (const record of records) {
+    const time = Date.parse(record.createdAt || '');
+    if (!Number.isFinite(time)) continue;
+    for (let index = 0; index < events.length; index += 1) {
+      if (used.has(index)) continue;
+      if (Math.abs(events[index].time - time) > 5000) continue;
+      used.add(index);
+      total += Number(events[index].credit || 0);
+    }
+  }
+  return total;
+}
+function estimateWeights(name) {
+  const map = new Map();
+  for (const record of usage) {
+    if (providerName(record.provider, record.model, record.agentId) !== name) continue;
+    const group = projectFor(record);
+    const weight = name === 'Kimi' ? Number(record.inputTokens || 0) + Number(record.outputTokens || 0) : Number(record.calls || 1);
+    map.set(group, (map.get(group) || 0) + weight);
+  }
+  return map;
+}
+function estimateFor(name, group) {
+  const total = estimateTotal(name);
+  if (!total) return 0;
+  if (group === '__total__') return total;
+  const weights = estimateWeights(name);
+  const sum = [...weights.values()].reduce((a, b) => a + b, 0);
+  if (!sum) return 0;
+  return total * ((weights.get(group) || 0) / sum);
+}
+async function authFetch(url, options = {}) {
+  let response = await fetch(url, { ...options, headers: { ...(options.headers || {}), ...(token ? { 'x-mdc-token': token } : {}) }, cache: 'no-store' });
+  if (response.status === 401 && window.mdcAuth?.refreshToken) {
+    try {
+      token = await window.mdcAuth.refreshToken();
+      response = await fetch(url, { ...options, headers: { ...(options.headers || {}), 'x-mdc-token': token }, cache: 'no-store' });
+    } catch { /* keep original */ }
+  }
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+function inRange(record) {
+  if (range === 'all') return true;
+  const time = Date.parse(record.createdAt || '');
+  if (!Number.isFinite(time)) return false;
+  const now = Date.now();
+  if (range === 'today') return new Date(time).toLocaleDateString('en-CA') === new Date(now).toLocaleDateString('en-CA');
+  return now - time <= (range === '7d' ? 7 : 30) * 86400000;
+}
+function projectFor(record) {
+  if (record.projectId) {
+    const matched = projects.find((project) => project.id === record.projectId);
+    if (matched) return matched.name || record.projectName || record.projectId;
+    if (record.projectName) return record.projectName;
+  }
+  const candidates = projects.filter((project) => (teams.find((team) => team.id === project.teamId)?.members || []).some((member) => member.agentId === record.agentId));
+  if (candidates.length === 1) return candidates[0].name || candidates[0].id;
+  return '未归属（历史记录）';
+}
+function rows() {
+  const map = new Map();
+  for (const record of usage) {
+    if (!inRange(record)) continue;
+    const group = projectFor(record);
+    const provider = providerName(record.provider, record.model, record.agentId);
+    if (projectFilter !== 'all' && group !== projectFilter) continue;
+    if (providerFilter !== 'all' && provider !== providerFilter) continue;
+    const haystack = `${group} ${provider} ${record.model || ''}`.toLowerCase();
+    if (search && !haystack.includes(search.toLowerCase())) continue;
+    const key = `${group}\u0000${provider}\u0000${record.model || ''}`;
+    const current = map.get(key) || { group, provider, model: record.model || '—', calls: 0, input: 0, output: 0, cost: 0, hasCost: false, last: '' };
+    current.calls += Number(record.calls || 1);
+    current.input += Number(record.inputTokens || 0);
+    current.output += Number(record.outputTokens || 0);
+    if (typeof record.costUsd === 'number') { current.cost += record.costUsd; current.hasCost = true; }
+    if (record.createdAt && record.createdAt > current.last) current.last = record.createdAt;
+    map.set(key, current);
+  }
+  return [...map.values()].sort((a, b) => a.group.localeCompare(b.group, 'zh-CN') || b.cost - a.cost || b.calls - a.calls);
+}
+function providerColumns(data) {
+  const names = new Set(settingsProviders);
+  for (const row of data) names.add(row.provider);
+  names.add('即梦画布');
+  return [...names]
+    .filter((name) => name && (providerFilter === 'all' || name === providerFilter))
+    .sort((a, b) => a.localeCompare(b, 'zh-CN'));
+}
+function nativeCell(cell, unit, provider, group) {
+  if (provider === 'Kimi') {
+    const value = kimiCostForGroup(group);
+    return `<span class="matrix-cost">≈¥${value.toFixed(2)}</span><span class="matrix-sub">Kimi K3 官方价</span>`;
+  }
+  if (provider === 'WorkBuddy') {
+    const value = workbuddyCostForGroup(group);
+    return `<span class="matrix-cost">${value.toFixed(2)} 积分</span><span class="matrix-sub">CLI 日志逐笔</span>`;
+  }
+  const zero = unit === 'USD' ? '$0.00'
+    : unit === 'CNY' ? '¥0.00'
+    : unit === 'TOKENS' ? '0 TOK'
+    : unit === 'CODEX' ? '0% / 0%'
+    : unit === 'CREDITS' ? '0 积分'
+    : '0';
+  if (!cell) return `<span class="matrix-cost">${zero}</span>`;
+  if (unit === 'TOKENS') return `<span class="matrix-cost">${fmt((cell.input || 0) + (cell.output || 0))} TOK</span>`;
+  if (unit === 'CNY') return `<span class="matrix-cost">${cell.hasCost ? '≈¥' + (cell.cost * RATE).toFixed(4) : zero}</span>`;
+  if (unit === 'CODEX') return `<span class="matrix-cost">0% / 0%</span>`;
+  if (unit === 'CREDITS') return `<span class="matrix-cost">0 积分</span>`;
+  if (unit === 'UNKNOWN') return `<span class="matrix-cost">0</span>`;
+  return `<span class="matrix-cost">${cell.hasCost ? '$' + cell.cost.toFixed(6) : zero}</span>`;
+}
+function render() {
+  const data = rows();
+  const columns = providerColumns(data);
+  const groups = new Map();
+  for (const row of data) {
+    const g = groups.get(row.group) || { input: 0, output: 0, cells: new Map() };
+    const cell = g.cells.get(row.provider) || { calls: 0, input: 0, output: 0, cost: 0, hasCost: false };
+    cell.calls += row.calls;
+    cell.input += row.input;
+    cell.output += row.output;
+    cell.cost += row.cost;
+    cell.hasCost = cell.hasCost || row.hasCost;
+    g.cells.set(row.provider, cell);
+    g.input += row.input;
+    g.output += row.output;
+    groups.set(row.group, g);
+  }
+  if (!search && providerFilter === 'all') {
+    for (const project of projects) {
+      const name = project.name || project.id;
+      if (project.archived && !groups.has(name)) continue;
+      if (name && !groups.has(name)) groups.set(name, { input: 0, output: 0, cells: new Map() });
+    }
+  }
+  const total = [...groups.values()].reduce((sum, g) => ({ input: sum.input + g.input, output: sum.output + g.output }), { input: 0, output: 0 });
+  const unitTotals = new Map();
+  for (const row of data) {
+    const unit = unitFor(row.provider, row.model);
+    const item = unitTotals.get(unit) || { cost: 0, hasCost: false, tokens: 0 };
+    item.cost += row.cost;
+    item.hasCost = item.hasCost || row.hasCost;
+    item.tokens += row.input + row.output;
+    unitTotals.set(unit, item);
+  }
+  const costParts = [...unitTotals.entries()].map(([unit, item]) => {
+    if (unit === 'USD') return item.hasCost ? `$${item.cost.toFixed(4)}` : '$0.00';
+    if (unit === 'CNY') return `≈¥${((item.hasCost ? item.cost * RATE : 0) + estimateTotal('Kimi')).toFixed(2)}`;
+    if (unit === 'TOKENS') return `${fmt(item.tokens)} TOK`;
+    if (unit === 'CODEX') return '0% / 0% （5小时 / 周）';
+    if (unit === 'CREDITS') return `${estimateTotal('WorkBuddy').toFixed(2)} 积分`;
+    if (unit === 'UNKNOWN') return '0 原单位';
+    return '';
+  }).filter(Boolean);
+  const cards = document.querySelector('#cards');
+  if (cards) cards.innerHTML = `
+    <div class="card"><small>费用 / 用量（原单位）</small><b class="unit-total">${costParts.length ? costParts.join('<br>') : '—'}</b><span>不统一折算；CNY 按记录汇率参考</span></div>
+    <div class="card"><small>项目群聊</small><b>${groups.size}</b><span>按项目群聊汇总</span></div>
+    <div class="card"><small>Token</small><b>${fmt(total.input + total.output)}</b><span>输入 ${fmt(total.input)} · 输出 ${fmt(total.output)}</span></div>
+    <div class="card"><small>服务商列</small><b>${columns.length}</b><span>新增服务商自动加入</span></div>`;
+  document.querySelector('#headRow').innerHTML = '<th>项目群聊</th>' + columns.map((provider) => {
+    const unit = unitFor(provider, '');
+    return `<th>${esc(provider)}<span class="th-unit">${UNIT_LABEL[unit]}</span></th>`;
+  }).join('');
+  if (!groups.size) {
+    document.querySelector('#body').innerHTML = `<tr><td colspan="${columns.length + 1}" class="empty">当前筛选范围没有消费记录。</td></tr>`;
+    return;
+  }
+  const html = [];
+  for (const [group, summary] of groups) {
+    const cells = columns.map((provider) => {
+      const cell = summary.cells.get(provider);
+      return `<td><div class="matrix-cell">${nativeCell(cell, unitFor(provider, ''), provider, group)}</div></td>`;
+    }).join('');
+    html.push(`<tr><td><b>${esc(group)}</b><div class="matrix-sub">${fmt(summary.input + summary.output)} TOK</div></td>${cells}</tr>`);
+  }
+  html.push(`<tr class="total-row"><td>全部合计</td>${columns.map((provider) => {
+    const sum = [...groups.values()].reduce((acc, group) => {
+      const cell = group.cells.get(provider);
+      if (cell) { acc.calls += cell.calls; acc.input += cell.input; acc.output += cell.output; acc.cost += cell.cost; acc.hasCost = acc.hasCost || cell.hasCost; }
+      return acc;
+    }, { calls: 0, input: 0, output: 0, cost: 0, hasCost: false });
+    return `<td><div class="matrix-cell">${nativeCell(sum, unitFor(provider, ''), provider, '__total__')}</div></td>`;
+  }).join('')}</tr>`);
+  document.querySelector('#body').innerHTML = html.join('');
+}
+function fillSelects() {
+  const projectNames = [...new Set(projects.map((project) => project.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  document.querySelector('#project').innerHTML = '<option value="all">全部群聊</option>' + projectNames.map((name) => `<option>${esc(name)}</option>`).join('');
+  const names = [...new Set([...settingsProviders, ...usage.map((record) => providerName(record.provider, record.model, record.agentId))].map(canonicalProvider))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const providerSelect = document.querySelector('#provider');
+  providerSelect.innerHTML = '<option value="all">全部服务商</option>' + names.map((name) => `<option>${esc(name)}</option>`).join('');
+  if (providerFilter !== 'all' && !names.includes(providerFilter)) providerFilter = 'all';
+  providerSelect.value = providerFilter;
+  const projectSelect = document.querySelector('#project');
+  if (projectFilter !== 'all' && !projectNames.includes(projectFilter)) projectFilter = 'all';
+  projectSelect.value = projectFilter;
+}
+async function loadData() {
+  const [u, p, t, s] = await Promise.all([
+    authFetch('/api/usage?limit=5000'),
+    authFetch('/api/projects?includeArchived=1'),
+    authFetch('/api/settings/teams'),
+    authFetch('/api/settings'),
+  ]);
+  usage = u.usage || [];
+  workbuddyCreditData = u.workbuddyCredits || { days: {}, total: 0 };
+  projects = p.items || [];
+  teams = t.teams || [];
+  agents = {};
+  providerMeta = new Map();
+  kindToName = new Map();
+  for (const provider of s.providers || []) {
+    const name = canonicalProvider(provider.name);
+    providerMeta.set(name, { kind: provider.kind, unit: unitFromProvider(provider) });
+    if (provider.kind && provider.kind !== 'custom' && !kindToName.has(provider.kind)) kindToName.set(provider.kind, name);
+    if (provider.enabled === false) continue;
+    for (const agent of s.agents || []) {
+      if (agent.providerId === provider.id) agents[agent.id] = { name: agent.name, providerName: provider.name };
+    }
+  }
+  for (const agent of s.agents || []) {
+    if (!agents[agent.id]) agents[agent.id] = { name: agent.name, providerName: '' };
+  }
+  settingsProviders = [...new Set([...providerMeta.keys()].filter((name) => (s.providers || []).some((provider) => provider.enabled !== false && canonicalProvider(provider.name) === name)))];
+  fillSelects();
+  render();
+}
+function download() {
+  const data = rows().filter((row) => !['CODEX', 'CREDITS'].includes(unitFor(row.provider, row.model)));
+  const header = ['群聊产品', '服务商', '模型', '原单位', '原单位数值', '输入Token', '输出Token', '最近使用'];
+  const lines = [header, ...data.map((row) => {
+    const unit = unitFor(row.provider, row.model);
+    const amount = unit === 'USD' && row.hasCost ? row.cost.toFixed(6) : unit === 'CNY' && row.hasCost ? (row.cost * RATE).toFixed(4) : unit === 'TOKENS' ? row.input + row.output : '';
+    return [row.group, row.provider, row.model, UNIT_LABEL[unit], amount, row.input, row.output, row.last || ''];
+  })];
+  const csv = '\ufeff' + lines.map((line) => line.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `multi-usage-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+(async () => {
+  try { token = await window.mdcAuth.getToken(); } catch { /* no token */ }
+  try {
+    await loadData();
+  } catch (error) {
+    document.querySelector('#body').innerHTML = `<tr><td colspan="9" class="empty">读取失败：${esc(error.message)}</td></tr>`;
+  }
+  document.querySelector('#range').addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-range]');
+    if (!chip) return;
+    range = chip.dataset.range;
+    document.querySelectorAll('#range .chip').forEach((item) => item.classList.toggle('active', item === chip));
+    render();
+  });
+  document.querySelector('#project').addEventListener('change', (event) => { projectFilter = event.target.value; render(); });
+  document.querySelector('#provider').addEventListener('change', (event) => { providerFilter = event.target.value; render(); });
+  document.querySelector('#search').addEventListener('input', (event) => { search = event.target.value.trim(); render(); });
+  document.querySelector('#download').addEventListener('click', download);
+  document.querySelector('#usageQuota')?.addEventListener('click', () => window.mdcDesktop?.toggleQuota?.());
+  document.querySelector('#refreshUsage')?.addEventListener('click', async () => {
+    const button = document.querySelector('#refreshUsage');
+    button.disabled = true;
+    button.textContent = '刷新中…';
+    try {
+      await loadData();
+      button.textContent = '已刷新';
+      setTimeout(() => { button.textContent = '↻ 刷新'; button.disabled = false; }, 900);
+    } catch (error) {
+      button.textContent = '刷新失败';
+      button.disabled = false;
+    }
+  });
+  setInterval(() => { loadData().catch(() => { /* keep current view */ }); }, 15000);
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

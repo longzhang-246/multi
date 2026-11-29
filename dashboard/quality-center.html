@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>质量与审查 · Multi-AI Studio</title></head>
+<body>
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">QUALITY GATE</span><h1>质量与审查中心</h1><p>只展示真实任务、测试要求、失败原因和审查状态；没有证据时明确显示“无证据”，不生成假 PASS。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/task-center.html">任务记录</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <section class="ui-card">
+    <h2>质量队列</h2><p class="ui-sub">测试、审查、阻塞和失败都来自任务状态；点击任务可查看现有证据。</p>
+    <div id="list" class="ui-table-wrap"><div class="ui-loading">读取质量数据…</div></div>
+  </section>
+  <section class="ui-card" style="margin-top:16px"><h2>证据详情</h2><div id="detail" class="ui-empty">选择一条任务查看现有证据。</div></section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s); const esc = window.mdcEscape; const time = window.mdcTime;
+  let tasks = [];
+  const tone = (s) => /passed|completed|approved/.test(String(s).toLowerCase()) ? 'good' : /failed|blocked|error/.test(String(s).toLowerCase()) ? 'bad' : 'warn';
+  function renderDetail(task) {
+    const evidence = task.reviewEvidence || task.evidence || task.testEvidence || task.reviews || null;
+    $('#detail').className = 'ui-card';
+    $('#detail').innerHTML = `<div class="ui-row"><b>${esc(task.title || task.id)}</b>${window.mdcStatusBadge(task.status)}</div><dl class="ui-kv" style="margin-top:10px"><dt>任务 ID</dt><dd class="ui-mono">${esc(task.id)}</dd><dt>测试要求</dt><dd>${task.testRequired ? '需要验收测试' : '不强制测试'}</dd><dt>尝试次数</dt><dd>${esc(task.attempts ?? '—')}</dd><dt>失败 / 阻塞</dt><dd>${esc(task.error || task.blockedReason || task.reason || '无')}</dd><dt>更新时间</dt><dd>${esc(time(task.updatedAt || task.createdAt))}</dd></dl><div class="ui-sep"></div><div style="font-size:11px;color:var(--ui-muted)">${evidence ? `<pre style="white-space:pre-wrap;background:var(--ui-surface-2);border:1px solid var(--ui-line);border-radius:8px;padding:10px;max-height:260px;overflow:auto;font-size:10px">${esc(JSON.stringify(evidence, null, 2))}</pre>` : '<div class="ui-empty">该任务暂无结构化审查/测试证据。未通过不等于通过，也不在这里补造证据。</div>'}</div>`;
+  }
+  async function load() {
+    try {
+      const state = await window.mdcApi('/api/state'); tasks = state.tasks || [];
+      const blocked = tasks.filter((t) => /blocked/i.test(t.status || '')).length;
+      const failed = tasks.filter((t) => /failed|error/i.test(t.status || '')).length;
+      const review = tasks.filter((t) => /review|testing/i.test(t.status || '')).length;
+      const completed = tasks.filter((t) => /completed|done/i.test(t.status || '')).length;
+      $('#metrics').innerHTML = `<div class="ui-metric"><small>已完成</small><b>${completed}</b><span>任务记录</span></div><div class="ui-metric"><small>审查/测试中</small><b>${review}</b><span>等待结果</span></div><div class="ui-metric"><small>阻塞</small><b>${blocked}</b><span>原因可见</span></div><div class="ui-metric"><small>失败</small><b>${failed}</b><span>不伪装通过</span></div>`;
+      $('#list').innerHTML = tasks.length ? `<table class="ui-table"><thead><tr><th>任务</th><th>状态</th><th>测试</th><th>尝试</th><th>原因</th></tr></thead><tbody>${tasks.slice().reverse().slice(0, 80).map((task) => `<tr data-task="${esc(task.id)}" style="cursor:pointer"><td><b>${esc(task.title || task.id)}</b></td><td><span class="ui-badge ${tone(task.status)}">${esc(task.status || 'unknown')}</span></td><td>${task.testRequired ? '必需' : '可选'}</td><td>${esc(task.attempts ?? 0)}</td><td>${esc(task.error || task.blockedReason || '—')}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有质量任务记录。</div>';
+      $('#list').querySelectorAll('tr[data-task]').forEach((row) => row.addEventListener('click', () => { const task = tasks.find((t) => t.id === row.dataset.task); if (task) renderDetail(task); }));
+    } catch (error) { $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
+  }
+  $('#refresh').addEventListener('click', load); load();
+})();
+</script>
+</body></html>

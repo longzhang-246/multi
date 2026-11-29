@@ -1,0 +1,172 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 服务商优势</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f2f7f3;--soft:#fbfdfb;--warn:#9a6a2f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.7}
+a{color:var(--green)}
+header{background:linear-gradient(135deg,#e4f3e9,#f9fcf9);border-bottom:1px solid var(--line);padding:22px 26px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header .logo{width:48px;height:48px;border-radius:13px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none;box-shadow:0 6px 18px rgba(39,116,91,.18)}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:25px;letter-spacing:-.03em}
+header p{margin:3px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;text-decoration:none;cursor:pointer}
+main{max-width:1160px;margin:0 auto;padding:20px 18px 55px}
+.intro{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.intro b{color:#285d45}
+.tip{color:var(--muted);font-size:11px;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:14px 0}
+.pick{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pick b{display:block;color:#2d5f47;font-size:12px}.pick span{color:#7d9185;font-size:10px}
+.providers{display:grid;grid-template-columns:repeat(auto-fit,minmax(315px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 15px;box-shadow:0 4px 14px rgba(29,65,45,.035);display:flex;flex-direction:column;gap:8px}
+.card-head{display:flex;align-items:center;gap:10px}
+.card-head img{width:40px;height:40px;object-fit:contain;border:1px solid #e4eee8;border-radius:10px;background:#fff;padding:4px;flex:none}
+.card-head h2{font-size:16px;margin:0;line-height:1.2}
+.card-head small{display:block;font-size:10px;color:#899c8f;margin-top:2px}
+.state{margin-left:auto;font-size:9px;border:1px solid #d9e9df;background:#f3faf5;color:#3f7659;border-radius:99px;padding:2px 7px;white-space:nowrap}
+.state.off{color:#9a7c50;background:#fffaf1;border-color:#ecd8b7}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:9px;color:#3e6a53;background:#eef8f1;border:1px solid #d9ece0;border-radius:4px;padding:2px 6px}
+.rank{display:grid;gap:4px;margin:2px 0}
+.rank-row{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:7px;font-size:9px;color:#748a7c}
+.bar{height:5px;border-radius:99px;background:#edf4ef;overflow:hidden}.bar i{display:block;height:100%;background:#5ba47b;border-radius:99px}
+.fit{font-size:11px;color:#4e6c5a}.fit b{color:#2d5d46}
+.note{font-size:10px;color:#84988a;border-top:1px dashed #e5eee8;padding-top:7px}
+.link{font-size:10px;margin-top:auto}
+footer{max-width:1160px;margin:0 auto;padding:0 20px 30px;color:#8da095;font-size:10px}
+@media(max-width:700px){header{padding:16px}header h1{font-size:21px}.providers{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>服务商优势</h1><p>不同模型各有所长：按任务选，不按“谁最强”选。</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+  <a class="btn" href="/help.html">帮助文档</a>
+</header>
+<main>
+  <div class="intro">
+    <b>怎么用这张表：</b>小任务优先选对应强项的单个 Agent；大任务才拆分给多人。下面是 Multi 已支持的服务商定位、推荐模型和注意事项。
+    <div class="tip">状态和额度读取当前本机配置；未配置的服务商显示“未配置”。额度单位按各服务商真实单位显示，不统一折成美元。</div>
+  </div>
+  <div class="picks">
+    <div class="pick"><b>写小说 / 文案</b><span>优先 Kimi、Claude；中文长文表现更好。</span></div>
+    <div class="pick"><b>改代码 / 跑仓库</b><span>优先 Codex CLI；其次 DeepSeek / Qwen / GPT。</span></div>
+    <div class="pick"><b>复杂推理 / 通用</b><span>优先 OpenAI GPT；重要结论让它定调。</span></div>
+    <div class="pick"><b>低成本日常</b><span>DeepSeek、Qwen、豆包免费额度。</span></div>
+  </div>
+  <div class="providers" id="providers"></div>
+</main>
+<footer>Multi · 服务商优势页 · 以当前实际配置和额度为准</footer>
+<script>
+const ITEMS = [
+  {
+    name: 'DeepSeek', kind: 'deepseek', icon: 'deepseek.svg', type: '高性价比通用 / 代码',
+    tags: ['代码', '中文', '低成本', '推理'],
+    ranks: { 写作: 65, 代码: 86, 推理: 78, 中文: 84, 成本: 95 },
+    models: 'deepseek-flash · deepseek-chat · deepseek-reasoner',
+    fit: '适合日常开发、代码修复、中文问答、批量低成本调用。',
+    note: '余额单位 CNY；deepseek-reasoner 更适合理清复杂问题，flash 更快更省。'
+  },
+  {
+    name: 'OpenAI GPT', kind: 'openai', icon: 'openai.svg', type: '综合能力 / 大脑首选',
+    tags: ['通用', '推理', '工具', '代码'],
+    ranks: { 写作: 85, 代码: 88, 推理: 96, 中文: 82, 成本: 55 },
+    models: 'gpt-6.2-sol · gpt-4o · gpt-4o-mini · gpt-4.1',
+    fit: '适合复杂方案、最终裁决、通用问答；通常作为群大脑。',
+    note: '余额单位 USD；成本较高，重要任务用它，普通任务可交给更便宜的模型。'
+  },
+  {
+    name: 'Qwen', kind: 'qwen', icon: 'qwen.svg', type: '中文长文 / 阿里生态',
+    tags: ['中文', '长上下文', '分析', '性价比'],
+    ranks: { 写作: 80, 代码: 74, 推理: 80, 中文: 93, 成本: 86 },
+    models: 'qwen-max · qwen-plus · qwen-turbo · qwen-long',
+    fit: '适合中文报告、长文档分析、中文对话和阿里云生态任务。',
+    note: '余额单位 CNY；qwen-long 更适合长上下文，qwen-turbo 更快。'
+  },
+  {
+    name: 'Codex CLI', kind: 'codex', icon: 'openai.svg', type: '代码仓库 / 终端执行',
+    tags: ['代码', '仓库编辑', '终端', '审查'],
+    ranks: { 写作: 40, 代码: 97, 推理: 85, 中文: 66, 成本: 75 },
+    models: 'GPT-6.2-Sol / Astra · GPT-6.1 · GPT-6 · GPT-5.6',
+    fit: '适合真实改仓库、跑命令、修复、审查；是开发任务的首选执行者。',
+    note: '不需要 Multi 填 API Key，使用 ChatGPT 登录额度；同时受 5 小时/周额度限制，周额度 0% 就是已用完。'
+  },
+  {
+    name: 'Kimi', kind: 'custom', icon: 'kimi.png', type: '中文写作 / 长上下文',
+    tags: ['写作', '中文', '长文', '推理'],
+    ranks: { 写作: 97, 代码: 65, 推理: 82, 中文: 95, 成本: 70 },
+    models: 'kimi-k3',
+    fit: '适合小说、故事、文案、长文改写；写小说时优先指定它一人完成。',
+    note: '余额单位 CNY；Kimi K3 输出较长，调用时间可能比普通模型久。'
+  },
+  {
+    name: '豆包', kind: 'doubao', icon: 'doubao.png', type: '免费额度 / 中文日常',
+    tags: ['免费额度', '中文', '日常', '低成本'],
+    ranks: { 写作: 70, 代码: 60, 推理: 68, 中文: 88, 成本: 99 },
+    models: '火山方舟 Endpoint（ep-...）',
+    fit: '适合中文日常问答、轻量任务、先试用；免费 token 用完再考虑付费。',
+    note: '模型 ID 必须填真实 Endpoint，不是展示名；如果余额正常但聊天始终为空，优先检查 Endpoint。'
+  },
+  {
+    name: 'WorkBuddy CLI', kind: 'custom', icon: 'workbuddy.svg', type: '本地开发 / 积分',
+    tags: ['本地 CLI', '代码', '积分', '只读群聊'],
+    ranks: { 写作: 55, 代码: 80, 推理: 70, 中文: 78, 成本: 78 },
+    models: 'auto · glm-5.1 · deepseek-v3-2-volc',
+    fit: '适合本地开发、日常执行；积分制，适合已有 WorkBuddy 额度的用户。',
+    note: '单位积分；群聊强制只读，不能通过它写源码。'
+  },
+  {
+    name: 'Claude', kind: 'claude', icon: 'anthropic.svg', type: '长文写作 / 代码审美',
+    tags: ['写作', '代码', '长上下文', '推理'],
+    ranks: { 写作: 95, 代码: 88, 推理: 88, 中文: 90, 成本: 60 },
+    models: '按 Anthropic 实际模型 ID 配置',
+    fit: '适合高质量写作、长文、代码审查和细致改写；需要在设置中配置 Anthropic Key。',
+    note: '余额单位通常 USD；注意 Anthropic Messages 协议与 OpenAI 兼容协议不同。'
+  },
+  {
+    name: '自定义 / 兼容服务商', kind: 'custom', icon: 'generic.svg', type: '自有网关 / 代理',
+    tags: ['灵活', '自建', '代理', '私有'],
+    ranks: { 写作: 60, 代码: 60, 推理: 60, 中文: 60, 成本: 60 },
+    models: '按服务商实际模型 ID 填写',
+    fit: '适合公司网关、自建模型、OpenAI 兼容代理或私有部署。',
+    note: 'Base URL 填到 /v1 级；余额、模型目录和兼容性由该服务商提供，Multi 不伪造额度。'
+  }
+];
+const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+(async () => {
+  let connectionNames = new Set();
+  let labels = {};
+  try {
+    const token = await window.mdcAuth.getToken();
+    const headers = { 'x-mdc-token': token };
+    const [settings, quotas] = await Promise.all([
+      fetch('/api/settings', { headers }).then((r) => r.json()),
+      fetch('/api/quotas', { headers }).then((r) => r.json()),
+    ]);
+    for (const provider of settings.providers || []) {
+      if (provider.enabled !== false && settings.providerConnections?.[provider.kind]?.state === 'connected') connectionNames.add(provider.name || provider.kind);
+    }
+    for (const provider of quotas.quotas?.providers || []) {
+      if (provider.name) labels[provider.name] = provider.label;
+    }
+  } catch { /* static page still works */ }
+  document.querySelector('#providers').innerHTML = ITEMS.map((item) => {
+    const connected = connectionNames.has(item.name) || [...connectionNames].some((name) => name === item.name);
+    const label = labels[item.name] || (connected ? '已连接' : '未配置');
+    const ranks = Object.entries(item.ranks).map(([label, value]) => `<div class="rank-row"><span>${esc(label)}</span><span class="bar"><i style="width:${Math.max(0, Math.min(100, value))}%"></i></span></div>`).join('');
+    return `<article class="card"><div class="card-head"><img src="/assets/providers/${esc(item.icon)}" alt=""><div><h2>${esc(item.name)}</h2><small>${esc(item.type)}</small></div><span class="state ${connected ? '' : 'off'}">${esc(label)}</span></div><div class="tags">${item.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div><div class="rank">${ranks}</div><div class="fit"><b>适合：</b>${esc(item.fit)}</div><div class="note"><b>推荐模型：</b>${esc(item.models)}<br>${esc(item.note)}</div></div>`;
+  }).join('');
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

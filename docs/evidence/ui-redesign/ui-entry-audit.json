@@ -1,0 +1,254 @@
+{
+  "ok": true,
+  "startedAt": "2026-11-29T08:04:30.920Z",
+  "pages": [
+    {
+      "file": "agents.html",
+      "status": 200,
+      "title": "Multi · Agent 主页",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 8353
+    },
+    {
+      "file": "api.html",
+      "status": 200,
+      "title": "Multi · API 连接",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 14844
+    },
+    {
+      "file": "context-center.html",
+      "status": 200,
+      "title": "上下文与续接 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 4121
+    },
+    {
+      "file": "exam-center.html",
+      "status": 200,
+      "title": "AI 能力考试中心 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 9094
+    },
+    {
+      "file": "experience-center.html",
+      "status": 200,
+      "title": "成本与经验 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 4691
+    },
+    {
+      "file": "group-chat.html",
+      "status": 200,
+      "title": "Multi",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 151863
+    },
+    {
+      "file": "help-print.html",
+      "status": 200,
+      "title": "Multi · 帮助文档",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 37768
+    },
+    {
+      "file": "help.html",
+      "status": 200,
+      "title": "Multi · 帮助文档",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 37575
+    },
+    {
+      "file": "ideas.html",
+      "status": 200,
+      "title": "Multi · 公共好点子",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 6111
+    },
+    {
+      "file": "liveware.html",
+      "status": 200,
+      "title": "Multi · 小工具",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 13891
+    },
+    {
+      "file": "memory.html",
+      "status": 200,
+      "title": "Multi · Agent 记忆",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 15567
+    },
+    {
+      "file": "moments.html",
+      "status": 200,
+      "title": "Multi · Agent Moments",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 7671
+    },
+    {
+      "file": "preview.html",
+      "status": 200,
+      "title": "成品预览 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 6201
+    },
+    {
+      "file": "providers.html",
+      "status": 200,
+      "title": "Multi · 服务商优势",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 11366
+    },
+    {
+      "file": "quality-center.html",
+      "status": 200,
+      "title": "质量与审查 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 4724
+    },
+    {
+      "file": "release-center.html",
+      "status": 200,
+      "title": "发布中心 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 3431
+    },
+    {
+      "file": "remote-access.html",
+      "status": 200,
+      "title": "Multi · 局域网访问",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 13328
+    },
+    {
+      "file": "remote.html",
+      "status": 200,
+      "title": "Multi · 配对登录",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 3461
+    },
+    {
+      "file": "settings.html",
+      "status": 200,
+      "title": "Multi · 设置",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 10912
+    },
+    {
+      "file": "skills.html",
+      "status": 200,
+      "title": "Multi · 公共技能",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 15693
+    },
+    {
+      "file": "task-center.html",
+      "status": 200,
+      "title": "任务中心 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 6699
+    },
+    {
+      "file": "team-center.html",
+      "status": 200,
+      "title": "AI 团队中心 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 6932
+    },
+    {
+      "file": "usage.html",
+      "status": 200,
+      "title": "Multi · 消费记录",
+      "injected": true,
+      "shellInDom": false,
+      "bytes": 26749
+    }
+  ],
+  "navigation": [
+    {
+      "href": "/group-chat.html",
+      "target": "group-chat.html",
+      "exists": true
+    },
+    {
+      "href": "/task-center.html",
+      "target": "task-center.html",
+      "exists": true
+    },
+    {
+      "href": "/team-center.html",
+      "target": "team-center.html",
+      "exists": true
+    },
+    {
+      "href": "/exam-center.html",
+      "target": "exam-center.html",
+      "exists": true
+    },
+    {
+      "href": "/quality-center.html",
+      "target": "quality-center.html",
+      "exists": true
+    },
+    {
+      "href": "/context-center.html",
+      "target": "context-center.html",
+      "exists": true
+    },
+    {
+      "href": "/experience-center.html",
+      "target": "experience-center.html",
+      "exists": true
+    },
+    {
+      "href": "/settings.html",
+      "target": "settings.html",
+      "exists": true
+    },
+    {
+      "href": "/release-center.html",
+      "target": "release-center.html",
+      "exists": true
+    },
+    {
+      "href": "/settings.html",
+      "target": "settings.html",
+      "exists": true
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "darkTheme": true,
+    "density": true,
+    "navRail": true,
+    "startTaskButton": true,
+    "settingsNewPages": true,
+    "newCenters": true
+  },
+  "pageCount": 23,
+  "navigationCount": 10,
+  "finishedAt": "2026-11-29T08:04:30.968Z"
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>任务中心 · Multi-AI Studio</title></head>
+<body>
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">WORK ORCHESTRATION</span><h1>任务中心</h1><p>Task、Run、依赖和执行状态读取真实状态机；这里不创建假任务，也不把失败显示成完成。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/group-chat.html">回到工作台</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <section class="ui-card">
+    <div class="ui-row" style="margin-bottom:12px"><h2 style="margin:0">任务列表</h2><div class="ui-actions" id="filters" style="margin-left:auto"></div></div>
+    <div id="tasks" class="ui-table-wrap"><div class="ui-loading">读取任务…</div></div>
+  </section>
+  <section class="ui-card" style="margin-top:16px"><h2>Run 执行记录</h2><p class="ui-sub">OrchestrationRun 的真实状态；队列、暂停和失败原因均不在前端伪造。</p><div id="runs" class="ui-table-wrap"></div></section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = window.mdcEscape;
+  const time = window.mdcTime;
+  let state = null; let filter = 'all';
+  const groups = [
+    ['all', '全部'], ['pending', '待处理'], ['running', '执行中'], ['blocked', '阻塞'], ['review', '审查中'], ['completed', '完成'], ['failed', '失败']
+  ];
+  function tone(status) {
+    const s = String(status || '').toLowerCase();
+    if (/completed|done|passed|approved/.test(s)) return 'good';
+    if (/blocked|failed|error|denied/.test(s)) return 'bad';
+    if (/running|review|testing|queued|starting/.test(s)) return 'warn';
+    return 'info';
+  }
+  function matches(task, key) {
+    const s = String(task.status || '').toLowerCase();
+    if (key === 'all') return true;
+    if (key === 'pending') return /pending|ready|queued|waiting/.test(s);
+    if (key === 'review') return /review|testing/.test(s);
+    return s === key || s.startsWith(key);
+  }
+  function render() {
+    if (!state) return;
+    const tasks = state.tasks || [];
+    const runs = state.orchestrationRuns || state.runs || [];
+    const counts = { pending: 0, running: 0, blocked: 0, completed: 0, failed: 0 };
+    for (const task of tasks) {
+      const s = String(task.status || '').toLowerCase();
+      if (/pending|ready|queued/.test(s)) counts.pending++;
+      else if (/running|review|testing/.test(s)) counts.running++;
+      else if (/blocked/.test(s)) counts.blocked++;
+      else if (/completed|done/.test(s)) counts.completed++;
+      else if (/failed|error/.test(s)) counts.failed++;
+    }
+    $('#metrics').innerHTML = `
+      <div class="ui-metric"><small>总任务</small><b>${tasks.length}</b><span>来自真实状态</span></div>
+      <div class="ui-metric"><small>待处理</small><b>${counts.pending}</b><span>Pending / Ready</span></div>
+      <div class="ui-metric"><small>执行中</small><b>${counts.running}</b><span>Running / Review</span></div>
+      <div class="ui-metric"><small>阻塞</small><b>${counts.blocked}</b><span>需要处理原因</span></div>
+      <div class="ui-metric"><small>完成</small><b>${counts.completed}</b><span>有验收证据</span></div>`;
+    $('#filters').innerHTML = groups.map(([key, label]) => `<button class="ui-btn sm ${filter === key ? 'primary' : ''}" data-filter="${key}" type="button">${label}</button>`).join('');
+    const visible = tasks.filter((task) => matches(task, filter));
+    $('#tasks').innerHTML = visible.length ? `<table class="ui-table"><thead><tr><th>任务</th><th>角色</th><th>状态</th><th>Provider / 模型</th><th>更新时间</th><th>失败 / 阻塞原因</th></tr></thead><tbody>${visible.map((task) => `<tr><td><b>${esc(task.title || task.id)}</b><div class="ui-mono">${esc(task.id)}</div></td><td>${esc(task.role || '—')}</td><td><span class="ui-badge ${tone(task.status)}">${esc(task.status || 'unknown')}</span></td><td>${esc(task.provider || '—')}<div class="ui-mono">${esc(task.model || '')}</div></td><td>${esc(time(task.updatedAt || task.createdAt))}</td><td>${esc(task.error || task.blockedReason || task.reason || '—')}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">当前筛选下没有任务。</div>';
+    $('#filters').querySelectorAll('[data-filter]').forEach((button) => button.addEventListener('click', () => { filter = button.dataset.filter; render(); }));
+    $('#runs').querySelectorAll('[data-run-action]').forEach((button) => button.addEventListener('click', async () => {
+      const action = button.dataset.runAction; const runId = button.dataset.runId;
+      button.disabled = true; button.textContent = '处理中…';
+      try { await window.mdcApi('/api/orchestrator/runs/' + encodeURIComponent(runId) + '/' + action, { method: 'POST', body: JSON.stringify({}) }); await load(); }
+      catch (error) { button.disabled = false; button.textContent = action; $('#notice').innerHTML = `<div class="ui-error">控制失败：${esc(error.message)}</div>`; }
+    }));
+    $('#runs').innerHTML = runs.length ? `<table class="ui-table"><thead><tr><th>Run</th><th>目标</th><th>状态</th><th>创建</th><th>事件 / 错误</th><th>操作</th></tr></thead><tbody>${runs.slice().reverse().slice(0, 50).map((run) => `<tr><td class="ui-mono">${esc(run.id)}</td><td>${esc(String(run.goal || '').slice(0, 70))}</td><td><span class="ui-badge ${tone(run.status)}">${esc(run.status || 'unknown')}</span></td><td>${esc(time(run.createdAt))}</td><td>${esc(run.error || (run.events || []).slice(-1)[0]?.message || '—')}</td><td>${['queued','running','paused'].includes(run.status) ? `<button class="ui-btn sm" data-run-action="pause" data-run-id="${esc(run.id)}">暂停</button> <button class="ui-btn sm" data-run-action="resume" data-run-id="${esc(run.id)}">恢复</button> <button class="ui-btn sm danger" data-run-action="cancel" data-run-id="${esc(run.id)}">取消</button>` : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有 Run 执行记录。</div>';
+  }
+  async function load() {
+    $('#notice').innerHTML = '';
+    try { state = await window.mdcApi('/api/state'); render(); }
+    catch (error) { $('#tasks').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
+  }
+  $('#refresh').addEventListener('click', load); load();
+})();
+</script>
+</body></html>

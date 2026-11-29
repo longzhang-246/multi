@@ -1,0 +1,190 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 局域网访问</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f2f7f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.7}
+a{color:var(--green)}
+header{background:linear-gradient(135deg,#e4f3e9,#f9fcf9);border-bottom:1px solid var(--line);padding:20px 24px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+header .logo{width:46px;height:46px;border-radius:12px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:24px;letter-spacing:-.03em}
+header p{margin:2px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.primary{background:#2b7a58;border-color:#2b7a58;color:#fff}
+.btn.danger{border-color:#eccdc7;color:#a15348}
+main{max-width:820px;margin:0 auto;padding:18px 18px 50px}
+.warning{background:#fff8ed;border:1px solid #f0dfc4;border-radius:10px;padding:11px 13px;color:#8a6338;font-size:11px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:15px;color:#2a5841}
+.status{display:flex;gap:9px;align-items:center;margin:8px 0}
+.dot{width:9px;height:9px;border-radius:50%;background:#b7c5bb;flex:none}
+.dot.on{background:#2b9a67;box-shadow:0 0 0 4px #e3f5ea}
+code{font-family:ui-monospace,Consolas,monospace;background:#f4faf6;border:1px solid #e0ede5;border-radius:6px;padding:2px 6px;font-size:11px;color:#2f6248;word-break:break-all}
+.code{font-size:24px;letter-spacing:.22em;text-align:center;padding:14px;margin:8px 0;font-weight:700;color:#24563c}
+.urls{display:grid;gap:5px;margin-top:8px}
+.urls code{font-size:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.statusline{font-size:10px;color:var(--muted);min-height:16px;margin-top:6px}
+ol{padding-left:18px;margin:6px 0;color:#5e7769;font-size:11px}
+</style>
+<script src="/remote-auth.js"></script><link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>局域网访问</h1><p>用一次性配对码让手机/平板连接本机 Multi。</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/agents.html">Agent 主页</a>
+  <a class="btn" href="/help.html">帮助文档</a>
+</header>
+<main>
+  <div class="warning"><b>安全提醒：</b>开启后，同一局域网的设备可以访问 Multi 的管理 API。只建议在可信网络使用。优先走 HTTPS 自签证书；手机首次访问会提示证书不受信任，需要手动信任。公网访问或正式 PWA 安装仍需可信 CA/反向代理，不要把端口直接映射到公网。</div>
+  <div class="card">
+    <h2>状态</h2>
+    <div class="status"><span class="dot" id="dot"></span><b id="state">读取中…</b></div>
+    <div class="statusline" id="status"></div>
+    <div class="urls" id="urls"></div>
+  </div>
+  <div class="card">
+    <h2>临时公网地址</h2>
+    <div style="font-size:10px;color:#8a9f90">没有域名时可用 Cloudflare Quick Tunnel 生成临时 <code>https://*.trycloudflare.com</code> 地址。它是公网入口，必须保留配对码；不用时立即停止。</div>
+    <div class="status"><span class="dot" id="tunnelDot"></span><b id="tunnelState">未启动</b></div>
+    <div id="tunnelUrl" style="margin-top:6px"></div>
+    <div class="actions"><button class="btn primary" id="tunnelStart" type="button">启动临时公网地址</button><button class="btn danger" id="tunnelStop" type="button">停止</button></div>
+    <div class="statusline" id="tunnelStatus"></div>
+  </div>
+  <div class="card">
+    <h2>已配对设备</h2>
+    <div style="font-size:10px;color:#8a9f90">列出当前有效的临时 token；吊销后该设备立即失效。</div>
+    <div id="devices" style="margin-top:8px;font-size:10px;color:#5e7769">读取中…</div>
+  </div>
+  <div class="card">
+    <h2>HTTPS 证书</h2>
+    <div class="status"><span class="dot" id="tlsDot"></span><b id="tlsState">读取中…</b></div>
+    <div style="font-size:10px;color:#8a9f90">远程访问优先用 HTTPS；这是本机自签证书，手机首次访问会提示不安全，需要在手机上手动信任。它不能替代公网 CA 证书。</div>
+    <div class="actions"><button class="btn" id="makeTls" type="button">生成/检查自签证书</button><button class="btn" id="downloadCa" type="button">下载证书给手机</button></div>
+    <div class="statusline" id="tlsStatus"></div>
+  </div>
+  <div class="card">
+    <h2>配对码</h2>
+    <div class="code" id="code">—</div>
+    <div style="font-size:10px;color:#8a9f90">把这个 8 位码输入手机上的 /remote.html；配对码可以随时轮换。</div>
+    <div class="actions"><button class="btn" id="rotate" type="button">轮换配对码</button><button class="btn danger" id="logout" type="button">让本机重新配对</button></div>
+  </div>
+  <div class="card">
+    <h2>开关</h2>
+    <div style="font-size:11px;color:#5e7769" id="enabledHint">关闭时 Supervisor 只监听 127.0.0.1，手机无法访问。</div>
+    <div class="actions"><button class="btn primary" id="enable" type="button">开启局域网访问</button><button class="btn danger" id="disable" type="button">关闭局域网访问</button></div>
+    <div class="statusline" id="actionStatus"></div>
+    <ol><li>开启后需要完全退出并重新打开 Multi，监听方式才会切换。</li><li>重启后用手机访问本页显示的局域网地址，再输入配对码。</li><li>不需要时立刻关闭，避免长期暴露。</li></ol>
+  </div>
+</main>
+<script>
+let token = '';
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function authFetch(url, options = {}) {
+  let r = await fetch(url, { ...options, headers: { 'content-type': 'application/json', ...(token ? { 'x-mdc-token': token } : {}), ...(options.headers || {}) }, cache: 'no-store' });
+  if (r.status === 401 && window.mdcAuth?.refreshToken) {
+    try { token = await window.mdcAuth.refreshToken(); r = await fetch(url, { ...options, headers: { 'content-type': 'application/json', 'x-mdc-token': token, ...(options.headers || {}) }, cache: 'no-store' }); } catch { /* keep */ }
+  }
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.error || 'HTTP ' + r.status);
+  return data;
+}
+function render(data) {
+  $('#dot').classList.toggle('on', data.enabled === true);
+  $('#state').textContent = data.enabled ? '已开启（重启后监听局域网）' : '未开启（仅本机）';
+  $('#code').textContent = data.code || '—';
+  $('#status').textContent = data.restartRequired ? '设置已保存，重启 Multi 后生效。' : `当前监听：${data.host || '127.0.0.1'}`;
+  const tlsReady = data.tls?.ready === true;
+  $('#tlsDot').classList.toggle('on', tlsReady);
+  $('#tlsState').textContent = tlsReady ? '证书已生成' : '还没有 HTTPS 证书';
+  const urls = [];
+  if (data.httpsPort) {
+    for (const url of data.lanUrls || []) urls.push(url.replace(/^http:/, 'https:').replace(/:\d+$/, ':' + data.httpsPort) + '/remote.html');
+  } else {
+    for (const url of data.lanUrls || []) urls.push(url + '/remote.html');
+  }
+  $('#urls').innerHTML = urls.length ? urls.map((url) => `<code>${esc(url)}</code>`).join('') : '<span style="font-size:10px;color:#9aab9f">没有检测到局域网 IPv4 地址。</span>';
+}
+function renderTunnel(data) {
+  $('#tunnelDot').classList.toggle('on', data.running === true);
+  $('#tunnelState').textContent = data.running ? '公网地址运行中' : '未启动';
+  $('#tunnelUrl').innerHTML = data.url ? `<code>${esc(data.url)}/remote.html</code> <a class="btn" href="${esc(data.url)}/remote.html" target="_blank" rel="noreferrer" style="font-size:9px">打开</a>` : '';
+  $('#tunnelStatus').textContent = data.error || '';
+}
+async function load() {
+  const data = await authFetch('/api/remote-access');
+  render(data);
+  try { renderTunnel(await authFetch('/api/remote-access/tunnel')); } catch { /* ignore */ }
+  try {
+    const devices = await authFetch('/api/remote-access/devices');
+    $('#devices').innerHTML = (devices.devices || []).length ? devices.devices.map((device) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eef5f0;padding:5px 0"><span><code>${esc(device.id)}</code> ${esc(device.role)} · 到期 ${esc(String(device.expiresAt).slice(0, 16))}</span><button class="btn danger" data-revoke="${esc(device.id)}" type="button" style="font-size:9px">吊销</button></div>`).join('') : '暂无已配对设备。';
+  } catch (e) { $('#devices').textContent = '读取失败：' + e.message; }
+}
+(async () => {
+  try { token = await window.mdcAuth.getToken(); } catch { /* no token */ }
+  try { await load(); } catch (e) { $('#status').textContent = '读取失败：' + e.message; }
+  $('#enable').addEventListener('click', async () => {
+    if (!confirm('开启后，同一局域网的设备可访问 Multi 管理接口。确认在可信网络使用？')) return;
+    try { const data = await authFetch('/api/remote-access', { method: 'POST', body: JSON.stringify({ enabled: true }) }); render(data); $('#actionStatus').textContent = '已开启，请完全退出并重新打开 Multi。'; }
+    catch (e) { $('#actionStatus').textContent = '失败：' + e.message; }
+  });
+  $('#disable').addEventListener('click', async () => {
+    try { const data = await authFetch('/api/remote-access', { method: 'POST', body: JSON.stringify({ enabled: false }) }); render(data); $('#actionStatus').textContent = '已关闭，重启后只监听本机。'; }
+    catch (e) { $('#actionStatus').textContent = '失败：' + e.message; }
+  });
+  $('#rotate').addEventListener('click', async () => {
+    try { const data = await authFetch('/api/remote-access', { method: 'POST', body: JSON.stringify({ rotate: true }) }); render(data); $('#actionStatus').textContent = '配对码已轮换；已连接设备需要重新配对。'; }
+    catch (e) { $('#actionStatus').textContent = '失败：' + e.message; }
+  });
+  $('#makeTls').addEventListener('click', async () => {
+    $('#tlsStatus').textContent = '生成中…';
+    try {
+      const data = await authFetch('/api/remote-access/tls', { method: 'POST', body: '{}' });
+      $('#tlsStatus').textContent = data.ok ? '证书已生成；重启 Multi 后 HTTPS 监听生效。' : '失败：' + (data.error || '未知错误');
+      await load();
+    } catch (e) { $('#tlsStatus').textContent = '失败：' + e.message; }
+  });
+  $('#downloadCa').addEventListener('click', async () => {
+    try {
+      const r = await fetch('/api/remote-access/ca', { headers: token ? { 'x-mdc-token': token } : {} });
+      if (!r.ok) throw new Error('证书还没生成');
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'multi-ca.crt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      $('#tlsStatus').textContent = '证书已下载；手机安装后在 HTTPS 页面手动信任。';
+    } catch (e) { $('#tlsStatus').textContent = '下载失败：' + e.message; }
+  });
+  $('#devices').addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-revoke]'); if (!btn) return;
+    if (!confirm('吊销这个设备的 token？')) return;
+    try { await authFetch('/api/remote-access/devices/' + encodeURIComponent(btn.dataset.revoke), { method: 'DELETE' }); await load(); $('#actionStatus').textContent = '设备已吊销。'; }
+    catch (e) { $('#actionStatus').textContent = '吊销失败：' + e.message; }
+  });
+  $('#tunnelStart').addEventListener('click', async () => {
+    if (!confirm('这会把 Multi 暴露到公网临时地址。确认保留配对码并只短时使用？')) return;
+    $('#tunnelStatus').textContent = '正在启动，最多等 30 秒…';
+    try { renderTunnel(await authFetch('/api/remote-access/tunnel', { method: 'POST', body: JSON.stringify({ action: 'start' }) })); }
+    catch (e) { $('#tunnelStatus').textContent = '启动失败：' + e.message; }
+  });
+  $('#tunnelStop').addEventListener('click', async () => {
+    try { renderTunnel(await authFetch('/api/remote-access/tunnel', { method: 'POST', body: JSON.stringify({ action: 'stop' }) })); }
+    catch (e) { $('#tunnelStatus').textContent = '停止失败：' + e.message; }
+  });
+  $('#logout').addEventListener('click', () => { localStorage.removeItem('mdcRemoteToken'); $('#actionStatus').textContent = '本机浏览器已清除配对 token。'; });
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>
