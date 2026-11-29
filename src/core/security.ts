@@ -80,6 +80,8 @@ const ALLOWED_FILES = new Set([
   'git.exe',
   'python',
   'python.exe',
+  'pyinstaller',
+  'pyinstaller.exe',
 ]);
 
 const DANGEROUS = [
