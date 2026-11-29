@@ -721,7 +721,7 @@ function renderTaskBoard(){
   section.style.display='';
   document.querySelector('#taskBoardSummary').textContent=`${tasks.length} 项 · 进行 ${counts.running} · 完成 ${counts.done}`;
   const clearTasks=document.querySelector('#clearProjectTasks'); if(clearTasks)clearTasks.hidden=!tasks.length;
-  const continuePlan=document.querySelector('#continuePlan'); if(continuePlan){const running=tasks.some(task=>task.status==='running');continuePlan.hidden=running||(!g.pendingPlan&&Boolean(g.activePlan?.manualDelivery))||!tasks.some(task=>['blocked','queued'].includes(task.status));continuePlan.disabled=running}
+  const continuePlan=document.querySelector('#continuePlan'); if(continuePlan){const running=tasks.some(task=>task.status==='running');continuePlan.hidden=running||(!g.pendingPlan&&Boolean(g.activePlan?.manualDelivery))||!tasks.some(task=>['blocked','queued','ready'].includes(task.status));continuePlan.disabled=running}
   document.querySelector('#taskBoard').innerHTML=rows;
   const groups=new Map();
   tasks.forEach((task,index)=>{
