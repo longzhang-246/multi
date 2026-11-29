@@ -404,7 +404,8 @@ async function createDashboard() {
   windowTokens.set(String(mainWindow.id), dashboardToken);
   const classicDashboard = process.env.MDC_CLASSIC_DASHBOARD === '1' || capture || dashboardTest || visualTest;
   const dashboardPath = classicDashboard ? '/' : '/group-chat.html';
-  await mainWindow.loadURL(`${serverUrl}${dashboardPath}`);
+  const reviewQuery = process.env.MDC_UI_REVIEW === '1' && !classicDashboard ? '?ui-review=1' : '';
+  await mainWindow.loadURL(`${serverUrl}${dashboardPath}${reviewQuery}`);
   if (!mainWindow.isDestroyed()) {
     mainWindow.setTitle('Multi');
     mainWindow.on('page-title-updated', (event) => { event.preventDefault(); mainWindow.setTitle('Multi'); });

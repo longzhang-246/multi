@@ -71,6 +71,19 @@
     { href: '/settings.html', label: '设置', icon: 'settings' },
   ];
 
+  function reviewBanner() {
+    let review = false;
+    try { review = new URLSearchParams(location.search).has('ui-review') || localStorage.getItem('mdc-ui-review') === '1'; } catch { /* ignore */ }
+    if (!review) return;
+    try { localStorage.setItem('mdc-ui-review', '1'); } catch { /* ignore */ }
+    if (document.querySelector('#mdcReviewBadge')) return;
+    const badge = document.createElement('div');
+    badge.id = 'mdcReviewBadge';
+    badge.textContent = 'UI 验收预览 · 未安装 · 使用正式数据副本';
+    badge.style.cssText = 'position:fixed;right:18px;top:14px;z-index:100000;padding:7px 11px;border-radius:999px;background:rgba(47,111,237,.10);border:1px solid rgba(47,111,237,.28);color:var(--ui-accent);font:700 10px var(--ui-font);box-shadow:0 6px 20px rgba(23,32,51,.08);pointer-events:none';
+    document.body.appendChild(badge);
+  }
+
   function createRail() {
     if (document.querySelector('#mdcRail') || document.body.classList.contains('mdc-no-rail')) return;
     const rail = document.createElement('nav');
@@ -220,11 +233,12 @@
   applyTheme(read(STORE_THEME, 'system'));
   applyDensity(read(STORE_DENSITY, 'comfortable'));
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); legacyNotice(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); legacyNotice(); reviewBanner(); }, { once: true });
   } else {
     createRail();
     settingsAppearance();
     legacyNotice();
+    reviewBanner();
   }
   if (window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
