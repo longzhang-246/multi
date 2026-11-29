@@ -19,6 +19,10 @@
     <div id="teams"></div>
   </section>
 </main>
+<dialog class="ui-drawer" id="teamDrawer" aria-labelledby="teamDrawerTitle">
+  <div class="ui-drawer-head"><div><span class="eyebrow">MEMBER PROFILE</span><h2 id="teamDrawerTitle">成员详情</h2><p id="teamDrawerSub"></p></div><button class="close" id="teamDrawerClose" type="button" aria-label="关闭">×</button></div>
+  <div class="ui-drawer-body" id="teamDrawerBody"><div class="ui-loading">读取成员…</div></div>
+</dialog>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -74,7 +78,7 @@
           const latest = related.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')))[0];
           const capability = latest ? `${latest.status || 'UNKNOWN'} · ${score(latest) ?? '—'} 分` : '尚未考试';
           const tone = latest?.status === 'COMPLETED' ? 'good' : latest?.status === 'BLOCKED' ? 'bad' : 'info';
-          return `<article class="ui-card">
+          return `<article class="ui-card" data-agent="${esc(agent.id)}" style="cursor:pointer">
             <div class="ui-member"><div class="ui-avatar">${esc(String(agent.name || 'A').slice(0, 1))}</div><div style="min-width:0"><b>${esc(agent.name)}</b><small>${esc(agent.role || '成员')} · ${esc(provider?.name || 'Provider 未绑定')}</small><div style="margin-top:5px"><span class="ui-badge ${tone}">${esc(capability)}</span></div></div></div>
             ${latest?.dimensions ? radar(latest.dimensions) : ''}
             <div class="ui-sep"></div>
@@ -97,5 +101,6 @@
   load();
 })();
 </script>
+<script src="/team-drawer.js"></script>
 </body>
 </html>

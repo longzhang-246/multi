@@ -66,7 +66,7 @@
     { href: '/context-center.html', label: '上下文', icon: 'context' },
     { href: '/experience-center.html', label: '成本', icon: 'cost' },
     { group: '系统' },
-    { href: '/settings.html', label: 'Provider', icon: 'provider' },
+    { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
     { href: '/release-center.html', label: '发布', icon: 'release' },
     { href: '/settings.html', label: '设置', icon: 'settings' },
   ];

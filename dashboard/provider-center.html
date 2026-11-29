@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Provider 中心 · Multi-AI Studio</title></head>
+<body>
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">MODEL OPERATIONS</span><h1>Provider 中心</h1><p>Provider、模型、连接状态与真实计费字段来自本机设置；API Key 只显示脱敏提示，不返回明文。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/settings.html">编辑配置</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <div class="ui-grid" id="providers"></div>
+  <section class="ui-card" style="margin-top:16px">
+    <h2>模型清单</h2><p class="ui-sub">启停、价格、模型能力和预算字段来自设置；未知价格明确显示 unknown。</p>
+    <div id="models" class="ui-table-wrap"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s); const esc = window.mdcEscape;
+  const money = (value) => value === null || value === undefined || value === '' ? 'UNKNOWN' : '$' + Number(value).toFixed(4);
+  const providerState = (provider, settings) => {
+    const connection = settings.providerConnections?.[provider.kind] || {};
+    const verified = provider.verification?.status === 'verified' || connection.verification === 'model_call';
+    return verified ? { label: '已验证', tone: 'good' } : connection.state === 'auth_failed' ? { label: '认证失败', tone: 'bad' } : { label: '待验证', tone: 'warn' };
+  };
+  async function testProvider(provider, button) {
+    button.disabled = true; const original = button.textContent; button.textContent = '测试中…';
+    try {
+      const result = await window.mdcApi('/api/settings/providers/' + encodeURIComponent(provider.id) + '/test', { method: 'POST', body: JSON.stringify({}) });
+      $('#notice').innerHTML = `<div class="ui-badge good" style="margin-bottom:12px">${esc(provider.name)} 连接测试通过${result?.model ? ' · ' + esc(result.model) : ''}</div>`;
+      await load();
+    } catch (error) {
+      $('#notice').innerHTML = `<div class="ui-error" style="margin-bottom:12px">${esc(provider.name)} 测试失败：${esc(error.message)}</div>`;
+    } finally { button.disabled = false; button.textContent = original; }
+  }
+  async function load() {
+    try {
+      const settings = await window.mdcApi('/api/settings');
+      const providers = settings.providers || [];
+      const allModels = providers.flatMap((provider) => (provider.models || []).map((model) => ({ ...model, provider })));
+      const connected = providers.filter((provider) => providerState(provider, settings).tone === 'good').length;
+      const unknown = allModels.filter((model) => model.balanceUsd === undefined && model.quotaUsd === undefined).length;
+      $('#metrics').innerHTML = `<div class="ui-metric"><small>Provider</small><b>${providers.length}</b><span>${connected} 已验证</span></div><div class="ui-metric"><small>模型</small><b>${allModels.length}</b><span>${allModels.filter((m) => m.enabled).length} 启用</span></div><div class="ui-metric"><small>未知余额/预算</small><b>${unknown}</b><span>不伪造 0</span></div><div class="ui-metric"><small>敏感信息</small><b>脱敏</b><span>Key 不回前端</span></div>`;
+      $('#providers').innerHTML = providers.length ? providers.map((provider) => {
+        const state = providerState(provider, settings); const models = provider.models || [];
+        return `<article class="ui-card" data-provider="${esc(provider.id)}">
+          <div class="ui-row"><div class="ui-avatar">${esc((provider.name || provider.kind || 'P').slice(0, 1))}</div><div style="min-width:0"><b>${esc(provider.name || provider.kind)}</b><div class="ui-mono">${esc(provider.baseUrl || '默认端点')}</div></div><span class="ui-badge ${state.tone}" style="margin-left:auto">${state.label}</span></div>
+          <div class="ui-sep"></div>
+          <dl class="ui-kv"><dt>类型</dt><dd>${esc(provider.kind)}</dd><dt>Key</dt><dd>${esc(provider.keyHint || (provider.hasKey ? '已配置（脱敏）' : '未配置'))}</dd><dt>模型</dt><dd>${models.length} 个 · ${esc(models.filter((m) => m.enabled).length)} 启用</dd><dt>连接</dt><dd>${esc(settings.providerConnections?.[provider.kind]?.state || '未连接')}</dd></dl>
+          <div class="ui-row" style="margin-top:12px"><button class="ui-btn sm primary" data-test="${esc(provider.id)}" type="button">测试连接</button><a class="ui-btn sm" href="/settings.html">管理配置</a></div>
+        </article>`;
+      }).join('') : '<div class="ui-empty">还没有 Provider。请到设置中添加。</div>';
+      $('#providers').querySelectorAll('[data-test]').forEach((button) => button.addEventListener('click', () => { const provider = providers.find((item) => item.id === button.dataset.test); if (provider) testProvider(provider, button); }));
+      $('#models').innerHTML = allModels.length ? `<table class="ui-table"><thead><tr><th>模型</th><th>Provider</th><th>角色</th><th>状态</th><th>余额 / 预算</th></tr></thead><tbody>${allModels.map((model) => `<tr><td><b>${esc(model.name || model.modelId)}</b><div class="ui-mono">${esc(model.modelId)}</div></td><td>${esc(model.provider.name || model.provider.kind)}</td><td>${esc((model.roles || []).join(' / ') || '—')}</td><td>${model.enabled ? '<span class="ui-badge good">启用</span>' : '<span class="ui-badge">停用</span>'}${model.default ? ' <span class="ui-badge info">默认</span>' : ''}</td><td>${money(model.balanceUsd)} / ${money(model.quotaUsd)}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有模型。</div>';
+    } catch (error) { $('#providers').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
+  }
+  $('#refresh').addEventListener('click', load); load();
+})();
+</script>
+</body></html>

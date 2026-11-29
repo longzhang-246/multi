@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T08:13:50.156Z",
-  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-BC65YF",
+  "startedAt": "2026-11-29T08:20:33.879Z",
+  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-hq7a4i",
   "pages": [
     {
       "file": "group-chat.html",
@@ -64,6 +64,15 @@
       "rail": true,
       "overflow": false,
       "width": 1440,
+      "innerWidth": 1440
+    },
+    {
+      "file": "provider-center.html",
+      "title": "Provider 中心",
+      "documentTitle": "Provider 中心 · Multi-AI Studio",
+      "rail": true,
+      "overflow": false,
+      "width": 1431,
       "innerWidth": 1440
     },
     {
@@ -215,6 +224,7 @@
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\live-preview-modal.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-group-chat.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\dark-group-chat.png",
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\team-member-drawer.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-team-center.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\dark-team-center.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-exam-center.png",
@@ -227,6 +237,8 @@
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\dark-context-center.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-experience-center.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\dark-experience-center.png",
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-provider-center.png",
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\dark-provider-center.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-settings.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\dark-settings.png",
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\ui-redesign\\light-preview.png",
@@ -282,6 +294,10 @@
       "background": "rgb(255, 255, 255)"
     },
     {
+      "name": "team member detail drawer",
+      "ok": true
+    },
+    {
       "name": "dark theme applied",
       "ok": true,
       "value": "rgb(15, 20, 29)"
@@ -326,5 +342,5 @@
       "overflow": false
     }
   ],
-  "finishedAt": "2026-11-29T08:14:17.217Z"
+  "finishedAt": "2026-11-29T08:21:02.681Z"
 }

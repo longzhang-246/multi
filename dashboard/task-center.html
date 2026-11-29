@@ -15,6 +15,10 @@
   </section>
   <section class="ui-card" style="margin-top:16px"><h2>Run 执行记录</h2><p class="ui-sub">OrchestrationRun 的真实状态；队列、暂停和失败原因均不在前端伪造。</p><div id="runs" class="ui-table-wrap"></div></section>
 </main>
+<dialog class="ui-drawer" id="taskDrawer" aria-labelledby="taskDrawerTitle">
+  <div class="ui-drawer-head"><div><span class="eyebrow">TASK DETAIL</span><h2 id="taskDrawerTitle">任务详情</h2><p id="taskDrawerSub"></p></div><button class="close" id="taskDrawerClose" type="button" aria-label="关闭">×</button></div>
+  <div class="ui-drawer-body" id="taskDrawerBody"><div class="ui-loading">读取任务详情…</div></div>
+</dialog>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -59,7 +63,7 @@
       <div class="ui-metric"><small>完成</small><b>${counts.completed}</b><span>有验收证据</span></div>`;
     $('#filters').innerHTML = groups.map(([key, label]) => `<button class="ui-btn sm ${filter === key ? 'primary' : ''}" data-filter="${key}" type="button">${label}</button>`).join('');
     const visible = tasks.filter((task) => matches(task, filter));
-    $('#tasks').innerHTML = visible.length ? `<table class="ui-table"><thead><tr><th>任务</th><th>角色</th><th>状态</th><th>Provider / 模型</th><th>更新时间</th><th>失败 / 阻塞原因</th></tr></thead><tbody>${visible.map((task) => `<tr><td><b>${esc(task.title || task.id)}</b><div class="ui-mono">${esc(task.id)}</div></td><td>${esc(task.role || '—')}</td><td><span class="ui-badge ${tone(task.status)}">${esc(task.status || 'unknown')}</span></td><td>${esc(task.provider || '—')}<div class="ui-mono">${esc(task.model || '')}</div></td><td>${esc(time(task.updatedAt || task.createdAt))}</td><td>${esc(task.error || task.blockedReason || task.reason || '—')}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">当前筛选下没有任务。</div>';
+    $('#tasks').innerHTML = visible.length ? `<table class="ui-table"><thead><tr><th>任务</th><th>角色</th><th>状态</th><th>Provider / 模型</th><th>更新时间</th><th>失败 / 阻塞原因</th></tr></thead><tbody>${visible.map((task) => `<tr data-task="${esc(task.id)}" style="cursor:pointer"><td><b>${esc(task.title || task.id)}</b><div class="ui-mono">${esc(task.id)}</div></td><td>${esc(task.role || '—')}</td><td><span class="ui-badge ${tone(task.status)}">${esc(task.status || 'unknown')}</span></td><td>${esc(task.provider || '—')}<div class="ui-mono">${esc(task.model || '')}</div></td><td>${esc(time(task.updatedAt || task.createdAt))}</td><td>${esc(task.error || task.blockedReason || task.reason || '—')}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">当前筛选下没有任务。</div>';
     $('#filters').querySelectorAll('[data-filter]').forEach((button) => button.addEventListener('click', () => { filter = button.dataset.filter; render(); }));
     $('#runs').querySelectorAll('[data-run-action]').forEach((button) => button.addEventListener('click', async () => {
       const action = button.dataset.runAction; const runId = button.dataset.runId;
@@ -77,4 +81,5 @@
   $('#refresh').addEventListener('click', load); load();
 })();
 </script>
+<script src="/task-drawer.js"></script>
 </body></html>

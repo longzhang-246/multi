@@ -7,12 +7,12 @@
 
 | 类型 | 数量 | 页面 |
 |---|---:|---|
-| HTML 页面总数 | 23 | 见下方逐项 |
-| 新增中心 | 5 | 团队、任务、质量、上下文、成本经验 |
+| HTML 页面总数 | 24 | 见下方逐项 |
+| 新增中心 | 6 | 团队、任务、质量、上下文、成本经验、Provider |
 | 既有核心页 | 6 | 工作台、考试、设置、预览、发布、帮助 |
 | 旧功能页 | 12 | Agent、API、点子、小工具、记忆、Moments、Provider、技能、消费、配对、局域网、帮助打印版 |
 
-所有 23 个页面经 HTTP 巡检返回 200，并注入统一 tokens/shell（`docs/evidence/ui-redesign/ui-entry-audit.json`）。
+所有 24 个页面经 HTTP 巡检返回 200，并注入统一 tokens/shell（`docs/evidence/ui-redesign/ui-entry-audit.json`）。
 
 ## 2. 功能入口追溯
 
@@ -20,10 +20,10 @@
 |---|---|---|---|---|---|---|
 | M01 工作台 / 项目 | `/api/projects`、`/api/state`、`group-chat.js` | `group-chat.html` | 左侧项目列表、新建、工作台 | 选择项目/建群/查看进度 | 项目真实数据；空态/错误可见 | Electron smoke、`light-group-chat.png` |
 | M01 开始任务 | `/api/autonomous/run` | `group-chat.html` | 底栏“▶ 开始任务” | 选择实质目标→确认 | 创建真实 Run；返回 Run/阻断原因 | `tests/start-task-ui.test.ts`、`packaged-smoke` |
-| M02 AI 团队 | `/api/settings`、`/api/exams` | `team-center.html` | 顶部“团队” | 查看成员/Provider/能力/团队 | 真实成员和考试状态；无数据空态 | `light-team-center.png`、UI smoke |
+| M02 AI 团队 | `/api/settings`、`/api/settings/teams`、`/api/exams` | `team-center.html` | 顶部“团队” | 查看成员卡、能力雷达、成员详情抽屉 | 真实成员/考试历史/权限；无数据空态 | `light-team-center.png`、`team-member-drawer.png` |
 | M03 能力考试 | `/api/exams`、`/api/exams/decision` | `exam-center.html` | 顶部“考试” | 查看执行单元、决策 | 27 单元真实状态；BLOCKED 原因 | `light-exam-center.png` |
-| M04 任务 | `/api/state`、`/api/orchestrator/runs/:id/:action` | `task-center.html` | 顶部“任务” | 筛选、查看 Run、暂停/恢复/取消 | 真实 Task/Run 状态；控制结果刷新/错误提示 | `light-task-center.png`、UI smoke |
-| M05 Provider | `/api/settings` | `settings.html` | 顶部“Provider” | Provider卡、模型、Key、Base URL、测试、价格 | 真实配置；Key 不返回前端 | `light-settings.png` |
+| M04 任务 | `/api/state`、`/api/tasks/:id`、`/api/orchestrator/runs/:id/:action` | `task-center.html` | 顶部“任务” | 筛选、任务详情抽屉、暂停/恢复/取消 Run | 真实 Task/Run、测试/证据/失败原因 | `light-task-center.png`、UI smoke |
+| M05 Provider | `/api/settings`、`/api/settings/providers/:id/test` | `provider-center.html`、`settings.html` | 顶部“Provider” | 查看 Provider/模型/脱敏 Key、测试连接、进入设置编辑 | 真实连接测试结果；模型清单与未知余额 | `light-provider-center.png` |
 | M06 聊天协作 | `/api/projects/:id/conversations` | `group-chat.html` | 项目群聊/输入框 | 发消息、@成员、附件、确认方案 | 真实消息/成员回复/任务入口 | Electron smoke、`light-group-chat.png` |
 | M07 质量审查 | `/api/state`（task 状态/attempt/error） | `quality-center.html` | 顶部“质量” | 查看质量队列和证据 | 无证据显示“无证据”，不伪造 PASS | `light-quality-center.png` |
 | M08 上下文 | `/api/state.context` | `context-center.html` | 顶部“上下文” | 查看使用率/阈值/续接关系 | 65/70/75 来自后端；UNKNOWN 不计算 | `light-context-center.png` |
@@ -39,8 +39,8 @@
 
 - 导航链接：10 个主链接 + 2 个底部链接；
 - 所有链接目标文件存在（`ui-entry-audit.json` navigation 全部 `exists: true`）；
-- 23 个 HTML 页面全部 200；
-- 23 个页面全部在 Electron 中实际打开；
+- 24 个 HTML 页面全部 200；
+- 24 个页面全部在 Electron 中实际打开；
 - 主题：浅色/深色截图；
 - 分辨率：1280×720、1366×768、1440×900、1920×1080；
 - 横向溢出：0；

@@ -83,7 +83,7 @@ async function main() {
   const pages = [
     ['group-chat.html', '工作台'], ['team-center.html', 'AI 团队中心'], ['exam-center.html', 'AI 能力考试中心'],
     ['task-center.html', '任务中心'], ['quality-center.html', '质量与审查中心'], ['context-center.html', '上下文与记忆中心'],
-    ['experience-center.html', '成本与项目经验'], ['settings.html', '设置'], ['preview.html', '成品预览'], ['release-center.html', '发布中心'],
+    ['experience-center.html', '成本与项目经验'], ['provider-center.html', 'Provider 中心'], ['settings.html', '设置'], ['preview.html', '成品预览'], ['release-center.html', '发布中心'],
     ['agents.html', 'Agent 主页'], ['api.html', 'API 连接'], ['ideas.html', '公共好点子'], ['liveware.html', '小工具'],
     ['memory.html', 'Agent 记忆'], ['moments.html', 'Agent Moments'], ['providers.html', '服务商优势'], ['skills.html', '公共技能'],
     ['usage.html', '消费记录'], ['remote.html', '配对登录'], ['remote-access.html', '局域网访问'], ['help.html', '帮助文档'], ['help-print.html', '帮助打印版']
@@ -101,6 +101,14 @@ async function main() {
     const bad = info.width > info.inner + 2;
     report.pages.push({ file, title, documentTitle: info.title, rail: info.rail, overflow: bad, width: info.width, innerWidth: info.inner });
     if (bad) report.overflow.push(file);
+    if (file === 'team-center.html') {
+      await evaluate('document.querySelector("[data-agent]")?.click()');
+      await delay(650);
+      const drawerOpen = await evaluate('!!document.querySelector("#teamDrawer")?.open');
+      report.checks.push({ name: 'team member detail drawer', ok: drawerOpen });
+      await screenshot('team-member-drawer');
+      await evaluate('document.querySelector("#teamDrawer")?.close()');
+    }
     await screenshot('light-' + file.replace('.html', ''));
     await evaluate('window.mdcTheme?.apply ? window.mdcTheme.apply("dark") : document.documentElement.setAttribute("data-theme","dark")');
     await delay(220);

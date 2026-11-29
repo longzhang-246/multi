@@ -303,3 +303,19 @@ html[data-theme="dark"] .welcome h2{color:var(--ui-ink)!important}
 html[data-theme="dark"] .welcome p{color:var(--ui-muted)!important}
 html[data-theme="dark"] .welcome-prompts button,html[data-theme="dark"] .head-actions .icon-btn,html[data-theme="dark"] .chat-head .icon-btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
 html[data-theme="dark"] .welcome-orb{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
+
+/* drawers */
+dialog.ui-drawer{position:fixed;margin:0;top:var(--ui-topbar);right:0;bottom:0;left:auto;width:min(520px,92vw);max-width:none;max-height:none;height:calc(100vh - var(--ui-topbar));padding:0;border:0;border-left:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-ink);box-shadow:-20px 0 60px rgba(23,32,51,.16);overflow:auto;z-index:10000}
+dialog.ui-drawer::backdrop{background:rgba(23,32,51,.28);backdrop-filter:blur(3px)}
+.ui-drawer-head{position:sticky;top:0;display:flex;align-items:flex-start;gap:12px;padding:20px 22px 14px;background:var(--ui-surface);border-bottom:1px solid var(--ui-line);z-index:1}
+.ui-drawer-head h2{margin:2px 0 0;font-size:18px;letter-spacing:-.02em}
+.ui-drawer-head p{margin:5px 0 0;color:var(--ui-muted);font-size:11px;line-height:1.5}
+.ui-drawer-head .close{margin-left:auto;flex:none;border:1px solid var(--ui-line);background:var(--ui-surface-2);color:var(--ui-ink-2);width:30px;height:30px;border-radius:8px;font-size:16px;cursor:pointer}
+.ui-drawer-body{padding:18px 22px 36px}
+.ui-drawer-section{margin:0 0 18px}
+.ui-drawer-section h3{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ui-muted)}
+.ui-log{background:#0f1724;color:#c7d7e8;border-radius:10px;padding:12px;max-height:260px;overflow:auto;font:10px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+html[data-theme="dark"] .ui-log{background:#0a1018;color:#c7d7e8}
+
+.ui-drawer-head .close{display:inline-grid;place-items:center;color:var(--ui-ink)!important;background:var(--ui-surface-2)!important;font-size:18px!important;line-height:1!important;padding:0!important}
+.ui-drawer-head .close:hover{background:var(--ui-surface-3)!important}

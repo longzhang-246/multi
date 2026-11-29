@@ -19,7 +19,7 @@ test('UI redesign has shared tokens, dark theme, shell and component primitives'
 });
 
 test('all redesigned centers exist and are reachable from the real shell', () => {
-  const pages = ['team-center.html', 'task-center.html', 'quality-center.html', 'context-center.html', 'experience-center.html'];
+  const pages = ['team-center.html', 'task-center.html', 'quality-center.html', 'context-center.html', 'experience-center.html', 'provider-center.html'];
   const shell = fs.readFileSync(path.join(dashboard, 'ui', 'shell.js'), 'utf8');
   for (const page of pages) {
     assert.ok(fs.existsSync(path.join(dashboard, page)), page + ' missing');
@@ -40,6 +40,8 @@ test('start-task entry remains wired to a real run, not a chat-only confirmation
   const html = fs.readFileSync(path.join(dashboard, 'group-chat.html'), 'utf8');
   const js = fs.readFileSync(path.join(dashboard, 'group-chat.js'), 'utf8');
   assert.match(html, /id="startTask"/);
+  assert.ok(fs.existsSync(path.join(dashboard, 'task-drawer.js')));
+  assert.ok(fs.existsSync(path.join(dashboard, 'team-drawer.js')));
   assert.match(js, /\/api\/autonomous\/run/);
   assert.match(js, /isConfirmOnly/);
 });

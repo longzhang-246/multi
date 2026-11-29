@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T08:04:30.920Z",
+  "startedAt": "2026-11-29T08:21:17.292Z",
   "pages": [
     {
       "file": "agents.html",
@@ -107,6 +107,14 @@
       "bytes": 6201
     },
     {
+      "file": "provider-center.html",
+      "status": 200,
+      "title": "Provider 中心 · Multi-AI Studio",
+      "injected": true,
+      "shellInDom": true,
+      "bytes": 6139
+    },
+    {
       "file": "providers.html",
       "status": 200,
       "title": "Multi · 服务商优势",
@@ -168,7 +176,7 @@
       "title": "任务中心 · Multi-AI Studio",
       "injected": true,
       "shellInDom": true,
-      "bytes": 6699
+      "bytes": 7229
     },
     {
       "file": "team-center.html",
@@ -176,7 +184,7 @@
       "title": "AI 团队中心 · Multi-AI Studio",
       "injected": true,
       "shellInDom": true,
-      "bytes": 6932
+      "bytes": 7461
     },
     {
       "file": "usage.html",
@@ -224,8 +232,8 @@
       "exists": true
     },
     {
-      "href": "/settings.html",
-      "target": "settings.html",
+      "href": "/provider-center.html",
+      "target": "provider-center.html",
       "exists": true
     },
     {
@@ -248,7 +256,7 @@
     "settingsNewPages": true,
     "newCenters": true
   },
-  "pageCount": 23,
+  "pageCount": 24,
   "navigationCount": 10,
-  "finishedAt": "2026-11-29T08:04:30.968Z"
+  "finishedAt": "2026-11-29T08:21:17.344Z"
 }
