@@ -398,7 +398,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
   </main>
 
   <aside class="inspector" id="inspector" aria-label="项目进展与分工">
-    <div class="insp-top"><div class="insp-title"><svg class="ic"><use href="#i-doc"></use></svg>项目进展</div><button class="icon-btn" id="inspClose" type="button" aria-label="关闭进展面板"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+    <div class="insp-top"><div class="insp-title"><svg class="ic"><use href="#i-doc"></use></svg>项目进展</div><button class="icon-btn" id="concurrencyBtn" type="button" hidden title="本群任务并发数" aria-label="设置本群任务并发数" style="width:auto;padding:0 7px;font-size:9px;gap:3px">并发 <b id="concurrencyValue">2</b></button><button class="icon-btn" id="inspClose" type="button" aria-label="关闭进展面板"><svg class="ic"><use href="#i-close"></use></svg></button></div>
     <div id="deliverySummary" class="delivery-summary" style="display:none"></div>
     <div class="section" id="planSection" style="display:none">
       <div class="section-head"><b>当前方案</b><span id="planStatus"></span></div>
@@ -487,7 +487,7 @@ const shortName=n=>{const p=String(n||'').split('·');return (p[p.length-1]||'')
 const modelLabel=m=>{const p=String(m?.provider||'').toLowerCase();if(p.includes('deepseek'))return'deepseek';if(p.includes('openai')||p.includes('gpt'))return'GPT';if(p.includes('qwen')||p.includes('千问'))return'千问';if(p.includes('codex'))return'codex';if(p.includes('doubao')||p.includes('豆包'))return'豆包';return m?.model||'模型';};
 const role=m=>ROLES.find(r=>r[0]===m.role)||ROLES[0];
 const av=(m,extra='')=>m?.avatar?`<span class="av ${m?.color||'green'} ${extra}" title="${esc(m?.name||'')}">${/^https?:/i.test(m.avatar)?`<img src="${esc(m.avatar)}" alt="">`:esc(m.avatar)}</span>`:m?.logoClass?`<span class="av brand ${m.logoClass} ${extra}" title="${esc(m?.name||'')}"></span>`:m?.logo?`<span class="av brand ${extra}" title="${esc(m?.name||'')}"><img src="${esc(m.logo)}" alt=""></span>`:`<span class="av ${m?.color||'green'} ${extra}" title="${esc(m?.name||'')}">${IC(m?.icon||'spark')}</span>`;
-const composite=(g,cls='')=>{const ms=realMembers(g);return `<span class="composite ${cls} ${ms.length===1?'one':''}">${ms.slice(0,4).map(m=>av(m)).join('')}${ms.length>4?'<span class="more">+'+ (ms.length-4)+'</span>':''}</span>`};
+const composite=(g,cls='')=>{const ms=realMembers(g);return `<span class="composite ${cls} ${ms.length===1?'one':''} count-${Math.min(ms.length,5)}">${ms.slice(0,5).map(m=>av(m)).join('')}${ms.length>5?'<span class="more">+'+ (ms.length-5)+'</span>':''}</span>`};
 const uid=p=>p+'_'+Math.random().toString(36).slice(2,8);
 const clone=x=>JSON.parse(JSON.stringify(x));
 function makeTask(title,status,step,percent,extra){
@@ -562,7 +562,8 @@ function renderSidebar(){
   const list=[...fixed,...pinned,...rest];
   const groupAvatar=g=>{const name=String(g.name||g.project||'项目').trim();const initial=name.slice(0,1)||'项';return '<span class="group-avatar" aria-hidden="true">'+esc(initial)+'</span>';};
   const providerIcon=m=>{const s=String(m?.provider||'')+' '+String(m?.model||'');if(/deepseek/i.test(s))return '/assets/providers/deepseek.svg';if(/openai|gpt|codex/i.test(s))return '/assets/providers/openai.svg';if(/qwen|千问/i.test(s))return '/assets/providers/qwen.svg';if(/doubao|豆包/i.test(s))return '/assets/providers/doubao.png';if(/kimi/i.test(s))return '/assets/providers/kimi.png';if(/workbuddy/i.test(s))return '/assets/providers/workbuddy.svg';return '';};
-  const projectAvatar=g=>{const first=realMembers(g)[0];const icon=providerIcon(first);if(icon)return '<span class="project-avatar" style="background-image:url(\''+icon+'\')" title="'+esc(first?.name||first?.model||'')+'"></span>';return groupAvatar(g);};
+  const projectMemberAvatar=m=>{const icon=providerIcon(m);if(m?.avatar)return '<span class="pa"><img src="'+esc(m.avatar)+'" alt=""></span>';if(icon)return '<span class="pa" style="background-image:url(\''+icon+'\')"></span>';return '<span class="pa pa-letter">'+esc(String(m?.name||m?.model||'员').slice(0,1))+'</span>';};
+  const projectAvatar=g=>{const members=realMembers(g);if(!members.length)return groupAvatar(g);const n=Math.min(members.length,5);return '<span class="project-cluster n'+n+'" title="'+n+' 位成员"><span class="pa-stack">'+members.slice(0,n).map(projectMemberAvatar).join('')+'</span>'+(members.length>5?'<b class="pa-more">+'+ (members.length-5)+'</b>':'')+'</span>';};
   const renderGroup=g=>{
     const is=g.id===activeId;const real=realMembers(g);const last=[...g.messages].reverse().find(m=>(m.kind==='user'||m.kind==='agent')&&!isLegacyRollCall(m.text)&&!(m.kind==='agent'&&(isBadAgentOutput(m.text)||isFalsePlanModeClaim(m.text))));
     const lastText=last?((last.kind==='user'?'BOSS：':member(g,last.memberId).name+'：')+last.text.replace(/@\S+/g,'@…')).slice(0,34):'还没有消息';

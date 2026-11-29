@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T09:24:57.431Z",
-  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-mh7QJ5",
+  "startedAt": "2026-11-29T09:44:29.740Z",
+  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-BfJiqk",
   "pages": [
     {
       "file": "group-chat.html",
@@ -312,5 +312,5 @@
       "overflow": false
     }
   ],
-  "finishedAt": "2026-11-29T09:25:18.559Z"
+  "finishedAt": "2026-11-29T09:44:51.135Z"
 }

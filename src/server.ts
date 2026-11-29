@@ -2122,10 +2122,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           }
           rootPath = requested;
         }
+        const taskConcurrency = body.taskConcurrency === undefined ? undefined : Number(body.taskConcurrency);
+        if (taskConcurrency !== undefined && (!Number.isInteger(taskConcurrency) || taskConcurrency < 1 || taskConcurrency > 5)) {
+          return writeJson(res, 400, { error: 'taskConcurrency 必须是 1–5 的整数' });
+        }
         const project = store.updateProject(id, {
           ...(name !== undefined ? { name } : {}),
           ...(description !== undefined ? { description } : {}),
           ...(rootPath ? { rootPath } : {}),
+          ...(taskConcurrency !== undefined ? { taskConcurrency } : {}),
         });
         return writeJson(res, 200, { project });
       }
@@ -3652,7 +3657,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           baseDir,
           runsDir: path.join(baseDir, 'runs'),
           workspacesDir: path.join(baseDir, 'workspaces'),
-          concurrency: Number(body.concurrency || 2),
+          concurrency: Math.max(1, Math.min(5, Number(body.concurrency || project.taskConcurrency || 2))),
           plannerMode: testMode || body.plannerMode === 'rules' ? 'rules' : 'ai',
           reviewerMode: testMode || body.reviewerMode === 'deterministic' ? 'deterministic' : 'ai',
           requireRealProvider: !testMode,

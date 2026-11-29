@@ -451,6 +451,7 @@
       conversationId: conversation?.id || '',
       attachmentDraft: attachmentDrafts.get(p.id),
       rootPath: p.rootPath || '',
+      taskConcurrency: Number(p.taskConcurrency) || 2,
       teamId: team.id || p.teamId || '',
       teamMembers: (team.members || []).map((member) => ({ ...member })),
       chatSettings: p.chatSettings || {},
@@ -587,10 +588,11 @@
     const previousGroups = new Map((B.groups || []).map((group) => [group.id, group]));
     const next = projects.map(project => {
       const previous = previousGroups.get(project.id);
-      if (previous) return { ...previous, name: project.name, project: project.name };
+      if (previous) return { ...previous, name: project.name, project: project.name, taskConcurrency: Number(project.taskConcurrency) || previous.taskConcurrency || 2 };
       const team = (settings.teams || []).find(team => team.id === project.teamId);
       return {
         ...placeholderGroup(), id: project.id, projectId: project.id, name: project.name, project: project.name,
+        taskConcurrency: Number(project.taskConcurrency) || 2,
         teamId: project.teamId, teamMembers: team?.members || [], members: teamMembers(team || { members: [] }),
         leadership: project.projectType === 'leadership-software', suggestion: project.projectType === 'suggestion',
         when: fmt(project.updatedAt) || '—', messages: [],
@@ -612,6 +614,7 @@
     localStorage.setItem('mdcActiveGroup', B.activeId);
     if (mobileSelect) mobileSelect.value = B.activeId;
     B.render();
+    updateConcurrencyLabel();
     await reloadActive();
     if (!window.__mdcQuotaSnapshot || Date.now() - Number(window.__mdcQuotaAt || 0) > 15000) {
       window.__mdcQuotaAt = Date.now();
@@ -1261,6 +1264,22 @@
     if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">不再手动分配五个职务；方案确认后由大脑统一分配任务和权限。</p>');
     if (body) {
       const chatSettings = group.chatSettings || {};
+      const concurrencyOptions = [1,2,3,4,5].map(function(n) { return '<option value="' + n + '" ' + (((Number(group.taskConcurrency) || 2) === n) ? 'selected' : '') + '>' + n + ' 个</option>'; }).join('');
+      body.insertAdjacentHTML('beforeend', '<div class="memory-quick" id="concurrencyQuick"><div><b>本群任务并发</b><small>这个群同时执行几个任务；只影响本群，不改变其他群。范围 1–5，默认 2。</small></div><label style="font-size:10px;color:#587362">并发 <select id="projectConcurrency" style="margin-left:5px;font-size:10px">'+concurrencyOptions+'</select></label><button class="btn" id="saveProjectConcurrency" type="button">保存</button><span id="concurrencyStatus" style="font-size:9px;color:#8a9f90"></span></div>');
+      document.querySelector('#saveProjectConcurrency')?.addEventListener('click', async () => {
+        const value = Number(document.querySelector('#projectConcurrency')?.value || 2);
+        try {
+          await api('/api/projects/' + encodeURIComponent(group.projectId), { method: 'PATCH', body: JSON.stringify({ taskConcurrency: value }) });
+          group.taskConcurrency = value;
+          const status = document.querySelector('#concurrencyStatus');
+          if (status) status.textContent = '已保存';
+          updateConcurrencyLabel();
+          B.toast('本群任务并发已设为 ' + value);
+        } catch (error) {
+          const status = document.querySelector('#concurrencyStatus');
+          if (status) status.textContent = '保存失败：' + error.message;
+        }
+      });
       body.insertAdjacentHTML('beforeend', '<div class="memory-quick"><div><b>本群记忆</b><small>自动记住这个群的长期偏好；会产生少量模型调用。</small></div><label class="memory-switch"><input id="autoMemory" type="checkbox" ' + (chatSettings.autoMemory === true ? 'checked' : '') + '> 自动提炼</label><a href="/memory.html?project=' + encodeURIComponent(group.projectId || '') + '">查看记忆</a><button class="btn" id="saveMemoryQuick" type="button">保存</button><span id="memoryQuickStatus"></span></div>');
       document.querySelector('#saveMemoryQuick')?.addEventListener('click', async () => {
         const enabled = document.querySelector('#autoMemory')?.checked === true;
@@ -1318,6 +1337,15 @@
     }
     if (!document.querySelector('#infoDialog').open) document.querySelector('#infoDialog').showModal();
   }
+  function updateConcurrencyLabel() {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    const value = Number(group?.taskConcurrency) || 2;
+    const label = document.querySelector('#concurrencyValue');
+    if (label) label.textContent = String(value);
+    const button = document.querySelector('#concurrencyBtn');
+    if (button) button.hidden = !group?.projectId;
+  }
+
   async function saveTeamRoles(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);
@@ -2572,6 +2600,7 @@
       B.activeId = row.dataset.group;
       localStorage.setItem('mdcActiveGroup', B.activeId);
       B.render();
+      updateConcurrencyLabel();
       reloadActive().then(openRealInfo);
     });
   }
@@ -2612,6 +2641,11 @@
   document.querySelector('#startTask')?.addEventListener('click', (event) => {
     event.preventDefault();
     startTaskFromChat();
+  });
+
+  document.querySelector('#concurrencyBtn')?.addEventListener('click', () => {
+    document.querySelector('#infoBtn')?.click();
+    setTimeout(() => document.querySelector('#projectConcurrency')?.focus(), 80);
   });
 
   async function boot() {

@@ -37,6 +37,8 @@ export interface Project {
   leadAgentId?: string;
   /** Explicit project budget; enforcement is added in the budget phase. */
   budgetUsd?: number;
+  /** Per-project task concurrency (1-5); defaults to 2. */
+  taskConcurrency?: number;
   createdAt: string;
   updatedAt: string;
   archived: boolean;

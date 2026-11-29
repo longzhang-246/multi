@@ -49,7 +49,7 @@ export function projectRows(store: StateStore, query: URLSearchParams) {
       const task = latest.get(project.id);
       const { id, name, description, archived } = project;
       return { id, name, description, archived, projectType: project.projectType, teamId: project.teamId,
-        leadAgentId: project.leadAgentId, budgetUsd: project.budgetUsd,
+        leadAgentId: project.leadAgentId, budgetUsd: project.budgetUsd, taskConcurrency: project.taskConcurrency,
         updatedAt: [project.updatedAt, activity.get(id) || ''].sort()[1],
         latestTask: task && { id: task.id, title: task.title, status: task.status } };
     })

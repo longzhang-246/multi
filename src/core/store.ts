@@ -439,7 +439,7 @@ export class StateStore extends EventEmitter {
     return project;
   }
 
-  updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'description' | 'projectType' | 'teamId' | 'leadAgentId' | 'budgetUsd' | 'rootPath'>>): Project {
+  updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'description' | 'projectType' | 'teamId' | 'leadAgentId' | 'budgetUsd' | 'rootPath' | 'taskConcurrency'>>): Project {
     const project = this.data.projects.find((item) => item.id === id);
     if (!project) throw new Error('项目不存在');
     Object.assign(project, patch, { id: project.id, updatedAt: nowIso() });
