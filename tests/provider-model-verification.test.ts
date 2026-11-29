@@ -124,20 +124,6 @@ test('provider test route persists HTTP 401 as auth_failed and never returns the
 
 test('provider test route performs a real request, persists verified state, and uses the saved key', { skip: process.platform !== 'win32' }, async () => {
   const baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-provider-probe-http-'));
-  const outputConfig = path.join(baseDir, 'config');
-  fs.mkdirSync(outputConfig, { recursive: true });
-  fs.writeFileSync(path.join(outputConfig, 'cost-policy.json'), JSON.stringify({
-    enabled: true,
-    daily: { costUsd: 5 },
-    providers: {},
-    models: {},
-    warningPercent: [80],
-    routing: { mode: 'auto', allowFallback: false, unknownPricePenalty: 5 },
-    prices: [{
-      provider: 'deepseek', model: 'deepseek-flash', inputPerMillionUsd: 0.15, outputPerMillionUsd: 0.6,
-      source: 'fixture', effectiveAt: '2026-01-01T00:00:00Z',
-    }],
-  }), 'utf8');
   const key = 'fixture-provider-route-key-never-print';
   let capturedAuth = '';
   let capturedModel = '';
@@ -150,6 +136,20 @@ test('provider test route performs a real request, persists verified state, and 
     res.end(JSON.stringify({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] }));
   });
   const providerPort = await listen(providerServer);
+  const outputConfig = path.join(baseDir, 'config');
+  fs.mkdirSync(outputConfig, { recursive: true });
+  fs.writeFileSync(path.join(outputConfig, 'cost-policy.json'), JSON.stringify({
+    enabled: true,
+    daily: { costUsd: 5 },
+    providers: {},
+    models: {},
+    warningPercent: [80],
+    routing: { mode: 'auto', allowFallback: false, unknownPricePenalty: 5 },
+    prices: [{
+      provider: 'deepseek', model: 'deepseek-flash', baseUrl: `http://127.0.0.1:${providerPort}/v1`, inputPerMillionUsd: 0.15, outputPerMillionUsd: 0.6,
+      source: 'fixture', effectiveAt: '2026-01-01T00:00:00Z',
+    }],
+  }), 'utf8');
   const token = 'fixture-provider-route-token-32-characters';
   const app = await startServer({ port: 0, baseDir, authToken: token, scriptedOnly: { payloads: {} } });
   try {
