@@ -1,0 +1,2635 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T01:31:27.353Z",
+  "source": "SettingsCenter.settings()",
+  "summary": {
+    "providerCount": 7,
+    "enabledProviderCount": 7,
+    "providerKinds": [
+      "deepseek",
+      "openai",
+      "qwen",
+      "codex",
+      "doubao",
+      "custom"
+    ],
+    "modelUnitCount": 27,
+    "enabledModelUnitCount": 27,
+    "disabledModelUnitCount": 0,
+    "agentCount": 55,
+    "enabledAgentCount": 55,
+    "disabledAgentCount": 0,
+    "executionModes": [
+      "api",
+      "cli"
+    ],
+    "missingProviderRefs": [],
+    "missingModelRefs": [],
+    "agentRoles": {
+      "planner": 10,
+      "worker": 34,
+      "reviewer": 5,
+      "integrator": 6
+    }
+  },
+  "providers": [
+    {
+      "providerId": "provider-deepseek",
+      "kind": "deepseek",
+      "name": "DeepSeek",
+      "enabled": true,
+      "hasKey": true,
+      "executionMode": "api",
+      "baseUrl": null,
+      "models": [
+        {
+          "modelRecordId": "deepseek-default",
+          "modelId": "deepseek-flash",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 64000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_sx5hypjdmwvy0f6h",
+          "modelId": "deepseek-chat",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_5oz7qeeamwvy0f6j",
+          "modelId": "deepseek-reasoner",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        }
+      ]
+    },
+    {
+      "providerId": "provider-openai",
+      "kind": "openai",
+      "name": "OpenAI GPT",
+      "enabled": true,
+      "hasKey": true,
+      "executionMode": "api",
+      "baseUrl": null,
+      "models": [
+        {
+          "modelRecordId": "gpt-default",
+          "modelId": "gpt-6.2-sol",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 64000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_gjcnr6oxmwvy0g4p",
+          "modelId": "gpt-4o",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_9qowmvkomwvy0g4r",
+          "modelId": "gpt-4o-mini",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_5ayor4llmwvy0g4t",
+          "modelId": "gpt-4.1",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        }
+      ]
+    },
+    {
+      "providerId": "provider-qwen",
+      "kind": "qwen",
+      "name": "Qwen",
+      "enabled": true,
+      "hasKey": true,
+      "executionMode": "api",
+      "baseUrl": null,
+      "models": [
+        {
+          "modelRecordId": "qwen-default",
+          "modelId": "qwen-max",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 64000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_1vrz5nz7mwvy0gcu",
+          "modelId": "qwen-plus",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_yw8p1p73mwvy0gcy",
+          "modelId": "qwen-turbo",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_rn55v9c8mwvy0gd0",
+          "modelId": "qwen-long",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 128000,
+          "strengths": []
+        }
+      ]
+    },
+    {
+      "providerId": "provider-codex",
+      "kind": "codex",
+      "name": "Codex CLI",
+      "enabled": true,
+      "hasKey": false,
+      "executionMode": "cli",
+      "baseUrl": null,
+      "models": [
+        {
+          "modelRecordId": "codex-default",
+          "modelId": "codex-cli",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 200000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "model_0sjadspbmwvynbcu",
+          "modelId": "gpt-6.2-sol",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_9upa3wvfmwvynbcw",
+          "modelId": "gpt-6.2-astra",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_f8d3zw0qmwvynbcz",
+          "modelId": "gpt-6.1-terra",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_1mc4ar52mwvynbd1",
+          "modelId": "gpt-6.1-sol",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_euakeilfmwvynbd3",
+          "modelId": "gpt-6-astra",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_ge9qms7cmwvynbd5",
+          "modelId": "gpt-6-sol",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_bmzci02dmwvynbd8",
+          "modelId": "gpt-6-luna",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_qmbgq0bgmwvynbda",
+          "modelId": "gpt-5.6-sol",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_tiz3tvf7mwvynbdc",
+          "modelId": "gpt-5.6-terra",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        },
+        {
+          "modelRecordId": "model_wscrnudsmwvynbde",
+          "modelId": "gpt-5.6-luna",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 272000,
+          "strengths": [
+            "code",
+            "review",
+            "agentic"
+          ]
+        }
+      ]
+    },
+    {
+      "providerId": "provider_5t9t2331mwvn2qww",
+      "kind": "doubao",
+      "name": "豆包",
+      "enabled": true,
+      "hasKey": true,
+      "executionMode": "api",
+      "baseUrl": null,
+      "models": [
+        {
+          "modelRecordId": "model_4rpn7wtymwvn7tyi",
+          "modelId": "ep-m-20261108105747-4ds8b",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 64000,
+          "strengths": []
+        }
+      ]
+    },
+    {
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "kind": "custom",
+      "name": "WorkBuddy CLI",
+      "enabled": true,
+      "hasKey": true,
+      "executionMode": "cli",
+      "baseUrl": "http://127.0.0.1:61594/v1",
+      "models": [
+        {
+          "modelRecordId": "wb-0",
+          "modelId": "auto",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 200000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "wb-1",
+          "modelId": "glm-5.1",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 200000,
+          "strengths": []
+        },
+        {
+          "modelRecordId": "wb-2",
+          "modelId": "deepseek-v3-2-volc",
+          "enabled": true,
+          "default": false,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 200000,
+          "strengths": []
+        }
+      ]
+    },
+    {
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "kind": "custom",
+      "name": "Kimi",
+      "enabled": true,
+      "hasKey": true,
+      "executionMode": "api",
+      "baseUrl": "https://api.moonshot.cn/v1",
+      "models": [
+        {
+          "modelRecordId": "kimi-k3",
+          "modelId": "kimi-k3",
+          "enabled": true,
+          "default": true,
+          "roles": [
+            "planner",
+            "worker",
+            "reviewer",
+            "fixer",
+            "tester",
+            "integrator"
+          ],
+          "contextLimit": 1000000,
+          "strengths": [
+            "architecture",
+            "reasoning",
+            "long-context",
+            "code",
+            "review"
+          ]
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "agentId": "agent-planner",
+      "name": "GPT大脑",
+      "role": "planner",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 13,
+      "testPassed": true,
+      "testAt": "2026-11-24T04:05:01.281Z"
+    },
+    {
+      "agentId": "agent-developer",
+      "name": "DEEPSEEK开发",
+      "role": "worker",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 13,
+      "testPassed": true,
+      "testAt": "2026-11-24T04:05:01.281Z"
+    },
+    {
+      "agentId": "agent-reviewer",
+      "name": "千问审查",
+      "role": "reviewer",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 9,
+      "testPassed": true,
+      "testAt": "2026-11-24T04:05:01.281Z"
+    },
+    {
+      "agentId": "agent-integrator",
+      "name": "codex开发/集成",
+      "role": "integrator",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "git",
+        "terminal",
+        "task.integrate"
+      ],
+      "autoJoin": true,
+      "version": 6,
+      "testPassed": true,
+      "testAt": "2026-11-24T04:05:01.281Z"
+    },
+    {
+      "agentId": "agent_u0zx4vogmwuty523",
+      "name": "额度面板 · 方案",
+      "role": "planner",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-24T15:08:51.884Z"
+    },
+    {
+      "agentId": "agent_yf9ejh53mwuty52u",
+      "name": "额度面板 · 开发",
+      "role": "worker",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-24T15:08:51.908Z"
+    },
+    {
+      "agentId": "agent_4ryuyz56mwuty53p",
+      "name": "额度面板 · 交付",
+      "role": "integrator",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "git",
+        "terminal",
+        "task.integrate"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-24T15:08:51.930Z"
+    },
+    {
+      "agentId": "agent_e6a1gv1ymwvj7450",
+      "name": "HA方案 · 方案",
+      "role": "planner",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T02:55:40.984Z"
+    },
+    {
+      "agentId": "agent_ffyf7l4xmwvj745a",
+      "name": "HA方案 · 开发",
+      "role": "worker",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T02:55:40.993Z"
+    },
+    {
+      "agentId": "agent_wcajv5i4mwvj745l",
+      "name": "HA方案 · 审查",
+      "role": "reviewer",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T02:55:41.004Z"
+    },
+    {
+      "agentId": "agent_6jpm2qydmwvj745s",
+      "name": "HA方案 · 测试",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T02:55:41.012Z"
+    },
+    {
+      "agentId": "agent_3vi42ucqmwvj7462",
+      "name": "HA方案 · 交付",
+      "role": "integrator",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal",
+        "git",
+        "task.integrate"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T02:55:41.021Z"
+    },
+    {
+      "agentId": "agent_gixv41cymwvjfa2e",
+      "name": "HA控制空调 · 方案",
+      "role": "planner",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:02:01.914Z"
+    },
+    {
+      "agentId": "agent_fwn0czrvmwvjfa2p",
+      "name": "HA控制空调 · 开发",
+      "role": "worker",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:02:01.924Z"
+    },
+    {
+      "agentId": "agent_p3ctlr4xmwvjfa2x",
+      "name": "HA控制空调 · 审查",
+      "role": "reviewer",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:02:01.932Z"
+    },
+    {
+      "agentId": "agent_b53rm5xbmwvjfa36",
+      "name": "HA控制空调 · 测试",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:02:01.942Z"
+    },
+    {
+      "agentId": "agent_kn9sy6igmwvjfa3e",
+      "name": "HA控制空调 · 交付",
+      "role": "integrator",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal",
+        "git",
+        "task.integrate"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:02:01.949Z"
+    },
+    {
+      "agentId": "agent_4e6t81unmwvjvrs2",
+      "name": "HA控制空调部署 · 方案",
+      "role": "planner",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:14:51.367Z"
+    },
+    {
+      "agentId": "agent_fxshw64nmwvjvrsd",
+      "name": "HA控制空调部署 · 开发",
+      "role": "worker",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:14:51.377Z"
+    },
+    {
+      "agentId": "agent_3b9t8m60mwvjvrsq",
+      "name": "HA控制空调部署 · 审查",
+      "role": "reviewer",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:14:51.391Z"
+    },
+    {
+      "agentId": "agent_3qxuccjhmwvjvrt2",
+      "name": "HA控制空调部署 · 测试",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:14:51.402Z"
+    },
+    {
+      "agentId": "agent_ymgbklxgmwvjvrtd",
+      "name": "HA控制空调部署 · 交付",
+      "role": "integrator",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal",
+        "git",
+        "task.integrate"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T03:14:51.414Z"
+    },
+    {
+      "agentId": "agent_onrjqzyxmwvxvg0o",
+      "name": "Multi 使用帮助 · 助手",
+      "role": "planner",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:46:30.755Z"
+    },
+    {
+      "agentId": "agent_y60eeywqmwvy73cm",
+      "name": "Multi 使用帮助 · GPT",
+      "role": "worker",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:55:34.202Z"
+    },
+    {
+      "agentId": "agent_lqhlvdmcmwvy73cw",
+      "name": "Multi 使用帮助 · Qwen",
+      "role": "worker",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:55:34.212Z"
+    },
+    {
+      "agentId": "agent_s1txu40hmwvy73d5",
+      "name": "Multi 使用帮助 · Kimi K3",
+      "role": "worker",
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "providerKind": "custom",
+      "executionMode": "api",
+      "modelRecordId": "kimi-k3",
+      "modelId": "kimi-k3",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:55:34.221Z"
+    },
+    {
+      "agentId": "agent_kv1j6eh5mwvy73df",
+      "name": "Multi 使用帮助 · 豆包",
+      "role": "worker",
+      "providerId": "provider_5t9t2331mwvn2qww",
+      "providerKind": "doubao",
+      "executionMode": "api",
+      "modelRecordId": "model_4rpn7wtymwvn7tyi",
+      "modelId": "ep-m-20261108105747-4ds8b",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:55:34.230Z"
+    },
+    {
+      "agentId": "agent_h2xhoznlmwvy73do",
+      "name": "Multi 使用帮助 · Codex",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:55:34.240Z"
+    },
+    {
+      "agentId": "agent_kz0sxj1pmwvy73dx",
+      "name": "Multi 使用帮助 · WorkBuddy",
+      "role": "worker",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-0",
+      "modelId": "auto",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T09:55:34.249Z"
+    },
+    {
+      "agentId": "agent_0xglkcg2mww09lnc",
+      "name": "11 · 大脑",
+      "role": "planner",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T10:53:30.462Z"
+    },
+    {
+      "agentId": "agent_oacnft63mww09lnp",
+      "name": "11 · 成员",
+      "role": "worker",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-25T10:53:30.473Z"
+    },
+    {
+      "agentId": "agent_t5txso3pmww1cp07",
+      "name": "HA · GPT 大脑",
+      "role": "planner",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.396Z"
+    },
+    {
+      "agentId": "agent_2c62zfalmww1cp0i",
+      "name": "HA · 成员 2",
+      "role": "worker",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 4,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.406Z"
+    },
+    {
+      "agentId": "agent_8ivxd29zmww1cp0t",
+      "name": "HA · 成员 3",
+      "role": "worker",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 4,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.417Z"
+    },
+    {
+      "agentId": "agent_pjef17ubmww1cp14",
+      "name": "HA · 成员 4",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_0sjadspbmwvynbcu",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 5,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.428Z"
+    },
+    {
+      "agentId": "agent_nxtjrx1amww1cp1e",
+      "name": "HA · 备用 GPT",
+      "role": "worker",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 5,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.437Z"
+    },
+    {
+      "agentId": "agent_kckm4to2mww1cp1o",
+      "name": "HA · 成员 5",
+      "role": "worker",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-0",
+      "modelId": "auto",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 4,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.447Z"
+    },
+    {
+      "agentId": "agent_g9syy09dmww1cp1w",
+      "name": "HA · 成员 6",
+      "role": "worker",
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "providerKind": "custom",
+      "executionMode": "api",
+      "modelRecordId": "kimi-k3",
+      "modelId": "kimi-k3",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 4,
+      "testPassed": true,
+      "testAt": "2026-11-25T11:23:54.456Z"
+    },
+    {
+      "agentId": "agent_si99hrggmww6fbq1",
+      "name": "HA · DeepSeek",
+      "role": "worker",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 4,
+      "testPassed": true,
+      "testAt": "2026-11-25T13:45:55.230Z"
+    },
+    {
+      "agentId": "agent_4dkn025ymww6fbqd",
+      "name": "HA · Qwen",
+      "role": "worker",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T13:45:55.241Z"
+    },
+    {
+      "agentId": "agent_hg6vdkf8mww6fbqp",
+      "name": "HA · Codex",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_1mc4ar52mwvynbd1",
+      "modelId": "gpt-6.1-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T13:45:55.254Z"
+    },
+    {
+      "agentId": "agent_e0dm9itwmww6fbr0",
+      "name": "HA · 豆包",
+      "role": "worker",
+      "providerId": "provider_5t9t2331mwvn2qww",
+      "providerKind": "doubao",
+      "executionMode": "api",
+      "modelRecordId": "model_4rpn7wtymwvn7tyi",
+      "modelId": "ep-m-20261108105747-4ds8b",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T13:45:55.265Z"
+    },
+    {
+      "agentId": "agent_khqavf3pmww6fbrc",
+      "name": "HA · WorkBuddy",
+      "role": "worker",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-0",
+      "modelId": "auto",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T13:45:55.276Z"
+    },
+    {
+      "agentId": "agent_eddvlcagmww6fbrn",
+      "name": "HA · Kimi",
+      "role": "worker",
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "providerKind": "custom",
+      "executionMode": "api",
+      "modelRecordId": "kimi-k3",
+      "modelId": "kimi-k3",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-25T13:45:55.286Z"
+    },
+    {
+      "agentId": "agent_w1ud6cxvmwxff4a9",
+      "name": "时钟第二次全员测试 · 大脑",
+      "role": "planner",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "task.create"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.311Z"
+    },
+    {
+      "agentId": "agent_lnsh9qnnmwxff4am",
+      "name": "时钟第二次全员测试 · 成员",
+      "role": "worker",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.324Z"
+    },
+    {
+      "agentId": "agent_lq14am5cmwxff4b0",
+      "name": "时钟第二次全员测试 · 成员 2",
+      "role": "worker",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.337Z"
+    },
+    {
+      "agentId": "agent_v26i1r1imwxff4bb",
+      "name": "时钟第二次全员测试 · 成员 3",
+      "role": "worker",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.349Z"
+    },
+    {
+      "agentId": "agent_mkymibs4mwxff4bn",
+      "name": "时钟第二次全员测试 · 成员 4",
+      "role": "worker",
+      "providerId": "provider_5t9t2331mwvn2qww",
+      "providerKind": "doubao",
+      "executionMode": "api",
+      "modelRecordId": "model_4rpn7wtymwvn7tyi",
+      "modelId": "ep-m-20261108105747-4ds8b",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.360Z"
+    },
+    {
+      "agentId": "agent_lhglyw2gmwxff4by",
+      "name": "时钟第二次全员测试 · 成员 5",
+      "role": "worker",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-0",
+      "modelId": "auto",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.371Z"
+    },
+    {
+      "agentId": "agent_4xgtmoxomwxff4c8",
+      "name": "时钟第二次全员测试 · 成员 6",
+      "role": "worker",
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "providerKind": "custom",
+      "executionMode": "api",
+      "modelRecordId": "kimi-k3",
+      "modelId": "kimi-k3",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "terminal"
+      ],
+      "autoJoin": true,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-26T10:45:28.381Z"
+    },
+    {
+      "agentId": "agent_import_discount_0",
+      "name": "实测5 · 规划智能体",
+      "role": "planner",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "git"
+      ],
+      "autoJoin": false,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-27T07:02:44.324Z"
+    },
+    {
+      "agentId": "agent_import_discount_1",
+      "name": "实测5 · 开发智能体",
+      "role": "worker",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "git"
+      ],
+      "autoJoin": false,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-27T07:02:44.324Z"
+    },
+    {
+      "agentId": "agent_import_discount_2",
+      "name": "实测5 · 审查智能体",
+      "role": "reviewer",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "git"
+      ],
+      "autoJoin": false,
+      "version": 1,
+      "testPassed": true,
+      "testAt": "2026-11-27T07:02:44.324Z"
+    },
+    {
+      "agentId": "agent_import_discount_3",
+      "name": "实测5 · 集成智能体",
+      "role": "integrator",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "lifecycle": "ENABLED",
+      "capabilities": [
+        "software-development"
+      ],
+      "permissions": [
+        "project.read",
+        "file.read",
+        "file.write",
+        "git",
+        "terminal",
+        "task.integrate"
+      ],
+      "autoJoin": false,
+      "version": 2,
+      "testPassed": true,
+      "testAt": "2026-11-27T07:02:44.324Z"
+    }
+  ],
+  "teams": [
+    {
+      "teamId": "team-default",
+      "name": "默认团队",
+      "members": [
+        {
+          "agentId": "agent-planner",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        },
+        {
+          "agentId": "agent-developer",
+          "projectRole": "worker",
+          "isLead": false,
+          "enabled": true,
+          "priority": 99
+        },
+        {
+          "agentId": "agent-reviewer",
+          "projectRole": "reviewer",
+          "isLead": false,
+          "enabled": true,
+          "priority": 98
+        },
+        {
+          "agentId": "agent-integrator",
+          "projectRole": "integrator",
+          "isLead": false,
+          "enabled": true,
+          "priority": 97
+        }
+      ]
+    },
+    {
+      "teamId": "team_pu073bq3mwuty543",
+      "name": "额度面板 · 群团队",
+      "members": [
+        {
+          "agentId": "agent_u0zx4vogmwuty523",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        },
+        {
+          "agentId": "agent_yf9ejh53mwuty52u",
+          "projectRole": "worker",
+          "isLead": false,
+          "enabled": true,
+          "priority": 99
+        },
+        {
+          "agentId": "agent-reviewer",
+          "projectRole": "reviewer",
+          "isLead": false,
+          "enabled": true,
+          "priority": 98
+        },
+        {
+          "agentId": "agent-integrator",
+          "projectRole": "worker",
+          "isLead": false,
+          "enabled": true,
+          "priority": 97
+        },
+        {
+          "agentId": "agent_4ryuyz56mwuty53p",
+          "projectRole": "integrator",
+          "isLead": false,
+          "enabled": true,
+          "priority": 96
+        }
+      ]
+    },
+    {
+      "teamId": "team_0ay38edemwvxvg1b",
+      "name": "Multi 使用帮助 · 团队",
+      "members": [
+        {
+          "agentId": "agent_onrjqzyxmwvxvg0o",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        }
+      ]
+    },
+    {
+      "teamId": "team_x2x7m0sqmww1cp26",
+      "name": "HA · 群团队",
+      "members": [
+        {
+          "agentId": "agent_t5txso3pmww1cp07",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        },
+        {
+          "agentId": "agent_si99hrggmww6fbq1",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 98
+        },
+        {
+          "agentId": "agent_4dkn025ymww6fbqd",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 97
+        },
+        {
+          "agentId": "agent_hg6vdkf8mww6fbqp",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 96
+        },
+        {
+          "agentId": "agent_e0dm9itwmww6fbr0",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 95
+        },
+        {
+          "agentId": "agent_khqavf3pmww6fbrc",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 94
+        },
+        {
+          "agentId": "agent_eddvlcagmww6fbrn",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 93
+        }
+      ]
+    },
+    {
+      "teamId": "team_yrhahx4ymwxfql3r",
+      "name": "第二次实战时钟 · 群团队",
+      "members": [
+        {
+          "agentId": "agent_t5txso3pmww1cp07",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        },
+        {
+          "agentId": "agent_si99hrggmww6fbq1",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 90
+        },
+        {
+          "agentId": "agent_4dkn025ymww6fbqd",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 89
+        },
+        {
+          "agentId": "agent_e0dm9itwmww6fbr0",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 88
+        },
+        {
+          "agentId": "agent_khqavf3pmww6fbrc",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 87
+        },
+        {
+          "agentId": "agent_eddvlcagmww6fbrn",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 86
+        }
+      ]
+    },
+    {
+      "teamId": "team_import_discount",
+      "name": "实测5 · 千问开发与 GPT 审查",
+      "members": [
+        {
+          "agentId": "agent_import_discount_0",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        },
+        {
+          "agentId": "agent_import_discount_1",
+          "projectRole": "worker",
+          "isLead": false,
+          "enabled": true,
+          "priority": 99
+        },
+        {
+          "agentId": "agent_import_discount_2",
+          "projectRole": "reviewer",
+          "isLead": false,
+          "enabled": true,
+          "priority": 98
+        },
+        {
+          "agentId": "agent_import_discount_3",
+          "projectRole": "integrator",
+          "isLead": false,
+          "enabled": true,
+          "priority": 97
+        }
+      ]
+    },
+    {
+      "teamId": "team_mqkmjlx7mwyxilol",
+      "name": "新项目群 11/27 · 群团队",
+      "members": [
+        {
+          "agentId": "agent_t5txso3pmww1cp07",
+          "projectRole": "planner",
+          "isLead": true,
+          "enabled": true,
+          "priority": 100
+        },
+        {
+          "agentId": "agent_si99hrggmww6fbq1",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 90
+        },
+        {
+          "agentId": "agent_4dkn025ymww6fbqd",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 89
+        },
+        {
+          "agentId": "agent_e0dm9itwmww6fbr0",
+          "projectRole": "member",
+          "isLead": false,
+          "enabled": true,
+          "priority": 88
+        }
+      ]
+    }
+  ],
+  "examUnits": [
+    {
+      "examUnitId": "provider-deepseek::deepseek-default::api",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "deepseek-default",
+      "modelId": "deepseek-flash",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent-developer",
+        "agent_u0zx4vogmwuty523",
+        "agent_4ryuyz56mwuty53p",
+        "agent_e6a1gv1ymwvj7450",
+        "agent_3vi42ucqmwvj7462",
+        "agent_gixv41cymwvjfa2e",
+        "agent_kn9sy6igmwvjfa3e",
+        "agent_fxshw64nmwvjvrsd",
+        "agent_onrjqzyxmwvxvg0o",
+        "agent_oacnft63mww09lnp",
+        "agent_2c62zfalmww1cp0i",
+        "agent_si99hrggmww6fbq1",
+        "agent_lnsh9qnnmwxff4am"
+      ],
+      "agentNames": [
+        "DEEPSEEK开发",
+        "额度面板 · 方案",
+        "额度面板 · 交付",
+        "HA方案 · 方案",
+        "HA方案 · 交付",
+        "HA控制空调 · 方案",
+        "HA控制空调 · 交付",
+        "HA控制空调部署 · 开发",
+        "Multi 使用帮助 · 助手",
+        "11 · 成员",
+        "HA · 成员 2",
+        "HA · DeepSeek",
+        "时钟第二次全员测试 · 成员"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider-deepseek::model_sx5hypjdmwvy0f6h::api",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "model_sx5hypjdmwvy0f6h",
+      "modelId": "deepseek-chat",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-deepseek::model_5oz7qeeamwvy0f6j::api",
+      "providerId": "provider-deepseek",
+      "providerKind": "deepseek",
+      "executionMode": "api",
+      "modelRecordId": "model_5oz7qeeamwvy0f6j",
+      "modelId": "deepseek-reasoner",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-openai::gpt-default::api",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "gpt-default",
+      "modelId": "gpt-6.2-sol",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent-planner",
+        "agent_yf9ejh53mwuty52u",
+        "agent_ffyf7l4xmwvj745a",
+        "agent_fwn0czrvmwvjfa2p",
+        "agent_4e6t81unmwvjvrs2",
+        "agent_ymgbklxgmwvjvrtd",
+        "agent_y60eeywqmwvy73cm",
+        "agent_0xglkcg2mww09lnc",
+        "agent_t5txso3pmww1cp07",
+        "agent_nxtjrx1amww1cp1e",
+        "agent_w1ud6cxvmwxff4a9",
+        "agent_import_discount_2"
+      ],
+      "agentNames": [
+        "GPT大脑",
+        "额度面板 · 开发",
+        "HA方案 · 开发",
+        "HA控制空调 · 开发",
+        "HA控制空调部署 · 方案",
+        "HA控制空调部署 · 交付",
+        "Multi 使用帮助 · GPT",
+        "11 · 大脑",
+        "HA · GPT 大脑",
+        "HA · 备用 GPT",
+        "时钟第二次全员测试 · 大脑",
+        "实测5 · 审查智能体"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider-openai::model_gjcnr6oxmwvy0g4p::api",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "model_gjcnr6oxmwvy0g4p",
+      "modelId": "gpt-4o",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-openai::model_9qowmvkomwvy0g4r::api",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "model_9qowmvkomwvy0g4r",
+      "modelId": "gpt-4o-mini",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-openai::model_5ayor4llmwvy0g4t::api",
+      "providerId": "provider-openai",
+      "providerKind": "openai",
+      "executionMode": "api",
+      "modelRecordId": "model_5ayor4llmwvy0g4t",
+      "modelId": "gpt-4.1",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-qwen::qwen-default::api",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "qwen-default",
+      "modelId": "qwen-max",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent-reviewer",
+        "agent_wcajv5i4mwvj745l",
+        "agent_p3ctlr4xmwvjfa2x",
+        "agent_3b9t8m60mwvjvrsq",
+        "agent_lqhlvdmcmwvy73cw",
+        "agent_8ivxd29zmww1cp0t",
+        "agent_4dkn025ymww6fbqd",
+        "agent_lq14am5cmwxff4b0",
+        "agent_import_discount_0",
+        "agent_import_discount_1",
+        "agent_import_discount_3"
+      ],
+      "agentNames": [
+        "千问审查",
+        "HA方案 · 审查",
+        "HA控制空调 · 审查",
+        "HA控制空调部署 · 审查",
+        "Multi 使用帮助 · Qwen",
+        "HA · 成员 3",
+        "HA · Qwen",
+        "时钟第二次全员测试 · 成员 2",
+        "实测5 · 规划智能体",
+        "实测5 · 开发智能体",
+        "实测5 · 集成智能体"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider-qwen::model_1vrz5nz7mwvy0gcu::api",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "model_1vrz5nz7mwvy0gcu",
+      "modelId": "qwen-plus",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-qwen::model_yw8p1p73mwvy0gcy::api",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "model_yw8p1p73mwvy0gcy",
+      "modelId": "qwen-turbo",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-qwen::model_rn55v9c8mwvy0gd0::api",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "executionMode": "api",
+      "modelRecordId": "model_rn55v9c8mwvy0gd0",
+      "modelId": "qwen-long",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::codex-default::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "codex-default",
+      "modelId": "codex-cli",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent-integrator",
+        "agent_6jpm2qydmwvj745s",
+        "agent_b53rm5xbmwvjfa36",
+        "agent_3qxuccjhmwvjvrt2",
+        "agent_h2xhoznlmwvy73do",
+        "agent_v26i1r1imwxff4bb"
+      ],
+      "agentNames": [
+        "codex开发/集成",
+        "HA方案 · 测试",
+        "HA控制空调 · 测试",
+        "HA控制空调部署 · 测试",
+        "Multi 使用帮助 · Codex",
+        "时钟第二次全员测试 · 成员 3"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider-codex::model_0sjadspbmwvynbcu::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_0sjadspbmwvynbcu",
+      "modelId": "gpt-6.2-sol",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent_pjef17ubmww1cp14"
+      ],
+      "agentNames": [
+        "HA · 成员 4"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider-codex::model_9upa3wvfmwvynbcw::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_9upa3wvfmwvynbcw",
+      "modelId": "gpt-6.2-astra",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_f8d3zw0qmwvynbcz::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_f8d3zw0qmwvynbcz",
+      "modelId": "gpt-6.1-terra",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_1mc4ar52mwvynbd1::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_1mc4ar52mwvynbd1",
+      "modelId": "gpt-6.1-sol",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent_hg6vdkf8mww6fbqp"
+      ],
+      "agentNames": [
+        "HA · Codex"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider-codex::model_euakeilfmwvynbd3::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_euakeilfmwvynbd3",
+      "modelId": "gpt-6-astra",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_ge9qms7cmwvynbd5::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_ge9qms7cmwvynbd5",
+      "modelId": "gpt-6-sol",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_bmzci02dmwvynbd8::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_bmzci02dmwvynbd8",
+      "modelId": "gpt-6-luna",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_qmbgq0bgmwvynbda::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_qmbgq0bgmwvynbda",
+      "modelId": "gpt-5.6-sol",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_tiz3tvf7mwvynbdc::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_tiz3tvf7mwvynbdc",
+      "modelId": "gpt-5.6-terra",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider-codex::model_wscrnudsmwvynbde::cli",
+      "providerId": "provider-codex",
+      "providerKind": "codex",
+      "executionMode": "cli",
+      "modelRecordId": "model_wscrnudsmwvynbde",
+      "modelId": "gpt-5.6-luna",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider_5t9t2331mwvn2qww::model_4rpn7wtymwvn7tyi::api",
+      "providerId": "provider_5t9t2331mwvn2qww",
+      "providerKind": "doubao",
+      "executionMode": "api",
+      "modelRecordId": "model_4rpn7wtymwvn7tyi",
+      "modelId": "ep-m-20261108105747-4ds8b",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent_kv1j6eh5mwvy73df",
+        "agent_e0dm9itwmww6fbr0",
+        "agent_mkymibs4mwxff4bn"
+      ],
+      "agentNames": [
+        "Multi 使用帮助 · 豆包",
+        "HA · 豆包",
+        "时钟第二次全员测试 · 成员 4"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider_oc0whjcwmwvp2vdd::wb-0::cli",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-0",
+      "modelId": "auto",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent_kz0sxj1pmwvy73dx",
+        "agent_kckm4to2mww1cp1o",
+        "agent_khqavf3pmww6fbrc",
+        "agent_lhglyw2gmwxff4by"
+      ],
+      "agentNames": [
+        "Multi 使用帮助 · WorkBuddy",
+        "HA · 成员 5",
+        "HA · WorkBuddy",
+        "时钟第二次全员测试 · 成员 5"
+      ],
+      "anyAgentEnabled": true
+    },
+    {
+      "examUnitId": "provider_oc0whjcwmwvp2vdd::wb-1::cli",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-1",
+      "modelId": "glm-5.1",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider_oc0whjcwmwvp2vdd::wb-2::cli",
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "providerKind": "custom",
+      "executionMode": "cli",
+      "modelRecordId": "wb-2",
+      "modelId": "deepseek-v3-2-volc",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [],
+      "agentNames": [],
+      "anyAgentEnabled": false
+    },
+    {
+      "examUnitId": "provider_dl1q110emwvvw3tu::kimi-k3::api",
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "providerKind": "custom",
+      "executionMode": "api",
+      "modelRecordId": "kimi-k3",
+      "modelId": "kimi-k3",
+      "modelEnabled": true,
+      "providerEnabled": true,
+      "agentIds": [
+        "agent_s1txu40hmwvy73d5",
+        "agent_g9syy09dmww1cp1w",
+        "agent_eddvlcagmww6fbrn",
+        "agent_4xgtmoxomwxff4c8"
+      ],
+      "agentNames": [
+        "Multi 使用帮助 · Kimi K3",
+        "HA · 成员 6",
+        "HA · Kimi",
+        "时钟第二次全员测试 · 成员 6"
+      ],
+      "anyAgentEnabled": true
+    }
+  ]
+}
