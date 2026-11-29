@@ -212,6 +212,16 @@ ipcMain.handle('auth:get-token', (event) => {
   return win ? (windowTokens.get(String(win.id)) || '') : '';
 });
 
+ipcMain.handle('auth:refresh-token', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) throw new Error('窗口不存在');
+  const credential = await issueCredential('dashboard');
+  const token = credential?.token || '';
+  if (!token) throw new Error('无法刷新桌面令牌');
+  windowTokens.set(String(win.id), token);
+  return token;
+});
+
 async function issueCredential(scope, sessionId) {
   const response = await adminFetch('/api/auth/session', {
     method: 'POST',

@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('visualConsole', {
 // 凭据只通过 IPC 交给当前窗口，不进入 URL、Referer 或 EventSource query。
 contextBridge.exposeInMainWorld('mdcAuth', {
   getToken: () => ipcRenderer.invoke('auth:get-token'),
+  refreshToken: () => ipcRenderer.invoke('auth:refresh-token'),
 });
 
 contextBridge.exposeInMainWorld('mdcDesktop', {
