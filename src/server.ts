@@ -3838,6 +3838,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   providerLocked: testMode,
                   dependsOn,
                   fileClaims: [...new Set([...(task.fileClaims || []), ...dependencyClaims, ...entryClaims])],
+                  payload: { ...(task.payload || {}), notes: `${task.payload?.notes || ''}\n必须真实执行 PyInstaller 生成 exe；禁止写文本/占位文件冒充可执行文件。` },
                 };
               });
               return { ...validated, tasks: normalizedTasks };
