@@ -91,7 +91,8 @@ export type AgentMessageType =
   | 'progress_query'
   | 'summary'
   | 'requirement_update'
-  | 'system_event';
+  | 'system_event'
+  | 'proposal_final';
 
 export interface AgentMessage {
   id: string;

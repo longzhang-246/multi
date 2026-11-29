@@ -1404,6 +1404,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = decodeURIComponent(discussMatch[1]);
         const body = await readBody(req);
         const goal = String(body.goal || '').trim();
+        const bossFeedback = String(body.feedback || '').trim().slice(0, 1200);
         if (!goal) return writeJson(res, 400, { error: '讨论内容必填' });
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
@@ -1455,7 +1456,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             ? `你是项目群负责人和规划者。${tone.planner} 你有权决定方案和分工，必须直接下发任务，不搞平等投票；可以听取成员建议，但最终由你裁决并对结果负责。${persona}${experienceText} 只输出1-3句中文，明确谁负责什么、验收标准是什么，不要长篇。`
             : `你是项目群的${role}。${tone[resolved.agent.role] || tone.worker} 你尊重负责人的最终决定，但必须提出自己的专业判断、一条建议或异议；不能自行修改主计划。${persona}${experienceText} 只输出1-2句中文，不要长篇。`;
           const user = isLead
-            ? `用户任务：${goal}\n请作为负责人判定可行方案、任务拆分和负责人分工，直接对团队下发；对后续结果负责。`
+            ? `用户任务：${goal}${bossFeedback ? `\nBOSS 对上一版方案不满意，必须针对以下反馈重做：${bossFeedback}` : ''}\n请作为负责人判定可行方案、任务拆分和负责人分工，直接对团队下发；必须用 @成员名 明确每项任务交给谁；对后续结果负责。`
             : `用户任务：${goal}\n负责人刚才下发：${leadMessage}\n请以${role}身份回应负责人：你负责的部分、风险、建议或需要确认的事项。你有建议权，但不要越权改主计划。`;
           const result = await chatWithProvider({
             kind: resolved.provider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
@@ -1470,6 +1471,72 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             senderAgentId: resolved.agent.id, content, messageType: 'agent_message',
           });
           records.push({ id: message.id, agentId: resolved.agent.id, agentName: resolved.agent.name, role, content, isLead });
+        }
+
+        // Second brain pass: reconcile member feedback and issue one final
+        // proposal to the BOSS. This is the only message that can unlock
+        // "开始任务" in the client.
+        const finalLead = chosen.find((item) => item.member.agentId === leadMember.agentId)?.resolved
+          || chosen.find((item) => item.resolved)?.resolved;
+        if (finalLead) {
+          const memberOpinions = records
+            .filter((record) => !record.isLead && record.content)
+            .map((record) => record.agentName + ': ' + record.content)
+            .join('\n');
+          const mentionNames = records.filter((record) => !record.isLead).map((record) => '@' + record.agentName).join(' ');
+          const finalSystem = [
+            '你是项目群的最终负责人。你必须综合成员意见，向 BOSS 输出唯一最终方案。',
+            '必须用 @成员名 明确谁负责哪一部分；说明交付文件、验收标准、主要风险和团队已达成一致。',
+            '不要输出思考过程，不要长篇解释。最后一句必须明确：等待 BOSS 确认后开始任务。',
+          ].join('\n');
+          const finalUser = [
+            '用户需求：' + goal,
+            bossFeedback ? 'BOSS 对上一版方案的反馈：' + bossFeedback : '',
+            memberOpinions ? '团队成员意见：\n' + memberOpinions : '',
+            '请现在给 BOSS 一条最终统一答复。',
+          ].filter(Boolean).join('\n\n');
+          let finalContent = '';
+          try {
+            if (finalLead.provider.kind === 'codex') {
+              const codexReply = await chatWithCodex({
+                messages: [{ role: 'system', content: finalSystem }, { role: 'user', content: finalUser }],
+                cwd: project.rootPath || baseDir,
+                timeoutMs: 120_000,
+                model: finalLead.model.modelId,
+              });
+              if (codexReply.ok) finalContent = String(codexReply.content || '').trim();
+            } else {
+              const finalReply = await chatWithProvider({
+                kind: finalLead.provider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
+                apiKey: finalLead.apiKey,
+                model: finalLead.model.modelId,
+                baseUrl: finalLead.provider.baseUrl,
+                messages: [{ role: 'system', content: finalSystem }, { role: 'user', content: finalUser }],
+                maxOutputTokens: 560,
+              });
+              if (finalReply.ok) finalContent = String(finalReply.content || '').trim();
+            }
+          } catch { /* proposal remains unavailable; do not fake one */ }
+          if (finalContent) {
+            const finalMessage = collaboration.appendMessage(projectId, conversation.id, {
+              senderAgentId: finalLead.agent.id,
+              messageType: 'proposal_final',
+              content: (mentionNames ? mentionNames + '\n' : '') + finalContent.slice(0, 1800),
+            });
+            records.push({ id: finalMessage.id, agentId: finalLead.agent.id, agentName: finalLead.agent.name, role: '负责人', content: finalMessage.content, isLead: true });
+            return writeJson(res, 201, {
+              conversationId: conversation.id,
+              messages: records,
+              proposal: {
+                id: finalMessage.id,
+                goal,
+                status: 'awaiting_boss',
+                feedback: bossFeedback || '',
+                leadAgentId: finalLead.agent.id,
+                memberAgentIds: records.filter((record) => !record.isLead).map((record) => record.agentId),
+              },
+            });
+          }
         }
         if (!records.length) return writeJson(res, 409, { error: '规划者和成员均未能产生真实回复' });
         return writeJson(res, 201, { conversationId: conversation.id, messages: records });
@@ -3733,7 +3800,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 validated = (await makeRepairer(validated).repair(validated, deterministic.issuesAfter)).plan;
               }
               // 规划器推荐的执行器属于自动分工，可以由同组备用成员接管。
-              return { ...validated, tasks: validated.tasks.map((task) => ({ ...task, providerLocked: testMode })) };
+              const implementationKeys = validated.tasks
+                .filter((task) => !/(打包|exe|build|编译|发布|交付)/i.test(task.title + ' ' + task.description))
+                .map((task) => task.key);
+              const normalizedTasks = validated.tasks.map((task) => {
+                const packaging = /(打包|exe|build|编译|发布|交付)/i.test(task.title + ' ' + task.description);
+                return {
+                  ...task,
+                  providerLocked: testMode,
+                  ...(packaging && !task.dependsOn.length && implementationKeys.length ? { dependsOn: implementationKeys } : {}),
+                };
+              });
+              return { ...validated, tasks: normalizedTasks };
             } catch (error) {
               if (error instanceof PlanAiRepairError) store.appendEvent("plan_ai_repair_failed", {
                 projectId, data: { planId: error.planId, issues: error.issues, attempts: error.attempts },

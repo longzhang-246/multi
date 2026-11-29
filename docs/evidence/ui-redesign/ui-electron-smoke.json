@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T09:44:29.740Z",
-  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-BfJiqk",
+  "startedAt": "2026-11-29T10:10:09.879Z",
+  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-QNCEZM",
   "pages": [
     {
       "file": "group-chat.html",
@@ -261,7 +261,7 @@
     },
     {
       "name": "start-task button",
-      "ok": true
+      "ok": false
     },
     {
       "name": "live preview dialog",
@@ -312,5 +312,5 @@
       "overflow": false
     }
   ],
-  "finishedAt": "2026-11-29T09:44:51.135Z"
+  "finishedAt": "2026-11-29T10:10:31.088Z"
 }

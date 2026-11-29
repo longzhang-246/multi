@@ -39,7 +39,8 @@ test('server injects the shared commercial shell into every HTML page', () => {
 test('start-task entry remains wired to a real run, not a chat-only confirmation', () => {
   const html = fs.readFileSync(path.join(dashboard, 'group-chat.html'), 'utf8');
   const js = fs.readFileSync(path.join(dashboard, 'group-chat.js'), 'utf8');
-  assert.match(html, /id="startTask"/);
+  assert.ok(!html.includes('id="startTask"'));
+  assert.match(html, /data-start-plan/);
   assert.ok(fs.existsSync(path.join(dashboard, 'task-drawer.js')));
   assert.ok(fs.existsSync(path.join(dashboard, 'team-drawer.js')));
   assert.match(js, /\/api\/autonomous\/run/);

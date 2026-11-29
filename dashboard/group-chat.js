@@ -2606,9 +2606,10 @@
     const fullGoal = goal;
     const pendingPlan = group.pendingPlan;
     if (pendingPlan?.blockedReason) { B.toast('方案尚未通过校验：' + pendingPlan.blockedReason); return; }
+    const lastProposal = [...(group.messages || [])].reverse().find((message) => message.messageType === 'proposal_final');
     const planSummary = pendingPlan
       ? [pendingPlan.summary, ...(pendingPlan.tasks || []).slice(0, 6).map((task) => '• ' + (task.title || task.key))].filter(Boolean).join('\n')
-      : '当前还没有结构化待确认方案；本次将按目标重新生成任务计划。';
+      : lastProposal ? String(lastProposal.text || '').slice(0, 700) : '当前还没有最终方案；本次将按目标重新生成任务计划。';
     if (!window.confirm(`确认启动真实任务？\n\n${planSummary}\n\n目标：${goal.slice(0, 300)}\n\n确认后会创建 Run 并由团队执行。`)) return;
     const button = document.querySelector('[data-start-plan]') || document.querySelector('#startTask');
     button.disabled = true; button.textContent = '正在启动…';
@@ -2630,12 +2631,35 @@
       button.disabled = false; button.textContent = '▶ 开始任务';
     }
   }
+  async function rejectProposal() {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) return;
+    const goal = group.taskGoal || [...(group.messages || [])].reverse().find((message) => message.kind === 'user')?.text || '';
+    const feedback = window.prompt('哪里不满意？告诉大脑要改什么，团队会重新讨论。');
+    if (!feedback || !feedback.trim()) return;
+    B.toast('已发回大脑，重新讨论中…');
+    try {
+      await api('/api/projects/' + encodeURIComponent(group.projectId) + '/discuss', { method: 'POST', body: JSON.stringify({ goal, feedback: feedback.trim() }) });
+      await reloadActive();
+      B.render();
+      B.toast('新方案已生成；旧方案的启动按钮已失效');
+    } catch (error) {
+      B.toast('重新讨论失败：' + error.message);
+    }
+  }
+
   document.addEventListener('click', (event) => {
     const planButton = event.target.closest('[data-start-plan]');
     if (!planButton) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     startTaskFromChat();
+  }, true);
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-reject-plan]')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    rejectProposal();
   }, true);
 
   document.querySelector('#startTask')?.addEventListener('click', (event) => {

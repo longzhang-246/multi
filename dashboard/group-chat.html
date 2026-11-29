@@ -661,11 +661,18 @@ function renderMessages(){
   const wasNearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<80;
   const planCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && String(m.text||'').length>=20 && /方案|分工|步骤|计划|任务|验收|交付/.test(String(m.text||'')));
   const lastPlanIndex=planCandidates.length?planCandidates[planCandidates.length-1].index:-1;
+  const proposalCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && m.messageType==='proposal_final');
+  const proposalIndex=proposalCandidates.length?proposalCandidates[proposalCandidates.length-1].index:-1;
   const hasRunTasks=currentRunTasks(g).length>0;
-  const planAction=(g.projectId && !g.suggestion && !hasRunTasks && lastPlanIndex>=0)
-    ? '<div class="plan-actions"><span>方案确认</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><small>确认方案后再启动，避免误触</small></div>'
-    : '';
-  const planActionIndex=lastPlanIndex>=0?lastPlanIndex:(g.pendingPlan?.id?messages.length-1:-1);
+  let planAction='';
+  if(g.projectId && !g.suggestion && !hasRunTasks){
+    if(proposalIndex>=0){
+      planAction='<div class="plan-actions proposal-final"><span>大脑已统一方案</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><button type="button" data-reject-plan title="把意见发回大脑，重新讨论">不满意，继续讨论</button><small>只启动这一版最终方案</small></div>';
+    }else if(lastPlanIndex>=0){
+      planAction='<div class="plan-actions"><span>方案确认</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><small>确认方案后再启动，避免误触</small></div>';
+    }
+  }
+  const planActionIndex=hasRunTasks?-1:(proposalIndex>=0?proposalIndex:(lastPlanIndex>=0?lastPlanIndex:(g.pendingPlan?.id?messages.length-1:-1)));
   stream.innerHTML=day+messages.map((m,index)=>messageHTML(g,m)+(index===planActionIndex?planAction:'')).join('');
   requestAnimationFrame(()=>{
     if(forceScrollBottom||wasNearBottom)stream.scrollTop=stream.scrollHeight;
