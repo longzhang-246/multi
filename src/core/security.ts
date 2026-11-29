@@ -142,6 +142,15 @@ export function classifyCommand(spec: CommandSpec): {
     return { allowed: false, requiresApproval: true, risk: 'high', reason: `git 子命令未授权: ${spec.args[0] || ''}` };
   }
 
+  if (base.startsWith('pyinstaller')) {
+    const allowed = spec.args.every((arg) => arg === '--noconfirm' || arg === '--clean' || arg === '--onefile' || arg === '--windowed'
+      || ['--name', '--distpath', '--workpath', '--specpath', '--add-data', '--collect-all'].includes(arg)
+      || /^[A-Za-z0-9_.\\/-]+$/.test(arg));
+    return allowed
+      ? { allowed: true, requiresApproval: false, risk: 'medium' }
+      : { allowed: false, requiresApproval: true, risk: 'high', reason: 'PyInstaller 参数未授权' };
+  }
+
   if (base.startsWith('python')) {
     return { allowed: false, requiresApproval: true, risk: 'medium', reason: 'Python 执行未授权（V1）' };
   }
