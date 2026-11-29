@@ -2,7 +2,7 @@
 /**
  * Electron UI acceptance for MULTI-UI-REDESIGN-001.
  * Starts the real desktop app (dev shell + supervisor), visits every redesigned
- * page, toggles light/dark, checks four viewport widths, and captures screenshots.
+ * page, checks four viewport widths, and captures light-theme screenshots.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -110,19 +110,9 @@ async function main() {
       await evaluate('document.querySelector("#teamDrawer")?.close()');
     }
     await screenshot('light-' + file.replace('.html', ''));
-    await evaluate('window.mdcTheme?.apply ? window.mdcTheme.apply("dark") : document.documentElement.setAttribute("data-theme","dark")');
-    await delay(220);
-    await screenshot('dark-' + file.replace('.html', ''));
-    await evaluate('window.mdcTheme?.apply ? window.mdcTheme.apply("light") : document.documentElement.setAttribute("data-theme","light")');
   }
   await send('Page.navigate', { url: new URL('/group-chat.html', tab.url).href });
   await waitFor('group chat', () => evaluate('document.body.innerText.includes("我的项目")'));
-  await evaluate('window.mdcTheme.apply("dark")');
-  await delay(350);
-  await screenshot('dark-group-chat');
-  const darkBg = await evaluate('getComputedStyle(document.body).backgroundColor');
-  report.checks.push({ name: 'dark theme applied', ok: darkBg !== 'rgb(244, 246, 251)', value: darkBg });
-  await evaluate('window.mdcTheme.apply("light")');
   for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await delay(250);

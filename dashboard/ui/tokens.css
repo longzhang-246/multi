@@ -47,31 +47,8 @@
   --shadow:var(--ui-shadow);
   --r:var(--ui-radius);
 }
-html[data-theme="dark"]{
-  --ui-bg:#0f141d;
-  --ui-bg-deep:#0b1018;
-  --ui-surface:#171e2a;
-  --ui-surface-2:#1c2533;
-  --ui-surface-3:#222d3d;
-  --ui-ink:#eef3fb;
-  --ui-ink-2:#c0cbdc;
-  --ui-muted:#8b9ab0;
-  --ui-line:#2a3546;
-  --ui-line-strong:#3a475d;
-  --ui-accent:#7aa2ff;
-  --ui-accent-2:#5b87ee;
-  --ui-accent-soft:#1d2a49;
-  --ui-violet:#a79cf8;
-  --ui-success:#4ccf9b;
-  --ui-warning:#e5ad63;
-  --ui-danger:#f07c85;
-  --ui-info:#6eb6e7;
-  --ui-shadow:0 20px 55px rgba(0,0,0,.32);
-  --ui-shadow-sm:0 4px 16px rgba(0,0,0,.22);
-}
 *{box-sizing:border-box}
 html{background:var(--ui-bg);color-scheme:light}
-html[data-theme="dark"]{color-scheme:dark}
 body{
   margin:0!important;
   background:var(--ui-bg)!important;
@@ -223,30 +200,6 @@ a{color:var(--ui-accent)}
 .scroll-top{background:var(--ui-surface)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
 
 /* dark theme surface overrides */
-html[data-theme="dark"] body{background:var(--ui-bg)!important}
-html[data-theme="dark"] header,html[data-theme="dark"] section,html[data-theme="dark"] .panel,html[data-theme="dark"] .card,html[data-theme="dark"] .sidebar,html[data-theme="dark"] .inspector,html[data-theme="dark"] .main,html[data-theme="dark"] .topbar,html[data-theme="dark"] .chat-head,html[data-theme="dark"] .composer-wrap,html[data-theme="dark"] .composer,html[data-theme="dark"] .task-card,html[data-theme="dark"] .delivery-summary,html[data-theme="dark"] .ui-card,html[data-theme="dark"] .ui-metric,html[data-theme="dark"] .provider,html[data-theme="dark"] .role,html[data-theme="dark"] .rule,html[data-theme="dark"] .ui-empty,html[data-theme="dark"] .ui-table-wrap{background:var(--ui-surface)!important;border-color:var(--ui-line)!important;color:var(--ui-ink)!important;box-shadow:none!important}
-html[data-theme="dark"] .group.active{background:var(--ui-accent-soft)!important}
-html[data-theme="dark"] .message .bubble,html[data-theme="dark"] .bubble{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink)!important}
-html[data-theme="dark"] .message.mine .bubble,html[data-theme="dark"] .message.user .bubble{background:var(--ui-accent-soft)!important}
-html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:var(--ui-surface-2)!important;color:var(--ui-ink)!important;border-color:var(--ui-line)!important}
-html[data-theme="dark"] .muted,html[data-theme="dark"] .group-preview,html[data-theme="dark"] .ui-sub,html[data-theme="dark"] small{color:var(--ui-muted)!important}
-html[data-theme="dark"] .ui-table th{background:var(--ui-surface-2)!important;color:var(--ui-muted)!important}
-html[data-theme="dark"] .ui-table td{color:var(--ui-ink-2)!important;border-color:var(--ui-line)!important}
-html[data-theme="dark"] .ui-table tr:hover td{background:var(--ui-surface-2)!important}
-html[data-theme="dark"] #mdcRail{background:var(--ui-surface)!important;border-color:var(--ui-line)!important}
-html[data-theme="dark"] .mdc-rail-link.active{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
-html[data-theme="dark"] .ui-btn{background:var(--ui-surface-2)!important;color:var(--ui-ink)!important;border-color:var(--ui-line)!important}
-html[data-theme="dark"] .ui-btn.primary{background:var(--ui-accent)!important;color:#101827!important;border-color:var(--ui-accent)!important}
-html[data-theme="dark"] form.composer,html[data-theme="dark"] .composer-wrap{background:var(--ui-surface)!important}
-html[data-theme="dark"] .search,html[data-theme="dark"] .api-entry,html[data-theme="dark"] .api-summary,html[data-theme="dark"] .plan-lead,html[data-theme="dark"] .plan-task,html[data-theme="dark"] .step-card,html[data-theme="dark"] .exec-row,html[data-theme="dark"] .model-chip,html[data-theme="dark"] .handoff,html[data-theme="dark"] .reply-bar,html[data-theme="dark"] .context,html[data-theme="dark"] .api-key,html[data-theme="dark"] .section-head button,html[data-theme="dark"] .history button,html[data-theme="dark"] .msg-actions,html[data-theme="dark"] .exec-work,html[data-theme="dark"] .ds-top,html[data-theme="dark"] .monitor-task,html[data-theme="dark"] .step-item,html[data-theme="dark"] .pulse-empty{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .composer textarea{background:transparent!important;color:var(--ui-ink)!important}
-html[data-theme="dark"] .composer .task-mode,html[data-theme="dark"] .composer .regen-plan{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .composer .task-mode.start-task{background:var(--ui-accent)!important;border-color:var(--ui-accent)!important;color:#fff!important}
-html[data-theme="dark"] .sidebar .brand-mark{background:#242b34!important}
-html[data-theme="dark"] .sidebar .search input{color:var(--ui-ink)!important}
-html[data-theme="dark"] .group-name,html[data-theme="dark"] .plan-lead b,html[data-theme="dark"] .exec-row b,html[data-theme="dark"] .handoff-top b,html[data-theme="dark"] .section-head b{color:var(--ui-ink)!important}
-html[data-theme="dark"] .inspector .section,html[data-theme="dark"] .inspector .section *{border-color:var(--ui-line)}
-html[data-theme="dark"] .inspector .section{background:var(--ui-surface)!important}
 
 /* density */
 html[data-density="compact"]{--ui-radius:12px}
@@ -269,12 +222,7 @@ html[data-density="compact"] .ui-table th{padding:8px 10px}
 #mdc-appearance-section .ui-row{align-items:center}
 #mdc-appearance-section .ui-row select{width:auto!important;min-width:150px;max-width:220px;flex:0 1 200px}
 #mdc-appearance-section .ui-row .ui-btn{flex:0 0 auto}
-html[data-theme="dark"] .app form#composer,html[data-theme="dark"] .app #composer{background:var(--ui-surface)!important;border-color:var(--ui-line)!important;color:var(--ui-ink)!important}
-html[data-theme="dark"] .app .plan-lead,html[data-theme="dark"] .app .plan-task,html[data-theme="dark"] .app .step-card,html[data-theme="dark"] .app .exec-row,html[data-theme="dark"] .app .handoff,html[data-theme="dark"] .app .api-entry,html[data-theme="dark"] .app .api-summary,html[data-theme="dark"] .app .model-chip,html[data-theme="dark"] .app .search,html[data-theme="dark"] .app .history button,html[data-theme="dark"] .app .section-head button,html[data-theme="dark"] .app .ds-top,html[data-theme="dark"] .app .monitor-task,html[data-theme="dark"] .app .step-item,html[data-theme="dark"] .app .pulse-empty{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .app .plan-lead b,html[data-theme="dark"] .app .exec-row b,html[data-theme="dark"] .app .handoff-top b,html[data-theme="dark"] .app .section-head b,html[data-theme="dark"] .app .step-copy b{color:var(--ui-ink)!important}
 
-html[data-theme="dark"] .app .sidebar .search,html[data-theme="dark"] .app .sidebar .more,html[data-theme="dark"] .app .sidebar .side-foot .btn,html[data-theme="dark"] .app .head-actions .btn,html[data-theme="dark"] .app .topbar .btn,html[data-theme="dark"] .app .plan-lock,html[data-theme="dark"] .app .plan-body,html[data-theme="dark"] .app .pulse-stage,html[data-theme="dark"] .app .execution-team,html[data-theme="dark"] .app .models,html[data-theme="dark"] .app .history,html[data-theme="dark"] .app .usage-row,html[data-theme="dark"] .app .side-actions,html[data-theme="dark"] .app .section .btn,html[data-theme="dark"] .app .more-bar,html[data-theme="dark"] .app .seg{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .app .plan-lock b,html[data-theme="dark"] .app .pulse-label,html[data-theme="dark"] .app .usage-row b{color:var(--ui-ink)!important}
 
 /* commercial top navigation: replace the double left rail */
 :root{--ui-topbar:56px}
@@ -299,10 +247,6 @@ header{top:var(--ui-topbar)!important}
 @media(max-width:760px){#mdcRail{display:flex!important;height:48px;overflow-x:auto}body{padding-top:58px!important}.mdc-rail-brand b,.mdc-rail-brand small{display:none}.mdc-rail-link span{display:none}.mdc-rail-link{min-width:34px;justify-content:center}.mdc-rail-action{display:none}.ui-page{padding-top:18px!important}body.mdc-app-page .app{height:calc(100vh - 54px)!important;width:100%!important;border-radius:0!important}}
 body.mdc-has-rail #mdcRail{display:flex}
 
-html[data-theme="dark"] .welcome h2{color:var(--ui-ink)!important}
-html[data-theme="dark"] .welcome p{color:var(--ui-muted)!important}
-html[data-theme="dark"] .welcome-prompts button,html[data-theme="dark"] .head-actions .icon-btn,html[data-theme="dark"] .chat-head .icon-btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .welcome-orb{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
 
 /* drawers */
 dialog.ui-drawer{position:fixed;margin:0;top:var(--ui-topbar);right:0;bottom:0;left:auto;width:min(520px,92vw);max-width:none;max-height:none;height:calc(100vh - var(--ui-topbar));padding:0;border:0;border-left:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-ink);box-shadow:-20px 0 60px rgba(23,32,51,.16);overflow:auto;z-index:10000}
@@ -315,7 +259,6 @@ dialog.ui-drawer::backdrop{background:rgba(23,32,51,.28);backdrop-filter:blur(3p
 .ui-drawer-section{margin:0 0 18px}
 .ui-drawer-section h3{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ui-muted)}
 .ui-log{background:#0f1724;color:#c7d7e8;border-radius:10px;padding:12px;max-height:260px;overflow:auto;font:10px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap}
-html[data-theme="dark"] .ui-log{background:#0a1018;color:#c7d7e8}
 
 .ui-drawer-head .close{display:inline-grid;place-items:center;color:var(--ui-ink)!important;background:var(--ui-surface-2)!important;font-size:18px!important;line-height:1!important;padding:0!important}
 .ui-drawer-head .close:hover{background:var(--ui-surface-3)!important}
@@ -323,9 +266,6 @@ html[data-theme="dark"] .ui-log{background:#0a1018;color:#c7d7e8}
 /* UI-REDESIGN-002 polish */
 body.mdc-app-page .sidebar .brand{display:none!important}
 body.mdc-app-page .sidebar{padding-top:16px!important}
-html[data-theme="dark"] .app .head-actions .icon-btn,html[data-theme="dark"] .app .chat-head .icon-btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .app #livePreviewToggle{background:var(--ui-accent-soft)!important;border-color:rgba(122,162,255,.28)!important;color:var(--ui-accent)!important}
-html[data-theme="dark"] .app .section-head button{background:var(--ui-surface-2)!important;color:var(--ui-ink-2)!important;border-color:var(--ui-line)!important}
 
 
 @media(max-width:1600px){.chat-head .head-actions{gap:4px!important}.chat-head .head-actions .icon-btn,.chat-head .head-actions .flow-toggle{width:auto!important;height:29px!important;min-width:0!important;padding:0 6px!important;font-size:9px!important;gap:3px!important}.chat-head .head-actions .icon-btn .ic,.chat-head .head-actions .flow-toggle .ic{width:11px!important;height:11px!important}}
@@ -371,16 +311,7 @@ body.mdc-app-page .sidebar .project-list{flex:1!important}
 .composer .reply-bar{margin:4px 9px 0!important}
 
 /* dark surface for legacy avatars and icon containers */
-html[data-theme="dark"] .app .av,html[data-theme="dark"] .app .head-av,html[data-theme="dark"] .app .composite,html[data-theme="dark"] .app .pulse-orb,html[data-theme="dark"] .app .pulse-stage .av,html[data-theme="dark"] .app .member-line .av,html[data-theme="dark"] .app .group .av,html[data-theme="dark"] .app .message .av{background-color:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;box-shadow:none!important}
-html[data-theme="dark"] .app .av img,html[data-theme="dark"] .app .head-av img,html[data-theme="dark"] .app .composite img,html[data-theme="dark"] .app .pulse-orb img{background:transparent!important;mix-blend-mode:normal!important}
-html[data-theme="dark"] .app .head-av,html[data-theme="dark"] .app .composite{overflow:hidden}
-html[data-theme="dark"] #mdcReviewBadge{background:var(--ui-accent-soft)!important;border-color:rgba(122,162,255,.28)!important;color:var(--ui-accent)!important;box-shadow:none!important}
-html[data-theme="dark"] .app .composer textarea::placeholder{color:#718096!important}
-html[data-theme="dark"] .app .search input::placeholder{color:#718096!important}
-html[data-theme="dark"] .app .pulse-label,html[data-theme="dark"] .app .member-line .name,html[data-theme="dark"] .app .pulse-name{color:var(--ui-ink-2)!important}
 
-html[data-theme="dark"] .app .composer .at,html[data-theme="dark"] .app #manageProjectCategories,html[data-theme="dark"] .app .side-actions .btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
-html[data-theme="dark"] .app .composer .at:hover,html[data-theme="dark"] .app #manageProjectCategories:hover{background:var(--ui-surface-3)!important;color:var(--ui-ink)!important}
 
 /* UI-REDESIGN-002: larger top navigation */
 :root{--ui-topbar:62px}

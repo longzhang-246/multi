@@ -1,30 +1,13 @@
 (() => {
   'use strict';
-  const STORE_THEME = 'mdc-ui-theme';
   const STORE_DENSITY = 'mdc-ui-density';
   const root = document.documentElement;
-  const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
   function read(key, fallback) {
     try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
   }
   function store(key, value) {
     try { localStorage.setItem(key, value); } catch { /* local only */ }
-  }
-  function appliedTheme() {
-    const mode = read(STORE_THEME, 'system');
-    return mode === 'dark' || (mode === 'system' && systemDark) ? 'dark' : 'light';
-  }
-  function applyTheme(mode) {
-    store(STORE_THEME, mode || 'system');
-    root.dataset.theme = appliedTheme();
-    root.dataset.themeMode = mode || 'system';
-    const button = document.querySelector('#mdcThemeToggle');
-    if (button) {
-      button.title = root.dataset.theme === 'dark' ? '切换浅色主题' : '切换深色主题';
-      button.setAttribute('aria-label', button.title);
-      button.innerHTML = (root.dataset.theme === 'dark' ? icon('sun') : icon('moon')) + '<span>主题</span>';
-    }
   }
   function applyDensity(value) {
     const density = value === 'compact' ? 'compact' : 'comfortable';
@@ -103,14 +86,9 @@
       <div class="mdc-rail-spacer"></div>
       <a class="mdc-rail-link" href="/preview.html" title="成品预览">${icon('preview')}<span>预览</span></a>
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
-      <button class="mdc-rail-action" id="mdcThemeToggle" type="button"></button>
 `;
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
     document.body.appendChild(rail);
-    rail.querySelector('#mdcThemeToggle')?.addEventListener('click', () => {
-      applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
-    });
-    applyTheme(read(STORE_THEME, 'system'));
     document.body.classList.add('mdc-has-rail');
   }
 
@@ -150,36 +128,14 @@
     section.id = 'mdc-appearance-section';
     section.className = 'ui-card';
     section.style.marginBottom = '16px';
-    section.innerHTML = `
-      <h2>外观与界面</h2>
-      <p class="ui-sub">主题和密度会保存在本机；浅色/深色可随时切换，不影响业务数据。</p>
-      <div class="ui-row">
-        <select id="mdcThemeMode" aria-label="主题模式">
-          <option value="system">跟随系统</option>
-          <option value="light">浅色</option>
-          <option value="dark">深色</option>
-        </select>
-        <select id="mdcDensityMode" aria-label="界面密度">
-          <option value="comfortable">舒适</option>
-          <option value="compact">紧凑</option>
-        </select>
-        <button class="ui-btn" type="button" id="mdcAppearanceSave">保存外观</button>
-        <span id="mdcAppearanceHint" class="ui-badge">本机设置</span>
-      </div>`;
+    section.innerHTML = '<h2>界面密度</h2><p class="ui-sub">只调整页面间距，不改变业务数据。系统只提供浅色商业主题。</p><div class="ui-row"><select id="mdcDensityMode" aria-label="界面密度"><option value="comfortable">舒适</option><option value="compact">紧凑</option></select><button class="ui-btn" type="button" id="mdcAppearanceSave">保存密度</button><span id="mdcAppearanceHint" class="ui-badge">本机设置</span></div>';
     main.insertBefore(section, main.firstChild);
-    const themeSelect = section.querySelector('#mdcThemeMode');
     const densitySelect = section.querySelector('#mdcDensityMode');
-    themeSelect.value = read(STORE_THEME, 'system');
     densitySelect.value = read(STORE_DENSITY, 'comfortable');
     section.querySelector('#mdcAppearanceSave')?.addEventListener('click', () => {
-      applyTheme(themeSelect.value);
       applyDensity(densitySelect.value);
       const hint = section.querySelector('#mdcAppearanceHint');
       if (hint) hint.textContent = '已保存';
-    });
-    themeSelect.addEventListener('change', () => {
-      if (themeSelect.value !== 'system') { applyTheme(themeSelect.value); }
-      else { applyTheme('system'); }
     });
   }
 
@@ -253,10 +209,8 @@
   window.mdcEscape = escapeHtml;
   window.mdcTime = fmtTime;
   window.mdcStatusBadge = statusBadge;
-  window.mdcTheme = { apply: applyTheme, get: () => root.dataset.theme };
   window.mdcDensity = { apply: applyDensity };
 
-  applyTheme(read(STORE_THEME, 'system'));
   applyDensity(read(STORE_DENSITY, 'comfortable'));
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); shortenChatActions(); bindComposerTools(); legacyNotice(); reviewBanner(); }, { once: true });
@@ -268,15 +222,4 @@
     legacyNotice();
     reviewBanner();
   }
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
-      if (read(STORE_THEME, 'system') === 'system') applyTheme('system');
-    });
-  }
-  window.addEventListener('keydown', (event) => {
-    if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'l') {
-      event.preventDefault();
-      applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
-    }
-  });
 })();

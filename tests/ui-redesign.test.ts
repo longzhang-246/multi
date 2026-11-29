@@ -6,15 +6,15 @@ import path from 'node:path';
 const root = path.resolve(__dirname, '..', '..');
 const dashboard = path.join(root, 'dashboard');
 
-test('UI redesign has shared tokens, dark theme, shell and component primitives', () => {
+test('UI redesign has shared light tokens, shell and component primitives', () => {
   const tokens = fs.readFileSync(path.join(dashboard, 'ui', 'tokens.css'), 'utf8');
   const shell = fs.readFileSync(path.join(dashboard, 'ui', 'shell.js'), 'utf8');
   for (const token of ['--ui-accent', '--ui-bg', '--ui-radius', '--ui-shadow']) assert.match(tokens, new RegExp(token));
-  assert.match(tokens, /data-theme="dark"/);
+  assert.ok(!tokens.includes('data-theme="dark"'));
+  assert.ok(!shell.includes('mdcTheme'));
   assert.match(tokens, /data-density="compact"/);
   for (const component of ['ui-card', 'ui-btn', 'ui-badge', 'ui-table', 'ui-empty', 'ui-progress', 'ui-metric']) assert.match(tokens, new RegExp(component));
   assert.match(shell, /mdcRail/);
-  assert.match(shell, /mdcTheme/);
   assert.match(shell, /mdcApi/);
 });
 

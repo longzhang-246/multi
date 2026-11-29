@@ -61,6 +61,3 @@
 .live-preview-versions button{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
 .live-preview-versions button[aria-pressed="true"]{border-color:var(--ui-accent)!important;background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}
 .live-preview-versions button small{color:var(--ui-muted)!important}
-html[data-theme="dark"] #liveProjectPreview{background:var(--ui-surface)!important;color:var(--ui-ink)!important}
-html[data-theme="dark"] .live-preview-shell{background:var(--ui-surface)!important}
-html[data-theme="dark"] .live-preview-stage,html[data-theme="dark"] .live-preview-empty{background:var(--ui-surface-2)!important}
