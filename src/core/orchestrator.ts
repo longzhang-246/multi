@@ -302,7 +302,7 @@ export class AutonomousOrchestrator {
 
   private ownTasks(projectId: string): Task[] {
     const runId = this.activeOrchestrationId ?? this.options.orchestrationId;
-    return this.store.listTasks(projectId).filter((task) => !runId || task.orchestrationId === runId);
+    return this.store.listTasks(projectId).filter((task) => task.purpose !== 'capability_retest' && (!runId || task.orchestrationId === runId));
   }
 
   private async providerHealth(): Promise<{

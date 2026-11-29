@@ -2,6 +2,7 @@ export interface ExamCenterAttempt {
   examId: string | null;
   dimension?: string;
   taskId: string | null;
+  runId?: string;
   completedAt: string | null;
   status: string;
   score: number | null;
@@ -81,6 +82,7 @@ export function buildExamCenterView(inventory: any, records: any[], runtimeRecor
         examId: attempt.examId || null,
         ...(attempt.dimension === undefined ? {} : { dimension: attempt.dimension }),
         taskId: attempt.taskId || null,
+        ...(attempt.runId ? { runId: attempt.runId } : {}),
         completedAt: attempt.completedAt || null,
         status: attempt.status,
         score: attempt.status === 'BLOCKED' ? null : attempt.scoring?.total ?? null,

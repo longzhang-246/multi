@@ -626,9 +626,9 @@ export class SettingsCenter {
   }
 
   capabilityExecutionBlock(input: {
-    role: string; provider: ProviderKind; providerId?: string; model?: string; agentProfileId?: string;
+    role: string; dimension?: ExamDimension; provider: ProviderKind; providerId?: string; model?: string; agentProfileId?: string;
   }): string | undefined {
-    const capability = roleCapability[input.role];
+    const capability = input.dimension || roleCapability[input.role];
     if (!capability || input.provider === 'scripted') return undefined;
     const providers = this.data.providers.filter((item) => item.enabled && item.kind === input.provider &&
       (!input.providerId || item.id === input.providerId));

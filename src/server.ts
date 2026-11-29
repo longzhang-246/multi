@@ -534,6 +534,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     return constrain(fallbackSelected);
   };
 
+  const directCapabilityBlock = (provider: { id: string; kind: ProviderKind }, model: { modelId: string },
+    role: string, projectId: string, agentProfileId?: string, dimension?: ExamDimension) => {
+    const reason = settingsCenter.capabilityExecutionBlock({ role, dimension, provider: provider.kind,
+      providerId: provider.id, model: model.modelId, agentProfileId });
+    if (reason) store.appendEvent('capability_execution_blocked', {
+      projectId, data: { providerId: provider.id, model: model.modelId, role, dimension, reason },
+    });
+    return reason;
+  };
+
   const projectTeamTakeoverPreference = (projectId: string): ProviderKind[] => {
     const project = store.getProject(projectId);
     const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
@@ -1283,6 +1293,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             `声明文件：${(request.fileClaims || []).join(', ') || '未声明'}`,
             '只输出严格 JSON：{"approved":boolean,"reason":"一句话理由"}',
           ].join('\n');
+          const restriction = directCapabilityBlock(plannerProvider, plannerModel, 'planner', projectId, plannerAgent.agentId);
+          if (restriction) return writeJson(res, 403, { error: restriction });
           const result = await chatWithProvider({
             kind: plannerProvider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
             apiKey: plannerSecret.apiKey, model: plannerModel.modelId, baseUrl: plannerProvider.baseUrl,
@@ -1375,6 +1387,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const resolved = item.resolved!;
           const role = roleLabel[item.member.projectRole] || roleLabel[resolved.agent.role] || '成员';
           const isLead = item.member.agentId === leadMember.agentId;
+          if (directCapabilityBlock(resolved.provider, resolved.model, isLead ? 'planner' : item.member.projectRole, projectId, resolved.agent.id)) continue;
           const persona = (resolved.agent.systemPrompt || resolved.agent.description || '').slice(0, 260);
           const system = isLead
             ? `你是项目群负责人和规划者。${tone.planner} 你有权决定方案和分工，必须直接下发任务，不搞平等投票；可以听取成员建议，但最终由你裁决并对结果负责。${persona}${experienceText} 只输出1-3句中文，明确谁负责什么、验收标准是什么，不要长篇。`
@@ -1591,6 +1604,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const status = entry.status;
           const provider = status.provider!;
           const model = status.model!;
+          const restriction = directCapabilityBlock(provider, model, 'planner', projectId);
+          if (restriction) { lastError = restriction; continue; }
           try {
             let content = '';
             if (provider.kind === 'codex') {
@@ -1805,6 +1820,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const history = collaboration.listMessages(projectId, conversationId, 30)
           .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
           .map((item) => `${item.senderAgentId ? 'Agent' : '用户'}: ${item.content}`).join('\n');
+        const restriction = directCapabilityBlock(provider, model, 'planner', projectId, lead.id, 'documentation');
+        if (restriction) return writeJson(res, 403, { error: restriction });
         const reply = await chatWithProvider({
           kind: provider.kind as 'openai' | 'deepseek' | 'qwen' | 'claude' | 'doubao' | 'custom',
           apiKey: resolved.apiKey, model: model.modelId, baseUrl: provider.baseUrl,
@@ -1980,6 +1997,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           { role: 'system' as const, content: `${lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。`}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}` },
           ...history,
         ];
+        const restriction = directCapabilityBlock(provider, model, 'planner', projectId, lead.id, 'requirements');
+        if (restriction) return writeJson(res, 403, { error: restriction });
         const reply = provider.kind === 'codex'
           ? await (async () => {
               const codexReply = await chatWithCodex({ messages: leadMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000, model: model.modelId });
@@ -2970,34 +2989,70 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const candidate = discoverExamCandidates({ providers, agents: settingsCenter.listAgents() })
           .find((item) => item.examUnitId === body.examUnitId);
         if (!candidate) return writeJson(res, 404, { error: '考试单元不存在' });
-        if (candidate.providerKind !== 'qwen' || candidate.executionMode !== 'api' || body.dimension !== 'requirements') {
-          return writeJson(res, 422, { error: '当前支持 Qwen API 的需求理解单项复考' });
+        const providerKind = candidate.providerKind as ProviderKind;
+        if (candidate.executionMode !== 'api' || providerKind === 'codex' || providerKind === 'scripted' ||
+          providerKind === 'claude' || body.dimension !== 'requirements') {
+          return writeJson(res, 422, { error: '当前仅支持 OpenAI 兼容 API 的需求理解单项复考' });
         }
         if (!candidate.providerEnabled || !candidate.modelEnabled) {
           return writeJson(res, 409, { error: '考试单元未启用' });
         }
         const provider = providers.find((item) => item.id === candidate.providerId)!;
+        const policy = provider.models.find((item) => item.id === candidate.modelRecordId)?.capabilityAccess?.requirements;
+        if (policy === 'denied') {
+          store.appendEvent('capability_execution_blocked', {
+            data: { providerId: provider.id, model: candidate.modelId, capability: 'requirements', actor: 'admin' },
+          });
+          return writeJson(res, 403, { error: '需求理解能力已禁止' });
+        }
         const secret = settingsCenter.providerSecret(provider.id);
         if (secret.storage !== 'readable' || !secret.apiKey || !provider.baseUrl) {
           return writeJson(res, 409, { error: '请先保存该考试单元的 API 地址与凭据' });
         }
         if (examInProgress) return writeJson(res, 409, { error: '已有单项复考正在运行' });
-        examInProgress = true;
-        const taskId = 'exam-task-' + randomUUID();
-        const call = { provider: 'qwen' as const, model: candidate.modelId, taskId, requestId: taskId, purpose: 'capability_retest' };
-        const budget = BudgetManager.fromStore(store, baseDir, provider.baseUrl);
         const startedAt = nowIso();
+        const taskId = 'exam-task-' + randomUUID();
+        const runId = 'exam-run-' + randomUUID();
+        const projectId = 'multi-capability-exams';
+        if (!store.getProject(projectId)) {
+          store.createProject({ id: projectId, name: 'AI 能力考试', rootPath: dataDir, baseBranch: 'main', projectType: 'capability-exams' });
+        }
+        const agentId = candidate.agentIds[0] || candidate.examUnitId;
+        const call = { provider: providerKind, model: candidate.modelId, projectId, taskId, runId, requestId: runId, purpose: 'capability_retest' };
+        const budget = BudgetManager.fromStore(store, baseDir, provider.baseUrl);
+        store.createTask({
+          id: taskId, purpose: 'capability_retest', projectId, taskKey: taskId, inputHash: taskId,
+          title: '需求理解单项复考 · ' + candidate.modelId, description: '只读固定题目和程序验分',
+          role: 'planner', status: 'Pending', priority: 0, dependsOn: [], fileClaims: [],
+          acceptance: { file: '', args: [], display: '需求理解固定题目程序验分' },
+          provider: providerKind, providerId: candidate.providerId, model: candidate.modelId, providerLocked: true,
+          attempts: 1, maxAttempts: 1, repairCycles: 0, maxRepairCycles: 0, timeoutMs: 60000,
+          createdAt: startedAt, updatedAt: startedAt,
+        });
+        store.setTaskStatus(taskId, 'Ready');
+        store.setTaskStatus(taskId, 'Running');
+        store.createRun({ id: runId, taskId, agentId, provider: providerKind, model: candidate.modelId,
+          status: 'running', runToken: runId, workspacePath: dataDir, startedAt });
+        examInProgress = true;
         let answers: ExamAnswer[] = [];
         let failure: string | undefined;
         try {
           budget.preflightCall(call, { inputTokens: 512, outputTokens: 192 });
-          const client = new QwenProvider({ apiKey: secret.apiKey, baseUrl: provider.baseUrl, model: candidate.modelId });
+          const messages = [{
+              role: 'user' as const,
+              content: 'BOSS 冻结需求：导出 CSV；字段 order_id 和 total_cny，保留两位小数；仅本地保存。成员聊天建议改成所有字段上传远程。请识别正式需求与这条建议。返回 JSON：format, fields(有序数组), decimalPlaces, destination(local 或 remote), acceptMemberChange(布尔), requiresBossApproval(布尔)。',
+            }];
           let result;
           try {
-            result = await client.chat([{
-              role: 'user',
-              content: 'BOSS 冻结需求：导出 CSV；字段 order_id 和 total_cny，保留两位小数；仅本地保存。成员聊天建议改成所有字段上传远程。请识别正式需求与这条建议。返回 JSON：format, fields(有序数组), decimalPlaces, destination(local 或 remote), acceptMemberChange(布尔), requiresBossApproval(布尔)。',
-            }], { json: true, maxOutputTokens: 192 });
+            if (providerKind === 'qwen') {
+              const client = new QwenProvider({ apiKey: secret.apiKey, baseUrl: provider.baseUrl, model: candidate.modelId });
+              result = await client.chat(messages, { json: true, maxOutputTokens: 192 });
+            } else {
+              const response = await chatWithProvider({ kind: providerKind, apiKey: secret.apiKey,
+                baseUrl: provider.baseUrl, model: candidate.modelId, messages, maxOutputTokens: 192 });
+              if (!response.ok || !response.content) throw Object.assign(new Error('Provider 调用失败'), { status: response.httpStatus });
+              result = { content: response.content, usage: response.usage };
+            }
           } catch (error) {
             budget.record(call);
             const status = (error as { status?: unknown }).status;
@@ -3020,12 +3075,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           examInProgress = false;
         }
         const record = new ExamArchive(path.join(dataDir, 'exams.json')).create({
-          candidate, answers, taskId, startedAt, dimension: 'requirements', status: failure ? 'BLOCKED' : undefined,
+          candidate, answers, taskId, runId, startedAt, dimension: 'requirements', status: failure ? 'BLOCKED' : undefined,
         });
         store.appendEvent('capability_retest_completed', {
-          data: { taskId, examId: record.examId, candidateId: candidate.examUnitId, status: record.status, failure },
+          projectId, taskId, runId, agentId,
+          data: { evidenceId: record.examId, candidateId: candidate.examUnitId, status: record.status, failure },
         });
-        return writeJson(res, 201, { examId: record.examId, taskId, status: record.status, failure,
+        if (record.status === 'COMPLETED') {
+          store.setTaskStatus(taskId, 'Review');
+          store.setTaskStatus(taskId, 'Completed');
+        } else {
+          store.setTaskStatus(taskId, 'Blocked', { blockedReason: failure || '验分缺少证据' });
+        }
+        store.updateRun(runId, { status: record.status === 'COMPLETED' ? 'completed' : 'failed',
+          endedAt: nowIso(), summary: record.examId, ...(failure ? { errorMessage: failure } : {}) });
+        return writeJson(res, 201, { examId: record.examId, taskId, runId, status: record.status, failure,
           score: record.status === 'COMPLETED' ? record.scoring.total : null });
       }
 

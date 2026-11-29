@@ -142,6 +142,7 @@ export interface TaskPayload {
 }
 
 export interface Task {
+  purpose?: 'capability_retest';
   id: string;
   projectId: string;
   taskKey: string;

@@ -25,7 +25,7 @@ export class Scheduler {
   private taskScope: Set<string> | null = null;
 
   private tasks(projectId: string): Task[] {
-    const tasks = this.store.listTasks(projectId);
+    const tasks = this.store.listTasks(projectId).filter((task) => task.purpose !== 'capability_retest');
     return this.taskScope ? tasks.filter((task) => this.taskScope?.has(task.id)) : tasks;
   }
 

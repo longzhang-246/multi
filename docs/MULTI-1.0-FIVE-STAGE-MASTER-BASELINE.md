@@ -269,3 +269,103 @@ BOSS 以 67be9d3 为授权起点，允许 Phase 2～5 连续施工及已接入 P
 - `npm test` 完整通过 416/416（1 + 1 + 13 + 401），编译通过。测试进程移除了会污染隔离用例的本机 Qwen 环境变量。
 - QUAL-002 原始 27 单元仍为 22 COMPLETED、5 BLOCKED、0 FAILED。阻塞有历史证据：Qwen Turbo HTTP 429，Codex CLI 不支持该模型标识，WorkBuddy Auto 返回无效 JSON，WorkBuddy GLM-5.1 HTTP 502，Kimi K3 返回无效 JSON。见 [R1](evidence/qual-002-r1-retries.json) 和 [R1B](evidence/qual-002-r1b-retries.json)。这是历史结果，本轮未重考这五个单元。
 - 本次新增正式关闭需求 0。直接模型调用、全部题型与 Provider、统一 Task/Run/Evidence 关联仍未闭环。Phase 2 进行中，Phase 3～5 未验收。
+
+### 逐项需求盘点（a9f7aab）
+
+核对冻结台账、原始需求、补充条款和目标分支的 501 条可达 Git 提交。逐条列出冻结台账标记、已有证据与工作包依赖。DONE 为已有证据的历史验收标记；本轮尚无新的整项验收，未将专项测试或新提交计为需求关闭。
+
+原始 87 条统计 PARTIAL 45、NOT_STARTED 20、DUPLICATE 1、DONE 16、UNKNOWN 3、DEFECT 2。78 个唯一范围为 PARTIAL 39、NOT_STARTED 18、DUPLICATE 1、DONE 16、UNKNOWN 3、DEFECT 1。工作包前置关系显示施工依赖，只有已确认无法继续的工作才计 BLOCKED。UNKNOWN、PARTIAL、DEFECT、NOT_STARTED、DUPLICATE 均不计 DONE。阶段准入由总进度确认。
+
+9ec6dcb 在后台任务运行前重查能力规则，手动校验亦受约束，并增加阻止原因事件。a9f7aab 是两者之间唯一的新提交，只更新总账 7 行，记录 416/416 完整回归及五项历史考试阻塞。
+
+| 原始需求 | 唯一范围 | 历史状态 | 工作包及前置 | 已登记证据 |
+|---|---|---|---|---|
+| REQ-M01-001 保存完整原始需求且不能被成员聊天覆盖 | CR-001 | PARTIAL | WP-P1-01 | [MULTI-1.0-UNIFIED-REQUIREMENTS-BASELINE.md](MULTI-1.0-UNIFIED-REQUIREMENTS-BASELINE.md) |
+| REQ-M01-002 需求版本与变更建议记录 | CR-001 | PARTIAL | WP-P1-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M01-003 讨论与正式开发授权分离 | CR-002 | PARTIAL | WP-P1-01 | [Q003-R3-L3-L4-L5-REPORT.md](Q003-R3-L3-L4-L5-REPORT.md) |
+| REQ-M01-004 BOSS 开发审批单与 12 状态 | CR-003 | NOT_STARTED | WP-P1-01 | 待逐项核验 |
+| REQ-M01-005 开发方案含拆分/分工/预算/验收/回滚 | CR-004 | PARTIAL | WP-P1-01 | [QUAL-002-EXAM-REPORT.md](QUAL-002-EXAM-REPORT.md) |
+| REQ-M01-006 BOSS 对最终成果与发布确认 | CR-005 | NOT_STARTED | WP-P1-01 | 待逐项核验 |
+| REQ-M01-007 完整真实项目交付与BOSS验收 | CR-006 | NOT_STARTED | WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M01-008 L1/L2/L3需求基线治理 | CR-007 | NOT_STARTED | WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M10-001 需求锁定、版本与变更审批 | CR-001 | PARTIAL | WP-P1-02 ← WP-P1-01 | 待逐项核验 |
+| REQ-M10-002 成员聊天不改变需求，UNKNOWN 标记 | CR-008 | PARTIAL | WP-P1-02 ← WP-P1-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M08-009 审查/审批/预算/日志模块去重收口 | CR-009 | DUPLICATE | WP-P1-03 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M03-001 自动读取全部已接入 AI 执行单元 | CR-010 | DONE | WP-P2-01 ← WP-P1-01 | [qual-001-ai-inventory.json](evidence/qual-001-ai-inventory.json) |
+| REQ-M03-002 区分 Provider/模型版本/执行方式 | CR-011 | DONE | WP-P2-01 ← WP-P1-01 | [qual-001-ai-inventory.json](evidence/qual-001-ai-inventory.json) |
+| REQ-M03-003 十项基础考试与真实评分 | CR-012 | PARTIAL | WP-P2-01 ← WP-P1-01 | [qual-002-exam-archive.json](evidence/qual-002-exam-archive.json) |
+| REQ-M03-004 代码/测试/审查岗位实际工程证据 | CR-013 | PARTIAL | WP-P2-01 ← WP-P1-01 | [qual-002-exams.json](evidence/qual-002-exams.json) |
+| REQ-M03-005 隐藏题和专项能力测试 | CR-014 | PARTIAL | WP-P2-01 ← WP-P1-01 | [qual-002-r1-retries.json](evidence/qual-002-r1-retries.json) |
+| REQ-M03-006 永久成绩档案，追加不覆盖 | CR-015 | DONE | WP-P2-01 ← WP-P1-01 | [qual-002-exam-archive.json](evidence/qual-002-exam-archive.json) |
+| REQ-M03-007 单项复考与能力趋势 | CR-016 | PARTIAL | WP-P2-01 ← WP-P1-01 | [qual-002-exam-center-smoke.json](evidence/qual-002-exam-center-smoke.json) |
+| REQ-M03-008 BOSS 设置允许/限制/禁止并按档案派单 | CR-017 | NOT_STARTED | WP-P2-01 ← WP-P1-01 | 待逐项核验 |
+| REQ-M03-009 考试中心完整UI | CR-018 | PARTIAL | WP-P2-01 ← WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M03-010 团队能力聚合 | CR-019 | NOT_STARTED | WP-P2-01 ← WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M04-001 固定岗位职责/准入/权限/退出 | CR-020 | PARTIAL | WP-P2-02 ← WP-P2-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M04-002 按真实考试结果分配岗位 | CR-020 | NOT_STARTED | WP-P2-02 ← WP-P2-01 | 待逐项核验 |
+| REQ-M04-003 唯一负责人与工作边界 | CR-021 | PARTIAL | WP-P2-02 ← WP-P2-01 | [QUAL-002-EXAM-REPORT.md](QUAL-002-EXAM-REPORT.md) |
+| REQ-M04-004 成员替换不改变统一机制 | CR-022 | PARTIAL | WP-P2-02 ← WP-P2-01 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M04-005 成员不得自行扩大权限 | CR-023 | DONE | WP-P2-02 ← WP-P2-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M04-006 能力档案关联 Agent ID，不建第二注册表 | CR-024 | PARTIAL | WP-P2-02 ← WP-P2-01 | [QUAL-001-EXAM-ARCHITECTURE.md](QUAL-001-EXAM-ARCHITECTURE.md) |
+| REQ-M04-007 BOSS正式岗位任命记录 | CR-025 | NOT_STARTED | WP-P2-02 ← WP-P2-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M06-001 项目/任务 ID 和状态 | CR-026 | DONE | WP-P2-03 ← WP-P2-04 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M06-002 任务历史/查询/执行记录 | CR-027 | DONE | WP-P2-03 ← WP-P2-04 | [Q003-REAL-MULTI-AI-COLLABORATION-REPORT.md](Q003-REAL-MULTI-AI-COLLABORATION-REPORT.md) |
+| REQ-M06-003 原子状态机与重启恢复 | CR-028 | DONE | WP-P2-03 ← WP-P2-04 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M06-004 计划版本与人工审批 | CR-029 | PARTIAL | WP-P2-03 ← WP-P2-04 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M06-005 项目/任务 UI 与 API | CR-030 | PARTIAL | WP-P2-03 ← WP-P2-04 | [qual-002-exam-center-smoke.json](evidence/qual-002-exam-center-smoke.json) |
+| REQ-M06-006 Task/Run/Evidence/Exam 统一追溯 | CR-031 | PARTIAL | WP-P2-03 ← WP-P2-04 | [qual-002-exams.json](evidence/qual-002-exams.json) |
+| REQ-M13-001 权限硬边界/路径/命令/网络 | CR-032 | DONE | WP-P2-04 ← WP-P1-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M13-002 API 鉴权矩阵/越权测试 | CR-033 | UNKNOWN | WP-P2-04 ← WP-P1-01 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M13-003 API Key/秘密不泄露 | CR-034 | DONE | WP-P2-04 ← WP-P1-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M13-004 审计日志/SSE/恢复 | CR-035 | DONE | WP-P2-04 ← WP-P1-01 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M13-005 不修改正式数据、健康检查、故障恢复 | CR-036 | PARTIAL | WP-P2-04 ← WP-P1-01 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M13-006 安装版/正式数据provenance | CR-037 | UNKNOWN | WP-P2-04 ← WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M11-001 记录 AI 工作成果/成功率/返工率 | CR-038 | PARTIAL | WP-P2-05 ← WP-P2-01、WP-P2-03 | [qual-002-exam-archive.json](evidence/qual-002-exam-archive.json) |
+| REQ-M11-002 记录任务 Token 和费用 | CR-039 | DONE | WP-P2-05 ← WP-P2-01、WP-P2-03 | [Q003-REAL-MULTI-AI-COLLABORATION-REPORT.md](Q003-REAL-MULTI-AI-COLLABORATION-REPORT.md) |
+| REQ-M11-003 能力历史对比和趋势 | CR-016 | PARTIAL | WP-P2-05 ← WP-P2-01、WP-P2-03 | [qual-002-exam-center-smoke.json](evidence/qual-002-exam-center-smoke.json) |
+| REQ-M11-004 费用历史/未知价格不伪造 | CR-040 | PARTIAL | WP-P2-05 ← WP-P2-01、WP-P2-03 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M05-001 自动理解、拆解并建依赖 | CR-041 | PARTIAL | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M05-002 能力匹配与自动分配 | CR-042 | NOT_STARTED | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | 待逐项核验 |
+| REQ-M05-003 并行开发 | CR-043 | PARTIAL | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | [QUAL-002-EXAM-REPORT.md](QUAL-002-EXAM-REPORT.md) |
+| REQ-M05-004 文件冲突与共享工作区治理 | CR-044 | PARTIAL | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M05-005 交接、失败重试、暂停恢复 | CR-045 | PARTIAL | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | [Q003-R3-L3-L4-L5-REPORT.md](Q003-R3-L3-L4-L5-REPORT.md) |
+| REQ-M05-006 独立测试/审查/退回/最终交付 | CR-046 | PARTIAL | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | [Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md](Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md) |
+| REQ-M05-007 付费调用/Provider切换/重试策略 | CR-047 | NOT_STARTED | WP-P3-01 ← WP-P2-01、WP-P2-02、WP-P2-03 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M07-001 在隔离仓库真实改代码 | CR-048 | PARTIAL | WP-P3-02 ← WP-P2-03、WP-P2-04 | [qual-002-exams.json](evidence/qual-002-exams.json) |
+| REQ-M07-002 构建、运行、终端与失败处理 | CR-049 | PARTIAL | WP-P3-02 ← WP-P2-03、WP-P2-04 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M07-003 覆盖所有 Provider/模型执行单元 | CR-050 | PARTIAL | WP-P3-02 ← WP-P2-03、WP-P2-04 | [qual-002-exam-archive.json](evidence/qual-002-exam-archive.json) |
+| REQ-M07-004 Codex/WorkBuddy/外部 CLI 连接 | CR-051 | PARTIAL | WP-P3-02 ← WP-P2-03、WP-P2-04 | [qual-002-r1b-retries.json](evidence/qual-002-r1b-retries.json) |
+| REQ-M07-005 每任务隔离工作区/成品环境 | CR-052 | PARTIAL | WP-P3-02 ← WP-P2-03、WP-P2-04 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M07-006 工具与文件权限硬边界 | CR-053 | DONE | WP-P3-02 ← WP-P2-03、WP-P2-04 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M10-003 65/70/75 上下文阈值 | CR-054 | DONE | WP-P3-03 ← WP-P2-03 | [QUAL-002-EXAM-REPORT.md](QUAL-002-EXAM-REPORT.md) |
+| REQ-M10-004 新会话继承任务上下文和历史决策 | CR-055 | PARTIAL | WP-P3-03 ← WP-P2-03 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M10-005 项目记忆/技术决策/BUG/修复记录 | CR-056 | PARTIAL | WP-P3-03 ← WP-P2-03 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M02-001 GPT 理解和结构化拆分需求 | CR-057 | PARTIAL | WP-P3-04 ← WP-P2-01、WP-P2-02、WP-P2-03 | [Q003-REAL-MULTI-AI-COLLABORATION-REPORT.md](Q003-REAL-MULTI-AI-COLLABORATION-REPORT.md) |
+| REQ-M02-002 任务分配与唯一负责人 | CR-058 | PARTIAL | WP-P3-04 ← WP-P2-01、WP-P2-02、WP-P2-03 | [QUAL-002-R1-REPORT.md](QUAL-002-R1-REPORT.md) |
+| REQ-M02-003 架构冲突/重复建设识别 | CR-059 | PARTIAL | WP-P3-04 ← WP-P2-01、WP-P2-02、WP-P2-03 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M02-004 GPT 不得自动拥有总指挥权限 | CR-060 | PARTIAL | WP-P3-04 ← WP-P2-01、WP-P2-02、WP-P2-03 | [INDUSTRY-ARCH-COMPARISON.md](INDUSTRY-ARCH-COMPARISON.md) |
+| REQ-M02-005 GPT 独立审查不得覆盖质量门禁失败 | CR-061 | PARTIAL | WP-P3-04 ← WP-P2-01、WP-P2-02、WP-P2-03 | [Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md](Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md) |
+| REQ-M08-001 Evidence Collector | CR-062 | DONE | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-L3-L4-L5-REPORT.md](Q003-R3-L3-L4-L5-REPORT.md) |
+| REQ-M08-002 Evidence Resolver + Manifest | CR-063 | DONE | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md](Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md) |
+| REQ-M08-003 L3 独立审查 | CR-064 | DEFECT | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md](Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md) |
+| REQ-M08-004 L4 双 AI 交叉复核 | CR-064 | DEFECT | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md](Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md) |
+| REQ-M08-005 L5 程序化门禁 | CR-065 | PARTIAL | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-L3-L4-L5-REPORT.md](Q003-R3-L3-L4-L5-REPORT.md) |
+| REQ-M08-006 防虚假测试/伪造证据/错误批准 | CR-064 | PARTIAL | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md](Q003-R3-STAGE3-REAL-RELIABILITY-REPORT.md) |
+| REQ-M08-007 审查与 Git HEAD 绑定 | CR-066 | DONE | WP-P4-01 ← WP-P3-01、WP-P3-02 | [Q003-R3-L3-L4-L5-REPORT.md](Q003-R3-L3-L4-L5-REPORT.md) |
+| REQ-M08-008 空测试/假通过/正确误拒/长任务/交接/隐藏 BUG 专项 | CR-067 | NOT_STARTED | WP-P4-01 ← WP-P3-01、WP-P3-02 | 待逐项核验 |
+| REQ-M08-010 真实项目验收证据 | CR-068 | NOT_STARTED | WP-P4-01 ← WP-P3-01、WP-P3-02 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M09-001 Web 成品实时预览 | CR-069 | NOT_STARTED | WP-P4-02 ← WP-P4-01、WP-P3-02 | 待逐项核验 |
+| REQ-M09-002 Electron 成品实时预览 | CR-070 | NOT_STARTED | WP-P4-02 ← WP-P4-01、WP-P3-02 | 待逐项核验 |
+| REQ-M09-003 图片/PPT/Excel 预览 | CR-071 | NOT_STARTED | WP-P4-02 ← WP-P4-01、WP-P3-02 | 待逐项核验 |
+| REQ-M09-004 成员/任务/版本切换、实时刷新、回退 | CR-072 | NOT_STARTED | WP-P4-02 ← WP-P4-01、WP-P3-02 | 待逐项核验 |
+| REQ-M09-005 真实状态机与隔离安全 | CR-073 | NOT_STARTED | WP-P4-02 ← WP-P4-01、WP-P3-02 | 待逐项核验 |
+| REQ-M12-001 开发版与正式版隔离 | CR-074 | PARTIAL | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M12-002 版本号、构建指纹、发布证据 | CR-075 | PARTIAL | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M12-003 发布前验收与 BOSS 批准 | CR-004 | NOT_STARTED | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | 待逐项核验 |
+| REQ-M12-004 备份、失败回滚、保留历史版本 | CR-004 | NOT_STARTED | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | 待逐项核验 |
+| REQ-M12-005 Release Manifest 与签名链 | CR-004 | NOT_STARTED | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | 待逐项核验 |
+| REQ-M12-006 发布包与 Git HEAD/安装版对应 | CR-076 | UNKNOWN | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | [MULTI-MASTER-INVENTORY.md](MULTI-MASTER-INVENTORY.md) |
+| REQ-M12-007 安装包独立运行/升级/回滚 | CR-077 | PARTIAL | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+| REQ-M12-008 历史版本/证据保留 | CR-078 | PARTIAL | WP-P5-01 ← WP-P4-01、WP-P4-02、WP-P1-01 | [MULTI-1.0-GATE1-FREEZE-CANDIDATE.md](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md) |
+
+本轮运行：管理员复考已将实际 Task、Run、归档证据与 Usage 关联。Qwen Max 完成，DeepSeek Flash 在请求前被价格门禁拦截，未发送付费请求。代码保持 Phase 2 进行中。跨 Provider 真调用、全部执行入口、全题型和完整权限审计仍待验收。见 [隔离执行证据](evidence/MULTI-P2-01-CROSS-PROVIDER-RETEST.json)。

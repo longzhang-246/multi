@@ -101,6 +101,7 @@ export interface ExamRecord {
   candidateId: string;
   agentIds: string[];
   taskId: string;
+  runId?: string;
   providerId: string;
   providerKind: string;
   modelId: string;
@@ -308,6 +309,7 @@ export class ExamArchive {
   create(input: {
     candidate: ExamCandidate;
     taskId: string;
+    runId?: string;
     answers: ExamAnswer[];
     startedAt?: string;
     bank?: ExamQuestion[];
@@ -324,6 +326,7 @@ export class ExamArchive {
       candidateId: input.candidate.examUnitId,
       agentIds: input.candidate.agentIds,
       taskId: input.taskId,
+      runId: input.runId,
       providerId: input.candidate.providerId,
       providerKind: input.candidate.providerKind,
       modelId: input.candidate.modelId,

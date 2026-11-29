@@ -40,6 +40,14 @@ export function recover(store: StateStore): RecoveryReport {
 
   for (const task of store.state.tasks) {
     if (isTerminal(task.status)) continue;
+    if (task.purpose === 'capability_retest') {
+      if (['Pending', 'Ready', 'Running'].includes(task.status)) {
+        store.setTaskStatus(task.id, 'Blocked', { blockedReason: '上次能力复考中断，需要重新发起' });
+      } else if (task.status === 'Review') {
+        store.setTaskStatus(task.id, 'Failed', { lastError: '能力复考在完成归档确认前中断' });
+      }
+      continue;
+    }
     if (task.status === 'Running') {
       store.setTaskStatus(task.id, 'Ready', {
         lastError: '上次运行中断，已从检查点恢复',
