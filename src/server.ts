@@ -3733,6 +3733,26 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, 404, { error: '未知的编排操作' });
       }
 
+      const continueMatch = /^\/api\/projects\/([^/]+)\/plans\/continue$/.exec(pathname);
+      if (req.method === 'POST' && continueMatch) {
+        const projectId = decodeURIComponent(continueMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        const ready = store.listTasks(projectId).filter((task) => ['Ready', 'Blocked', 'Failed'].includes(task.status));
+        const goal = ready.length
+          ? '继续完成项目「' + project.name + '」未完成的集成与验收，交付并验证真实 exe，不要重做已完成项。'
+          : '继续完成项目「' + project.name + '」未完成的交付。';
+        return writeJson(res, 200, {
+          plan: {
+            id: 'resume_' + Date.now(),
+            goal,
+            summary: '从恢复点继续：' + ready.map((task) => task.title).slice(0, 6).join('、'),
+            tasks: ready.map((task) => ({ id: task.id, title: task.title, status: task.status })),
+            resumedFrom: ready.map((task) => task.id),
+          },
+        });
+      }
+
       if (req.method === 'POST' && pathname === '/api/autonomous/run') {
         let activeProjectId: string | undefined;
         try {
