@@ -381,3 +381,17 @@ html[data-theme="dark"] .app .pulse-label,html[data-theme="dark"] .app .member-l
 
 html[data-theme="dark"] .app .composer .at,html[data-theme="dark"] .app #manageProjectCategories,html[data-theme="dark"] .app .side-actions .btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
 html[data-theme="dark"] .app .composer .at:hover,html[data-theme="dark"] .app #manageProjectCategories:hover{background:var(--ui-surface-3)!important;color:var(--ui-ink)!important}
+
+/* UI-REDESIGN-002: larger top navigation */
+:root{--ui-topbar:62px}
+#mdcRail{padding-left:18px!important;padding-right:16px!important;gap:3px!important}
+.mdc-rail-brand{height:40px!important;padding-right:16px!important;margin-right:10px!important}
+.mdc-rail-brand img{width:30px!important;height:30px!important}
+.mdc-rail-brand b{font-size:14px!important;line-height:1.05!important}
+.mdc-rail-brand small{font-size:8px!important;letter-spacing:.12em!important}
+.mdc-rail-link{min-height:38px!important;padding:0 11px!important;gap:7px!important;font-size:12px!important;font-weight:680!important;line-height:1!important}
+.mdc-rail-link svg{width:18px!important;height:18px!important}
+.mdc-rail-action{min-height:34px!important;padding:0 10px!important;font-size:11px!important;gap:6px!important}
+.mdc-rail-action svg{width:16px!important;height:16px!important}
+@media(max-width:1366px){.mdc-rail-link{font-size:11px!important;padding:0 8px!important;gap:5px!important}.mdc-rail-link svg{width:16px!important;height:16px!important}.mdc-rail-action{font-size:10px!important;padding:0 7px!important}.mdc-rail-brand b{font-size:13px!important}}
+@media(max-width:1120px){.mdc-rail-link{font-size:10.5px!important;padding:0 6px!important}.mdc-rail-action span{display:none!important}}
