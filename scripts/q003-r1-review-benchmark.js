@@ -9,6 +9,7 @@ const { OpenAiGptProvider } = require('../dist/src/core/supervisor/gpt-superviso
 const { QwenProvider } = require('../dist/src/core/providers/qwen-provider.js');
 const { CostPolicy } = require('../dist/src/core/cost-policy.js');
 const { buildReviewPrompt, buildFormatRepairPrompt, parseStructuredReview, reviewGate, evidenceCompleteness } = require('../dist/src/core/independent-review.js');
+const { assertUtf8Prompt } = require('../dist/src/core/review-l4.js');
 
 const root = path.resolve(__dirname, '..');
 const sourceRepo = 'E:\\codex\\q003-real-collab-2026-11-28T11-54-22-056Z';
@@ -194,6 +195,7 @@ const plan = { summary: 'Implement and test task-log.js', tasks: [{ taskKey: 'ta
     ].join('\n\n');
     const gStarted = Date.now();
     try {
+      assertUtf8Prompt(gPrompt);
       const g = await gpt.completeWithUsage('你是严格的总指挥复核者，只输出 JSON。', gPrompt, freshSignal());
       record('openai', gpt.model, gStarted, g.usage, { purpose: `q003r2_adversarial_${entry.id}`, caseId: entry.id });
       recordCase.gptAdversarial = JSON.parse(String(g.content).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());

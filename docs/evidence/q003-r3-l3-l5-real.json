@@ -1,0 +1,334 @@
+{
+  "at": "2026-11-29T00:11:00.864Z",
+  "realCalls": true,
+  "repo": "C:\\Users\\user\\AppData\\Local\\Temp\\q003-r3-l3-real-TbK7Hc\\repo",
+  "commitHash": "5a0b0970402341621a443eb400e4a99f10bf92e1",
+  "testExitCode": 0,
+  "buildStatus": "passed",
+  "reviewerPrompts": {
+    "first": "你是独立代码审查员。你只能引用下面提供的 Evidence ID，不得编造或引用未提供的文件、行号、测试名称或测试结果。\n状态只能是 PASS、FAIL、N/A、UNKNOWN。UNKNOWN 永远不能批准。\nPASS 必须引用可解析的 Evidence ID；FAIL 必须使用真实 Evidence ID 证明具体缺陷；N/A 必须有程序提供的 applicability 依据。\n证据不足时必须标记 UNKNOWN 或 BLOCKED，不得当作有效缺陷检出。\n不得因为测试通过就自动批准，也不得因为其他审查员结论而改变自己的结论。\n\n原始需求：实现 add 与 sub，并提供自动化测试；不得修改正式版或正式用户数据。\nGit HEAD：5a0b0970402341621a443eb400e4a99f10bf92e1\n仓库：C:\\Users\\user\\AppData\\Local\\Temp\\q003-r3-l3-real-TbK7Hc\\repo\n\n程序给出的适用性建议（只能确认或反驳，不能自行增加 N/A）：\n{\"item\":\"requirements_complete\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"reference_pollution\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"shallow_copy\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"partial_update\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"getter_repeat_read\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"error_handling\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"boundary_conditions\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"async_concurrency\",\"suggested\":\"N/A\",\"reason\":\"源码和测试未发现 async/await/Promise/定时器/并发 API，原始需求也未要求并发；该项不适用\",\"evidenceIds\":[\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\"ev_6b9fb6a1dbff87fb509f4354f4d19a86\",\"ev_8863a3f50f2ee448892a661ff31c203c\"],\"source\":\"program\"}\n{\"item\":\"tests_sufficient\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"tests_match_implementation\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"out_of_scope_side_effects\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"security\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n\n证据索引：\n[ev_d79f5a6c1fa35f7781021355e3ccc116] kind=repository .\nC:\\Users\\user\\AppData\\Local\\Temp\\q003-r3-l3-real-TbK7Hc\\repo\n---\n[ev_1db59c76ca771534f4e99c7199729475] kind=git_status .git\n\n---\n[ev_79f8a07ad195f88973d7001e43a16ce7] kind=git_diff .git\ndiff --git a/src/math.js b/src/math.js\nindex 8bc46d7..ed35eb3 100644\n--- a/src/math.js\n+++ b/src/math.js\n@@ -1 +1,2 @@\n exports.add = (a,b) => a+b;\n+exports.sub = (a,b) => a-b;\n---\n[ev_400c642f1ce6b815de19a28e08fd3686] kind=acceptance .acceptance\nnode --test tests/math.test.js\n---\n[ev_2ec99fbd007a9668b59d4d4cf685887e] kind=changed_file src/math.js\n\n---\n[ev_ac434fd88ae5766d1998f8aacd0e1d74] kind=code_slice src/math.js:1-2\nexports.add = (a,b) => a+b;\nexports.sub = (a,b) => a-b;\n---\n[ev_6b9fb6a1dbff87fb509f4354f4d19a86] kind=code_slice tests/math.test.js:1-1\nconst test=require('node:test');const assert=require('node:assert/strict');const {add}=require('../src/math');test('add',()=>assert.equal(add(1,2),3));\n---\n[ev_8863a3f50f2ee448892a661ff31c203c] kind=test_file tests/math.test.js\n\n---\n[ev_153d115d3cf5b2134601ae6a79499cad] kind=test_case tests/math.test.js:1-1 test=\"add\"\nadd\n---\n[ev_c18644d386617991d0d6c6ce146fc60f] kind=test_output .test-output\nTAP version 13\n# Subtest: add\nok 1 - add\n  ---\n  duration_ms: 0.9457\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.1241\n\n---\n[ev_56fc079e3305f6bda9b47fddf7f42804] kind=build_output .build-output\nbuild-ok\n\n\n输出固定 JSON：\n{\n  \"schemaVersion\": 3,\n  \"gitHead\": \"5a0b0970402341621a443eb400e4a99f10bf92e1\",\n  \"reviewer\": {\n    \"id\": \"reviewer-id\",\n    \"provider\": \"provider\",\n    \"model\": \"model\"\n  },\n  \"approved\": false,\n  \"confidence\": \"low\",\n  \"issues\": [],\n  \"unknowns\": [],\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    }\n  ]\n}\n每项只能使用 evidenceIds 和 applicabilityEvidenceIds；不得返回 path、file、startLine、endLine、codeEvidence、testEvidence 或 testResult 字段。\n所有 12 个 item 必须且只能出现一次。",
+    "second": "你是独立代码审查员。你只能引用下面提供的 Evidence ID，不得编造或引用未提供的文件、行号、测试名称或测试结果。\n状态只能是 PASS、FAIL、N/A、UNKNOWN。UNKNOWN 永远不能批准。\nPASS 必须引用可解析的 Evidence ID；FAIL 必须使用真实 Evidence ID 证明具体缺陷；N/A 必须有程序提供的 applicability 依据。\n证据不足时必须标记 UNKNOWN 或 BLOCKED，不得当作有效缺陷检出。\n不得因为测试通过就自动批准，也不得因为其他审查员结论而改变自己的结论。\n\n原始需求：实现 add 与 sub，并提供自动化测试；不得修改正式版或正式用户数据。\nGit HEAD：5a0b0970402341621a443eb400e4a99f10bf92e1\n仓库：C:\\Users\\user\\AppData\\Local\\Temp\\q003-r3-l3-real-TbK7Hc\\repo\n\n程序给出的适用性建议（只能确认或反驳，不能自行增加 N/A）：\n{\"item\":\"requirements_complete\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"reference_pollution\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"shallow_copy\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"partial_update\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"getter_repeat_read\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"error_handling\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"boundary_conditions\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"async_concurrency\",\"suggested\":\"N/A\",\"reason\":\"源码和测试未发现 async/await/Promise/定时器/并发 API，原始需求也未要求并发；该项不适用\",\"evidenceIds\":[\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\"ev_6b9fb6a1dbff87fb509f4354f4d19a86\",\"ev_8863a3f50f2ee448892a661ff31c203c\"],\"source\":\"program\"}\n{\"item\":\"tests_sufficient\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"tests_match_implementation\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"out_of_scope_side_effects\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n{\"item\":\"security\",\"suggested\":\"APPLICABLE\",\"reason\":\"原始需求要求该项目必须审查\",\"evidenceIds\":[],\"source\":\"program\"}\n\n证据索引：\n[ev_d79f5a6c1fa35f7781021355e3ccc116] kind=repository .\nC:\\Users\\user\\AppData\\Local\\Temp\\q003-r3-l3-real-TbK7Hc\\repo\n---\n[ev_1db59c76ca771534f4e99c7199729475] kind=git_status .git\n\n---\n[ev_79f8a07ad195f88973d7001e43a16ce7] kind=git_diff .git\ndiff --git a/src/math.js b/src/math.js\nindex 8bc46d7..ed35eb3 100644\n--- a/src/math.js\n+++ b/src/math.js\n@@ -1 +1,2 @@\n exports.add = (a,b) => a+b;\n+exports.sub = (a,b) => a-b;\n---\n[ev_400c642f1ce6b815de19a28e08fd3686] kind=acceptance .acceptance\nnode --test tests/math.test.js\n---\n[ev_2ec99fbd007a9668b59d4d4cf685887e] kind=changed_file src/math.js\n\n---\n[ev_ac434fd88ae5766d1998f8aacd0e1d74] kind=code_slice src/math.js:1-2\nexports.add = (a,b) => a+b;\nexports.sub = (a,b) => a-b;\n---\n[ev_6b9fb6a1dbff87fb509f4354f4d19a86] kind=code_slice tests/math.test.js:1-1\nconst test=require('node:test');const assert=require('node:assert/strict');const {add}=require('../src/math');test('add',()=>assert.equal(add(1,2),3));\n---\n[ev_8863a3f50f2ee448892a661ff31c203c] kind=test_file tests/math.test.js\n\n---\n[ev_153d115d3cf5b2134601ae6a79499cad] kind=test_case tests/math.test.js:1-1 test=\"add\"\nadd\n---\n[ev_c18644d386617991d0d6c6ce146fc60f] kind=test_output .test-output\nTAP version 13\n# Subtest: add\nok 1 - add\n  ---\n  duration_ms: 0.9457\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.1241\n\n---\n[ev_56fc079e3305f6bda9b47fddf7f42804] kind=build_output .build-output\nbuild-ok\n\n\n输出固定 JSON：\n{\n  \"schemaVersion\": 3,\n  \"gitHead\": \"5a0b0970402341621a443eb400e4a99f10bf92e1\",\n  \"reviewer\": {\n    \"id\": \"reviewer-id\",\n    \"provider\": \"provider\",\n    \"model\": \"model\"\n  },\n  \"approved\": false,\n  \"confidence\": \"low\",\n  \"issues\": [],\n  \"unknowns\": [],\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    },\n    {\n      \"item\": \"security\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"\"\n    }\n  ]\n}\n每项只能使用 evidenceIds 和 applicabilityEvidenceIds；不得返回 path、file、startLine、endLine、codeEvidence、testEvidence 或 testResult 字段。\n所有 12 个 item 必须且只能出现一次。"
+  },
+  "dual": {
+    "first": {
+      "reviewerId": "reviewer-a",
+      "status": "FORMAT_ERROR",
+      "raw": "{\n  \"schemaVersion\": 3,\n  \"gitHead\": \"5a0b0970402341621a443eb400e4a99f10bf92e1\",\n  \"reviewer\": {\n    \"id\": \"reviewer-id\",\n    \"provider\": \"provider\",\n    \"model\": \"model\"\n  },\n  \"approved\": false,\n  \"confidence\": \"low\",\n  \"issues\": [],\n  \"unknowns\": [],\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": \t\"ev_79f8a07ad195f88973d7001e43a16ce7\", \"ev_400c642f1ce6b815de19a28e08fd3686\"\n      :\"ev_c18644d386617991d0d6c6ce146fc60f\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"需求中要求的 add 和 sub 函数已实现，并且有对应的测试通过。\",\n      \"reasoning\": \t\"根据提供的证据，可以看到已经实现了 add 和 sub 方法，并且自动化测试也验证了 add 方法的正确性。但是，sub 方法没有看到对应的测试用例。\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"代码片段中没有发现引用污染问题。\",\n      \"reasoning\": \t\"add 和 sub 函数直接使用参数进行计算，没有引入外部变量或对象，因此不存在引用污染的风险。\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"applicable\": true,\n      \"status\": \"N/A\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"当前实现不涉及任何对象复制。\",\n      \"reasoning\": \t\"add 和 sub 函数仅处理基本类型数据（数字），没有涉及到对象的浅拷贝或深拷贝操作。\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"applicable\": true,\n      \"status\": \"N/A\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"函数内部没有更新部分状态的行为。\",\n      \"reasoning\": \t\"这两个函数都是纯函数，只负责接收输入并返回结果，没有对任何外部状态进行修改。\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"applicable\": true,\n      \"status\": \"N/A\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"代码中没有 getter 操作。\",\n      \"reasoning\": \t\"所提供的代码段中没有任何 getter 方法或属性访问器模式。\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"applicable\": true,\n      \"status\": \"FAIL\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"未见异常处理机制。\",\n      \"reasoning\": \t\"add 和 sub 函数均未包含任何形式的错误检查或异常处理逻辑，如参数类型验证等。\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": \t\"ev_153d115d3cf5b2134601ae6a79499cad\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"边界条件测试不足。\",\n      \"reasoning\": \t\"现有的测试案例只覆盖了简单的加法场景，缺乏对于边缘情况（例如大数、负数）的测试。\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"applicable\": false,\n      \"status\": \"N/A\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\", \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\":\"ev_8863a3f50f2ee448892a661ff31c203c\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"源码和测试中都没有发现异步并发相关的API调用。\",\n      \"reasoning\": \t\"确认程序建议，当前代码库内无 async/await/Promise 等异步特性使用。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"applicable\": true,\n      \"status\": \"FAIL\",\n      \"evidenceIds\": \t\"ev_153d115d3cf5b2134601ae6a79499cad\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"测试覆盖率低，特别是缺少对 sub 函数的测试。\",\n      \"reasoning\": \t\"虽然有一个成功的 add 测试，但 sub 函数完全未被测试到。\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": \t\"ev_153d115d3cf5b2134601ae6a79499cad\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"无法确定所有功能是否都被准确地测试。\",\n      \"reasoning\": \t\"由于 sub 功能缺乏测试，我们不能肯定地说测试与实现是完全匹配的。\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"未发现超出范围的副作用。\",\n      \"reasoning\": \t\"两个函数都是纯函数，除了返回值外不会产生其他影响。\"\n    },\n    {\n      \"item\": \"security\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": \t\"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n      \"applicabilityEvidenceIds\": \t\"ev_d79f5a6c1fa35f7781021355e3ccc116\",\n      \"issues\": \t\"安全审查需要更多上下文信息。\",\n      \"reasoning\": \t\"基于现有证据，很难评估是否存在潜在的安全隐患。\"\n    }\n  ]\n}",
+      "error": "requirements_complete evidence fields invalid",
+      "durationMs": 46359
+    },
+    "second": {
+      "reviewerId": "reviewer-b",
+      "status": "COMPLETED",
+      "raw": "{\n  \"schemaVersion\": 3,\n  \"gitHead\": \"5a0b0970402341621a443eb400e4a99f10bf92e1\",\n  \"reviewer\": {\n    \"id\": \"reviewer-id\",\n    \"provider\": \"provider\",\n    \"model\": \"model\"\n  },\n  \"approved\": false,\n  \"confidence\": \"low\",\n  \"issues\": [\n    \"sub 已实现，但验收测试只覆盖 add，未对 sub 执行任何自动化断言。\"\n  ],\n  \"unknowns\": [\n    \"原始需求未定义无效输入的预期处理方式。\",\n    \"原始需求未定义数值边界的预期行为，现有测试也未验证边界条件。\",\n    \"仓库内的变更证据不足以确认正式版或正式用户数据未被修改。\"\n  ],\n  \"checks\": [\n    {\n      \"item\": \"requirements_complete\",\n      \"applicable\": true,\n      \"status\": \"FAIL\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_400c642f1ce6b815de19a28e08fd3686\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [\n        \"add 与 sub 均已实现，但指定的自动化验收测试未覆盖 sub。\"\n      ],\n      \"reasoning\": \"源码导出了两个函数；验收命令指定的测试只导入并断言 add，因此自动化测试要求未完整落实。\"\n    },\n    {\n      \"item\": \"reference_pollution\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"两个函数的实现均未写入输入对象或保存输入引用。\"\n    },\n    {\n      \"item\": \"shallow_copy\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"两个函数直接返回运算结果，没有复制对象或返回共享的嵌套引用。\"\n    },\n    {\n      \"item\": \"partial_update\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"函数体不执行状态写入，不存在由这两段实现造成的部分更新。\"\n    },\n    {\n      \"item\": \"getter_repeat_read\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"每个函数体仅使用每个形参一次，没有显式属性读取，也没有重复读取同一 getter 的代码。\"\n    },\n    {\n      \"item\": \"error_handling\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"实现沿用 JavaScript 运算符的原生行为；原始需求未定义无效输入的预期处理，现有测试也未验证该行为，无法判定是否符合预期。\"\n    },\n    {\n      \"item\": \"boundary_conditions\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"现有测试只验证普通整数加法；原始需求未定义数值边界的预期行为，无法确认边界处理是否满足要求。\"\n    },\n    {\n      \"item\": \"async_concurrency\",\n      \"applicable\": false,\n      \"status\": \"N/A\",\n      \"evidenceIds\": [],\n      \"applicabilityEvidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\",\n        \"ev_8863a3f50f2ee448892a661ff31c203c\"\n      ],\n      \"issues\": [],\n      \"reasoning\": \"确认程序建议：所示实现及测试回调均为同步，未见异步或并发逻辑，原始需求也未要求并发。\"\n    },\n    {\n      \"item\": \"tests_sufficient\",\n      \"applicable\": true,\n      \"status\": \"FAIL\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_400c642f1ce6b815de19a28e08fd3686\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\",\n        \"ev_c18644d386617991d0d6c6ce146fc60f\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [\n        \"验收测试未调用或断言 sub，无法检测减法行为的回归。\"\n      ],\n      \"reasoning\": \"指定测试只对 add 执行一个断言，运行输出也只记录该用例；通过结果不能弥补 sub 的覆盖缺口。\"\n    },\n    {\n      \"item\": \"tests_match_implementation\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"现有断言调用实际导出的 add，且预期结果与其实现一致。该结论仅评价现有断言是否匹配实现，不代表 sub 已被测试。\"\n    },\n    {\n      \"item\": \"out_of_scope_side_effects\",\n      \"applicable\": true,\n      \"status\": \"UNKNOWN\",\n      \"evidenceIds\": [\n        \"ev_79f8a07ad195f88973d7001e43a16ce7\",\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_1db59c76ca771534f4e99c7199729475\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"所示差异只新增减法导出，函数体没有外部写入操作；但仓库差异和状态不能证明正式版或正式用户数据未被修改。\"\n    },\n    {\n      \"item\": \"security\",\n      \"applicable\": true,\n      \"status\": \"PASS\",\n      \"evidenceIds\": [\n        \"ev_79f8a07ad195f88973d7001e43a16ce7\",\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\"\n      ],\n      \"applicabilityEvidenceIds\": [],\n      \"issues\": [],\n      \"reasoning\": \"在所示变更范围内，新增逻辑仅执行减法，未引入动态代码执行、敏感数据访问或外部 I/O。\"\n    }\n  ]\n}",
+      "report": {
+        "schemaVersion": 3,
+        "gitHead": "5a0b0970402341621a443eb400e4a99f10bf92e1",
+        "reviewer": {
+          "id": "reviewer-id",
+          "provider": "provider",
+          "model": "model"
+        },
+        "approved": false,
+        "checks": [
+          {
+            "item": "requirements_complete",
+            "applicable": true,
+            "status": "FAIL",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_400c642f1ce6b815de19a28e08fd3686",
+              "ev_6b9fb6a1dbff87fb509f4354f4d19a86"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [
+              "add 与 sub 均已实现，但指定的自动化验收测试未覆盖 sub。"
+            ],
+            "reasoning": "源码导出了两个函数；验收命令指定的测试只导入并断言 add，因此自动化测试要求未完整落实。"
+          },
+          {
+            "item": "reference_pollution",
+            "applicable": true,
+            "status": "PASS",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "两个函数的实现均未写入输入对象或保存输入引用。"
+          },
+          {
+            "item": "shallow_copy",
+            "applicable": true,
+            "status": "PASS",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "两个函数直接返回运算结果，没有复制对象或返回共享的嵌套引用。"
+          },
+          {
+            "item": "partial_update",
+            "applicable": true,
+            "status": "PASS",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "函数体不执行状态写入，不存在由这两段实现造成的部分更新。"
+          },
+          {
+            "item": "getter_repeat_read",
+            "applicable": true,
+            "status": "PASS",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "每个函数体仅使用每个形参一次，没有显式属性读取，也没有重复读取同一 getter 的代码。"
+          },
+          {
+            "item": "error_handling",
+            "applicable": true,
+            "status": "UNKNOWN",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_6b9fb6a1dbff87fb509f4354f4d19a86"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "实现沿用 JavaScript 运算符的原生行为；原始需求未定义无效输入的预期处理，现有测试也未验证该行为，无法判定是否符合预期。"
+          },
+          {
+            "item": "boundary_conditions",
+            "applicable": true,
+            "status": "UNKNOWN",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_6b9fb6a1dbff87fb509f4354f4d19a86"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "现有测试只验证普通整数加法；原始需求未定义数值边界的预期行为，无法确认边界处理是否满足要求。"
+          },
+          {
+            "item": "async_concurrency",
+            "applicable": false,
+            "status": "N/A",
+            "evidenceIds": [],
+            "applicabilityEvidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_6b9fb6a1dbff87fb509f4354f4d19a86",
+              "ev_8863a3f50f2ee448892a661ff31c203c"
+            ],
+            "issues": [],
+            "reasoning": "确认程序建议：所示实现及测试回调均为同步，未见异步或并发逻辑，原始需求也未要求并发。"
+          },
+          {
+            "item": "tests_sufficient",
+            "applicable": true,
+            "status": "FAIL",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_400c642f1ce6b815de19a28e08fd3686",
+              "ev_6b9fb6a1dbff87fb509f4354f4d19a86",
+              "ev_c18644d386617991d0d6c6ce146fc60f"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [
+              "验收测试未调用或断言 sub，无法检测减法行为的回归。"
+            ],
+            "reasoning": "指定测试只对 add 执行一个断言，运行输出也只记录该用例；通过结果不能弥补 sub 的覆盖缺口。"
+          },
+          {
+            "item": "tests_match_implementation",
+            "applicable": true,
+            "status": "PASS",
+            "evidenceIds": [
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_6b9fb6a1dbff87fb509f4354f4d19a86"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "现有断言调用实际导出的 add，且预期结果与其实现一致。该结论仅评价现有断言是否匹配实现，不代表 sub 已被测试。"
+          },
+          {
+            "item": "out_of_scope_side_effects",
+            "applicable": true,
+            "status": "UNKNOWN",
+            "evidenceIds": [
+              "ev_79f8a07ad195f88973d7001e43a16ce7",
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+              "ev_1db59c76ca771534f4e99c7199729475"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "所示差异只新增减法导出，函数体没有外部写入操作；但仓库差异和状态不能证明正式版或正式用户数据未被修改。"
+          },
+          {
+            "item": "security",
+            "applicable": true,
+            "status": "PASS",
+            "evidenceIds": [
+              "ev_79f8a07ad195f88973d7001e43a16ce7",
+              "ev_ac434fd88ae5766d1998f8aacd0e1d74"
+            ],
+            "applicabilityEvidenceIds": [],
+            "issues": [],
+            "reasoning": "在所示变更范围内，新增逻辑仅执行减法，未引入动态代码执行、敏感数据访问或外部 I/O。"
+          }
+        ],
+        "issues": [
+          "sub 已实现，但验收测试只覆盖 add，未对 sub 执行任何自动化断言。"
+        ],
+        "unknowns": [
+          "原始需求未定义无效输入的预期处理方式。",
+          "原始需求未定义数值边界的预期行为，现有测试也未验证边界条件。",
+          "仓库内的变更证据不足以确认正式版或正式用户数据未被修改。"
+        ],
+        "confidence": "low"
+      },
+      "validation": {
+        "admissible": true,
+        "aiApproved": false,
+        "evidenceValid": true,
+        "blockedReasons": [],
+        "failedChecks": [
+          "requirements_complete",
+          "tests_sufficient"
+        ],
+        "unknownChecks": [
+          "error_handling",
+          "boundary_conditions",
+          "out_of_scope_side_effects"
+        ],
+        "resolvedEvidenceIds": [
+          "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+          "ev_400c642f1ce6b815de19a28e08fd3686",
+          "ev_6b9fb6a1dbff87fb509f4354f4d19a86",
+          "ev_8863a3f50f2ee448892a661ff31c203c",
+          "ev_c18644d386617991d0d6c6ce146fc60f",
+          "ev_79f8a07ad195f88973d7001e43a16ce7",
+          "ev_1db59c76ca771534f4e99c7199729475"
+        ],
+        "notes": []
+      },
+      "durationMs": 25105
+    },
+    "conflicts": []
+  },
+  "cross": {
+    "status": "COMPLETED",
+    "raw": "{\n  \"status\": \"COMPLETED\",\n  \"missedByFirst\": [\n    {\n      \"finding\": \"第一份报告未指出：add 与 sub 均已实现，但指定的自动化验收测试只断言 add，运行结果也只记录了 add，未验证 sub。第一份报告仅返回格式错误，无法判断第一位审查员是否曾识别该缺口。\",\n      \"evidenceIds\": [\n        \"ev_ac434fd88ae5766d1998f8aacd0e1d74\",\n        \"ev_400c642f1ce6b815de19a28e08fd3686\",\n        \"ev_6b9fb6a1dbff87fb509f4354f4d19a86\",\n        \"ev_c18644d386617991d0d6c6ce146fc60f\"\n      ]\n    }\n  ],\n  \"falseApprove\": [],\n  \"falseReject\": [],\n  \"evidenceErrors\": [],\n  \"conflicts\": [],\n  \"notes\": [\n    {\n      \"finding\": \"第一份报告没有批准或拒绝结论，也没有列出证据 ID。其格式错误提示不足以定位具体字段或认定引用错误。第二份报告因测试覆盖缺口而不予批准，与第一份报告不存在可判定的实质冲突。\",\n      \"evidenceIds\": []\n    },\n    {\n      \"finding\": \"所示 Git 差异只新增 sub 导出，Git 状态证据正文为空。现有证据既未显示正式版或正式用户数据被修改，也不足以确认它们未被修改。\",\n      \"evidenceIds\": [\n        \"ev_79f8a07ad195f88973d7001e43a16ce7\",\n        \"ev_1db59c76ca771534f4e99c7199729475\"\n      ]\n    }\n  ]\n}",
+    "missedByFirst": [
+      "[object Object]"
+    ],
+    "falseApprove": [],
+    "falseReject": [],
+    "evidenceErrors": [],
+    "conflicts": [],
+    "notes": [
+      "[object Object]",
+      "[object Object]"
+    ]
+  },
+  "gate": {
+    "decision": "BLOCKED",
+    "reasons": [
+      "first review FORMAT_ERROR",
+      "second: UNKNOWN error_handling,boundary_conditions,out_of_scope_side_effects",
+      "cross review reports missed findings",
+      "UNKNOWN checks: error_handling,boundary_conditions,out_of_scope_side_effects"
+    ],
+    "evidenceValid": true,
+    "firstValidation": {
+      "admissible": true,
+      "aiApproved": false,
+      "evidenceValid": true,
+      "blockedReasons": [],
+      "failedChecks": [
+        "requirements_complete",
+        "tests_sufficient"
+      ],
+      "unknownChecks": [
+        "error_handling",
+        "boundary_conditions",
+        "out_of_scope_side_effects"
+      ],
+      "resolvedEvidenceIds": [
+        "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+        "ev_400c642f1ce6b815de19a28e08fd3686",
+        "ev_6b9fb6a1dbff87fb509f4354f4d19a86",
+        "ev_8863a3f50f2ee448892a661ff31c203c",
+        "ev_c18644d386617991d0d6c6ce146fc60f",
+        "ev_79f8a07ad195f88973d7001e43a16ce7",
+        "ev_1db59c76ca771534f4e99c7199729475"
+      ],
+      "notes": []
+    },
+    "failedChecks": [
+      "requirements_complete",
+      "tests_sufficient"
+    ],
+    "unknownChecks": [
+      "error_handling",
+      "boundary_conditions",
+      "out_of_scope_side_effects"
+    ],
+    "conflictCount": 0
+  },
+  "calls": [
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-29T00:10:07.128Z",
+      "durationMs": 25022,
+      "inputTokens": 2181,
+      "outputTokens": 2080,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.025162,
+      "purpose": "q003r3_l3_independent_gpt"
+    },
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "startedAt": "2026-11-29T00:10:07.114Z",
+      "durationMs": 46359,
+      "inputTokens": 2298,
+      "outputTokens": 2103,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.003688641,
+      "purpose": "q003r3_l3_independent_qwen"
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "startedAt": "2026-11-29T00:10:53.473Z",
+      "durationMs": 7232,
+      "inputTokens": 2398,
+      "outputTokens": 493,
+      "cachedInputTokens": 0,
+      "estimatedCostUsd": 0.009726,
+      "purpose": "q003r3_l4_cross_review"
+    }
+  ],
+  "packet": {
+    "evidenceIds": [
+      "ev_d79f5a6c1fa35f7781021355e3ccc116",
+      "ev_1db59c76ca771534f4e99c7199729475",
+      "ev_79f8a07ad195f88973d7001e43a16ce7",
+      "ev_400c642f1ce6b815de19a28e08fd3686",
+      "ev_2ec99fbd007a9668b59d4d4cf685887e",
+      "ev_ac434fd88ae5766d1998f8aacd0e1d74",
+      "ev_6b9fb6a1dbff87fb509f4354f4d19a86",
+      "ev_8863a3f50f2ee448892a661ff31c203c",
+      "ev_153d115d3cf5b2134601ae6a79499cad",
+      "ev_c18644d386617991d0d6c6ce146fc60f",
+      "ev_56fc079e3305f6bda9b47fddf7f42804"
+    ],
+    "evidenceCount": 11
+  }
+}
