@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "2.0.1",
+  "gitCommit": "4e87c6b8e9413d4b51f01ea58386eb76e2dcc09f",
+  "builtAt": "2026-11-29T06:00:22.150Z",
+  "installer": "Multi-AI-Studio-2.0.1-win-x64.msi",
+  "installerSha256": "31c78499245f8503f6c7dc7359c1053ad012471c15e6b44006d5814dbf3c3c52",
+  "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
+  "sourceArchiveSha256": "1e839134a677ae610c49e9e42de20461f9e652b044b7b551926837beb2b01103",
+  "status": "CANDIDATE",
+  "tests": {
+    "total": 423,
+    "passed": 423,
+    "failed": 0,
+    "log": "MULTI-1.0-FINAL-REGRESSION.log"
+  },
+  "preview": {
+    "projectId": "",
+    "entrypoint": "",
+    "verified": false
+  },
+  "approvals": [],
+  "installerCommit": "90b8908",
+  "sourceCommit": "4e87c6b",
+  "previewEvidence": "docs/evidence/release-1.0/packaged-smoke.json",
+  "note": "Installer is unsigned and pending BOSS installation; status CANDIDATE."
+}

@@ -394,3 +394,39 @@ BOSS 引用 554fd8d。实际开工提交 be8eded 包含该提交及其后的 Dee
 已核销 CR-012 / REQ-M03-003，冻结验收口径为 27 个单元均有状态、22 完成、5 BLOCKED。逐一对照实际调用原始记录、10 项得分及测试证据，保留 5 项阻塞。该验收基于历史真实执行记录。见 [M03-003 逐项验收证据](evidence/MULTI-REQ-M03-003-ACCEPTANCE.json)。
 
 REQ-M03-004 工程取证检查发现 22 条历史成功记录均未在当前恢复仓库保留对应 Git 对象。历史评分保留，不能用重新制作的提交冒充原始产物。资格考试脚本已在清理临时仓库前保存源码 Git bundle、完整签名证据包及 SHA-256。在独立样例中确认可按原 HEAD 恢复，签名与校验一致，恢复后的测试可复跑。此结果只证明归档机制，缺少新一轮真实岗位考试及独立审查的交付证据。见 [工程证据保留验证](evidence/MULTI-REQ-M03-004-ARTIFACT-RETENTION.json)。
+
+## 十、DeepSeek 接管后的最终施工进度（2026-11-29）
+
+### 已交付
+
+```text
+Phase 4 Live Preview：已实现（HTML/资源/预览会话/iframe）
+Phase 4 BOSS 考试控制：已实现（决策/访问/团队能力/持久化）
+Phase 4 发布中心：已实现（Manifest 读取）
+Phase 3 真实多 AI：DeepSeek + OpenAI 成功，真实修复 1 个缺陷
+Phase 5 MSI：已构建并管理解包
+Phase 5 打包版 Electron：真实启动/鉴权/API/页面冒烟通过
+最终回归：423/423（isolated + parallel）
+```
+
+### 仍待关闭
+
+```text
+5 个考试单元 BLOCKED（历史外部原因，未重考）
+Phase 2 全部组织/岗位/API 鉴权条目未逐条签认
+升级/回滚未对正式安装版执行（保护正式安装，仅管理解包验证）
+安装包未签名
+D3/D4/D7 延后项
+```
+
+### 交付候选
+
+```text
+MSI：Multi-AI-Studio-2.0.1-win-x64.msi
+SHA-256：31c78499245f8503f6c7dc7359c1053ad012471c15e6b44006d5814dbf3c3c52
+源码：Multi-AI-Studio-1.0-source.zip
+源码 SHA-256：1e839134a677ae610c49e9e42de20461f9e652b044b7b551926837beb2b01103
+Release Manifest：release/latest.json（CANDIDATE）
+```
+
+状态：**Release Candidate；等待 BOSS 安装验收，不自行宣布正式发布。**

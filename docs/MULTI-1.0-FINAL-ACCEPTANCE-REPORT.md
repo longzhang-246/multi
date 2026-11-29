@@ -3,9 +3,12 @@
 - 日期：2026-11-29
 - 仓库：`E:\codex\Multi-AI-Studio-recovery`
 - 分支：`feature/multi-1.0-five-stage`
-- 最终源码提交：`90b8908`
+- 最终源码提交：`90b8908`（产品代码）；文档/源码归档提交：`4e87c6b`
 - 安装包版本：`2.0.1`
 - 安装包：`Multi-AI-Studio-2.0.1-win-x64.msi`
+- Release Manifest：`release/latest.json`
+- 源码归档 SHA-256：`1e839134a677ae610c49e9e42de20461f9e652b044b7b551926837beb2b01103`
+- Git 历史 bundle SHA-256：`697a437e6a56a0ab1db5592ef10259007171cb4168b8b68f7a7471db19c9aa85`
 - 性质：**Release Candidate，交 BOSS 本人安装验收；未自行宣布正式发布**
 
 ## 一、接管现场

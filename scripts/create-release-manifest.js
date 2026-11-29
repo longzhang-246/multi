@@ -15,7 +15,8 @@ if (!version || !installer || !sourceArchive || !testLog) {
 }
 const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const commit = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-const tests = fs.readFileSync(testLog, 'utf8');
+const testBytes = fs.readFileSync(testLog);
+const tests = (testBytes[0] === 0xff && testBytes[1] === 0xfe ? testBytes.toString('utf16le') : testBytes.toString('utf8')).replace(/\0/g, '');
 const testCounts = [...tests.matchAll(/# tests (\d+)/g)].map((match) => Number(match[1]));
 const passCounts = [...tests.matchAll(/# pass (\d+)/g)].map((match) => Number(match[1]));
 const failCounts = [...tests.matchAll(/# fail (\d+)/g)].map((match) => Number(match[1]));
@@ -35,7 +36,7 @@ const manifest = {
   sourceArchiveSha256: sha256(sourceArchive),
   status,
   tests: { total, passed, failed, log: path.basename(testLog) },
-  preview: { projectId: previewProject || '', entrypoint: previewEntry || '', verified: Boolean(previewProject) },
+  preview: { projectId: previewProject && previewProject !== '__none__' ? previewProject : '', entrypoint: previewEntry && previewEntry !== '__none__' ? previewEntry : '', verified: Boolean(previewProject && previewProject !== '__none__') },
   approvals: [],
 };
 const target = path.join(releaseDir, `${version}-${commit.slice(0, 12)}.json`);
