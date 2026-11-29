@@ -13,8 +13,13 @@ const allIds = [...original.requirements.map((r) => r.id), ...new Set(supplement
 const checks = [];
 const check = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail });
 check('backlog schemaVersion=1', backlog.schemaVersion === 1, backlog.schemaVersion);
-check('stage1 status blocked or awaiting BOSS', ['AWAITING_BOSS','BLOCKED'].includes(backlog.stage1Status), backlog.stage1Status);
-check('stage1 records blocking reasons', Array.isArray(backlog.stage1BlockingReasons) && backlog.stage1BlockingReasons.length > 0, backlog.stage1BlockingReasons);
+const accepted = backlog.stage1Status === 'ACCEPTED';
+check('stage1 status is recognized', ['ACCEPTED', 'AWAITING_BOSS', 'BLOCKED'].includes(backlog.stage1Status), backlog.stage1Status);
+if (accepted) {
+  const freeze = backlog.gate1Freeze;
+  check('accepted stage1 has BOSS freeze evidence', freeze?.status === 'FROZEN' && freeze.approvedBy === 'BOSS' && Boolean(freeze.source) && Boolean(freeze.baseline) && Boolean(freeze.candidateCommit), freeze);
+}
+check('stage1 records blocking reasons', Array.isArray(backlog.stage1BlockingReasons) && (accepted ? backlog.stage1BlockingReasons.length === 0 : backlog.stage1BlockingReasons.length > 0), backlog.stage1BlockingReasons);
 check('requirements total=87', backlog.requirements.total === 87 && allIds.length === 87, { total: backlog.requirements.total, uniqueIds: allIds.length });
 check('five stages present', Object.keys(backlog.stages).sort().join(',') === '1,2,3,4,5', Object.keys(backlog.stages));
 check('package count=15', backlog.packages.length === 15, backlog.packages.length);
@@ -56,7 +61,7 @@ check('20 known issues mapped to stages', Array.isArray(backlog.issueMapping) &&
 check('issue stage ids 1..5', Array.isArray(backlog.issueMapping) && backlog.issueMapping.every((x) => Number.isInteger(x.stage) && x.stage >= 1 && x.stage <= 5), backlog.issueMapping?.map((x) => x.stage));
 
 check('4 known dependency cycles recorded', backlog.cycles === 4, backlog.cycles);
-check('phase1 has blocked BOSS task', backlog.phase1Tasks.some((t) => t.status === 'BLOCKED' && /BOSS/i.test(t.title)), backlog.phase1Tasks);
+check('phase1 freeze task matches acceptance status', backlog.phase1Tasks.some((t) => t.id === 'P1-T06' && t.status === (accepted ? 'DONE' : 'BLOCKED')), backlog.phase1Tasks);
 check('phase1 regression task done', backlog.phase1Tasks.some((t) => t.status === 'DONE' && /回归|测试/i.test(t.title)), backlog.phase1Tasks);
 const stageTotals = Object.values(backlog.stages).reduce((n, s) => n + s.requirements, 0);
 check('canonical unique scopes=78', backlog.canonical?.total === 78 && backlog.canonical?.scopes?.length === 78, backlog.canonical?.total);

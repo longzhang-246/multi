@@ -3,6 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+const backlogPath = path.join(root, 'docs', 'evidence', 'MULTI-1.0-PHASE1-BACKLOG.json');
+if (fs.existsSync(backlogPath) && JSON.parse(fs.readFileSync(backlogPath, 'utf8')).gate1Freeze?.status === 'FROZEN') {
+  throw new Error('The original backlog generator cannot overwrite a frozen baseline');
+}
 const req = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'evidence', 'MULTI-REQ-001-requirements.json'), 'utf8'));
 const supplements = [
   { id:'REQ-M01-007', system:'M01', title:'完整真实项目交付与BOSS验收', source:'USER', status:'NOT_STARTED', layer:'L1', bossApproved:false },

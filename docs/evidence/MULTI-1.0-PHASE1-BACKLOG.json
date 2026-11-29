@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-11-29T03:15:46.169Z",
   "baselineHead": "4119f61",
-  "stage1Status": "AWAITING_BOSS",
+  "stage1Status": "ACCEPTED",
   "requirements": {
     "orig": 77,
     "supplements": 10,
@@ -491,8 +491,8 @@
     {
       "id": "P1-T06",
       "title": "BOSS确认并冻结需求",
-      "status": "BLOCKED",
-      "detail": "D1/D2/D5/D6 已确认；D3/D4/D7 延后；仍需 BOSS 阶段1最终签认与 GATE1 冻结检查"
+      "status": "DONE",
+      "detail": "BOSS 在 FINAL V1.0 总指令中批准冻结候选版本，并授权自动执行 GATE2 技术准入。"
     },
     {
       "id": "P1-T07",
@@ -501,13 +501,10 @@
       "detail": "修复 WorkerSupervisor 环境竞态与 Git config 测试竞态；隔离运行器 411/411 通过"
     }
   ],
-  "stage1BlockingReasons": [
-    "BOSS_FINAL_ACCEPTANCE_PENDING",
-    "GATE1_NOT_FROZEN"
-  ],
+  "stage1BlockingReasons": [],
   "phase1TaskCounts": {
-    "DONE": 6,
-    "BLOCKED": 1
+    "DONE": 7,
+    "BLOCKED": 0
   },
   "issueMapping": [
     {
@@ -1367,5 +1364,18 @@
     "openRaw": 71,
     "workPackages": 15
   },
-  "stage1Substatus": "FINAL_ACCEPTANCE_PENDING"
+  "stage1Substatus": "FINAL_ACCEPTANCE_PENDING",
+  "gate1Freeze": {
+    "status": "FROZEN",
+    "approvedBy": "BOSS",
+    "source": "全系统五阶段连续施工总指令 FINAL V1.0",
+    "baseline": "REQ-BASELINE-1.0-rc.1",
+    "candidateCommit": "9842b31",
+    "automaticGate2Authorized": true,
+    "deferredDecisions": [
+      "D3",
+      "D4",
+      "D7"
+    ]
+  }
 }
