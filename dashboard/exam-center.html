@@ -23,6 +23,24 @@ th,td{border-bottom:1px solid #e5e7eb;padding:9px;text-align:left}th{background:
   <tbody id="rows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody></table>
 </main>
 <script>
+function escapeHtml(value) {
+  return String(value ?? '—').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]);
+}
+
+function renderHistory(unit) {
+  if (!unit.historyCount) return '—';
+  const attempts = unit.history.map(attempt => {
+    const dimensions = Object.entries(attempt.dimensions)
+      .map(([name, score]) => escapeHtml(name) + ' ' + escapeHtml(score)).join(' · ');
+    return '<li>' + [attempt.completedAt, attempt.status, attempt.score,
+      attempt.examId, attempt.taskId].map(escapeHtml).join(' · ') +
+      (dimensions ? '<br>' + dimensions : '') + '</li>';
+  }).join('');
+  return '<details><summary>' + escapeHtml(unit.historyCount) +
+    ' 次考试</summary><ol>' + attempts + '</ol></details>';
+}
 async function load(){
   const cards=document.getElementById('cards'), rows=document.getElementById('rows');
   try{
@@ -30,8 +48,8 @@ async function load(){
     const data=await res.json();
     const s=data.summary||{};
     cards.innerHTML=[['已接入执行单元',s.total],['已完成',s.completed],['失败',s.failed],['阻塞',s.blocked],['待 BOSS 确认',s.pendingBoss]].map(([k,v])=>`<div class="card"><span class="muted">${k}</span><b>${v??0}</b></div>`).join('');
-    rows.innerHTML=(data.units||[]).map(u=>`<tr><td>${u.examUnitId}</td><td>${u.providerKind}</td><td>${u.modelId}</td><td>${u.executionMode}</td><td><span class="pill ${u.status}">${u.status}</span></td><td>${u.score==null?'—':u.score}</td><td class="detail">${(u.strongest||[]).join(', ')}</td><td class="detail">${(u.weakest||[]).join(', ')}</td><td>${u.historyCount}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">暂无考试记录</td></tr>';
-  }catch(e){rows.innerHTML=`<tr><td colspan="9" class="empty">加载失败：${e.message}</td></tr>`;}
+    rows.innerHTML=(data.units||[]).map(u=>`<tr><td>${escapeHtml(u.examUnitId)}</td><td>${escapeHtml(u.providerKind)}</td><td>${escapeHtml(u.modelId)}</td><td>${escapeHtml(u.executionMode)}</td><td><span class="pill ${escapeHtml(u.status)}">${escapeHtml(u.status)}</span></td><td>${escapeHtml(u.score)}</td><td class="detail">${escapeHtml((u.strongest||[]).join(', '))}</td><td class="detail">${escapeHtml((u.weakest||[]).join(', '))}</td><td>${renderHistory(u)}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">暂无考试记录</td></tr>';
+  }catch(e){rows.innerHTML=`<tr><td colspan="9" class="empty">加载失败：${escapeHtml(e.message)}</td></tr>`;}
 }
 load();
 </script>

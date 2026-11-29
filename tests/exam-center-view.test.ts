@@ -23,6 +23,10 @@ test('exam center groups latest attempts without auto-assigning BOSS decisions',
   assert.equal(view.units[0].status, 'COMPLETED');
   assert.equal(view.units[0].historyCount, 2);
   assert.equal(view.units[0].score, 92.4);
+  assert.deepEqual(view.units[0].history, [
+    { examId: 'e0', taskId: 't0', completedAt: null, status: 'BLOCKED', score: null, dimensions: {} },
+    { examId: 'e1', taskId: 't1', completedAt: null, status: 'COMPLETED', score: 92.4, dimensions: { development: 100 } },
+  ]);
   assert.equal(view.units[1].status, 'FAILED');
   assert.equal(view.units[2].status, 'NOT_EXAMINED');
   assert.ok(view.units.every((unit) => unit.bossDecision === 'PENDING' && unit.access === 'UNASSIGNED'));

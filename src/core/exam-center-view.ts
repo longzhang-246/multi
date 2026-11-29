@@ -1,3 +1,12 @@
+export interface ExamCenterAttempt {
+  examId: string | null;
+  taskId: string | null;
+  completedAt: string | null;
+  status: string;
+  score: number | null;
+  dimensions: Record<string, number>;
+}
+
 export interface ExamCenterUnit {
   examUnitId: string;
   providerId: string;
@@ -11,6 +20,7 @@ export interface ExamCenterUnit {
   weakest: string[];
   dimensions: Record<string, number>;
   historyCount: number;
+  history: ExamCenterAttempt[];
   latestTaskId: string | null;
   latestExamId: string | null;
   bossDecision: 'PENDING';
@@ -36,7 +46,7 @@ export function buildExamCenterView(inventory: any, records: any[]): ExamCenterV
   const view: ExamCenterUnit[] = units.map((unit: any) => {
     const attempts = history.filter((record) => record.candidateId === unit.examUnitId);
     const latest = attempts[attempts.length - 1];
-    const dimensions = latest?.capabilityProfile?.dimensions || {};
+    const latestProfile = latest?.status === 'BLOCKED' ? null : latest?.capabilityProfile;
     return {
       examUnitId: unit.examUnitId,
       providerId: unit.providerId,
@@ -45,11 +55,19 @@ export function buildExamCenterView(inventory: any, records: any[]): ExamCenterV
       executionMode: unit.executionMode,
       agentIds: unit.agentIds || [],
       status: latest?.status || 'NOT_EXAMINED',
-      score: latest?.scoring?.total ?? null,
-      strongest: latest?.capabilityProfile?.strongest || [],
-      weakest: latest?.capabilityProfile?.weakest || [],
-      dimensions,
+      score: latest?.status === 'BLOCKED' ? null : latest?.scoring?.total ?? null,
+      strongest: latestProfile?.strongest || [],
+      weakest: latestProfile?.weakest || [],
+      dimensions: latestProfile?.dimensions || {},
       historyCount: attempts.length,
+      history: attempts.map((attempt) => ({
+        examId: attempt.examId || null,
+        taskId: attempt.taskId || null,
+        completedAt: attempt.completedAt || null,
+        status: attempt.status,
+        score: attempt.status === 'BLOCKED' ? null : attempt.scoring?.total ?? null,
+        dimensions: attempt.status === 'BLOCKED' ? {} : attempt.capabilityProfile?.dimensions || {},
+      })),
       latestTaskId: latest?.taskId || null,
       latestExamId: latest?.examId || null,
       bossDecision: 'PENDING',

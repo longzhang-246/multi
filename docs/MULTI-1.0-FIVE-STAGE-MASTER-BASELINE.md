@@ -103,25 +103,14 @@ D7 DEFERRED（阶段5最终验收前）
 已完成（DONE）：16
 未完全完成：62/78（原始 71/87）
 工作包：15
-阶段1任务：6 DONE / 1 BLOCKED（BOSS 最终验收）
+阶段1任务：7 DONE / 0 BLOCKED
 阶段1全量回归：两次 411/411
 GATE1：FROZEN（BOSS FINAL V1.0 总指令）
 ```
 
-### 阶段2保持 NOT STARTED 的证据
+### 阶段2进度
 
-```text
-阶段2：NOT STARTED
-正式准入模块：0
-阶段2代码/配置修改：0
-阶段2分支：无
-阶段2施工 commit：无
-```
-
-- 当前分支只有阶段1基线与整改提交；
-- 未启动任何 WP-P2 工作包；
-- 未批准 D3/D4/D7；
-- 未自动任命、未发布、未调用付费 Provider。
+WP-P2-01 已开始，完成考试历史的只读展示。其他工作包见统一总进度。
 
 ## 四、20 个既有问题的阶段归属
 
@@ -229,14 +218,14 @@ docs/evidence/MULTI-1.0-PHASE1-VALIDATION.json
 
 本节为五阶段施工进度入口。Phase 1 冻结候选、权限登记与补充验收标准见 [GATE1 冻结候选清单](MULTI-1.0-GATE1-FREEZE-CANDIDATE.md)。BOSS 在 FINAL V1.0 总指令批准冻结 REQ-BASELINE-1.0-rc.1（候选提交 9842b31）并授权自动 GATE2 技术检查。Phase 1 共 7 项，完成 7 项，阻塞 0 项。现有两份回归日志各记录 411 通过、0 失败，构建和修复对应 ca3b1ca。冻结批准见阶段1 JSON 台账中的 gate1Freeze 记录。
 
-Phase 2～5 分别有 5、4、2、1 个工作包，当前阶段准入完成数均为 0，全部等待上游准入。历史实现状态继续由既有台账追踪。本轮各后续工作包的生产代码、测试、运行证据和 Git 提交为空。Codex 为主实施人，AI 岗位由 BOSS 决定。
+Phase 2～5 分别有 5、4、2、1 个工作包。Phase 2 当前 1 项进行中、0 项完成。其余各包按依赖核查技术准入。历史实现状态继续由既有台账追踪。Codex 为主实施人，AI 岗位由 BOSS 决定。
 
 | 工作包 | 当前状态 | 负责人 | 代码、测试、Evidence、Git | 阻塞及下一步 |
 |---|---|---|---|---|
 | WP-P1-01 需求台账与L1/L2/L3治理 | 已签认 | Codex / BOSS | 阶段1报告、冻结候选及 ca3b1ca 回归证据 | P1-T06 已关闭 |
 | WP-P1-02 项目记忆的需求引用边界 | 已签认 | Codex / BOSS | 阶段1报告、冻结候选及 ca3b1ca 回归证据 | P1-T06 已关闭 |
 | WP-P1-03 重复模块/重复需求收口 | 已签认 | Codex / BOSS | 阶段1报告、冻结候选及 ca3b1ca 回归证据 | P1-T06 已关闭 |
-| WP-P2-01 考试、档案与能力控制 | 未准入 | Codex | 待施工 | WP-P1-01；核对 GATE2 准入后执行 |
+| WP-P2-01 考试、档案与能力控制 | 进行中 | Codex | 考试历史视图、API 与专项测试；[Electron 实测](evidence/MULTI-P2-01-EXAM-HISTORY-SMOKE.json) | 只读历史展示复用现有 API 和归档，测试在临时环境运行；下一步完成考试执行及能力控制 |
 | WP-P2-02 组织岗位与BOSS任命 | 未准入 | Codex | 待施工 | WP-P2-01；核对 GATE2 准入后执行 |
 | WP-P2-03 Task/Run与统一任务中心 | 未准入 | Codex | 待施工 | WP-P2-04；核对 GATE2 准入后执行 |
 | WP-P2-04 权限、日志、安全与provenance | 未准入 | Codex | 待施工 | WP-P1-01；核对 GATE2 准入后执行 |
