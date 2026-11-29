@@ -119,6 +119,8 @@ SHA-256：ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca
 
 ## 六、仍未关闭 / 未验证
 
+完整例外清单见 `docs/MULTI-1.0-RELEASE-EXCEPTIONS.md`。
+
 1. **5 个考试单元 BLOCKED**（Qwen Turbo 429、Codex CLI 不支持、WorkBuddy Auto/GLM-5.1、Kimi 截断）仍保留，不能当 FAILED/COMPLETED。
 2. **Phase 2 的完整组织/岗位/API 鉴权矩阵**没有逐条重新签认；已有机制和测试通过，但不虚报全部 78 项关闭。
 3. **升级/回滚**：2.1.0 已实际覆盖安装；旧 2.0.1 备份程序能在同一正式数据副本上启动。未执行 MSI 卸载降级流程。

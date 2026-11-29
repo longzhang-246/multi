@@ -6,7 +6,7 @@
   "installer": "Multi-AI-Studio-2.1.0-win-x64.msi",
   "installerSha256": "ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca",
   "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
-  "sourceArchiveSha256": "-",
+  "sourceArchiveSha256": "b3c8648bff0d30f10ed911a52a1768f640022657b8382865a07d83b06f1c493b",
   "status": "CANDIDATE",
   "tests": {
     "total": 423,
