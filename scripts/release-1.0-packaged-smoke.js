@@ -74,6 +74,8 @@ async function main() {
   const token = await waitFor('desktop auth token', () => evaluate('window.mdcAuth?.getToken?.()'));
   report.checks.push({ name: 'desktop group-chat page', ok: Boolean(body), url: tab.url });
   report.checks.push({ name: 'desktop auth injection', ok: Boolean(token), tokenLength: token.length });
+  const startTaskVisible = await evaluate('!!document.querySelector("#startTask") && !document.querySelector("#startTask").hidden');
+  report.checks.push({ name: 'start-task button', ok: startTaskVisible });
   const api = async (route) => evaluate(`(async()=>{const r=await fetch(${JSON.stringify('/api/' + route)},{headers:{'x-mdc-token':${JSON.stringify(token)}}});return {status:r.status,data:await r.json()};})()`);
   for (const [name, route] of [['health', 'health'], ['projects', 'projects'], ['exams', 'exams'], ['releases', 'releases']]) {
     const result = await api(route);

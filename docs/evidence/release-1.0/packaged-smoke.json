@@ -1,34 +1,38 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T06:26:28.815Z",
-  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-cF8FbU",
+  "startedAt": "2026-11-29T07:13:24.312Z",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-mcYJkk",
   "pages": [
     {
       "page": "preview.html",
       "title": "成品预览 · Multi-AI Studio",
-      "url": "http://127.0.0.1:60496/preview.html"
+      "url": "http://127.0.0.1:63303/preview.html"
     },
     {
       "page": "release-center.html",
       "title": "发布中心 · Multi-AI Studio",
-      "url": "http://127.0.0.1:60496/release-center.html"
+      "url": "http://127.0.0.1:63303/release-center.html"
     },
     {
       "page": "exam-center.html",
       "title": "AI 能力考试中心 · Multi-AI Studio",
-      "url": "http://127.0.0.1:60496/exam-center.html"
+      "url": "http://127.0.0.1:63303/exam-center.html"
     }
   ],
   "checks": [
     {
       "name": "desktop group-chat page",
       "ok": true,
-      "url": "http://127.0.0.1:60496/group-chat.html"
+      "url": "http://127.0.0.1:63303/group-chat.html"
     },
     {
       "name": "desktop auth injection",
       "ok": true,
       "tokenLength": 43
+    },
+    {
+      "name": "start-task button",
+      "ok": true
     },
     {
       "name": "api health",
@@ -52,7 +56,7 @@
     }
   ],
   "errors": [
-    "DevTools listening on ws://127.0.0.1:60491/devtools/browser/16207048-e5dc-4c15-a716-6ccd413433ef"
+    "DevTools listening on ws://127.0.0.1:63285/devtools/browser/12fe24cf-9074-4b2d-8d54-4d19569ddda9"
   ],
   "images": [
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-home.png",
@@ -61,8 +65,8 @@
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-exam-center.png"
   ],
   "tab": {
-    "url": "http://127.0.0.1:60496/group-chat.html",
-    "title": "127.0.0.1:60496/group-chat.html"
+    "url": "http://127.0.0.1:63303/group-chat.html",
+    "title": ""
   },
-  "finishedAt": "2026-11-29T06:26:32.546Z"
+  "finishedAt": "2026-11-29T07:13:28.244Z"
 }
