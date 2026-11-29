@@ -1,6 +1,6 @@
-# MULTI-UI-REDESIGN-001 — UI 缺陷与验收边界
+# MULTI-UI-REDESIGN-002 — UI 缺陷与验收边界
 
-- 分支：`feature/multi-ui-redesign-001`
+- 分支：`feature/multi-ui-redesign-002`
 - 基线：`e369712`（2.1.3）
 - 状态：**待 BOSS 验收**，未打包、未覆盖正式安装版
 

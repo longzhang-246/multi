@@ -1,6 +1,6 @@
-# MULTI-UI-REDESIGN-001 — 最终验收报告
+# MULTI-UI-REDESIGN-002 — 最终验收报告
 
-- 分支：`feature/multi-ui-redesign-001`
+- 分支：`feature/multi-ui-redesign-002`
 - 基线：`e369712`（Multi 2.1.3）
 - 状态：**WAITING_BOSS_REVIEW**（未打包、未安装、未覆盖正式版）
 - 日期：2026-11-29
@@ -73,7 +73,7 @@ docs/evidence/ui-redesign/
 
 ```text
 docs/MULTI-UI-FEATURE-TRACEABILITY.md
-docs/MULTI-UI-REDESIGN-001-DEFECTS.md
+docs/MULTI-UI-REDESIGN-002-DEFECTS.md
 ```
 
 ## 4. 测试
@@ -115,6 +115,6 @@ node --test dist/tests/ui-redesign.test.js
 ## 7. 结论
 
 - UI 代码、设计系统、导航、浅深色、四分辨率、Electron 实测已完成；
-- **不标记 MULTI-UI-REDESIGN-001 为 DONE**：5 个旧模块和“旧页面只换肤”仍需 BOSS 验收意见；
+- **不标记 MULTI-UI-REDESIGN-002 为 DONE**：5 个旧模块和“旧页面只换肤”仍需 BOSS 验收意见；
 - 未生成 MSI，未覆盖正式安装版；
 - 回滚：切回 `feature/multi-1.0-five-stage` 即可保留原 2.1.3 行为。

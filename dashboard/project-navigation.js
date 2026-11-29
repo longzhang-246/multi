@@ -17,7 +17,8 @@
   closeMobile.type = 'button';
   closeMobile.className = 'btn project-mobile-close';
   closeMobile.textContent = '收起';
-  sidebar.querySelector('.brand').append(closeMobile);
+  const sidebarBrand = sidebar.querySelector('.brand');
+  if (sidebarBrand) sidebarBrand.append(closeMobile);
 
   const dialog = document.createElement('dialog');
   dialog.id = 'projectCategoriesDialog';

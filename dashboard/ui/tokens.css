@@ -329,3 +329,15 @@ html[data-theme="dark"] .app .section-head button{background:var(--ui-surface-2)
 
 
 @media(max-width:1600px){.chat-head .head-actions{gap:4px!important}.chat-head .head-actions .icon-btn,.chat-head .head-actions .flow-toggle{width:auto!important;height:29px!important;min-width:0!important;padding:0 6px!important;font-size:9px!important;gap:3px!important}.chat-head .head-actions .icon-btn .ic,.chat-head .head-actions .flow-toggle .ic{width:11px!important;height:11px!important}}
+
+body.mdc-app-page .sidebar .brand{display:none!important}
+body.mdc-app-page .sidebar{padding-top:16px!important}
+.composer .composer-top{flex-wrap:wrap!important;align-items:center!important;row-gap:5px!important}
+.composer .composer-top .regen-plan{background:transparent!important;border:0!important;color:var(--ui-muted)!important;padding:2px 4px!important;font-size:9px!important;box-shadow:none!important}
+.composer .composer-top .regen-plan:hover{color:var(--ui-ink)!important;background:var(--ui-surface-2)!important}
+.composer .composer-top .hint{margin-left:auto!important;font-size:9px!important}
+.composer .composer-top #startTask{flex:none!important;background:var(--ui-accent-soft)!important;border:1px solid rgba(47,111,237,.32)!important;color:var(--ui-accent)!important;box-shadow:none!important;padding:4px 9px!important;border-radius:6px!important;font-size:9px!important;font-weight:750!important;height:25px!important}
+.composer .composer-bottom{padding-top:3px!important}
+.composer .composer-bottom .send{background:var(--ui-accent)!important;color:#fff!important}
+.composer:focus-within{border-color:rgba(47,111,237,.45)!important;box-shadow:0 0 0 3px rgba(47,111,237,.08)!important}
+#input:focus,#input:focus-visible{outline:none!important;box-shadow:none!important}
