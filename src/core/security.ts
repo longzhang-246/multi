@@ -160,6 +160,11 @@ export function classifyCommand(spec: CommandSpec): {
   return { allowed: false, requiresApproval: true, risk: 'high', reason: `命令未授权: ${base}` };
 }
 
+/** Names exposed to planners/agents so capability expectations match the executor. */
+export function allowedCommandNames(): string[] {
+  return [...ALLOWED_FILES].filter((name) => !name.endsWith('.exe') && !name.endsWith('.cmd'));
+}
+
 export function assertCommandAllowed(spec: CommandSpec): void {
   const result = classifyCommand(spec);
   if (!result.allowed) throw new SecurityError(result.reason || '命令被拒绝', 'command');

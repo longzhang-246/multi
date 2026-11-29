@@ -3,6 +3,7 @@ import { newId, nowIso } from './store';
 import { DevelopmentPlan, PlannedTask, RepoScan } from './planner';
 import { Project, ProviderKind, Task } from './types';
 import { modelFor } from './model-config';
+import { allowedCommandNames } from './security';
 import {
   approvalFromFindings,
   formatFinding,
@@ -113,6 +114,7 @@ export class DeepSeekPlanner {
       "简单工具控制任务数。同一个 HTML 的界面、逻辑和样式交给一个实施者；仅独立文件或独立成果才并行。根据用户需求填 functionalCases，每条写可运行的操作和预期结果，覆盖主要功能及合理的异常输入。",
       '{"summary":"计划摘要","functionalCases":["可执行的输入、操作和预期结果"],"assumptions":["..."],"risks":["..."],"tasks":[{"key":"work-1","title":"...","description":"...","role":"worker","fileClaims":["src/x.js"],"dependsOn":[],"acceptance":"..."}]}',
       '要求：任务必须能并行执行；fileClaims 必须具体；不要让两个无依赖任务声明同一文件；不要编造不存在的技术栈；至少一个集成任务不是必须，由编排器创建。',
+      `执行环境只允许这些本地命令：${allowedCommandNames().join('、')}。禁止假设可以运行 shell、powershell、curl、wget 或未列出的命令；需要打包 exe 时只使用 pyinstaller。若命令被权限拒绝，任务必须标记 blocked 并说明缺少权限，禁止重复尝试同一命令。`,
     ].join('\n');
     const result = await this.client.complete(
       '你是 Strict JSON 软件开发规划器，只输出 JSON。',
