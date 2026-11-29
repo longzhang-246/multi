@@ -1,0 +1,25 @@
+﻿{
+    "version":  "2.2.0",
+    "gitCommit":  "4b3b8b5609a4d9e0545a806d551ce260f2a9246d",
+    "builtAt":  "2026-11-29T09:00:54.0589894Z",
+    "installer":  "E:\\codex\\multi-1.0-release\\dist-ui-002\\Multi-AI-Studio-2.2.0-win-x64.msi",
+    "installerSha256":  "b6e6d41f7eadbfa0f24cea66be3c9084c77a528eb8df010995227a2fb981b18f",
+    "bytes":  223058356,
+    "signature":  "NotSigned",
+    "installExitCode":  0,
+    "installedAt":  "2026-11-29T09:07:13.6537825Z",
+    "installRoot":  "C:\\Users\\user\\AppData\\Local\\Programs\\Multi-AI Studio",
+    "installedVersion":  "2.2.0",
+    "desktopShortcut":  "C:\\Users\\user\\Desktop\\Multi.lnk",
+    "desktopShortcutTarget":  "C:\\Users\\user\\AppData\\Local\\Programs\\Multi-AI Studio\\Multi-AI Studio.exe",
+    "launchedFromShortcut":  true,
+    "dataBackup":  "E:\\codex\\multi-1.0-release\\backup-before-2.2.0-20261129-170111",
+    "tests":  {
+                  "total":  428,
+                  "parallel":  407,
+                  "isolated":  21,
+                  "failed":  0,
+                  "log":  "E:\\codex\\Multi-AI-Studio-recovery\\MULTI-UI-002-FINAL-REGRESSION.log"
+              },
+    "status":  "INSTALLED"
+}
