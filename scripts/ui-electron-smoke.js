@@ -73,6 +73,13 @@ async function main() {
   await waitFor('app ready', () => evaluate('document.body.innerText.includes("我的项目") && !!document.querySelector("#mdcRail")'));
   report.checks.push({ name: 'global navigation rail', ok: true });
   report.checks.push({ name: 'start-task button', ok: await evaluate('!!document.querySelector("#startTask")') });
+  await evaluate('document.querySelector("#livePreviewToggle")?.click()');
+  await delay(450);
+  const previewOpen = await evaluate('!!document.querySelector("#liveProjectPreview")?.open');
+  const previewBg = await evaluate('document.querySelector("#liveProjectPreview") ? getComputedStyle(document.querySelector("#liveProjectPreview")).backgroundColor : ""');
+  report.checks.push({ name: 'live preview dialog', ok: previewOpen, background: previewBg });
+  await screenshot('live-preview-modal');
+  await evaluate('document.querySelector("#liveProjectPreview")?.close()');
   const pages = [
     ['group-chat.html', '工作台'], ['team-center.html', 'AI 团队中心'], ['exam-center.html', 'AI 能力考试中心'],
     ['task-center.html', '任务中心'], ['quality-center.html', '质量与审查中心'], ['context-center.html', '上下文与记忆中心'],

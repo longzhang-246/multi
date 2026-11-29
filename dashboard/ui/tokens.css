@@ -275,3 +275,31 @@ html[data-theme="dark"] .app .plan-lead b,html[data-theme="dark"] .app .exec-row
 
 html[data-theme="dark"] .app .sidebar .search,html[data-theme="dark"] .app .sidebar .more,html[data-theme="dark"] .app .sidebar .side-foot .btn,html[data-theme="dark"] .app .head-actions .btn,html[data-theme="dark"] .app .topbar .btn,html[data-theme="dark"] .app .plan-lock,html[data-theme="dark"] .app .plan-body,html[data-theme="dark"] .app .pulse-stage,html[data-theme="dark"] .app .execution-team,html[data-theme="dark"] .app .models,html[data-theme="dark"] .app .history,html[data-theme="dark"] .app .usage-row,html[data-theme="dark"] .app .side-actions,html[data-theme="dark"] .app .section .btn,html[data-theme="dark"] .app .more-bar,html[data-theme="dark"] .app .seg{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
 html[data-theme="dark"] .app .plan-lock b,html[data-theme="dark"] .app .pulse-label,html[data-theme="dark"] .app .usage-row b{color:var(--ui-ink)!important}
+
+/* commercial top navigation: replace the double left rail */
+:root{--ui-topbar:56px}
+body{padding-left:0!important;padding-top:calc(var(--ui-topbar) + 10px)!important}
+#mdcRail{left:0;right:0;top:0;bottom:auto;width:auto;height:var(--ui-topbar);flex-direction:row;align-items:center;gap:2px;padding:0 14px;border-right:0;border-bottom:1px solid var(--ui-line);box-shadow:0 2px 16px rgba(23,32,51,.045);overflow-x:auto;overflow-y:hidden}
+.mdc-rail-brand{flex:none;padding:0 14px 0 2px;margin-right:8px;border-right:1px solid var(--ui-line);height:36px;gap:8px}
+.mdc-rail-brand img{width:28px;height:28px;border-radius:8px;padding:2px}
+.mdc-rail-brand b{display:block;font-size:12px;line-height:1.1}
+.mdc-rail-brand small{display:block;font-size:7px;line-height:1.1;margin-top:2px}
+.mdc-rail-group{display:none}
+.mdc-rail-link{flex-direction:row;flex:none;min-height:34px;padding:0 9px;border-radius:8px;gap:5px;font-size:10px;font-weight:650}
+.mdc-rail-link svg{width:15px;height:15px}
+.mdc-rail-link.active:before{left:6px;right:6px;top:auto;bottom:1px;width:auto;height:2px;border-radius:2px}
+.mdc-rail-spacer{flex:1;min-width:8px}
+.mdc-rail-action{flex:none;min-height:30px;padding:0 7px;gap:4px;font-size:9px;border-radius:7px;background:transparent}
+.mdc-rail-action svg{width:14px;height:14px}
+body.mdc-app-page{padding-top:calc(var(--ui-topbar) + 8px)!important}
+body.mdc-app-page .app{height:calc(100vh - var(--ui-topbar) - 24px)!important;width:min(1520px,calc(100% - 24px))!important;margin:0 auto!important}
+header{top:var(--ui-topbar)!important}
+#mdcReviewBadge{top:calc(var(--ui-topbar) + 8px)!important;right:14px!important}
+@media(max-width:1100px){:root{--ui-topbar:52px}#mdcRail{padding:0 8px}.mdc-rail-link{padding:0 6px;font-size:9px}.mdc-rail-link svg{width:13px;height:13px}.mdc-rail-brand{padding-right:8px;margin-right:3px}.mdc-rail-action span{display:none}}
+@media(max-width:760px){#mdcRail{display:flex!important;height:48px;overflow-x:auto}body{padding-top:58px!important}.mdc-rail-brand b,.mdc-rail-brand small{display:none}.mdc-rail-link span{display:none}.mdc-rail-link{min-width:34px;justify-content:center}.mdc-rail-action{display:none}.ui-page{padding-top:18px!important}body.mdc-app-page .app{height:calc(100vh - 54px)!important;width:100%!important;border-radius:0!important}}
+body.mdc-has-rail #mdcRail{display:flex}
+
+html[data-theme="dark"] .welcome h2{color:var(--ui-ink)!important}
+html[data-theme="dark"] .welcome p{color:var(--ui-muted)!important}
+html[data-theme="dark"] .welcome-prompts button,html[data-theme="dark"] .head-actions .icon-btn,html[data-theme="dark"] .chat-head .icon-btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
+html[data-theme="dark"] .welcome-orb{background:var(--ui-accent-soft)!important;color:var(--ui-accent)!important}

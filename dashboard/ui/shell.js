@@ -105,6 +105,7 @@
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
       <button class="mdc-rail-action" id="mdcThemeToggle" type="button"></button>
       <button class="mdc-rail-action" id="mdcDensityToggle" type="button" title="切换界面密度">${icon('density')}<span>密度</span></button>`;
+    document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
     document.body.appendChild(rail);
     rail.querySelector('#mdcThemeToggle')?.addEventListener('click', () => {
       applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
