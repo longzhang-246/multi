@@ -1014,23 +1014,9 @@
         scheduleRefresh();
         return;
       }
-      const confirmIntent = /^(确认|确定|开始|开跑|执行|按这个做|就这么做|可以开始|同意)/.test(text);
-      const priorMessages = (group.messages || []).filter((message) => message.id !== pendingId);
-      const lastPlan = confirmIntent
-        ? [...priorMessages].reverse().find((message) => message.kind === 'agent' && String(message.text || '').length >= 80 && /(方案|分工|制作|执行|交付|脚本|审片|任务)/.test(message.text || ''))
-        : null;
+      const confirmIntent = /^(确认|确定|开始|继续|可以|执行|好的|行|OK|yes|go)[\s，。！!]*$/i.test(text);
       if (confirmIntent) {
-        const pendingPlan = group.pendingPlan;
-        if (!pendingPlan?.id) {
-          B.toast('还没有待确认的完整方案，先让大脑发方案');
-          return;
-        }
-        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: pendingPlan.goal || text, planId: pendingPlan.id }) });
-        B.toast(run.report?.ok === false
-          ? '方案执行失败：' + (run.report.blockedReason || '请查看任务详情')
-          : '方案执行完成');
-        await reloadActive();
-        scheduleRefresh();
+        B.toast('请在方案末尾点“开始任务”；这里不会直接启动');
         return;
       }
       const finalizeDiscussion = /^(?:请\s*)?(?:按.*讨论.*)?(?:定稿|生成方案明细|整理方案明细|出最终方案)[。！!\s]*$/.test(text);
@@ -1053,16 +1039,7 @@
         localStorage.setItem(`mdcTaskGoal:${group.projectId}`, text);
         if (discussion.plan) localStorage.setItem(`mdcPendingPlan:${group.projectId}`, JSON.stringify(discussion.plan));
         B.render();
-        const directExecution = !finalizeDiscussion && /^(?:(?:请|帮我|请你)\s*)?(?:开发|实现|修复|制作|做一个|做个|生成|交付)/.test(text)
-          && !/(?:先讨论|先给.{0,6}方案|先出.{0,6}方案|等我确认|不要执行|不要开工|别开工)/.test(text);
-        if (directExecution && discussion.plan?.id && !discussion.plan.blockedReason) {
-          B.toast('方案校验通过，正在派发');
-          const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: discussion.plan.goal || text, planId: discussion.plan.id }) });
-          await reloadActive();
-          B.toast(run.report?.ok === true ? '交付已通过验收' : '执行未通过：' + (run.report?.blockedReason || '请查看任务详情'));
-        } else {
-          B.toast(discussion.plan?.blockedReason || (discussion.plan ? '方案已发到群里，等待确认' : '方案缺少可执行计划'));
-        }
+        B.toast(discussion.plan?.blockedReason || '方案已发到群里，确认后再点“开始任务”');
         scheduleRefresh();
         return;
       }
@@ -2627,16 +2604,23 @@
     const goal = String(substantive?.text || (inputGoal && !isConfirmOnly(inputGoal) ? inputGoal : '')).trim();
     if (!goal) { B.toast('没有找到具体任务目标，请先输入要做什么，再点“开始任务”'); input?.focus(); return; }
     const fullGoal = goal;
-    if (!window.confirm(`确认开始真实任务？\n\n目标：${goal.slice(0, 300)}\n\n确认后会创建 Run 并由团队执行，不只是发一条聊天消息。`)) return;
-    const button = document.querySelector('#startTask');
+    const pendingPlan = group.pendingPlan;
+    if (pendingPlan?.blockedReason) { B.toast('方案尚未通过校验：' + pendingPlan.blockedReason); return; }
+    const planSummary = pendingPlan
+      ? [pendingPlan.summary, ...(pendingPlan.tasks || []).slice(0, 6).map((task) => '• ' + (task.title || task.key))].filter(Boolean).join('\n')
+      : '当前还没有结构化待确认方案；本次将按目标重新生成任务计划。';
+    if (!window.confirm(`确认启动真实任务？\n\n${planSummary}\n\n目标：${goal.slice(0, 300)}\n\n确认后会创建 Run 并由团队执行。`)) return;
+    const button = document.querySelector('[data-start-plan]') || document.querySelector('#startTask');
     button.disabled = true; button.textContent = '正在启动…';
     try {
-      const result = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: fullGoal }) });
+      const result = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: fullGoal, ...(pendingPlan?.id ? { planId: pendingPlan.id } : {}) }) });
       if (result?.report?.ok === false) {
         B.toast('任务已创建但执行被阻断：' + (result.report.blockedReason || '请查看任务详情'));
       } else {
         B.toast('任务已真正启动 · ' + (result?.report?.id || result?.runId || '运行中'));
       }
+      group.pendingPlan = null;
+      localStorage.removeItem(`mdcPendingPlan:${group.projectId}`);
       await loadAll();
       B.render();
       scheduleRefresh();
@@ -2646,6 +2630,14 @@
       button.disabled = false; button.textContent = '▶ 开始任务';
     }
   }
+  document.addEventListener('click', (event) => {
+    const planButton = event.target.closest('[data-start-plan]');
+    if (!planButton) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    startTaskFromChat();
+  }, true);
+
   document.querySelector('#startTask')?.addEventListener('click', (event) => {
     event.preventDefault();
     startTaskFromChat();

@@ -390,7 +390,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
         
         <div class="reply-bar" id="chatAttachDraft" hidden><span id="chatAttachName"></span><button id="chatAttachRemove" type="button" aria-label="移除附件">×</button></div>
         <textarea id="input" rows="1" placeholder="输入任务或消息… Enter 发送，Shift+Enter 换行" aria-label="输入任务或消息"></textarea>
-        <div class="composer-bottom"><div class="composer-tools"><span class="hint" id="composerHint" hidden></span><button class="at" id="at" type="button" title="指定 Agent" aria-label="指定 Agent">@</button><button class="at" id="chatAttach" type="button" title="选择文件或视频" aria-label="选择文件或视频">📎</button><input id="chatAttachInput" type="file" hidden><button class="at" id="chatEmoji" type="button" title="表情" aria-label="插入表情">☺</button><button class="at" id="composerTools" type="button" title="更多聊天操作" aria-label="更多聊天操作">⋯</button><div class="composer-tools-menu" id="composerToolsMenu" hidden><button class="regen-plan" id="chatHistorySearch" type="button">查找聊天记录</button><button class="regen-plan" id="regeneratePlan" type="button" onclick="window.__mdcRegeneratePlan&&window.__mdcRegeneratePlan()" title="让大脑按当前需求重新生成任务方案">重新生成方案</button></div></div><button class="task-mode active" id="taskMode" type="button"><svg class="ic"><use href="#i-flow"></use></svg>作为任务</button><button class="task-mode start-task" id="startTask" type="button" title="确认后真正创建 Run 并启动团队">▶ 开始任务</button><span class="draft" id="draft"></span><button class="send" id="send" type="submit" disabled>发送<svg class="ic"><use href="#i-send"></use></svg></button></div>
+        <div class="composer-bottom"><div class="composer-tools"><span class="hint" id="composerHint" hidden></span><button class="at" id="at" type="button" title="指定 Agent" aria-label="指定 Agent">@</button><button class="at" id="chatAttach" type="button" title="选择文件或视频" aria-label="选择文件或视频">📎</button><input id="chatAttachInput" type="file" hidden><button class="at" id="chatEmoji" type="button" title="表情" aria-label="插入表情">☺</button><button class="at" id="composerTools" type="button" title="更多聊天操作" aria-label="更多聊天操作">⋯</button><div class="composer-tools-menu" id="composerToolsMenu" hidden><button class="regen-plan" id="chatHistorySearch" type="button">查找聊天记录</button><button class="regen-plan" id="regeneratePlan" type="button" onclick="window.__mdcRegeneratePlan&&window.__mdcRegeneratePlan()" title="让大脑按当前需求重新生成任务方案">重新生成方案</button></div></div><button class="task-mode active" id="taskMode" type="button"><svg class="ic"><use href="#i-flow"></use></svg>作为任务</button><span class="draft" id="draft"></span><button class="send" id="send" type="submit" disabled>发送<svg class="ic"><use href="#i-send"></use></svg></button></div>
       </form>
     </div>
     <button class="scroll-top" id="scrollTop" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
@@ -659,7 +659,13 @@ function renderMessages(){
   const stream=$('#stream');
   const previousTop=stream.scrollTop;
   const wasNearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<80;
-  stream.innerHTML=day+messages.map(m=>messageHTML(g,m)).join('');
+  const planCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && String(m.text||'').length>=20 && /方案|分工|步骤|计划|任务|验收|交付/.test(String(m.text||'')));
+  const lastPlanIndex=planCandidates.length?planCandidates[planCandidates.length-1].index:-1;
+  const planAction=(g.projectId && !g.suggestion && lastPlanIndex>=0)
+    ? '<div class="plan-actions"><span>方案确认</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><small>确认方案后再启动，避免误触</small></div>'
+    : '';
+  const planActionIndex=lastPlanIndex>=0?lastPlanIndex:(g.pendingPlan?.id?messages.length-1:-1);
+  stream.innerHTML=day+messages.map((m,index)=>messageHTML(g,m)+(index===planActionIndex?planAction:'')).join('');
   requestAnimationFrame(()=>{
     if(forceScrollBottom||wasNearBottom)stream.scrollTop=stream.scrollHeight;
     else stream.scrollTop=previousTop;
