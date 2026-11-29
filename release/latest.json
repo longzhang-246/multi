@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "version": "2.1.0",
-  "gitCommit": "6315f846047a3a514fc14f5a19c32b8c0f3c49fb",
+  "gitCommit": "701d808",
   "builtAt": "2026-11-29T06:26:52.439Z",
   "installer": "Multi-AI-Studio-2.1.0-win-x64.msi",
   "installerSha256": "ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca",
   "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
-  "sourceArchiveSha256": "05f9b4509c32a8411a64053e97ca04865be44fc1e929494f8cdc3038f523f7ca",
+  "sourceArchiveSha256": "-",
   "status": "CANDIDATE",
   "tests": {
     "total": 423,
@@ -21,7 +21,42 @@
   },
   "approvals": [],
   "installerCommit": "b19decc",
-  "sourceCommit": "6315f84",
+  "sourceCommit": "701d808",
   "previewEvidence": "docs/evidence/release-1.0/packaged-smoke.json",
-  "note": "Unsigned candidate; BOSS installation pending."
+  "note": "2.1.0 physically installed; BOSS final release signature and 5 external exam exceptions remain.",
+  "signature": "NotSigned",
+  "installation": {
+    "version": "2.1.0",
+    "installed": true,
+    "installExitCode": 0,
+    "productCode": "{0DD1B280-C13D-4ECA-A007-8B1CCAFE007A}",
+    "dataCopyProjects": 1,
+    "dataCopyProviders": 5,
+    "rollbackOldBuildStarts": true,
+    "backupPath": "E:/codex/multi-1.0-release/backup-before-install"
+  },
+  "knownBlockedUnits": [
+    {
+      "model": "qwen-turbo",
+      "reason": "HTTP 429 request limit",
+      "retestedAt": "2026-11-29"
+    },
+    {
+      "model": "codex-default",
+      "reason": "Codex CLI does not support this model"
+    },
+    {
+      "model": "wb-0/auto",
+      "reason": "WorkBuddy Auto returned malformed JSON"
+    },
+    {
+      "model": "wb-1/glm-5.1",
+      "reason": "WorkBuddy CLI returned HTTP 502/no text"
+    },
+    {
+      "model": "kimi-k3",
+      "reason": "JSON output truncated"
+    }
+  ],
+  "knownExceptions": 5
 }
