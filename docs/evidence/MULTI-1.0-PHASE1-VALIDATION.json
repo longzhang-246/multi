@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T03:21:23.820Z",
+  "generatedAt": "2026-11-29T03:40:26.040Z",
   "branch": "feature/multi-1.0-five-stage",
-  "head": "91f8fc3293e50de05b47a36d4a53979fd6adecd9",
+  "head": "1c65f3c5c73478d5956a3ef15e1656738179286f",
   "checks": [
     {
       "name": "backlog schemaVersion=1",
@@ -12,14 +12,13 @@
     {
       "name": "stage1 status blocked or awaiting BOSS",
       "ok": true,
-      "detail": "BLOCKED"
+      "detail": "AWAITING_BOSS"
     },
     {
       "name": "stage1 records blocking reasons",
       "ok": true,
       "detail": [
-        "BOSS_CONFIRMATION_PENDING",
-        "FULL_REGRESSION_409_OF_410"
+        "BOSS_CONFIRMATION_PENDING"
       ]
     },
     {
@@ -812,6 +811,11 @@
       "detail": 13
     },
     {
+      "name": "7 BOSS decision groups cover 13 decisions",
+      "ok": true,
+      "detail": 7
+    },
+    {
       "name": "20 known issues recorded",
       "ok": true,
       "detail": 20
@@ -889,13 +893,13 @@
         {
           "id": "P1-T07",
           "title": "全量回归测试 410",
-          "status": "BLOCKED",
-          "detail": "409/410 通过；1 个 WorkerSupervisor 续接 usage 断言失败；隔离复跑 5/5 通过，但未修复 flake"
+          "status": "DONE",
+          "detail": "修复 WorkerSupervisor 环境竞态与 Git config 测试竞态；隔离运行器 411/411 通过"
         }
       ]
     },
     {
-      "name": "phase1 has blocked regression task",
+      "name": "phase1 regression task done",
       "ok": true,
       "detail": [
         {
@@ -931,10 +935,37 @@
         {
           "id": "P1-T07",
           "title": "全量回归测试 410",
-          "status": "BLOCKED",
-          "detail": "409/410 通过；1 个 WorkerSupervisor 续接 usage 断言失败；隔离复跑 5/5 通过，但未修复 flake"
+          "status": "DONE",
+          "detail": "修复 WorkerSupervisor 环境竞态与 Git config 测试竞态；隔离运行器 411/411 通过"
         }
       ]
+    },
+    {
+      "name": "canonical unique scopes=78",
+      "ok": true,
+      "detail": 78
+    },
+    {
+      "name": "canonical maps all 87 raw records",
+      "ok": true,
+      "detail": 87
+    },
+    {
+      "name": "canonical status counts sum to 78",
+      "ok": true,
+      "detail": {
+        "PARTIAL": 39,
+        "NOT_STARTED": 18,
+        "DUPLICATE": 1,
+        "DONE": 16,
+        "UNKNOWN": 3,
+        "DEFECT": 1
+      }
+    },
+    {
+      "name": "canonical open scopes=62",
+      "ok": true,
+      "detail": 62
     },
     {
       "name": "stage requirement totals=87",
@@ -942,9 +973,9 @@
       "detail": 87
     }
   ],
-  "passed": 160,
+  "passed": 165,
   "failed": 0,
-  "total": 160,
+  "total": 165,
   "statusCounts": {
     "PARTIAL": 45,
     "NOT_STARTED": 20,

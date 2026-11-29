@@ -49,14 +49,21 @@ try { for (const id of pkgIds) visit(id); } catch (e) { cycleError = e.message; 
 check('package DAG acyclic', !cycleError, cycleError || order.join(' -> '));
 check('13 systems represented', new Set(original.requirements.map((r) => r.system).concat(['M01'])).size === 13, [...new Set(original.requirements.map((r) => r.system))]);
 check('13 BOSS decisions unique', backlog.bossDecisions.length === 13 && new Set(backlog.bossDecisions.map((x) => x.id)).size === 13, backlog.bossDecisions.length);
+check('7 BOSS decision groups cover 13 decisions', backlog.bossDecisionGroups?.length === 7 && new Set(backlog.bossDecisionGroups.flatMap((g) => g.decisionIds)).size === 13, backlog.bossDecisionGroups?.length);
+
 check('20 known issues recorded', backlog.knownIssues === 20, backlog.knownIssues);
 check('20 known issues mapped to stages', Array.isArray(backlog.issueMapping) && backlog.issueMapping.length === 20 && new Set(backlog.issueMapping.map((x) => x.id)).size === 20, backlog.issueMapping?.length);
 check('issue stage ids 1..5', Array.isArray(backlog.issueMapping) && backlog.issueMapping.every((x) => Number.isInteger(x.stage) && x.stage >= 1 && x.stage <= 5), backlog.issueMapping?.map((x) => x.stage));
 
 check('4 known dependency cycles recorded', backlog.cycles === 4, backlog.cycles);
 check('phase1 has blocked BOSS task', backlog.phase1Tasks.some((t) => t.status === 'BLOCKED' && /BOSS/i.test(t.title)), backlog.phase1Tasks);
-check('phase1 has blocked regression task', backlog.phase1Tasks.some((t) => t.status === 'BLOCKED' && /回归|测试/i.test(t.title)), backlog.phase1Tasks);
+check('phase1 regression task done', backlog.phase1Tasks.some((t) => t.status === 'DONE' && /回归|测试/i.test(t.title)), backlog.phase1Tasks);
 const stageTotals = Object.values(backlog.stages).reduce((n, s) => n + s.requirements, 0);
+check('canonical unique scopes=78', backlog.canonical?.total === 78 && backlog.canonical?.scopes?.length === 78, backlog.canonical?.total);
+check('canonical maps all 87 raw records', backlog.canonical?.scopes?.flatMap((x) => x.reqIds).length === 87 && new Set(backlog.canonical.scopes.flatMap((x) => x.reqIds)).size === 87, backlog.canonical?.scopes?.flatMap((x) => x.reqIds).length);
+check('canonical status counts sum to 78', Object.values(backlog.canonical?.byStatus || {}).reduce((n, x) => n + x, 0) === 78, backlog.canonical?.byStatus);
+check('canonical open scopes=62', backlog.canonical?.scopes?.filter((x) => x.status !== 'DONE').length === 62, backlog.canonical?.scopes?.filter((x) => x.status !== 'DONE').length);
+
 check('stage requirement totals=87', stageTotals === 87, stageTotals);
 const statusCounts = backlog.requirements.byStatus;
 const result = {

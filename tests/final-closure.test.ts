@@ -65,13 +65,11 @@ test('结构化错误字段：失败 Run 记录 errorCode/stage/run/task 证据'
 
 
 test('WorkerSupervisor 续接：usage 触发续接任务并继承规则/Usage', async () => {
-  process.env.MDC_SCRIPTED_TOKENS = '9000';
-  try {
     const dir = tempDir(); const { store, project } = fixture(dir);
     const rules = new EngineeringRuleCenter(path.join(dir, 'engineering-rules.json'));
     rules.addRule({ name: '续接规则', content: '续接必须继承规则', appliesTo: ['worker'], level: 'high', enforced: true, action: 'warn', check: { type: 'manual' } }, 'user');
     const orchestrator = new AutonomousOrchestrator(store, {
-      baseDir: dir, concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
+      baseDir: dir, concurrency: 1, workerMode: true, workerEnv: { MDC_SCRIPTED_TOKENS: '9000' }, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
       requireRealProvider: false, allowScriptedForTests: true, maxRepairCycles: 0, engineeringRules: rules, contextLimitTokens: 10000,
       payloads: { 'src/add.js': "'use strict';\nmodule.exports = { add: (a,b) => a+b };\n", 'src/multiply.js': "'use strict';\nmodule.exports = { multiply: (a,b) => a*b };\n" },
     } as any);
@@ -83,20 +81,16 @@ test('WorkerSupervisor 续接：usage 触发续接任务并继承规则/Usage', 
     assert.ok(rules.listReads(300).some((r) => r.taskId === continuation!.id));
     assert.ok(store.state.usage.some((u: any) => u.taskId === continuation!.id && u.usageStatus === 'actual'));
     assert.equal(report.realAi, false);
-  } finally {
-    delete process.env.MDC_SCRIPTED_TOKENS;
-  }
 });
 
 test('65/70/75 完整 WorkerSupervisor 阈值：65 预警、70 续接、75 硬阻断', async () => {
   const results: any[] = [];
   for (const total of [6500, 7000, 7500]) {
-    process.env.MDC_SCRIPTED_TOKENS = String(total);
     try {
       const dir = tempDir(); const { store, project } = fixture(dir);
       const rules = new EngineeringRuleCenter(path.join(dir, 'engineering-rules.json'));
       const orchestrator = new AutonomousOrchestrator(store, {
-        baseDir: dir, concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
+        baseDir: dir, concurrency: 1, workerMode: true, workerEnv: { MDC_SCRIPTED_TOKENS: String(total) }, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
         requireRealProvider: false, allowScriptedForTests: true, maxRepairCycles: 0, engineeringRules: rules, contextLimitTokens: 10000,
         payloads: { 'src/add.js': "'use strict';\nmodule.exports = { add: (a,b) => a+b };\n", 'src/multiply.js': "'use strict';\nmodule.exports = { multiply: (a,b) => a*b };\n" },
       } as any);
@@ -104,7 +98,7 @@ test('65/70/75 完整 WorkerSupervisor 阈值：65 预警、70 续接、75 硬�
       const continuation = store.state.tasks.find((task: any) => task.parentTaskId && task.status !== 'Cancelled');
       const handoff = store.state.handoffs[0];
 results.push({ total, ok: report.ok, continuation: Boolean(continuation), threshold: handoff?.contextUsage?.thresholdState, usage: store.state.usage.reduce((n: number, u: any) => n + (u.totalTokens || 0), 0) });
-    } finally { delete process.env.MDC_SCRIPTED_TOKENS; }
+    } finally { /* workerEnv is per-orchestrator */ }
   }
   assert.equal(results[0].continuation, false);
   assert.equal(results[0].threshold, 'warning');

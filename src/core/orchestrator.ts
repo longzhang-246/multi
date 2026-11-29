@@ -77,6 +77,8 @@ export interface OrchestratorOptions {
   workspacesDir?: string;
   concurrency?: number;
   workerMode?: boolean;
+  /** Explicit per-orchestrator worker environment; avoids process-global test env races. */
+  workerEnv?: Record<string, string>;
   plannerMode?: 'rules' | 'ai';
   reviewerMode?: 'deterministic' | 'ai';
   orchestrationId?: string;
@@ -441,6 +443,7 @@ export class AutonomousOrchestrator {
       agentBudgetResolver: this.options.agentBudgetResolver,
       contextManager: this.context,
       workerMode: this.options.workerMode,
+      workerEnv: this.options.workerEnv,
       agentLifecycleResolver: this.options.agentLifecycleResolver,
       ipcEventSink: (event) => {
         audit.projectLog.append({

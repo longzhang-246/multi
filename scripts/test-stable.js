@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
- * Keep the wall-clock-sensitive create test out of the overloaded phase while
- * leaving every other test file at full parallel concurrency. The assertion in
- * orchestration-service.test.ts is unchanged (1500 ms).
+ * Keep process-global/timing-sensitive tests out of the overloaded parallel
+ * phase. Their assertions are unchanged; the rest run at full parallel
+ * concurrency. This prevents env/temp-Git races between test files.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,10 +12,12 @@ const testsDir = path.resolve(__dirname, '..', 'dist', 'tests');
 const all = fs.readdirSync(testsDir)
   .filter((name) => name.endsWith('.test.js'))
   .sort();
-const isolated = 'orchestration-service.test.js';
-if (!all.includes(isolated)) {
-  console.error(`missing isolated test: ${isolated}`);
-  process.exit(1);
+const isolated = ['orchestration-service.test.js', 'project-workspace-http.test.js', 'plan-validator.test.js'];
+for (const file of isolated) {
+  if (!all.includes(file)) {
+    console.error(`missing isolated test: ${file}`);
+    process.exit(1);
+  }
 }
 const run = (files) => spawnSync(process.execPath, ['--test', ...files], {
   cwd: path.resolve(__dirname, '..'),
@@ -23,11 +25,13 @@ const run = (files) => spawnSync(process.execPath, ['--test', ...files], {
   env: process.env,
 });
 
-console.log(`[test-stable] isolated timing-sensitive phase: ${isolated}`);
-const first = run([path.join(testsDir, isolated)]);
-if (first.status !== 0) process.exit(first.status ?? 1);
+for (const file of isolated) {
+  console.log(`[test-stable] isolated timing-sensitive phase: ${file}`);
+  const result = run([path.join(testsDir, file)]);
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
 
-const rest = all.filter((name) => name !== isolated).map((name) => path.join(testsDir, name));
+const rest = all.filter((name) => !isolated.includes(name)).map((name) => path.join(testsDir, name));
 console.log(`[test-stable] parallel phase: ${rest.length} files`);
 const second = run(rest);
 process.exit(second.status ?? 1);

@@ -28,6 +28,8 @@ export interface AgentRuntimeOptions {
   /** 默认 legacy，显式 extracted 才使用新 TaskExecutor；便于随时回滚。 */
   taskExecutorMode?: 'legacy' | 'extracted';
   workerMode?: boolean;
+  /** Explicit per-orchestrator worker environment; avoids process-global test env races. */
+  workerEnv?: Record<string, string>;
   ipcEventSink?: (event: Record<string, unknown>) => void;
   /** Current SettingsCenter lifecycle; a stale ENABLED snapshot must not outlive an Agent disable. */
   agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
@@ -630,6 +632,7 @@ export class AgentRuntime {
       env.MDC_SCRIPTED_DELAY_MS = process.env.MDC_SCRIPTED_DELAY_MS || '5000';
       if (process.env.MDC_SCRIPTED_TOKENS) env.MDC_SCRIPTED_TOKENS = process.env.MDC_SCRIPTED_TOKENS;
     }
+    Object.assign(env, this.options.workerEnv || {});
     const workerId = 'worker-' + runId;
     const usage = { requestId: runId + ':' + task.id, attemptId: runId + ':' + task.attempts };
     const attemptModel = modelFor(task.provider, task.model || (task.provider === 'deepseek' ? process.env.DEEPSEEK_MODEL : task.provider === 'openai' ? process.env.OPENAI_MODEL : task.provider === 'qwen' ? process.env.QWEN_MODEL : undefined));

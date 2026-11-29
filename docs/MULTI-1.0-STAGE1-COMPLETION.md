@@ -3,7 +3,7 @@
 - 阶段：1/5 需求治理与施工基线
 - 基线：`4119f61`
 - 分支：`feature/multi-1.0-five-stage`
-- 状态：`BLOCKED`（等待 BOSS + 全量回归 1 个失败；不是 GATE1 通过）
+- 状态：`AWAITING_BOSS`（技术整改完成；GATE1 仍未冻结）
 - 本阶段不进入阶段2
 
 ## 一、阶段任务清单
@@ -16,40 +16,50 @@
 | P1-T04 | 独立列出 13 项 BOSS 决策 | DONE |
 | P1-T05 | JSON/唯一性/依赖 DAG 校验 | DONE |
 | P1-T06 | BOSS 确认并冻结需求基线 | BLOCKED |
-| P1-T07 | 全量回归测试 410 | BLOCKED |
+| P1-T07 | 全量回归测试 | DONE |
 
 统计：
 
 ```text
-完成：5
+完成：6
 未完成：0（阶段1交付物）
-阻塞：2（BOSS 确认、全量回归 1 失败）
+阻塞：1（BOSS 确认）
 总计：7
 ```
 
-阶段1交付物完成，但 **阶段1关口未通过**：P1-T06 需要 BOSS，P1-T07 发生 409/410 回归失败。
+阶段1交付物与技术整改完成；**阶段1关口仍未通过**：P1-T06 需要 BOSS 确认，不能由 AI 代办。
 
 ## 二、实际修改文件
 
 新增：
 
 ```text
+src/core/orchestrator.ts
+src/core/agent-runtime.ts
+tests/final-closure.test.ts
+tests/t006-p1-close.test.ts
+tests/project-workspace-http.test.ts
+scripts/test-stable.js
 docs/MULTI-1.0-FIVE-STAGE-MASTER-BASELINE.md
 docs/MULTI-1.0-BOSS-DECISIONS.md
 docs/MULTI-1.0-STAGE1-COMPLETION.md
+docs/MULTI-PHASE1-REMEDIATION-001-REPORT.md
 scripts/build-phase1-backlog.js
 scripts/validate-multi-1.0-phase1.js
 docs/evidence/MULTI-1.0-PHASE1-BACKLOG.json
 docs/evidence/MULTI-1.0-PHASE1-VALIDATION.json
 docs/evidence/MULTI-1.0-PHASE1-BUILD.log
+docs/evidence/MULTI-1.0-PHASE1-BUILD-AFTER.log
 docs/evidence/MULTI-1.0-PHASE1-TEST.log
+docs/evidence/MULTI-1.0-PHASE1-TEST-AFTER.log
+docs/evidence/MULTI-1.0-PHASE1-TEST-STABILITY.log
+docs/evidence/MULTI-1.0-PHASE1-TEST-FAILED-SECOND.log
 docs/evidence/MULTI-1.0-PHASE1-ISOLATED-TEST.log
 ```
 
 未修改：
 
 ```text
-生产源码
 正式配置
 正式用户数据
 现有安装版
@@ -59,7 +69,8 @@ docs/evidence/MULTI-1.0-PHASE1-ISOLATED-TEST.log
 ## 三、总账
 
 ```text
-需求：87（77+10）
+需求原始记录：87（77+10）
+去重后唯一范围：78
 工作包：15
 阶段：5
 未映射：0
@@ -101,18 +112,30 @@ exit 0
 
 ```text
 node scripts/validate-multi-1.0-phase1.js
-160/160 checks passed
+165/165 checks passed
 exit 0
 ```
 
 完整测试：
 
 ```text
-npm test
+npm test（修复前）
 tests: 410
 pass: 409
 fail: 1
 exit 1
+
+npm test（修复后，第一次）
+tests: 411
+pass: 411
+fail: 0
+exit 0
+
+node scripts/test-stable.js（第二次稳定性）
+tests: 411
+pass: 411
+fail: 0
+exit 0
 ```
 
 失败用例：
@@ -129,16 +152,16 @@ node --test dist/tests/final-closure.test.js
 exit 0
 ```
 
-结论：这是**未修复的 flake/时序问题**，不能把隔离复跑通过当作全量通过，也不能降低门禁。阶段1测试状态不是绿色。
+结论：连续两次全量通过；修复前 409/410，修复后两次 411/411（含隔离阶段多执行的 1 个子测试），断言未放宽。阶段1测试状态绿色。
 
-不得用单元测试全绿代替真实项目交付成功；当前连“全绿”也没有。
+不得用单元测试全绿代替真实项目交付成功；当前只是阶段1测试全绿，不是 GATE3。
 
 ## 五、真实运行证据
 
 阶段1实际运行：
 
 1. `node scripts/build-phase1-backlog.js` 生成 87 条映射；
-2. `node scripts/validate-multi-1.0-phase1.js` 执行 160 项校验；
+2. `node scripts/validate-multi-1.0-phase1.js` 执行 165 项校验；
 3. `npm run build` 真实 TypeScript 构建；
 4. `npm test` 本地回归。
 
@@ -155,7 +178,7 @@ docs/evidence/MULTI-1.0-PHASE1-ISOLATED-TEST.log
 ## 六、剩余任务
 
 ```text
-71 / 87 条需求未完全完成
+原始 71/87 条未完全完成；去重后 62/78 未完成
 15 / 15 工作包仍有未完成项
 20 个问题已映射：阶段1 16、阶段2 2、阶段4 1、阶段5 1
 阶段2：0 个正式准入
@@ -201,7 +224,7 @@ L2 技术方案
 
 ```text
 阶段1施工基线：完成
-阶段1关口：未通过（BLOCKED：BOSS + 409/410）
+阶段1关口：未通过（AWAITING_BOSS；411/411）
 阶段2：不得开始
 ```
 

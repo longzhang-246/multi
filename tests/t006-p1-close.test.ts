@@ -155,7 +155,6 @@ test('P1-02: 服务强杀重启后 Runner 恢复 Pending Approval 并只执行�
 });
 
 test('P1-03 E2E: 父任务批准后续接 Worker 继承审批，不重复审批', async () => {
-  process.env.MDC_SCRIPTED_TOKENS = '8000';
   try {
     const dir = tempDir();
     const projectRoot = path.join(dir, 'project'); fs.mkdirSync(path.join(projectRoot, 'src'), { recursive: true }); fs.mkdirSync(path.join(projectRoot, 'tests'), { recursive: true });
@@ -166,7 +165,7 @@ test('P1-03 E2E: 父任务批准后续接 Worker 继承审批，不重复审批'
     const rules = new EngineeringRuleCenter(path.join(dir, 'engineering-rules.json'));
     rules.addRule({ name: '续接审批', content: '续接需审批', appliesTo: ['worker'], requiresApproval: true, enforced: true, level: 'critical', check: { type: 'manual' } }, 'user');
     const orchestrator = new AutonomousOrchestrator(store, {
-      baseDir: dir, concurrency: 1, workerMode: true, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
+      baseDir: dir, concurrency: 1, workerMode: true, workerEnv: { MDC_SCRIPTED_TOKENS: '8000' }, plannerMode: 'rules', reviewerMode: 'deterministic', providerOverride: 'scripted',
       requireRealProvider: false, allowScriptedForTests: true, maxRepairCycles: 0, engineeringRules: rules, contextLimitTokens: 10000,
       payloads: { 'src/add.js': "'use strict';\nmodule.exports={add:(a,b)=>a+b};\n" },
     } as any);
@@ -182,7 +181,7 @@ test('P1-03 E2E: 父任务批准后续接 Worker 继承审批，不重复审批'
     assert.equal(rules.listApprovals().length,1,'continuation must reuse parent approval');
     assert.ok(rules.listApprovals()[0].continuationTaskIds?.includes(continuation!.id));
     assert.equal(report.realAi,false);
-  } finally { delete process.env.MDC_SCRIPTED_TOKENS; }
+  } finally { /* workerEnv is per-orchestrator */ }
 });
 
 

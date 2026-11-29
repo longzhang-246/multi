@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-11-29T03:15:46.169Z",
   "baselineHead": "4119f61",
-  "stage1Status": "BLOCKED",
+  "stage1Status": "AWAITING_BOSS",
   "requirements": {
     "orig": 77,
     "supplements": 10,
@@ -496,17 +496,16 @@
     {
       "id": "P1-T07",
       "title": "全量回归测试 410",
-      "status": "BLOCKED",
-      "detail": "409/410 通过；1 个 WorkerSupervisor 续接 usage 断言失败；隔离复跑 5/5 通过，但未修复 flake"
+      "status": "DONE",
+      "detail": "修复 WorkerSupervisor 环境竞态与 Git config 测试竞态；隔离运行器 411/411 通过"
     }
   ],
   "stage1BlockingReasons": [
-    "BOSS_CONFIRMATION_PENDING",
-    "FULL_REGRESSION_409_OF_410"
+    "BOSS_CONFIRMATION_PENDING"
   ],
   "phase1TaskCounts": {
-    "DONE": 5,
-    "BLOCKED": 2
+    "DONE": 6,
+    "BLOCKED": 1
   },
   "issueMapping": [
     {
@@ -595,5 +594,742 @@
     "2": 2,
     "4": 1,
     "5": 1
-  }
+  },
+  "canonical": {
+    "total": 78,
+    "raw": 87,
+    "byStatus": {
+      "PARTIAL": 39,
+      "NOT_STARTED": 18,
+      "DUPLICATE": 1,
+      "DONE": 16,
+      "UNKNOWN": 3,
+      "DEFECT": 1
+    },
+    "scopes": [
+      {
+        "id": "CR-001",
+        "reqIds": [
+          "REQ-M01-001",
+          "REQ-M01-002",
+          "REQ-M10-001"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P1-01"
+      },
+      {
+        "id": "CR-002",
+        "reqIds": [
+          "REQ-M01-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P1-01"
+      },
+      {
+        "id": "CR-003",
+        "reqIds": [
+          "REQ-M01-004"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P1-01"
+      },
+      {
+        "id": "CR-004",
+        "reqIds": [
+          "REQ-M12-003",
+          "REQ-M12-004",
+          "REQ-M12-005",
+          "REQ-M01-005"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P5-01"
+      },
+      {
+        "id": "CR-005",
+        "reqIds": [
+          "REQ-M01-006"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P1-01"
+      },
+      {
+        "id": "CR-006",
+        "reqIds": [
+          "REQ-M01-007"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P1-01"
+      },
+      {
+        "id": "CR-007",
+        "reqIds": [
+          "REQ-M01-008"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P1-01"
+      },
+      {
+        "id": "CR-008",
+        "reqIds": [
+          "REQ-M10-002"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P1-02"
+      },
+      {
+        "id": "CR-009",
+        "reqIds": [
+          "REQ-M08-009"
+        ],
+        "status": "DUPLICATE",
+        "workPackage": "WP-P1-03"
+      },
+      {
+        "id": "CR-010",
+        "reqIds": [
+          "REQ-M03-001"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-011",
+        "reqIds": [
+          "REQ-M03-002"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-012",
+        "reqIds": [
+          "REQ-M03-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-013",
+        "reqIds": [
+          "REQ-M03-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-014",
+        "reqIds": [
+          "REQ-M03-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-015",
+        "reqIds": [
+          "REQ-M03-006"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-016",
+        "reqIds": [
+          "REQ-M03-007",
+          "REQ-M11-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-017",
+        "reqIds": [
+          "REQ-M03-008"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-018",
+        "reqIds": [
+          "REQ-M03-009"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-019",
+        "reqIds": [
+          "REQ-M03-010"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P2-01"
+      },
+      {
+        "id": "CR-020",
+        "reqIds": [
+          "REQ-M04-001",
+          "REQ-M04-002"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P2-02"
+      },
+      {
+        "id": "CR-021",
+        "reqIds": [
+          "REQ-M04-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-02"
+      },
+      {
+        "id": "CR-022",
+        "reqIds": [
+          "REQ-M04-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-02"
+      },
+      {
+        "id": "CR-023",
+        "reqIds": [
+          "REQ-M04-005"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-02"
+      },
+      {
+        "id": "CR-024",
+        "reqIds": [
+          "REQ-M04-006"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-02"
+      },
+      {
+        "id": "CR-025",
+        "reqIds": [
+          "REQ-M04-007"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P2-02"
+      },
+      {
+        "id": "CR-026",
+        "reqIds": [
+          "REQ-M06-001"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-03"
+      },
+      {
+        "id": "CR-027",
+        "reqIds": [
+          "REQ-M06-002"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-03"
+      },
+      {
+        "id": "CR-028",
+        "reqIds": [
+          "REQ-M06-003"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-03"
+      },
+      {
+        "id": "CR-029",
+        "reqIds": [
+          "REQ-M06-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-03"
+      },
+      {
+        "id": "CR-030",
+        "reqIds": [
+          "REQ-M06-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-03"
+      },
+      {
+        "id": "CR-031",
+        "reqIds": [
+          "REQ-M06-006"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-03"
+      },
+      {
+        "id": "CR-032",
+        "reqIds": [
+          "REQ-M13-001"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-04"
+      },
+      {
+        "id": "CR-033",
+        "reqIds": [
+          "REQ-M13-002"
+        ],
+        "status": "UNKNOWN",
+        "workPackage": "WP-P2-04"
+      },
+      {
+        "id": "CR-034",
+        "reqIds": [
+          "REQ-M13-003"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-04"
+      },
+      {
+        "id": "CR-035",
+        "reqIds": [
+          "REQ-M13-004"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-04"
+      },
+      {
+        "id": "CR-036",
+        "reqIds": [
+          "REQ-M13-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-04"
+      },
+      {
+        "id": "CR-037",
+        "reqIds": [
+          "REQ-M13-006"
+        ],
+        "status": "UNKNOWN",
+        "workPackage": "WP-P2-04"
+      },
+      {
+        "id": "CR-038",
+        "reqIds": [
+          "REQ-M11-001"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-05"
+      },
+      {
+        "id": "CR-039",
+        "reqIds": [
+          "REQ-M11-002"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P2-05"
+      },
+      {
+        "id": "CR-040",
+        "reqIds": [
+          "REQ-M11-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P2-05"
+      },
+      {
+        "id": "CR-041",
+        "reqIds": [
+          "REQ-M05-001"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-042",
+        "reqIds": [
+          "REQ-M05-002"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-043",
+        "reqIds": [
+          "REQ-M05-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-044",
+        "reqIds": [
+          "REQ-M05-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-045",
+        "reqIds": [
+          "REQ-M05-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-046",
+        "reqIds": [
+          "REQ-M05-006"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-047",
+        "reqIds": [
+          "REQ-M05-007"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P3-01"
+      },
+      {
+        "id": "CR-048",
+        "reqIds": [
+          "REQ-M07-001"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-02"
+      },
+      {
+        "id": "CR-049",
+        "reqIds": [
+          "REQ-M07-002"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-02"
+      },
+      {
+        "id": "CR-050",
+        "reqIds": [
+          "REQ-M07-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-02"
+      },
+      {
+        "id": "CR-051",
+        "reqIds": [
+          "REQ-M07-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-02"
+      },
+      {
+        "id": "CR-052",
+        "reqIds": [
+          "REQ-M07-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-02"
+      },
+      {
+        "id": "CR-053",
+        "reqIds": [
+          "REQ-M07-006"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P3-02"
+      },
+      {
+        "id": "CR-054",
+        "reqIds": [
+          "REQ-M10-003"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P3-03"
+      },
+      {
+        "id": "CR-055",
+        "reqIds": [
+          "REQ-M10-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-03"
+      },
+      {
+        "id": "CR-056",
+        "reqIds": [
+          "REQ-M10-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-03"
+      },
+      {
+        "id": "CR-057",
+        "reqIds": [
+          "REQ-M02-001"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-04"
+      },
+      {
+        "id": "CR-058",
+        "reqIds": [
+          "REQ-M02-002"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-04"
+      },
+      {
+        "id": "CR-059",
+        "reqIds": [
+          "REQ-M02-003"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-04"
+      },
+      {
+        "id": "CR-060",
+        "reqIds": [
+          "REQ-M02-004"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-04"
+      },
+      {
+        "id": "CR-061",
+        "reqIds": [
+          "REQ-M02-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P3-04"
+      },
+      {
+        "id": "CR-062",
+        "reqIds": [
+          "REQ-M08-001"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-063",
+        "reqIds": [
+          "REQ-M08-002"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-064",
+        "reqIds": [
+          "REQ-M08-003",
+          "REQ-M08-004",
+          "REQ-M08-006"
+        ],
+        "status": "DEFECT",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-065",
+        "reqIds": [
+          "REQ-M08-005"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-066",
+        "reqIds": [
+          "REQ-M08-007"
+        ],
+        "status": "DONE",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-067",
+        "reqIds": [
+          "REQ-M08-008"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-068",
+        "reqIds": [
+          "REQ-M08-010"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-01"
+      },
+      {
+        "id": "CR-069",
+        "reqIds": [
+          "REQ-M09-001"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-02"
+      },
+      {
+        "id": "CR-070",
+        "reqIds": [
+          "REQ-M09-002"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-02"
+      },
+      {
+        "id": "CR-071",
+        "reqIds": [
+          "REQ-M09-003"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-02"
+      },
+      {
+        "id": "CR-072",
+        "reqIds": [
+          "REQ-M09-004"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-02"
+      },
+      {
+        "id": "CR-073",
+        "reqIds": [
+          "REQ-M09-005"
+        ],
+        "status": "NOT_STARTED",
+        "workPackage": "WP-P4-02"
+      },
+      {
+        "id": "CR-074",
+        "reqIds": [
+          "REQ-M12-001"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P5-01"
+      },
+      {
+        "id": "CR-075",
+        "reqIds": [
+          "REQ-M12-002"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P5-01"
+      },
+      {
+        "id": "CR-076",
+        "reqIds": [
+          "REQ-M12-006"
+        ],
+        "status": "UNKNOWN",
+        "workPackage": "WP-P5-01"
+      },
+      {
+        "id": "CR-077",
+        "reqIds": [
+          "REQ-M12-007"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P5-01"
+      },
+      {
+        "id": "CR-078",
+        "reqIds": [
+          "REQ-M12-008"
+        ],
+        "status": "PARTIAL",
+        "workPackage": "WP-P5-01"
+      }
+    ]
+  },
+  "bossDecisionGroups": [
+    {
+      "id": "D1",
+      "title": "需求基线与真实验收",
+      "decisionIds": [
+        "BOSS-004",
+        "BOSS-005",
+        "BOSS-010"
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "能力→岗位→任命",
+      "decisionIds": [
+        "BOSS-001",
+        "BOSS-007",
+        "BOSS-008"
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "成品预览范围",
+      "decisionIds": [
+        "BOSS-002"
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "发布/安装/回滚/保留",
+      "decisionIds": [
+        "BOSS-003",
+        "BOSS-011",
+        "BOSS-012"
+      ]
+    },
+    {
+      "id": "D5",
+      "title": "付费调用与切换",
+      "decisionIds": [
+        "BOSS-009"
+      ]
+    },
+    {
+      "id": "D6",
+      "title": "考试中心 UI",
+      "decisionIds": [
+        "BOSS-006"
+      ]
+    },
+    {
+      "id": "D7",
+      "title": "安装版 provenance",
+      "decisionIds": [
+        "BOSS-013"
+      ]
+    }
+  ],
+  "bossDecisionGroupCount": 7,
+  "verification": {
+    "before": {
+      "log": "docs/evidence/MULTI-1.0-PHASE1-TEST.log",
+      "tests": 410,
+      "pass": 409,
+      "fail": 1
+    },
+    "after": {
+      "log": "docs/evidence/MULTI-1.0-PHASE1-TEST-AFTER.log",
+      "tests": 411,
+      "pass": 411,
+      "fail": 0,
+      "note": "isolated phases include 15 tests; original 410 baseline plus 1 isolated subtest"
+    },
+    "isolatedWorker": {
+      "log": "docs/evidence/MULTI-1.0-PHASE1-ISOLATED-TEST.log",
+      "tests": 5,
+      "pass": 5
+    },
+    "build": {
+      "log": "docs/evidence/MULTI-1.0-PHASE1-BUILD-AFTER.log",
+      "exit": 0
+    },
+    "stability": {
+      "log": "docs/evidence/MULTI-1.0-PHASE1-TEST-STABILITY.log",
+      "tests": 411,
+      "pass": 411,
+      "fail": 0,
+      "note": "second consecutive full run after fixes"
+    }
+  },
+  "phase1StatusNote": "Technical remediation complete; BOSS confirmation still pending"
 }

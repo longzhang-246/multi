@@ -12,10 +12,11 @@ test('V1.2 workspace APIs expose real project files and Git diff with path isola
   fs.mkdirSync(projectRoot, { recursive: true });
   fs.writeFileSync(path.join(projectRoot, 'app.js'), 'module.exports = 1;\n');
   execFileSync('git', ['init', projectRoot], { stdio: 'ignore' });
-  execFileSync('git', ['-C', projectRoot, 'config', 'user.email', 'test@example.invalid']);
-  execFileSync('git', ['-C', projectRoot, 'config', 'user.name', 'Test']);
   execFileSync('git', ['-C', projectRoot, 'add', 'app.js']);
-  execFileSync('git', ['-C', projectRoot, 'commit', '-m', 'seed'], { stdio: 'ignore' });
+  execFileSync('git', ['-C', projectRoot, 'commit', '-m', 'seed'], {
+    stdio: 'ignore',
+    env: { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.invalid', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.invalid' },
+  });
   const server = await startServer({ port: 0, baseDir: dir, dataDir: path.join(dir, 'data') });
   const project = server.store.createProject({ name: 'workspace-e2e', rootPath: projectRoot, baseBranch: 'master' });
   try {
