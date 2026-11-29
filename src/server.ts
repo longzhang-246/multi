@@ -532,7 +532,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const members = team.members
       .filter((member) => member.enabled)
       .sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority);
-    const assignment = team.assignments?.[role];
+    const assignment = team.assignments?.[role]
+      || ((role === 'worker' || role === 'fixer') ? team.assignments?.member : undefined);
     const assignmentIds = assignment
       ? [assignment.primaryAgentId, ...assignment.fallbackAgentIds].filter((id): id is string => Boolean(id))
       : [];
@@ -562,7 +563,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       ? assignmentIds.map((agentId) => members.find((member) => member.agentId === agentId)).filter((member): member is typeof members[number] => Boolean(member))
       : role === 'planner'
         ? members.filter((member) => member.isLead || member.projectRole === role)
-        : members.filter((member) => member.projectRole === role);
+        : (role === 'worker' || role === 'fixer')
+          ? members.filter((member) => member.projectRole === role || member.projectRole === 'member')
+          : members.filter((member) => member.projectRole === role);
     for (const member of roleMembers) {
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
       if (selected?.agentId !== member.agentId || (requiredProvider && selected.provider !== requiredProvider)) continue;
@@ -570,7 +573,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (task) task.providerId = selected.providerId;
       return constrain(selected);
     }
-    if (strictTeam) return undefined;
+    if (strictTeam) {
+      // A project team created from the group UI contains a planner plus generic
+      // members. It has no integrator role; use the default team's integrator
+      // rather than leaving the final task unassigned.
+      if (role === 'integrator') {
+        const defaultTeam = settingsCenter.getDefaultTeam();
+        const integratorId = defaultTeam.assignments?.integrator?.primaryAgentId;
+        const selected = integratorId ? settingsCenter.selectAgentExecution('integrator', integratorId) : undefined;
+        if (selected) {
+          if (task) task.providerId = selected.providerId;
+          return constrain(selected);
+        }
+      }
+      return undefined;
+    }
     const currentSettings = settingsCenter.settings();
     const fallbackSelected = settingsCenter.selectAgentExecution(role,
       currentSettings.defaultMode === 'manual' && role === 'worker' ? currentSettings.manualAgentId : preferredId);
