@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
+const WebSocket = require('ws');
 
 const [exe, profile, evidence, phase] = process.argv.slice(2).map((item, index) => index < 3 ? path.resolve(item) : item);
 assert.ok(profile.includes('release01'), 'Isolated acceptance profile required');
@@ -64,9 +65,10 @@ async function run() {
       if (response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
       return response.result.value;
     };
+    const authToken = await wait('desktop auth token', () => js('window.mdcAuth?.getToken?.()'));
     const api = async (route, body, method = body === undefined ? 'GET' : 'POST') => {
-      const init = { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) };
-      const res = await js(`(async() => { const r = await authFetch(${JSON.stringify('/api/' + route)}, ${JSON.stringify(init)}); return { status: r.status, data: await r.json() }; })()`);
+      const init = { method, headers: { 'content-type': 'application/json', 'x-mdc-token': authToken }, body: body === undefined ? undefined : JSON.stringify(body) };
+      const res = await js(`(async() => { const r = await fetch(${JSON.stringify('/api/' + route)}, ${JSON.stringify(init)}); return { status: r.status, data: await r.json() }; })()`);
       assert.ok(res.status < 300, route + ' ' + res.status + ' ' + (res.data.error || ''));
       return res.data;
     };

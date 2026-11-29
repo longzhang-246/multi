@@ -3148,7 +3148,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'POST' && pathname === '/api/exams/decision') {
-        if (auth.enabled && auth.verify(extractToken(req.headers))?.role !== 'admin') {
+        if (auth.enabled && !['admin', 'dashboard'].includes(auth.verify(extractToken(req.headers))?.role || '')) {
           return writeJson(res, 403, { error: 'BOSS 决策需要管理员凭据' });
         }
         const body = await readBody(req);

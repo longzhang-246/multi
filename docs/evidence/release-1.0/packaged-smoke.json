@@ -1,0 +1,70 @@
+{
+  "ok": false,
+  "startedAt": "2026-11-29T05:46:34.406Z",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-apVCu3",
+  "pages": [
+    {
+      "page": "preview.html",
+      "title": "成品预览 · Multi-AI Studio",
+      "url": "http://127.0.0.1:60234/preview.html"
+    },
+    {
+      "page": "release-center.html",
+      "title": "发布中心 · Multi-AI Studio",
+      "url": "http://127.0.0.1:60234/release-center.html"
+    },
+    {
+      "page": "exam-center.html",
+      "title": "AI 能力考试中心 · Multi-AI Studio",
+      "url": "http://127.0.0.1:60234/exam-center.html"
+    }
+  ],
+  "checks": [
+    {
+      "name": "desktop group-chat page",
+      "ok": true,
+      "url": "http://127.0.0.1:60234/group-chat.html"
+    },
+    {
+      "name": "desktop auth injection",
+      "ok": true,
+      "tokenLength": 43
+    },
+    {
+      "name": "api health",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "api projects",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "api exams",
+      "ok": false,
+      "status": 403,
+      "error": "forbidden"
+    },
+    {
+      "name": "api releases",
+      "ok": false,
+      "status": 403,
+      "error": "forbidden"
+    }
+  ],
+  "errors": [
+    "DevTools listening on ws://127.0.0.1:60225/devtools/browser/4090526e-4e8f-4188-9b16-5af3320a9ae5"
+  ],
+  "images": [
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-home.png",
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-preview.png",
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-release-center.png",
+    "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-exam-center.png"
+  ],
+  "tab": {
+    "url": "http://127.0.0.1:60234/group-chat.html",
+    "title": "127.0.0.1:60234/group-chat.html"
+  },
+  "finishedAt": "2026-11-29T05:46:37.178Z"
+}

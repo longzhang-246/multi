@@ -87,6 +87,10 @@ export class AuthService {
     if (principal.role === 'dashboard') {
       if (/^\/api\/workers(?:\/[^/]+(?:\/(?:result|logs|pause|resume|cancel))?)?$/.test(pathname) && (method === 'GET' || method === 'POST')) return true;
       if (pathname === '/api/state' || pathname === '/api/events') return true;
+      if (method === 'GET' && (pathname === '/api/exams' || pathname === '/api/releases')) return true;
+      if (method === 'POST' && pathname === '/api/exams/decision') return true;
+      if (method === 'GET' && /^\/api\/projects\/[^/]+\/preview$/.test(pathname)) return true;
+
       if (method === 'GET' && (pathname === '/api/system' || pathname === '/api/usage' || pathname === '/api/usage/summary' || pathname === '/api/fallback-attempts' || pathname === '/api/takeover-blocks' || pathname === '/api/model-routes' || pathname === '/api/cost-policy' || pathname === '/api/cost-prices/history' || pathname === '/api/costs' || pathname.startsWith('/api/costs/history'))) return true;
       if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/')) return true;
       if (pathname === '/api/planner/preview' || pathname === '/api/planner/apply') return true;
