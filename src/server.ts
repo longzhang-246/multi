@@ -3274,6 +3274,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const run = orchestrationService.create({
               projectId,
               goal,
+              defer: true,
               options: {
                 workerMode: scriptedOnly.workerMode === true, plannerMode: 'rules', reviewerMode: 'deterministic',
                 requireRealProvider: false, allowScriptedForTests: true, providerOverride: 'scripted',
@@ -3282,6 +3283,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 fixPayloads: scriptedOnly.fixPayloads,
               },
             });
+            res.once('finish', () => setImmediate(() => orchestrationService.start(run.id)));
             return writeJson(res, 202, { runId: run.id, run });
           }
           const testMode = (options.allowScriptedOrchestrator === true || process.env.MDC_ALLOW_SCRIPTED_ORCHESTRATOR === '1') && body.testMode === true;
@@ -3290,6 +3292,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const run = orchestrationService.create({
               projectId,
               goal,
+              defer: true,
               options: {
                 concurrency: Number(body.concurrency || 2),
                 workerMode: true,
@@ -3307,6 +3310,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               },
             });
             res.setHeader('x-mdc-create-ms', String(Date.now() - createStartedAt));
+            res.once('finish', () => setImmediate(() => orchestrationService.start(run.id)));
             return writeJson(res, 202, { runId: run.id, run });
           }
           const requestedProvider = typeof body.provider === 'string' && ['deepseek', 'openai', 'qwen', 'codex'].includes(body.provider) ? body.provider as 'deepseek' | 'openai' | 'qwen' | 'codex' : undefined;

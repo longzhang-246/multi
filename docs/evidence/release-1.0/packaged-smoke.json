@@ -1,29 +1,29 @@
 {
-  "ok": false,
-  "startedAt": "2026-11-29T05:46:34.406Z",
-  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-apVCu3",
+  "ok": true,
+  "startedAt": "2026-11-29T05:51:26.240Z",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-gG9PNd",
   "pages": [
     {
       "page": "preview.html",
       "title": "成品预览 · Multi-AI Studio",
-      "url": "http://127.0.0.1:60234/preview.html"
+      "url": "http://127.0.0.1:53631/preview.html"
     },
     {
       "page": "release-center.html",
       "title": "发布中心 · Multi-AI Studio",
-      "url": "http://127.0.0.1:60234/release-center.html"
+      "url": "http://127.0.0.1:53631/release-center.html"
     },
     {
       "page": "exam-center.html",
       "title": "AI 能力考试中心 · Multi-AI Studio",
-      "url": "http://127.0.0.1:60234/exam-center.html"
+      "url": "http://127.0.0.1:53631/exam-center.html"
     }
   ],
   "checks": [
     {
       "name": "desktop group-chat page",
       "ok": true,
-      "url": "http://127.0.0.1:60234/group-chat.html"
+      "url": "http://127.0.0.1:53631/group-chat.html"
     },
     {
       "name": "desktop auth injection",
@@ -42,19 +42,17 @@
     },
     {
       "name": "api exams",
-      "ok": false,
-      "status": 403,
-      "error": "forbidden"
+      "ok": true,
+      "status": 200
     },
     {
       "name": "api releases",
-      "ok": false,
-      "status": 403,
-      "error": "forbidden"
+      "ok": true,
+      "status": 200
     }
   ],
   "errors": [
-    "DevTools listening on ws://127.0.0.1:60225/devtools/browser/4090526e-4e8f-4188-9b16-5af3320a9ae5"
+    "DevTools listening on ws://127.0.0.1:53628/devtools/browser/219fd67e-a16e-41f3-a584-d6dab5db94ac"
   ],
   "images": [
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-home.png",
@@ -63,8 +61,8 @@
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-exam-center.png"
   ],
   "tab": {
-    "url": "http://127.0.0.1:60234/group-chat.html",
-    "title": "127.0.0.1:60234/group-chat.html"
+    "url": "http://127.0.0.1:53631/group-chat.html",
+    "title": ""
   },
-  "finishedAt": "2026-11-29T05:46:37.178Z"
+  "finishedAt": "2026-11-29T05:51:30.169Z"
 }
