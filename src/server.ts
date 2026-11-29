@@ -62,7 +62,10 @@ import { ROLE_PERMISSION_CAPS } from './core/agent-permissions';
 import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
 import { MODEL_HARD_RULES } from './core/model-rules';
-import { buildExamCenterView } from './core/exam-center-view';
+import { buildExamCenterView, buildExamTeamView } from './core/exam-center-view';
+import { ExamDecisionStore } from './core/exam-decision';
+import { ArtifactPreview } from './core/artifact-preview';
+import { ReleaseCenter } from './core/release-center';
 import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension, scoreRequirementsRetestResponse } from './core/ai-exam';
 import { randomUUID } from 'node:crypto';
 
@@ -294,6 +297,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     fs.writeFileSync(path.join(dataDir, '.scripted-only'), '');
   }
   const settingsCenter = new SettingsCenter(dataDir);
+  const examDecisions = new ExamDecisionStore(dataDir);
+  const releaseCenter = new ReleaseCenter(baseDir);
+  const artifactPreview = new ArtifactPreview();
+  const previewTokens = new Map<string, { projectId: string; expiresAt: number }>();
+  const issuePreviewToken = (projectId: string): string => {
+    const token = randomUUID();
+    previewTokens.set(token, { projectId, expiresAt: Date.now() + 2 * 60 * 60 * 1000 });
+    return token;
+  };
+  const validPreviewToken = (request: http.IncomingMessage, projectId: string): boolean => {
+    const cookie = String(request.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('mdc-preview='));
+    const token = cookie ? decodeURIComponent(cookie.slice('mdc-preview='.length)) : '';
+    const entry = previewTokens.get(token);
+    if (!entry || entry.projectId !== projectId || entry.expiresAt < Date.now()) return false;
+    return true;
+  };
   const workBuddyGateway = process.env.MDC_WORKBUDDY_GATEWAY === '1' ? await startWorkBuddyGateway() : null;
   if (workBuddyGateway) {
     const workBuddyName = 'WorkBuddy CLI';
@@ -2165,6 +2184,24 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           events: store.readEvents(0, Number.MAX_SAFE_INTEGER).filter((event) => event.taskId === task.id).slice(-100),
         });
       }
+      const projectPreviewMatch = /^\/api\/projects\/([^/]+)\/preview$/.exec(pathname);
+      if (req.method === 'GET' && projectPreviewMatch) {
+        const projectId = decodeURIComponent(projectPreviewMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        try {
+          const snapshot = artifactPreview.snapshot(project);
+          const token = issuePreviewToken(project.id);
+          const entrypoint = snapshot.entrypoint ? snapshot.entrypoint.split('/').map(encodeURIComponent).join('/') : '';
+          res.setHeader('Set-Cookie', `mdc-preview=${encodeURIComponent(token)}; Path=/preview; HttpOnly; SameSite=Strict; Max-Age=7200`);
+          return writeJson(res, 200, {
+            ...snapshot,
+            url: entrypoint ? `/preview/${encodeURIComponent(project.id)}/${entrypoint}` : null,
+          });
+        } catch (error) {
+          return writeJson(res, 409, { error: (error as Error).message });
+        }
+      }
       const projectFilesMatch = /^\/api\/projects\/([^/]+)\/files$/.exec(pathname);
       const projectFileMatch = /^\/api\/projects\/([^/]+)\/file$/.exec(pathname);
       const projectDiffMatch = /^\/api\/projects\/([^/]+)\/diff$/.exec(pathname);
@@ -3094,13 +3131,55 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           score: record.status === 'COMPLETED' ? record.scoring.total : null });
       }
 
+      if (req.method === 'GET' && pathname === '/api/releases') {
+        return writeJson(res, 200, releaseCenter.view());
+      }
       if (req.method === 'GET' && pathname === '/api/exams') {
         const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
         const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
         const inventory = fs.existsSync(inventoryPath) ? JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) : { examUnits: [] };
         const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
         const runtimeRecords = new ExamArchive(path.join(dataDir, 'exams.json')).list();
-        return writeJson(res, 200, buildExamCenterView(inventory, archive.records, runtimeRecords));
+        const view = buildExamCenterView(inventory, archive.records, runtimeRecords, examDecisions.list());
+        return writeJson(res, 200, {
+          ...view,
+          teams: buildExamTeamView(view.units, settingsCenter.listTeams(), settingsCenter.listAgents()),
+        });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/exams/decision') {
+        if (auth.enabled && auth.verify(extractToken(req.headers))?.role !== 'admin') {
+          return writeJson(res, 403, { error: 'BOSS 决策需要管理员凭据' });
+        }
+        const body = await readBody(req);
+        const examUnitId = String(body.examUnitId || '').trim();
+        const candidate = discoverExamCandidates({ providers: settingsCenter.listProviders(), agents: settingsCenter.listAgents() })
+          .find((item) => item.examUnitId === examUnitId);
+        if (!candidate) return writeJson(res, 404, { error: '考试单元不存在' });
+        const decision = String(body.decision || 'PENDING') as 'PENDING' | 'APPROVED' | 'REJECTED';
+        const requestedAccess = String(body.access || 'UNASSIGNED') as 'UNASSIGNED' | 'ALLOWED' | 'LIMITED' | 'DENIED';
+        const access = requestedAccess !== 'UNASSIGNED'
+          ? requestedAccess
+          : decision === 'APPROVED' ? 'ALLOWED' : decision === 'REJECTED' ? 'DENIED' : 'UNASSIGNED';
+        let record;
+        try {
+          record = examDecisions.set(examUnitId, {
+            decision, access, reason: String(body.reason || ''), actor: String(body.actor || 'boss'),
+          });
+        } catch (error) {
+          return writeJson(res, 400, { error: (error as Error).message });
+        }
+        if (access !== 'UNASSIGNED') {
+          const dimensions = ['requirements', 'architecture', 'task_split', 'development', 'bug_fix', 'testing', 'independent_review', 'collaboration', 'documentation', 'long_task'];
+          const capabilityAccess = Object.fromEntries(dimensions.map((dimension) => [dimension,
+            access === 'ALLOWED' ? 'allowed' : access === 'LIMITED' ? 'limited' : 'denied']));
+          try { settingsCenter.updateModel(candidate.providerId, candidate.modelRecordId, { capabilityAccess } as any); }
+          catch (error) { return writeJson(res, 409, { error: '能力策略写入失败：' + (error as Error).message }); }
+        }
+        store.appendEvent('exam_boss_decision', {
+          data: { examUnitId, decision: record.decision, access: record.access, reason: record.reason, actor: record.actor },
+        });
+        return writeJson(res, 200, { decision: record });
       }
 
       if (req.method === 'GET' && pathname === '/api/approvals') {
@@ -3863,6 +3942,28 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             store.appendEvent('demo_failed', { data: { error: (error as Error).message } });
           });
         return writeJson(res, 202, { started: true, provider });
+      }
+
+      const previewMatch = /^\/preview\/([^/]+)\/(.+)$/.exec(pathname);
+      if (req.method === 'GET' && previewMatch) {
+        const projectId = decodeURIComponent(previewMatch[1]);
+        const project = store.getProject(projectId);
+        if (!project) return writeJson(res, 404, { error: '项目不存在' });
+        if (!validPreviewToken(req, projectId)) return writeJson(res, 403, { error: '预览会话已失效' });
+        try {
+          const relative = decodeURIComponent(previewMatch[2]);
+          const resolved = artifactPreview.resolve(project.rootPath, relative);
+          res.writeHead(200, {
+            'content-type': resolved.contentType,
+            'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff',
+            'content-security-policy': "sandbox allow-scripts allow-forms allow-modals allow-popups",
+          });
+          fs.createReadStream(resolved.absolute).on('error', () => { if (!res.writableEnded) res.end(); }).pipe(res);
+          return;
+        } catch (error) {
+          return writeJson(res, 404, { error: (error as Error).message });
+        }
       }
 
       if (req.method === 'GET') return serveStatic(res, dashboardDir, pathname);

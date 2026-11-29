@@ -22,6 +22,8 @@ th,td{border-bottom:1px solid #e5e7eb;padding:9px;text-align:left}th{background:
   <div class="cards" id="cards"></div>
   <table><thead><tr><th>执行单元</th><th>Provider</th><th>模型</th><th>执行方式</th><th>状态</th><th>总分</th><th>最强项</th><th>最弱项</th><th>历史考试</th></tr></thead>
   <tbody id="rows"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody></table>
+  <h2>BOSS 决策</h2><p class="muted">评分只生成候选；批准/限制/禁止由 BOSS 决定。保存会同步能力策略。</p><div id="decisions"></div>
+  <h2>团队能力</h2><div id="teams"></div>
 </main>
 <script>
 function escapeHtml(value) {
@@ -93,14 +95,28 @@ function renderHistory(unit) {
   return '<details><summary>' + escapeHtml(unit.historyCount) +
     ' 次考试</summary>' + capability + trend + '<ol>' + attempts + '</ol></details>';
 }
+let token='';
+async function authHeaders(json=false){const h={}; if(json)h['content-type']='application/json'; if(token)h['x-mdc-token']=token; return h;}
+async function saveDecision(unitId, decision, access, reason){
+  const res=await fetch('/api/exams/decision',{method:'POST',headers:await authHeaders(true),body:JSON.stringify({examUnitId:unitId,decision,access,reason,actor:'BOSS'})});
+  const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.error||res.status); await load();
+}
+function renderBoss(data){
+  const decisions=document.getElementById('decisions');
+  decisions.innerHTML='<table><thead><tr><th>执行单元</th><th>BOSS 决策</th><th>能力访问</th><th>原因</th><th></th></tr></thead><tbody>'+(data.units||[]).map(u=>'<tr><td>'+escapeHtml(u.examUnitId)+'</td><td><select data-d="'+escapeHtml(u.examUnitId)+'"><option '+(u.bossDecision==='PENDING'?'selected':'')+'>PENDING</option><option '+(u.bossDecision==='APPROVED'?'selected':'')+'>APPROVED</option><option '+(u.bossDecision==='REJECTED'?'selected':'')+'>REJECTED</option></select></td><td><select data-a="'+escapeHtml(u.examUnitId)+'"><option '+(u.access==='UNASSIGNED'?'selected':'')+'>UNASSIGNED</option><option '+(u.access==='ALLOWED'?'selected':'')+'>ALLOWED</option><option '+(u.access==='LIMITED'?'selected':'')+'>LIMITED</option><option '+(u.access==='DENIED'?'selected':'')+'>DENIED</option></select></td><td><input data-r="'+escapeHtml(u.examUnitId)+'" maxlength="500" value="'+escapeHtml(u.decisionReason||'')+'"></td><td><button data-s="'+escapeHtml(u.examUnitId)+'">保存</button></td></tr>').join('')+'</tbody></table>';
+  decisions.querySelectorAll('button[data-s]').forEach(button=>button.addEventListener('click',async()=>{const id=button.dataset.s;const row=button.closest('tr');try{await saveDecision(id,row.querySelector('select[data-d]').value,row.querySelector('select[data-a]').value,row.querySelector('input[data-r]').value);}catch(e){alert(e.message);}}));
+  document.getElementById('teams').innerHTML='<table><thead><tr><th>团队</th><th>成员</th><th>考试单元</th><th>完成</th><th>阻塞</th><th>平均分</th><th>覆盖率</th></tr></thead><tbody>'+(data.teams||[]).map(t=>'<tr><td>'+escapeHtml(t.name)+'</td><td>'+t.memberAgentIds.length+'</td><td>'+t.examUnits+'</td><td>'+t.completedUnits+'</td><td>'+t.blockedUnits+'</td><td>'+(t.averageScore??'—')+'</td><td>'+t.coverage+'%</td></tr>').join('')+'</tbody></table>';
+}
 async function load(){
   const cards=document.getElementById('cards'), rows=document.getElementById('rows');
   try{
-    const res=await fetch('/api/exams'); if(!res.ok) throw new Error('HTTP '+res.status);
+    if(!token){try{token=(await window.mdcAuth?.getToken?.())||'';}catch{}}
+    const res=await fetch('/api/exams',{headers:await authHeaders()}); if(!res.ok) throw new Error('HTTP '+res.status);
     const data=await res.json();
     const s=data.summary||{};
     cards.innerHTML=[['已接入执行单元',s.total],['已完成',s.completed],['失败',s.failed],['阻塞',s.blocked],['待 BOSS 确认',s.pendingBoss]].map(([k,v])=>`<div class="card"><span class="muted">${k}</span><b>${v??0}</b></div>`).join('');
     rows.innerHTML=(data.units||[]).map(u=>`<tr><td>${escapeHtml(u.examUnitId)}</td><td>${escapeHtml(u.providerKind)}</td><td>${escapeHtml(u.modelId)}</td><td>${escapeHtml(u.executionMode)}</td><td><span class="pill ${escapeHtml(u.status)}">${escapeHtml(u.status)}</span></td><td>${escapeHtml(u.score)}</td><td class="detail">${escapeHtml((u.strongest||[]).join(', '))}</td><td class="detail">${escapeHtml((u.weakest||[]).join(', '))}</td><td>${renderHistory(u)}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">暂无考试记录</td></tr>';
+    renderBoss(data);
     [...rows.rows].forEach((row, index) => {
       const canvas = row.querySelector('.ability-chart');
       if (canvas) drawRadar(canvas, Object.values(data.units[index].dimensions).filter(Number.isFinite));
