@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-multi-1.0-release.ps1
 产物：
 
 ```text
-E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.0.1-win-x64.msi
+E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.0-win-x64.msi
 E:\codex\multi-1.0-release\dist\build-result.json
 ```
 
@@ -40,8 +40,8 @@ Get-FileHash -Algorithm SHA256 E:\codex\multi-1.0-release\source\Multi-AI-Studio
 ## 4. Release Manifest
 
 ```powershell
-node scripts\create-release-manifest.js 2.0.1 `
-  E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.0.1-win-x64.msi `
+node scripts\create-release-manifest.js 2.1.0 `
+  E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.0-win-x64.msi `
   E:\codex\multi-1.0-release\source\Multi-AI-Studio-1.0-source.zip `
   E:\codex\Multi-AI-Studio-recovery\docs\evidence\MULTI-1.0-FINAL-REGRESSION.log `
   ui-1.0-preview index.html CANDIDATE
@@ -59,7 +59,7 @@ node scripts\create-release-manifest.js 2.0.1 `
 ## 6. 安装包独立验证（不覆盖正式安装）
 
 ```powershell
-msiexec /a E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.0.1-win-x64.msi /qn TARGETDIR=E:\codex\multi-1.0-release\extract
+msiexec /a E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.0-win-x64.msi /qn TARGETDIR=E:\codex\multi-1.0-release\extract
 ```
 
 然后运行：

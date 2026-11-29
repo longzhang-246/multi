@@ -3,12 +3,11 @@
 - 日期：2026-11-29
 - 仓库：`E:\codex\Multi-AI-Studio-recovery`
 - 分支：`feature/multi-1.0-five-stage`
-- 最终源码提交：`90b8908`（产品代码）；文档/源码归档提交：`4e87c6b`
-- 安装包版本：`2.0.1`
-- 安装包：`Multi-AI-Studio-2.0.1-win-x64.msi`
+- 最终源码提交：`b19decc`（2.1.0 版本）；产品功能提交：`90b8908`
+- 安装包版本：`2.1.0`
+- 安装包：`Multi-AI-Studio-2.1.0-win-x64.msi`
 - Release Manifest：`release/latest.json`
-- 源码归档 SHA-256：`1e839134a677ae610c49e9e42de20461f9e652b044b7b551926837beb2b01103`
-- Git 历史 bundle SHA-256：`697a437e6a56a0ab1db5592ef10259007171cb4168b8b68f7a7471db19c9aa85`
+- 源码/历史 bundle SHA-256：见 `SHA256SUMS.txt` 和 Release Manifest
 - 性质：**Release Candidate，交 BOSS 本人安装验收；未自行宣布正式发布**
 
 ## 一、接管现场
@@ -65,8 +64,8 @@
 ## 三、已生成的交付物
 
 ```text
-E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.0.1-win-x64.msi
-E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.0.1-win-x64.msi.sha256
+E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.0-win-x64.msi
+E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.0-win-x64.msi.sha256
 E:\codex\multi-1.0-release\dist\build-result.json
 E:\codex\multi-1.0-release\source\Multi-AI-Studio-1.0-source.zip
 E:\codex\multi-1.0-release\source\Multi-AI-Studio-1.0-source.zip.sha256
@@ -77,9 +76,9 @@ E:\codex\multi-1.0-release\release-manifest.json
 安装包：
 
 ```text
-版本：2.0.1
-大小：227,058,508 bytes
-SHA-256：31c78499245f8503f6c7dc7359c1053ad012471c15e6b44006d5814dbf3c3c52
+版本：2.1.0
+大小：227,054,412 bytes
+SHA-256：ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca
 签名：NotSigned
 ```
 
@@ -122,7 +121,7 @@ Phase 5：安装包/源码/Manifest 候选生成，正式安装与回滚待 BOSS
 1. 先备份：
    `C:\Users\user\AppData\Roaming\Multi-AI Studio\studio`
 2. 关闭正在运行的 Multi-AI Studio / Supervisor；
-3. 安装 `Multi-AI-Studio-2.0.1-win-x64.msi`；
+3. 安装 `Multi-AI-Studio-2.1.0-win-x64.msi`；
 4. 首次启动检查 PROJECT ROOMS、考试中心、成品预览、发布中心；
 5. 发现问题保留安装包 SHA-256 和日志，不删除旧版本。
 
