@@ -20,6 +20,7 @@ export interface ExamCenterUnit {
   weakest: string[];
   dimensions: Record<string, number>;
   historyCount: number;
+  scoreTrend: number | null;
   history: ExamCenterAttempt[];
   latestTaskId: string | null;
   latestExamId: string | null;
@@ -47,6 +48,13 @@ export function buildExamCenterView(inventory: any, records: any[]): ExamCenterV
     const attempts = history.filter((record) => record.candidateId === unit.examUnitId);
     const latest = attempts[attempts.length - 1];
     const latestProfile = latest?.status === 'BLOCKED' ? null : latest?.capabilityProfile;
+    const completed = attempts.filter((attempt) => attempt.status === 'COMPLETED' &&
+      Number.isFinite(attempt.scoring?.total));
+    const [previous, current] = completed.slice(-2);
+    const comparable = previous && current && previous.bankVersion === current.bankVersion;
+    const scoreTrend = comparable
+      ? Math.round((current.scoring.total - previous.scoring.total) * 100) / 100
+      : null;
     return {
       examUnitId: unit.examUnitId,
       providerId: unit.providerId,
@@ -60,6 +68,7 @@ export function buildExamCenterView(inventory: any, records: any[]): ExamCenterV
       weakest: latestProfile?.weakest || [],
       dimensions: latestProfile?.dimensions || {},
       historyCount: attempts.length,
+      scoreTrend,
       history: attempts.map((attempt) => ({
         examId: attempt.examId || null,
         taskId: attempt.taskId || null,

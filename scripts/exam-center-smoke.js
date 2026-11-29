@@ -32,10 +32,19 @@ app.whenReady().then(async () => {
         const entries = [...document.querySelectorAll('#rows details')];
         const first = entries[0];
         if (first) first.querySelector('summary').click();
-        return { units: entries.length, opens: Boolean(first?.open), attempts: document.querySelectorAll('#rows details li').length };
+        const charts = [...document.querySelectorAll('#rows .ability-chart')];
+        const paintedCharts = charts.filter(canvas =>
+          canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 0)
+        ).length;
+        return {
+          units: entries.length,
+          opens: Boolean(first?.open),
+          attempts: document.querySelectorAll('#rows details > ol > li').length,
+          paintedCharts,
+        };
       })()
     `);
-    report.ok = report.history.units === 27 && report.history.opens && report.history.attempts >= 27 && report.cards >= 5 && report.rows >= 27 && report.bodyLength > 100 && report.errors.length === 0;
+    report.ok = report.history.units === 27 && report.history.opens && report.history.attempts >= 27 && report.history.paintedCharts > 0 && report.cards >= 5 && report.rows >= 27 && report.bodyLength > 100 && report.errors.length === 0;
   } catch (error) {
     report.errors.push(String(error && error.stack || error));
   } finally {

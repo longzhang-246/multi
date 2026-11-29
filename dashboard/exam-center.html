@@ -13,6 +13,7 @@ table{width:100%;border-collapse:collapse;background:#fff;margin-top:16px;font-s
 th,td{border-bottom:1px solid #e5e7eb;padding:9px;text-align:left}th{background:#f9fafb}
 .pill{padding:2px 8px;border-radius:99px;font-weight:600}.COMPLETED{background:#dcfce7;color:#166534}.FAILED{background:#fee2e2;color:#991b1b}.BLOCKED{background:#fef3c7;color:#92400e}.NOT_EXAMINED{background:#e5e7eb;color:#374151}
 .muted{color:#6b7280}.detail{font-size:12px;color:#4b5563}.empty{padding:30px;text-align:center;color:#6b7280}
+.ability-chart{display:block;max-width:100%;margin:8px auto}.ability-values{display:grid;grid-template-columns:repeat(2,minmax(95px,1fr));gap:2px 12px;padding-left:20px}
 </style>
 </head>
 <body>
@@ -29,6 +30,48 @@ function escapeHtml(value) {
   })[character]);
 }
 
+const dimensionLabels = {
+  requirements: '需求理解', architecture: '架构', task_split: '任务拆解',
+  development: '开发', bug_fix: '缺陷修复', testing: '测试',
+  independent_review: '独立审查', collaboration: '协作',
+  documentation: '文档', long_task: '长任务',
+};
+
+function drawRadar(canvas, values) {
+  const context = canvas.getContext('2d');
+  const center = canvas.width / 2;
+  const radius = center - 8;
+  const point = (index, ratio) => {
+    const angle = 2 * Math.PI * index / values.length - Math.PI / 2;
+    return [center + Math.cos(angle) * radius * ratio, center + Math.sin(angle) * radius * ratio];
+  };
+  function polygon(ratios) {
+    context.beginPath();
+    ratios.forEach((ratio, index) => {
+      const [x, y] = point(index, ratio);
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    });
+    context.closePath();
+  }
+  for (const ratio of [0.25, 0.5, 0.75, 1]) {
+    polygon(values.map(() => ratio));
+    context.strokeStyle = '#cbd5e1';
+    context.stroke();
+  }
+  values.forEach((_, index) => {
+    context.beginPath();
+    context.moveTo(center, center);
+    context.lineTo(...point(index, 1));
+    context.stroke();
+  });
+  polygon(values.map(value => Math.max(0, Math.min(100, value)) / 100));
+  context.fillStyle = 'rgba(37,99,235,.2)';
+  context.fill();
+  context.strokeStyle = '#2563eb';
+  context.stroke();
+}
+
 function renderHistory(unit) {
   if (!unit.historyCount) return '—';
   const attempts = unit.history.map(attempt => {
@@ -38,8 +81,17 @@ function renderHistory(unit) {
       attempt.examId, attempt.taskId].map(escapeHtml).join(' · ') +
       (dimensions ? '<br>' + dimensions : '') + '</li>';
   }).join('');
+  const dimensions = Object.entries(unit.dimensions).filter(([, score]) => Number.isFinite(score));
+  const capability = dimensions.length ? '<h3>最新能力</h3>' +
+    (dimensions.length >= 3 ? '<canvas class="ability-chart" width="140" height="140" aria-hidden="true"></canvas>' : '') +
+    '<ul class="ability-values">' + dimensions.map(([name, score]) =>
+      '<li>' + escapeHtml(dimensionLabels[name] || name) + ' ' + escapeHtml(score) + '</li>'
+    ).join('') + '</ul>' : '';
+  const trend = Number.isFinite(unit.scoreTrend)
+    ? '<p>最近两次完成成绩 ' + (unit.scoreTrend > 0 ? '+' : '') + escapeHtml(unit.scoreTrend) + ' 分</p>'
+    : '';
   return '<details><summary>' + escapeHtml(unit.historyCount) +
-    ' 次考试</summary><ol>' + attempts + '</ol></details>';
+    ' 次考试</summary>' + capability + trend + '<ol>' + attempts + '</ol></details>';
 }
 async function load(){
   const cards=document.getElementById('cards'), rows=document.getElementById('rows');
@@ -49,6 +101,10 @@ async function load(){
     const s=data.summary||{};
     cards.innerHTML=[['已接入执行单元',s.total],['已完成',s.completed],['失败',s.failed],['阻塞',s.blocked],['待 BOSS 确认',s.pendingBoss]].map(([k,v])=>`<div class="card"><span class="muted">${k}</span><b>${v??0}</b></div>`).join('');
     rows.innerHTML=(data.units||[]).map(u=>`<tr><td>${escapeHtml(u.examUnitId)}</td><td>${escapeHtml(u.providerKind)}</td><td>${escapeHtml(u.modelId)}</td><td>${escapeHtml(u.executionMode)}</td><td><span class="pill ${escapeHtml(u.status)}">${escapeHtml(u.status)}</span></td><td>${escapeHtml(u.score)}</td><td class="detail">${escapeHtml((u.strongest||[]).join(', '))}</td><td class="detail">${escapeHtml((u.weakest||[]).join(', '))}</td><td>${renderHistory(u)}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">暂无考试记录</td></tr>';
+    [...rows.rows].forEach((row, index) => {
+      const canvas = row.querySelector('.ability-chart');
+      if (canvas) drawRadar(canvas, Object.values(data.units[index].dimensions).filter(Number.isFinite));
+    });
   }catch(e){rows.innerHTML=`<tr><td colspan="9" class="empty">加载失败：${escapeHtml(e.message)}</td></tr>`;}
 }
 load();
