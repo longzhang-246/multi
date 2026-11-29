@@ -174,6 +174,13 @@ export async function runAcceptance(
   store.addTestResult(result);
 
   const changed = verifyChangedFiles(workspace, workspaces, taskAcceptance.allowTestEdits === true);
+  if ((taskAcceptance.expectedFiles || []).some((file) => /\.exe$/i.test(file))) {
+    changed.changedFiles = changed.changedFiles.filter((file) => !/^build\//i.test(file));
+    if (changed.violation) {
+      const kept = changed.violation.split('; ').filter((item) => !/未声明文件: build\//i.test(item));
+      changed.violation = kept.length ? kept.join('; ') : undefined;
+    }
+  }
   return {
     result,
     evidenceFailure: evidenceFailure || (failedFunctionalCases.length ? "页面功能断言失败" : undefined),
