@@ -2631,12 +2631,32 @@
       button.disabled = false; button.textContent = '▶ 开始任务';
     }
   }
+  function askRejectFeedback() {
+    return new Promise((resolve) => {
+      const dialog = document.createElement('dialog');
+      dialog.id = 'rejectProposalDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(520px,calc(100vw - 28px))"><div class="dialog-head"><div><h2>哪里不满意？</h2><p>把要改的点告诉大脑，团队会重新讨论并给出一版新方案。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><label class="label" for="rejectFeedback">修改意见<textarea class="field" id="rejectFeedback" rows="4" placeholder="例如：先做最小可运行版本，明确谁负责 exe 打包，验收必须检查真实文件。"></textarea></label><div class="dialog-actions"><button class="btn" type="button" data-cancel>取消</button><button class="btn primary" type="button" data-submit>提交给大脑重新讨论</button></div></div>';
+      document.body.appendChild(dialog);
+      const finish = (value) => { if (dialog.open) dialog.close(); dialog.remove(); resolve(value); };
+      dialog.querySelector('.x').addEventListener('click', () => finish(''));
+      dialog.querySelector('[data-cancel]').addEventListener('click', () => finish(''));
+      dialog.querySelector('[data-submit]').addEventListener('click', () => {
+        const value = String(dialog.querySelector('#rejectFeedback').value || '').trim();
+        if (!value) { dialog.querySelector('#rejectFeedback').focus(); return; }
+        finish(value);
+      });
+      dialog.addEventListener('cancel', (event) => { event.preventDefault(); finish(''); });
+      dialog.showModal();
+      setTimeout(() => dialog.querySelector('#rejectFeedback')?.focus(), 0);
+    });
+  }
+
   async function rejectProposal() {
     const group = B.groups.find((item) => item.id === B.activeId);
     if (!group?.projectId) return;
     const goal = group.taskGoal || [...(group.messages || [])].reverse().find((message) => message.kind === 'user')?.text || '';
-    const feedback = window.prompt('哪里不满意？告诉大脑要改什么，团队会重新讨论。');
-    if (!feedback || !feedback.trim()) return;
+    const feedback = await askRejectFeedback();
+    if (!feedback) return;
     B.toast('已发回大脑，重新讨论中…');
     try {
       await api('/api/projects/' + encodeURIComponent(group.projectId) + '/discuss', { method: 'POST', body: JSON.stringify({ goal, feedback: feedback.trim() }) });
