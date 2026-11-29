@@ -31,13 +31,13 @@ function git(cwd: string, args: string[]): string {
   return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', windowsHide: true }).trim();
 }
 
-function fixture(): string {
+function fixture(emptyTest = false): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'q003-r3-l3-'));
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
   fs.writeFileSync(path.join(root, 'package.json'), '{"name":"l3-fixture","version":"1.0.0","private":true}\n');
   fs.writeFileSync(path.join(root, 'src', 'math.js'), 'exports.add = (a, b) => a + b;\n');
-  fs.writeFileSync(path.join(root, 'tests', 'math.test.js'), "const test=require('node:test');const assert=require('node:assert/strict');const {add}=require('../src/math');test('add',()=>assert.equal(add(1,2),3));\n");
+  fs.writeFileSync(path.join(root, 'tests', 'math.test.js'), emptyTest ? '// No registered tests\n' : "const test=require('node:test');const assert=require('node:assert/strict');const {add}=require('../src/math');test('add',()=>assert.equal(add(1,2),3));\n");
   git(root, ['init', '-q', '-b', 'main']);
   git(root, ['config', 'user.name', 'l3']);
   git(root, ['config', 'user.email', 'l3@local']);
@@ -49,8 +49,8 @@ function fixture(): string {
   return root;
 }
 
-function setup() {
-  const root = fixture();
+function setup(emptyTest = false) {
+  const root = fixture(emptyTest);
   const packet = collectReviewEvidence({
     taskId: 'task-l3', repositoryId: 'repo-l3', reviewId: 'review-l3', repositoryPath: root,
     requirement: 'add subtraction', acceptance: 'node --test tests/math.test.js',
@@ -206,6 +206,22 @@ test('L5 PASS requires two complete evidence-valid reviews, clean cross review a
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('L5 blocks a real Node command that exits zero without registering tests', async () => {
+  const { root, packet, context, suggestions } = setup(true);
+  try {
+    assert.equal(packet.testExitCode, 0);
+    const approved = makeReport(packet, suggestions);
+    const dual = await runDualIndependentReviews(
+      async () => ({ text: JSON.stringify(approved) }),
+      async () => ({ text: JSON.stringify(approved) }),
+      { requirement: 'add subtraction', packet, context, suggestions },
+    );
+    const outcome = evaluateProgrammaticGate({ packet, context, dual, crossReview: passCross(), testExitCode: 0 });
+    assert.equal(outcome.decision, 'BLOCKED');
+    assert.match(outcome.reasons.join(' '), /没有注册用例|0 项测试/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('L5 BLOCKED for missing evidence, timeout, unknown, conflicts, false approve and stale HEAD', async () => {
   const { root, packet, context, suggestions } = setup();
   try {
@@ -284,6 +300,14 @@ test('test evidence separates executed, passed, coverage and planted-defect dete
     assert.equal(ordinary.canDetectPlantedDefect, 'UNKNOWN');
     const probed = assessTestEvidence(packet, { executed: true, exitCode: 1, output: 'expected failure' });
     assert.equal(probed.canDetectPlantedDefect, 'PASS');
+    assert.equal(assessTestEvidence(packet, { executed: true, exitCode: null, output: 'interrupted' })
+      .canDetectPlantedDefect, 'UNKNOWN');
+    const empty = JSON.parse(JSON.stringify(packet));
+    const output = empty.evidence.find((item: any) => item.kind === 'test_output');
+    output.content = 'TAP version 13\n# tests 0\n# pass 0\n# fail 0\n# skipped 0\n# todo 0\n';
+    empty.testOutput = output.content;
+    assert.equal(assessTestEvidence(empty).passed, false);
+    assert.match(assessTestEvidence(empty).details.join(' '), /0 项测试/);
     const failing = JSON.parse(JSON.stringify(packet));
     failing.testExitCode = 1;
     assert.equal(assessTestEvidence(failing).passed, false);

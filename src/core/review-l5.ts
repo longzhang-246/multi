@@ -6,7 +6,7 @@ import {
 import { CrossReviewResult, DualReviewResult } from './review-l4';
 import { ReviewEvidenceContext, resolveReviewEvidence } from './review-evidence-resolver';
 import { ReviewEvidencePacket } from './review-evidence-types';
-import { TestEvidenceAssessment } from './review-test-evidence';
+import { reviewNodeTestFailure, TestEvidenceAssessment } from './review-test-evidence';
 
 export type GateDecision = 'PASS' | 'BLOCKED' | 'REJECTED';
 
@@ -91,6 +91,9 @@ export function evaluateProgrammaticGate(input: ReviewGateInput): ReviewGateResu
       conflictCount: input.dual.conflicts.length, testEvidence: input.testEvidence,
     };
   }
+
+  const nodeTestFailure = reviewNodeTestFailure(input.packet);
+  if (nodeTestFailure) reasons.push('test evidence: ' + nodeTestFailure);
 
   if (input.testEvidence) {
     if (!input.testEvidence.executed) reasons.push('test evidence: not executed');

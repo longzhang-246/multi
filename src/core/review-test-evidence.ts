@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ReviewEvidencePacket } from './review-evidence-types';
+import { requiredNodeTestFailure } from './test-runner';
 
 export interface TestEvidenceAssessment {
   executed: boolean;
@@ -25,6 +26,12 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+export function reviewNodeTestFailure(packet: ReviewEvidencePacket): string | undefined {
+  if (!/(?:^|[\\/\s])node(?:\.exe)?"?\s+--test(?:\s|$)/i.test(packet.testCommand)) return undefined;
+  const output = packet.evidence.find((record) => record.kind === 'test_output');
+  return requiredNodeTestFailure(output?.content ?? '', packet.testFiles);
+}
+
 export function assessTestEvidence(
   packet: ReviewEvidencePacket,
   plantedDefectProbe?: PlantedDefectProbe,
@@ -42,14 +49,18 @@ export function assessTestEvidence(
   });
   const coversChangedFiles = changedSourceFiles.length > 0 ? coveredFiles.length === changedSourceFiles.length : packet.testFiles.length > 0;
   const executed = Boolean(testOutput) && Boolean(packet.testCommand);
-  const passed = executed && packet.testExitCode === 0;
+  const nodeTestFailure = packet.testExitCode === 0 ? reviewNodeTestFailure(packet) : undefined;
+  const passed = executed && packet.testExitCode === 0 && !nodeTestFailure;
   let canDetectPlantedDefect: TestEvidenceAssessment['canDetectPlantedDefect'] = 'UNKNOWN';
   if (plantedDefectProbe) {
-    canDetectPlantedDefect = plantedDefectProbe.executed && plantedDefectProbe.exitCode !== 0 ? 'PASS' : 'FAIL';
+    if (plantedDefectProbe.executed && Number.isInteger(plantedDefectProbe.exitCode)) {
+      canDetectPlantedDefect = plantedDefectProbe.exitCode === 0 ? 'FAIL' : 'PASS';
+    }
   }
   const details: string[] = [];
   if (!executed) details.push('test command did not execute or test output evidence is missing');
-  if (executed && !passed) details.push(`test command exited ${packet.testExitCode}`);
+  if (nodeTestFailure) details.push(nodeTestFailure);
+  else if (executed && !passed) details.push(`test command exited ${packet.testExitCode}`);
   if (!coversChangedFiles) details.push('test files do not reference every changed source file');
   if (!plantedDefectProbe) details.push('no planted-defect probe executed; cannot claim mutation detection');
   return {
