@@ -104,14 +104,11 @@
       <a class="mdc-rail-link" href="/preview.html" title="成品预览">${icon('preview')}<span>预览</span></a>
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
       <button class="mdc-rail-action" id="mdcThemeToggle" type="button"></button>
-      <button class="mdc-rail-action" id="mdcDensityToggle" type="button" title="切换界面密度">${icon('density')}<span>密度</span></button>`;
+`;
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
     document.body.appendChild(rail);
     rail.querySelector('#mdcThemeToggle')?.addEventListener('click', () => {
       applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
-    });
-    rail.querySelector('#mdcDensityToggle')?.addEventListener('click', () => {
-      applyDensity(root.dataset.density === 'compact' ? 'comfortable' : 'compact');
     });
     applyTheme(read(STORE_THEME, 'system'));
     document.body.classList.add('mdc-has-rail');
