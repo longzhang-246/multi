@@ -341,3 +341,19 @@ body.mdc-app-page .sidebar{padding-top:16px!important}
 .composer .composer-bottom .send{background:var(--ui-accent)!important;color:#fff!important}
 .composer:focus-within{border-color:rgba(47,111,237,.45)!important;box-shadow:0 0 0 3px rgba(47,111,237,.08)!important}
 #input:focus,#input:focus-visible{outline:none!important;box-shadow:none!important}
+
+.composer{position:relative!important}
+.composer .composer-top .hint{margin-left:auto!important}
+.composer-tools-menu{position:absolute;left:92px;top:38px;z-index:20;display:flex;flex-direction:column;gap:2px;min-width:150px;padding:6px;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:9px;box-shadow:var(--ui-shadow)}
+.composer-tools-menu[hidden]{display:none!important}
+.composer-tools-menu .regen-plan{display:block!important;text-align:left!important;background:transparent!important;border:0!important;color:var(--ui-ink-2)!important;padding:7px 9px!important;border-radius:6px!important;font-size:11px!important}
+.composer-tools-menu .regen-plan:hover{background:var(--ui-surface-2)!important}
+.composer .composer-bottom #startTask{flex:none!important;background:var(--ui-accent-soft)!important;border:1px solid rgba(47,111,237,.3)!important;color:var(--ui-accent)!important;box-shadow:none!important;padding:0 9px!important;border-radius:7px!important;font-size:9px!important;font-weight:750!important;height:28px!important}
+.composer .composer-bottom{padding-top:2px!important;align-items:center!important}
+.composer .composer-bottom .send{height:30px!important;padding:0 13px!important}
+#input:focus,#input:focus-visible{outline:0!important;box-shadow:none!important;border:0!important}
+.composer:focus-within{box-shadow:0 0 0 2px rgba(47,111,237,.08)!important;border-color:rgba(47,111,237,.35)!important}
+.side-foot .api-entry{padding:6px 8px!important;border-radius:8px!important;min-height:34px!important}
+.side-foot .api-entry small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.side-foot>.btn{height:28px!important;font-size:9px!important;padding:0 8px!important;margin-top:5px!important}
+.side-foot .btn[href="/settings.html"]{display:none!important}

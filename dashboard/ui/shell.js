@@ -135,6 +135,16 @@
   }
 
 
+  function bindComposerTools() {
+    const toggle = document.querySelector('#composerTools');
+    const menu = document.querySelector('#composerToolsMenu');
+    if (!toggle || !menu || toggle.dataset.bound === '1') return;
+    toggle.dataset.bound = '1';
+    toggle.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); menu.hidden = !menu.hidden; });
+    menu.addEventListener('click', (event) => { if (event.target.closest('button')) menu.hidden = true; });
+    document.addEventListener('click', (event) => { if (!menu.contains(event.target) && event.target !== toggle) menu.hidden = true; });
+  }
+
   function settingsAppearance() {
     if (location.pathname !== '/settings.html' || document.querySelector('#mdc-appearance-section')) return;
     const main = document.querySelector('main');
@@ -252,11 +262,12 @@
   applyTheme(read(STORE_THEME, 'system'));
   applyDensity(read(STORE_DENSITY, 'comfortable'));
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); shortenChatActions(); legacyNotice(); reviewBanner(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); shortenChatActions(); bindComposerTools(); legacyNotice(); reviewBanner(); }, { once: true });
   } else {
     createRail();
     settingsAppearance();
     shortenChatActions();
+    bindComposerTools();
     legacyNotice();
     reviewBanner();
   }
