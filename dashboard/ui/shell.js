@@ -117,6 +117,24 @@
     document.body.classList.add('mdc-has-rail');
   }
 
+  function shortenChatActions() {
+    const labels = { livePreviewToggle: '预览', projectSidebarToggle: '项目栏', quotaBtn: '额度', openProjectFolder: '文件', refreshBtn: '刷新', inspToggle: '进展', flowToggle: '步骤' };
+    for (const [id, label] of Object.entries(labels)) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      if (id === 'projectSidebarToggle') {
+        const span = button.querySelector('span');
+        if (span) span.textContent = label;
+      } else {
+        for (const node of button.childNodes) {
+          if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) node.textContent = ' ' + label;
+        }
+      }
+      if (!button.title) button.title = label;
+    }
+  }
+
+
   function settingsAppearance() {
     if (location.pathname !== '/settings.html' || document.querySelector('#mdc-appearance-section')) return;
     const main = document.querySelector('main');
@@ -234,10 +252,11 @@
   applyTheme(read(STORE_THEME, 'system'));
   applyDensity(read(STORE_DENSITY, 'comfortable'));
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); legacyNotice(); reviewBanner(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { createRail(); settingsAppearance(); shortenChatActions(); legacyNotice(); reviewBanner(); }, { once: true });
   } else {
     createRail();
     settingsAppearance();
+    shortenChatActions();
     legacyNotice();
     reviewBanner();
   }

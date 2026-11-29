@@ -319,3 +319,13 @@ html[data-theme="dark"] .ui-log{background:#0a1018;color:#c7d7e8}
 
 .ui-drawer-head .close{display:inline-grid;place-items:center;color:var(--ui-ink)!important;background:var(--ui-surface-2)!important;font-size:18px!important;line-height:1!important;padding:0!important}
 .ui-drawer-head .close:hover{background:var(--ui-surface-3)!important}
+
+/* UI-REDESIGN-002 polish */
+body.mdc-app-page .sidebar .brand{display:none!important}
+body.mdc-app-page .sidebar{padding-top:16px!important}
+html[data-theme="dark"] .app .head-actions .icon-btn,html[data-theme="dark"] .app .chat-head .icon-btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
+html[data-theme="dark"] .app #livePreviewToggle{background:var(--ui-accent-soft)!important;border-color:rgba(122,162,255,.28)!important;color:var(--ui-accent)!important}
+html[data-theme="dark"] .app .section-head button{background:var(--ui-surface-2)!important;color:var(--ui-ink-2)!important;border-color:var(--ui-line)!important}
+
+
+@media(max-width:1600px){.chat-head .head-actions{gap:4px!important}.chat-head .head-actions .icon-btn,.chat-head .head-actions .flow-toggle{width:auto!important;height:29px!important;min-width:0!important;padding:0 6px!important;font-size:9px!important;gap:3px!important}.chat-head .head-actions .icon-btn .ic,.chat-head .head-actions .flow-toggle .ic{width:11px!important;height:11px!important}}

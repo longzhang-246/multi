@@ -22,7 +22,10 @@
   const providerState = (provider, settings) => {
     const connection = settings.providerConnections?.[provider.kind] || {};
     const verified = provider.verification?.status === 'verified' || connection.verification === 'model_call';
-    return verified ? { label: '已验证', tone: 'good' } : connection.state === 'auth_failed' ? { label: '认证失败', tone: 'bad' } : { label: '待验证', tone: 'warn' };
+    if (verified) return { label: '已验证', tone: 'good' };
+    if (connection.state === 'connected') return { label: '已连接', tone: 'good' };
+    if (connection.state === 'auth_failed') return { label: '认证失败', tone: 'bad' };
+    return { label: '待验证', tone: 'warn' };
   };
   async function testProvider(provider, button) {
     button.disabled = true; const original = button.textContent; button.textContent = '测试中…';
@@ -41,7 +44,7 @@
       const allModels = providers.flatMap((provider) => (provider.models || []).map((model) => ({ ...model, provider })));
       const connected = providers.filter((provider) => providerState(provider, settings).tone === 'good').length;
       const unknown = allModels.filter((model) => model.balanceUsd === undefined && model.quotaUsd === undefined).length;
-      $('#metrics').innerHTML = `<div class="ui-metric"><small>Provider</small><b>${providers.length}</b><span>${connected} 已验证</span></div><div class="ui-metric"><small>模型</small><b>${allModels.length}</b><span>${allModels.filter((m) => m.enabled).length} 启用</span></div><div class="ui-metric"><small>未知余额/预算</small><b>${unknown}</b><span>不伪造 0</span></div><div class="ui-metric"><small>敏感信息</small><b>脱敏</b><span>Key 不回前端</span></div>`;
+      $('#metrics').innerHTML = `<div class="ui-metric"><small>Provider</small><b>${providers.length}</b><span>${connected} 已连接/验证</span></div><div class="ui-metric"><small>模型</small><b>${allModels.length}</b><span>${allModels.filter((m) => m.enabled).length} 启用</span></div><div class="ui-metric"><small>未知余额/预算</small><b>${unknown}</b><span>不伪造 0</span></div><div class="ui-metric"><small>敏感信息</small><b>脱敏</b><span>Key 不回前端</span></div>`;
       $('#providers').innerHTML = providers.length ? providers.map((provider) => {
         const state = providerState(provider, settings); const models = provider.models || [];
         return `<article class="ui-card" data-provider="${esc(provider.id)}">
