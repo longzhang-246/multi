@@ -50,6 +50,9 @@ check('package DAG acyclic', !cycleError, cycleError || order.join(' -> '));
 check('13 systems represented', new Set(original.requirements.map((r) => r.system).concat(['M01'])).size === 13, [...new Set(original.requirements.map((r) => r.system))]);
 check('13 BOSS decisions unique', backlog.bossDecisions.length === 13 && new Set(backlog.bossDecisions.map((x) => x.id)).size === 13, backlog.bossDecisions.length);
 check('20 known issues recorded', backlog.knownIssues === 20, backlog.knownIssues);
+check('20 known issues mapped to stages', Array.isArray(backlog.issueMapping) && backlog.issueMapping.length === 20 && new Set(backlog.issueMapping.map((x) => x.id)).size === 20, backlog.issueMapping?.length);
+check('issue stage ids 1..5', Array.isArray(backlog.issueMapping) && backlog.issueMapping.every((x) => Number.isInteger(x.stage) && x.stage >= 1 && x.stage <= 5), backlog.issueMapping?.map((x) => x.stage));
+
 check('4 known dependency cycles recorded', backlog.cycles === 4, backlog.cycles);
 check('phase1 has blocked BOSS task', backlog.phase1Tasks.some((t) => t.status === 'BLOCKED' && /BOSS/i.test(t.title)), backlog.phase1Tasks);
 check('phase1 has blocked regression task', backlog.phase1Tasks.some((t) => t.status === 'BLOCKED' && /回归|测试/i.test(t.title)), backlog.phase1Tasks);

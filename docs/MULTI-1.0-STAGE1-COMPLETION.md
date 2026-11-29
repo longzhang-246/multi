@@ -101,7 +101,7 @@ exit 0
 
 ```text
 node scripts/validate-multi-1.0-phase1.js
-158/158 checks passed
+160/160 checks passed
 exit 0
 ```
 
@@ -138,7 +138,7 @@ exit 0
 阶段1实际运行：
 
 1. `node scripts/build-phase1-backlog.js` 生成 87 条映射；
-2. `node scripts/validate-multi-1.0-phase1.js` 执行 158 项校验；
+2. `node scripts/validate-multi-1.0-phase1.js` 执行 160 项校验；
 3. `npm run build` 真实 TypeScript 构建；
 4. `npm test` 本地回归。
 
@@ -157,6 +157,7 @@ docs/evidence/MULTI-1.0-PHASE1-ISOLATED-TEST.log
 ```text
 71 / 87 条需求未完全完成
 15 / 15 工作包仍有未完成项
+20 个问题已映射：阶段1 16、阶段2 2、阶段4 1、阶段5 1
 阶段2：0 个正式准入
 阶段3：未开始
 阶段4：未开始

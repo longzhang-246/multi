@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T03:21:03.148Z",
+  "generatedAt": "2026-11-29T03:21:23.820Z",
   "branch": "feature/multi-1.0-five-stage",
-  "head": "4119f61fe07d4db5aa273d369528e0344155d7c4",
+  "head": "91f8fc3293e50de05b47a36d4a53979fd6adecd9",
   "checks": [
     {
       "name": "backlog schemaVersion=1",
@@ -817,6 +817,37 @@
       "detail": 20
     },
     {
+      "name": "20 known issues mapped to stages",
+      "ok": true,
+      "detail": 20
+    },
+    {
+      "name": "issue stage ids 1..5",
+      "ok": true,
+      "detail": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        4,
+        2,
+        1,
+        1,
+        5,
+        2
+      ]
+    },
+    {
       "name": "4 known dependency cycles recorded",
       "ok": true,
       "detail": 4
@@ -911,9 +942,9 @@
       "detail": 87
     }
   ],
-  "passed": 158,
+  "passed": 160,
   "failed": 0,
-  "total": 158,
+  "total": 160,
   "statusCounts": {
     "PARTIAL": 45,
     "NOT_STARTED": 20,
