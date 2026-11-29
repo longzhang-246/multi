@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-11-29T02:57:10.619Z",
+  "repo": "E:/codex/Multi-AI-Studio-recovery",
+  "branchBeforeReview": "audit/industry-arch-master-inventory-20261129",
+  "headBeforeReview": "c8edd7d",
+  "historicalAudit": "2662b22",
+  "qualityBaseline": "8342abe",
+  "worktreeCleanBeforeReview": true,
+  "sourceDocs": {
+    "MULTI-1.0-UNIFIED-REQUIREMENTS-BASELINE.md": "d492f8dbacaca03284e232242186b5bbd3bd959ba274325c3d7fd306cbc33524",
+    "MULTI-1.0-REQUIREMENT-TRACEABILITY.md": "2aee8550a068745cf2fac3a1e3008b9492c094654fe5c71abbea8812370500fd",
+    "MULTI-1.0-MISSING-REQUIREMENTS.md": "3b27538af9765885d1df20f2072e234776eb5065772b3c94e18b8b427cfdeaeb",
+    "MULTI-1.0-REQUIREMENTS-DEPENDENCIES.md": "d0e6be50800ac73774eac24b98a3509e6f57efd7844bbc101d64b0f15fe8b7cc",
+    "MULTI-1.0-REQUIREMENTS-AUDIT-REPORT.md": "5ac0c3fa7b628b64e4598a3aa42ffd91caa46aa2133ad9510f10d49e1c159c2d",
+    "INDUSTRY-ARCH-COMPARISON.md": "72566b4893341e856e0c475636faed7b2808d3889005842af7ca17df3ca27b6a",
+    "MULTI-MASTER-INVENTORY.md": "095df08060b56a4dade9cfa1c965fae7207d98a1930ab03f111bb98bab2ed3fb"
+  },
+  "requirementStats": {
+    "total": 77,
+    "bySource": {
+      "USER": 67,
+      "ARCH": 7,
+      "PENDING": 3
+    },
+    "byStatus": {
+      "PARTIAL": 42,
+      "NOT_STARTED": 14,
+      "DONE": 16,
+      "DEFECT": 2,
+      "DUPLICATE": 1,
+      "UNKNOWN": 2
+    },
+    "bySystem": {
+      "M01": 6,
+      "M02": 5,
+      "M03": 8,
+      "M04": 6,
+      "M05": 6,
+      "M06": 6,
+      "M07": 6,
+      "M08": 9,
+      "M09": 5,
+      "M10": 5,
+      "M11": 4,
+      "M12": 6,
+      "M13": 5
+    },
+    "previouslyOmitted": 11
+  },
+  "cycles": [
+    {
+      "pair": "REQ-M01-001|REQ-M10-001",
+      "ids": [
+        "REQ-M01-001",
+        "REQ-M10-001"
+      ]
+    },
+    {
+      "pair": "REQ-M01-006|REQ-M12-003",
+      "ids": [
+        "REQ-M01-006",
+        "REQ-M12-003"
+      ]
+    },
+    {
+      "pair": "REQ-M03-008|REQ-M04-002",
+      "ids": [
+        "REQ-M03-008",
+        "REQ-M04-002"
+      ]
+    },
+    {
+      "pair": "REQ-M06-001|REQ-M13-001",
+      "ids": [
+        "REQ-M06-001",
+        "REQ-M13-001"
+      ]
+    }
+  ],
+  "latestExamStatus": {
+    "COMPLETED": 22,
+    "BLOCKED": 5
+  },
+  "realProjectEvidence": {
+    "requirementExists": false,
+    "completeProjectDelivery": false,
+    "evidence": "Q003 task-log module (11 tests), QUAL-002 math module; no BOSS project acceptance; 2.0 RC4 historical platform release is not current-HEAD AI project delivery",
+    "previewCodePaths": 0,
+    "releaseCodePaths": 0
+  },
+  "missingRequirements": 10,
+  "issues": 20,
+  "mergeGroups": 6,
+  "bossConfirmations": 13
+}
