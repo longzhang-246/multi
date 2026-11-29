@@ -353,3 +353,16 @@ export class ExamArchive {
     return { candidateId, history, latest, trend };
   }
 }
+
+/** Score available for routing an already eligible member. A blocked attempt has no score. */
+export function examCapabilityScore(records: readonly ExamRecord[], candidateId: string, dimension: ExamDimension): number | undefined {
+  for (let index = records.length - 1; index >= 0; index--) {
+    const record = records[index];
+    if (record.candidateId !== candidateId || (record.dimension !== undefined && record.dimension !== dimension)) continue;
+    if (record.status === 'BLOCKED') continue;
+    if (record.status !== 'COMPLETED') return undefined;
+    const score = record.capabilityProfile?.dimensions?.[dimension];
+    return typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 100 ? score : undefined;
+  }
+  return undefined;
+}

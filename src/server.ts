@@ -63,7 +63,7 @@ import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
 import { MODEL_HARD_RULES } from './core/model-rules';
 import { buildExamCenterView } from './core/exam-center-view';
-import { discoverExamCandidates, ExamAnswer, ExamArchive } from './core/ai-exam';
+import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension } from './core/ai-exam';
 import { randomUUID } from 'node:crypto';
 
 export interface ServerOptions {
@@ -490,6 +490,28 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const assignmentIds = assignment
       ? [assignment.primaryAgentId, ...assignment.fallbackAgentIds].filter((id): id is string => Boolean(id))
       : [];
+    const scoreDimension: Record<string, ExamDimension> = {
+      planner: 'requirements', worker: 'development', fixer: 'bug_fix',
+      reviewer: 'independent_review', tester: 'testing', integrator: 'collaboration',
+    };
+    const dimension = scoreDimension[role];
+    if (!assignmentIds.length && dimension && members.length > 1 && !scriptedOnly) {
+      try {
+        const packaged = new ExamArchive(path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json')).list();
+        const runtime = new ExamArchive(path.join(dataDir, 'exams.json')).list();
+        const records = [...packaged, ...runtime];
+        const candidates = discoverExamCandidates({ providers: settingsCenter.listProviders(), agents: settingsCenter.listAgents() });
+        const scores = new Map<string, number>();
+        for (const candidate of candidates) {
+          const score = examCapabilityScore(records, candidate.examUnitId, dimension);
+          if (score !== undefined) candidate.agentIds.forEach((id) => scores.set(id, score));
+        }
+        members.sort((a, b) => Number(b.isLead) - Number(a.isLead) || b.priority - a.priority ||
+          (scores.get(b.agentId) ?? -1) - (scores.get(a.agentId) ?? -1));
+      } catch {
+        store.appendEvent('exam_routing_evidence_unreadable', { projectId, data: { role } });
+      }
+    }
     const roleMembers = assignmentIds.length
       ? assignmentIds.map((agentId) => members.find((member) => member.agentId === agentId)).filter((member): member is typeof members[number] => Boolean(member))
       : role === 'planner'

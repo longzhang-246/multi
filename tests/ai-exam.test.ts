@@ -11,6 +11,7 @@ import {
   ExamAnswer,
   ExamCandidate,
   discoverExamCandidates,
+  examCapabilityScore,
   publicExamBank,
   scoreExam,
   validateExamBank,
@@ -135,5 +136,21 @@ test('single-dimension retests keep separate scores and do not replace the full 
     const requirements = answers({}, ['req-hidden-01']).filter((answer) => answer.questionId === 'req-01');
     assert.equal(scoreExam(requirements, BASE_EXAM_BANK, 'requirements').status, 'BLOCKED');
     assert.throws(() => scoreExam(development, BASE_EXAM_BANK, 'requirements'), /outside exam dimension/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('routing scores use the latest relevant ability without treating blocks as failures', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qual-routing-score-'));
+  try {
+    const archive = new ExamArchive(path.join(dir, 'exams.json'));
+    const unit = candidate();
+    archive.create({ candidate: unit, taskId: 'full', answers: answers() });
+    archive.create({ candidate: unit, taskId: 'blocked', dimension: 'development', answers: [] });
+    assert.equal(examCapabilityScore(archive.list(), unit.examUnitId, 'development'), 100);
+    archive.create({ candidate: unit, taskId: 'retest', dimension: 'development',
+      answers: answers({ 'dev-01': { score: 6 } }).filter(answer => answer.questionId === 'dev-01') });
+    assert.equal(examCapabilityScore(archive.list(), unit.examUnitId, 'development'), 40);
+    assert.equal(examCapabilityScore(archive.list(), unit.examUnitId, 'testing'), 100);
+    assert.equal(examCapabilityScore(archive.list(), 'unknown', 'development'), undefined);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

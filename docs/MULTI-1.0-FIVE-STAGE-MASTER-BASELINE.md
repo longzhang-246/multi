@@ -225,7 +225,7 @@ Phase 2～5 分别有 5、4、2、1 个工作包。Phase 2 当前 1 项进行中
 | WP-P1-01 需求台账与L1/L2/L3治理 | 已签认 | Codex / BOSS | 阶段1报告、冻结候选及 ca3b1ca 回归证据 | P1-T06 已关闭 |
 | WP-P1-02 项目记忆的需求引用边界 | 已签认 | Codex / BOSS | 阶段1报告、冻结候选及 ca3b1ca 回归证据 | P1-T06 已关闭 |
 | WP-P1-03 重复模块/重复需求收口 | 已签认 | Codex / BOSS | 阶段1报告、冻结候选及 ca3b1ca 回归证据 | P1-T06 已关闭 |
-| WP-P2-01 考试、档案与能力控制 | 进行中 | Codex | 考试历史、雷达、同版趋势、API 与专项测试；[Electron 实测](evidence/MULTI-P2-01-EXAM-RADAR-SMOKE.json) | 只读历史展示复用现有 API 和归档，测试在临时环境运行；单项评分、独立归档、能力政策与 Qwen 需求理解复考已接入；[真实复考证据](evidence/MULTI-P2-01-QWEN-REQUIREMENTS-RETEST.json)。其他题型与执行路径、成绩派单、统一 Task/Run 关联仍未关闭 |
+| WP-P2-01 考试、档案与能力控制 | 进行中 | Codex | 考试历史、雷达、同版趋势、API 与专项测试；[Electron 实测](evidence/MULTI-P2-01-EXAM-RADAR-SMOKE.json) | 只读历史展示复用现有 API 和归档，测试在临时环境运行；单项评分、独立归档、能力政策与 Qwen 需求理解复考已接入；[真实复考证据](evidence/MULTI-P2-01-QWEN-REQUIREMENTS-RETEST.json)。真实复考提交的全量回归为 415/415。团队未明确指派时，同优先级按相关能力成绩排序。其他题型、执行路径和统一 Task/Run 关联仍未关闭 |
 | WP-P2-02 组织岗位与BOSS任命 | 未准入 | Codex | 待施工 | WP-P2-01；核对 GATE2 准入后执行 |
 | WP-P2-03 Task/Run与统一任务中心 | 未准入 | Codex | 待施工 | WP-P2-04；核对 GATE2 准入后执行 |
 | WP-P2-04 权限、日志、安全与provenance | 未准入 | Codex | 待施工 | WP-P1-01；核对 GATE2 准入后执行 |
