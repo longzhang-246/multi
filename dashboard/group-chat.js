@@ -384,8 +384,9 @@
       globalTotal: usageSummary.totalCostUsd || 0,
       day,
     };
+    const latestRunId = [...tasks].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))).at(-1)?.orchestrationId;
     const activeOrchestrationId = ['draft', 'approved'].includes(progress.currentPlan?.status)
-      ? undefined : progress.currentPlan?.orchestrationId;
+      ? undefined : (progress.currentPlan?.orchestrationId || latestRunId);
     const flowTasks = activeOrchestrationId ? tasks.filter((task) => task.orchestrationId === activeOrchestrationId) : tasks;
     const manualDelivery = Boolean(progress.currentPlan?.manualDelivery);
     const finished = progress.currentPlan?.status === 'completed' || manualDelivery;

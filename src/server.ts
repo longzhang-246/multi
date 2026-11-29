@@ -3833,12 +3833,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                   .filter((candidate) => dependsOn.includes(candidate.key))
                   .flatMap((candidate) => candidate.fileClaims || []);
                 const entryClaims = dependencyClaims.some((file) => /\.py$/i.test(file)) ? ['src/main.py'] : [];
+                const exeMatch = [goal, validated.summary, task.description, task.title, ...(task.fileClaims || []), ...dependencyClaims]
+                  .join(' ').match(/((?:[A-Za-z0-9_.-]+[\\/])*[A-Za-z0-9_.-]+\.exe)\b/i);
+                const exePath = exeMatch?.[1]?.replace(/\\/g, '/').replace(/^\.\//, '') || 'dist/app.exe';
+                const fileClaims = [...new Set([...(task.fileClaims || []), ...dependencyClaims, ...entryClaims, exePath])];
                 return {
                   ...task,
                   providerLocked: testMode,
                   dependsOn,
-                  fileClaims: [...new Set([...(task.fileClaims || []), ...dependencyClaims, ...entryClaims])],
-                  payload: { ...(task.payload || {}), notes: `${task.payload?.notes || ''}\n必须真实执行 PyInstaller 生成 exe；禁止写文本/占位文件冒充可执行文件。` },
+                  fileClaims,
+                  acceptance: { ...task.acceptance, expectedFiles: [...new Set([...(task.acceptance.expectedFiles || []), exePath])] },
+                  payload: { ...(task.payload || {}), notes: `${task.payload?.notes || ''}\n必须真实执行 PyInstaller 生成 ${exePath}；禁止写文本/占位文件冒充可执行文件。` },
                 };
               });
               return { ...validated, tasks: normalizedTasks };
