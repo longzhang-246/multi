@@ -294,6 +294,7 @@ export class ExamArchive {
     answers: ExamAnswer[];
     startedAt?: string;
     bank?: ExamQuestion[];
+    status?: ExamStatus;
   }): ExamRecord {
     if (!input.taskId.trim()) throw new Error('exam taskId required');
     const scoring = scoreExam(input.answers, input.bank || BASE_EXAM_BANK);
@@ -309,7 +310,7 @@ export class ExamArchive {
       bankVersion: EXAM_BANK_VERSION,
       startedAt: input.startedAt || new Date().toISOString(),
       completedAt: new Date().toISOString(),
-      status: scoring.status,
+      status: input.status || scoring.status,
       answers: input.answers.map((answer) => JSON.parse(JSON.stringify(answer))),
       scoring,
       capabilityProfile: buildCapabilitySnapshot(scoring),
