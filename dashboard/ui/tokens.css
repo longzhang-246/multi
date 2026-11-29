@@ -369,3 +369,15 @@ body.mdc-app-page .sidebar .project-list{flex:1!important}
 .composer .composer-tools-menu{left:8px!important;bottom:42px!important;top:auto!important}
 .composer textarea{min-height:48px!important;padding:9px 12px 2px!important}
 .composer .reply-bar{margin:4px 9px 0!important}
+
+/* dark surface for legacy avatars and icon containers */
+html[data-theme="dark"] .app .av,html[data-theme="dark"] .app .head-av,html[data-theme="dark"] .app .composite,html[data-theme="dark"] .app .pulse-orb,html[data-theme="dark"] .app .pulse-stage .av,html[data-theme="dark"] .app .member-line .av,html[data-theme="dark"] .app .group .av,html[data-theme="dark"] .app .message .av{background-color:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;box-shadow:none!important}
+html[data-theme="dark"] .app .av img,html[data-theme="dark"] .app .head-av img,html[data-theme="dark"] .app .composite img,html[data-theme="dark"] .app .pulse-orb img{background:transparent!important;mix-blend-mode:normal!important}
+html[data-theme="dark"] .app .head-av,html[data-theme="dark"] .app .composite{overflow:hidden}
+html[data-theme="dark"] #mdcReviewBadge{background:var(--ui-accent-soft)!important;border-color:rgba(122,162,255,.28)!important;color:var(--ui-accent)!important;box-shadow:none!important}
+html[data-theme="dark"] .app .composer textarea::placeholder{color:#718096!important}
+html[data-theme="dark"] .app .search input::placeholder{color:#718096!important}
+html[data-theme="dark"] .app .pulse-label,html[data-theme="dark"] .app .member-line .name,html[data-theme="dark"] .app .pulse-name{color:var(--ui-ink-2)!important}
+
+html[data-theme="dark"] .app .composer .at,html[data-theme="dark"] .app #manageProjectCategories,html[data-theme="dark"] .app .side-actions .btn{background:var(--ui-surface-2)!important;border-color:var(--ui-line)!important;color:var(--ui-ink-2)!important}
+html[data-theme="dark"] .app .composer .at:hover,html[data-theme="dark"] .app #manageProjectCategories:hover{background:var(--ui-surface-3)!important;color:var(--ui-ink)!important}
