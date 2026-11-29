@@ -1,0 +1,9 @@
+{
+  "phase": "initial",
+  "startedAt": "2026-11-29T05:34:30.939Z",
+  "exceptions": [],
+  "pages": [],
+  "images": [],
+  "ok": false,
+  "error": "Error: Timed out: dashboard renderer\n    at wait (E:\\codex\\Multi-AI-Studio-recovery\\scripts\\release-installed-smoke.js:26:9)\n    at async run (E:\\codex\\Multi-AI-Studio-recovery\\scripts\\release-installed-smoke.js:38:17)"
+}

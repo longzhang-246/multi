@@ -57,7 +57,7 @@ if (Test-Path -LiteralPath $gitLicense) { Copy-Item -LiteralPath $gitLicense -De
 
 # A small, explicit release marker. Detailed manifest is generated after hashing.
 $head = (git -C $repo rev-parse HEAD).Trim()
-$version = (Get-Content (Join-Path $repo 'package.json') -Raw | ConvertFrom-Json).version
+$version = (& node -p "require('$($repo.Replace('\','/'))/package.json').version").Trim()
 $commitFile = Join-Path $application 'release-build.json'
 @{ version = $version; gitCommit = $head; builtAt = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath $commitFile -Encoding utf8
 

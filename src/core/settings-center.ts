@@ -125,7 +125,9 @@ const permissionSet = new Set<AgentPermission>(['project.read', 'file.read', 'fi
 function dpapi(script: string, input: string): string {
   if (process.platform !== 'win32') throw new Error('API Key 安全存储仅支持 Windows DPAPI；未写入明文');
   try {
-    const output = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + script],
+    const systemRoot = process.env.SystemRoot || process.env.windir || 'C:\\Windows';
+    const powershell = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const output = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + script],
       { input, encoding: 'utf8', windowsHide: true, timeout: 10000 }).trim();
     if (!output) throw new Error('Empty DPAPI result');
     return output;
