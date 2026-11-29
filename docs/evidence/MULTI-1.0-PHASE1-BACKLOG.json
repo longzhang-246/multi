@@ -385,79 +385,79 @@
       "id": "BOSS-001",
       "reqId": "REQ-M04-002",
       "title": "按真实考试结果分配岗位",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-002",
       "reqId": "REQ-M09-004",
       "title": "预览的成员/任务/版本/回退范围",
-      "status": "PENDING_BOSS"
+      "status": "DEFERRED"
     },
     {
       "id": "BOSS-003",
       "reqId": "REQ-M12-004",
       "title": "回滚/备份/保留历史版本口径",
-      "status": "PENDING_BOSS"
+      "status": "DEFERRED"
     },
     {
       "id": "BOSS-004",
       "reqId": "REQ-M01-007",
       "title": "完整真实项目交付/BOSS验收",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-005",
       "reqId": "REQ-M01-008",
       "title": "L1/L2/L3治理",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-006",
       "reqId": "REQ-M03-009",
       "title": "考试中心完整UI",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-007",
       "reqId": "REQ-M03-010",
       "title": "团队能力",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-008",
       "reqId": "REQ-M04-007",
       "title": "BOSS正式任命记录",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-009",
       "reqId": "REQ-M05-007",
       "title": "付费调用/Provider切换/重试策略",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-010",
       "reqId": "REQ-M08-010",
       "title": "真实项目验收证据",
-      "status": "PENDING_BOSS"
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "BOSS-011",
       "reqId": "REQ-M12-007",
       "title": "安装包独立运行/升级/回滚",
-      "status": "PENDING_BOSS"
+      "status": "DEFERRED"
     },
     {
       "id": "BOSS-012",
       "reqId": "REQ-M12-008",
       "title": "历史版本/证据保留",
-      "status": "PENDING_BOSS"
+      "status": "DEFERRED"
     },
     {
       "id": "BOSS-013",
       "reqId": "REQ-M13-006",
       "title": "安装版/正式数据provenance",
-      "status": "PENDING_BOSS"
+      "status": "DEFERRED"
     }
   ],
   "knownIssues": 20,
@@ -491,7 +491,8 @@
     {
       "id": "P1-T06",
       "title": "BOSS确认并冻结需求",
-      "status": "BLOCKED"
+      "status": "BLOCKED",
+      "detail": "D1/D2/D5/D6 已确认；D3/D4/D7 延后；仍需 BOSS 阶段1最终签认与 GATE1 冻结检查"
     },
     {
       "id": "P1-T07",
@@ -501,7 +502,8 @@
     }
   ],
   "stage1BlockingReasons": [
-    "BOSS_CONFIRMATION_PENDING"
+    "BOSS_FINAL_ACCEPTANCE_PENDING",
+    "GATE1_NOT_FROZEN"
   ],
   "phase1TaskCounts": {
     "DONE": 6,
@@ -1250,7 +1252,8 @@
         "BOSS-004",
         "BOSS-005",
         "BOSS-010"
-      ]
+      ],
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "D2",
@@ -1259,14 +1262,16 @@
         "BOSS-001",
         "BOSS-007",
         "BOSS-008"
-      ]
+      ],
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "D3",
       "title": "成品预览范围",
       "decisionIds": [
         "BOSS-002"
-      ]
+      ],
+      "status": "DEFERRED"
     },
     {
       "id": "D4",
@@ -1275,28 +1280,32 @@
         "BOSS-003",
         "BOSS-011",
         "BOSS-012"
-      ]
+      ],
+      "status": "DEFERRED"
     },
     {
       "id": "D5",
       "title": "付费调用与切换",
       "decisionIds": [
         "BOSS-009"
-      ]
+      ],
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "D6",
       "title": "考试中心 UI",
       "decisionIds": [
         "BOSS-006"
-      ]
+      ],
+      "status": "CONFIRMED_BY_BOSS"
     },
     {
       "id": "D7",
       "title": "安装版 provenance",
       "decisionIds": [
         "BOSS-013"
-      ]
+      ],
+      "status": "DEFERRED"
     }
   ],
   "bossDecisionGroupCount": 7,
@@ -1329,7 +1338,34 @@
       "pass": 411,
       "fail": 0,
       "note": "second consecutive full run after fixes"
+    },
+    "correspondence": {
+      "commit": "ca3b1ca9e6f4141acc9fee4f3e4f12402f1e2cf4",
+      "commitTime": "2026-11-29 11:40:36 +0800",
+      "testAfterMtime": "2026-11-29T03:35:52.950Z",
+      "stabilityMtime": "2026-11-29T03:40:08.234Z",
+      "buildAfterMtime": "2026-11-29T03:27:52.766Z",
+      "workingTreeClean": true,
+      "logsEmbedCommit": false,
+      "method": "Same working tree; logs generated before commit; commit contains the same source/test/runner changes; post-commit tree clean"
     }
   },
-  "phase1StatusNote": "Technical remediation complete; BOSS confirmation still pending"
+  "phase1StatusNote": "Technical remediation complete; BOSS confirmation still pending",
+  "gate1Status": "DRAFT_NOT_FROZEN",
+  "decisionRecord": "docs/MULTI-1.0-BOSS-DECISION-RECORD-001.md",
+  "stage2": {
+    "status": "NOT_STARTED",
+    "admittedModules": 0,
+    "branch": null,
+    "commits": 0
+  },
+  "progress": {
+    "rawRequirements": 87,
+    "canonicalRequirements": 78,
+    "done": 16,
+    "openCanonical": 62,
+    "openRaw": 71,
+    "workPackages": 15
+  },
+  "stage1Substatus": "FINAL_ACCEPTANCE_PENDING"
 }

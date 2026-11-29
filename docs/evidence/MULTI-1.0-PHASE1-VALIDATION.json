@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T03:40:26.040Z",
+  "generatedAt": "2026-11-29T03:53:57.477Z",
   "branch": "feature/multi-1.0-five-stage",
-  "head": "1c65f3c5c73478d5956a3ef15e1656738179286f",
+  "head": "ca3b1ca9e6f4141acc9fee4f3e4f12402f1e2cf4",
   "checks": [
     {
       "name": "backlog schemaVersion=1",
@@ -18,7 +18,8 @@
       "name": "stage1 records blocking reasons",
       "ok": true,
       "detail": [
-        "BOSS_CONFIRMATION_PENDING"
+        "BOSS_FINAL_ACCEPTANCE_PENDING",
+        "GATE1_NOT_FROZEN"
       ]
     },
     {
@@ -888,7 +889,8 @@
         {
           "id": "P1-T06",
           "title": "BOSS确认并冻结需求",
-          "status": "BLOCKED"
+          "status": "BLOCKED",
+          "detail": "D1/D2/D5/D6 已确认；D3/D4/D7 延后；仍需 BOSS 阶段1最终签认与 GATE1 冻结检查"
         },
         {
           "id": "P1-T07",
@@ -930,7 +932,8 @@
         {
           "id": "P1-T06",
           "title": "BOSS确认并冻结需求",
-          "status": "BLOCKED"
+          "status": "BLOCKED",
+          "detail": "D1/D2/D5/D6 已确认；D3/D4/D7 延后；仍需 BOSS 阶段1最终签认与 GATE1 冻结检查"
         },
         {
           "id": "P1-T07",

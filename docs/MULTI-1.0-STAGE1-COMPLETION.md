@@ -3,7 +3,7 @@
 - 阶段：1/5 需求治理与施工基线
 - 基线：`4119f61`
 - 分支：`feature/multi-1.0-five-stage`
-- 状态：`AWAITING_BOSS`（技术整改完成；GATE1 仍未冻结）
+- 状态：`AWAITING_BOSS（FINAL_ACCEPTANCE_PENDING）`（技术整改完成；D1/D2/D5/D6 已确认，GATE1 仍未冻结）
 - 本阶段不进入阶段2
 
 ## 一、阶段任务清单
@@ -196,6 +196,43 @@ docs/evidence/MULTI-1.0-PHASE1-ISOLATED-TEST.log
 - 5 个考试 BLOCKED；
 - 当前 HEAD 安装/回滚未验收。
 
+## 六点五、BOSS 决策与证据对应
+
+### BOSS 决策状态
+
+| 组 | 状态 | 说明 |
+|---|---|---|
+| D1 需求基线与真实验收 | CONFIRMED_BY_BOSS | 采用推荐方案 |
+| D2 能力→岗位→任命 | CONFIRMED_BY_BOSS | BOSS 保留最终任命权 |
+| D3 成品预览范围 | DEFERRED | 阶段4前确认 |
+| D4 发布/安装/回滚/保留 | DEFERRED | 阶段5实施前确认 |
+| D5 付费调用与 Provider 切换 | CONFIRMED_BY_BOSS | 未经批准不得增费/自动切换 |
+| D6 考试中心 UI | CONFIRMED_BY_BOSS | 首版含总览/成员/雷达/详情/历史/复考 |
+| D7 安装包 provenance | DEFERRED | 阶段5最终验收前确认 |
+
+正式记录：
+
+`docs/MULTI-1.0-BOSS-DECISION-RECORD-001.md`
+
+### 411/411 与构建证据对应 ca3b1ca
+
+已核实：
+
+- 两次 411/411 日志都产生于 `ca3b1ca` 提交前，运行的是同一工作树；
+- commit `ca3b1ca` 包含对应的源码/测试/runner 修复；
+- 提交后工作区 clean，提交后没有修改源码/测试；
+- 日志本身不内嵌 commit hash，因此属于“同一工作树 + 提交内容一致”的证据，不是日志内签名；
+- 构建日志 `BUILD-AFTER` 对应同一轮源码，命令 exit 0。
+
+## 六点六、阶段1剩余正式验收事项
+
+1. BOSS 对阶段1完成报告正式签认；
+2. L1/L2/L3 逐项登记（D1 已确认方法，不等于每条需求已逐条签字）；
+3. 10 项补充需求的 L1 归属与验收口径确认；
+4. GATE1 最终冻结检查（当前 DRAFT / NOT FROZEN）；
+5. D3/D4/D7 在对应阶段前确认（不要求在阶段1完成，但不得遗忘）；
+6. 保留 `ca3b1ca` 的 411/411 两次日志和构建证据，不重跑替换。
+
 ## 七、下一阶段施工计划（不执行）
 
 阶段2只允许在阶段1 BOSS 确认后启动：
@@ -224,7 +261,7 @@ L2 技术方案
 
 ```text
 阶段1施工基线：完成
-阶段1关口：未通过（AWAITING_BOSS；411/411）
+阶段1关口：未通过（AWAITING_BOSS（FINAL_ACCEPTANCE_PENDING）；411/411）
 阶段2：不得开始
 ```
 

@@ -3,7 +3,7 @@
 - 基线提交：`4119f61`
 - 施工分支：`feature/multi-1.0-five-stage`
 - 阶段：**阶段1 需求治理与施工基线**
-- 状态：`AWAITING_BOSS`（技术整改完成；全量回归 411/411；未进入阶段2）
+- 状态：`AWAITING_BOSS（FINAL_ACCEPTANCE_PENDING）`（D1/D2/D5/D6 已确认；D3/D4/D7 延后；GATE1 未冻结）
 - 本阶段不进入阶段2，不修改生产源码/正式数据
 
 ## 一、总账
@@ -68,13 +68,60 @@ REQ-M08-009 = 1 条“去重收口”工作项
 
 | 阶段 | 工作包 | 需求数 | 未完成需求 | 说明 |
 |---|---:|---:|---:|---|
-| 阶段1 需求治理 | 3 | 11 | 11 | 8 个去重范围；AWAITING_BOSS（411/411） |
+| 阶段1 需求治理 | 3 | 11 | 11 | 8 个去重范围；AWAITING_BOSS（FINAL_ACCEPTANCE_PENDING）（411/411） |
 | 阶段2 基础管理 | 5 | 33 | 22 | 31 个去重范围；未开始 |
 | 阶段3 AI 协同开发 | 4 | 21 | 19 | 21 个去重范围；未开始 |
 | 阶段4 质量与成品 | 2 | 14 | 11 | 12 个去重范围；未开始 |
 | 阶段5 真实验收/发布 | 1 | 8 | 8 | 6 个去重范围；未开始 |
 
 阶段1 的 11 条需求中，包含 BOSS 授权/需求台账/上下文引用/重复收口；不是因为功能未开发；全量回归已 411/411，当前只剩 BOSS 确认阻塞阶段验收。
+
+## 三点五、最新施工进度与阶段2状态
+
+### BOSS 决策
+
+```text
+D1 CONFIRMED_BY_BOSS
+D2 CONFIRMED_BY_BOSS（BOSS 保留最终任命权）
+D5 CONFIRMED_BY_BOSS
+D6 CONFIRMED_BY_BOSS
+D3 DEFERRED（阶段4前）
+D4 DEFERRED（阶段5实施前）
+D7 DEFERRED（阶段5最终验收前）
+13 个原 ID 全部保留
+```
+
+正式记录：
+
+`docs/MULTI-1.0-BOSS-DECISION-RECORD-001.md`
+
+### 最新总进度
+
+```text
+原始需求：87
+去重范围：78
+已完成（DONE）：16
+未完全完成：62/78（原始 71/87）
+工作包：15
+阶段1任务：6 DONE / 1 BLOCKED（BOSS 最终验收）
+阶段1全量回归：两次 411/411
+GATE1：DRAFT / NOT FROZEN
+```
+
+### 阶段2保持 NOT STARTED 的证据
+
+```text
+阶段2：NOT STARTED
+正式准入模块：0
+阶段2代码/配置修改：0
+阶段2分支：无
+阶段2施工 commit：无
+```
+
+- 当前分支只有阶段1基线与整改提交；
+- 未启动任何 WP-P2 工作包；
+- 未批准 D3/D4/D7；
+- 未自动任命、未发布、未调用付费 Provider。
 
 ## 四、20 个既有问题的阶段归属
 
@@ -111,7 +158,7 @@ REQ-M08-009 = 1 条“去重收口”工作项
 ## 六、阶段门禁
 
 ```text
-阶段1 验收（AWAITING_BOSS）
+阶段1 验收（AWAITING_BOSS（FINAL_ACCEPTANCE_PENDING））
   ↓
 阶段2 基础管理
   ↓

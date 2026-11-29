@@ -4,8 +4,9 @@
 - 阶段：阶段1
 - 原决策：13 项（BOSS-001～BOSS-013）
 - 合并后：7 个决策组
-- 状态：全部 `PENDING_BOSS`
-- 说明：下列“推荐”只是技术建议，不是批准，不得替 BOSS 决定
+- 状态：D1/D2/D5/D6 `CONFIRMED_BY_BOSS`；D3/D4/D7 `DEFERRED`
+- 正式记录：`docs/MULTI-1.0-BOSS-DECISION-RECORD-001.md`
+- 说明：下列“推荐”是历史技术建议；D1/D2/D5/D6 已由 BOSS 确认，D3/D4/D7 延后，不再全部 PENDING
 
 ## 一、13 项如何合并
 
@@ -29,6 +30,8 @@
 
 **原 ID**：BOSS-004、BOSS-005、BOSS-010
 
+**BOSS 状态**：`CONFIRMED_BY_BOSS`（D1）
+
 **大白话**：
 
 - 什么项目算“一次完整真实项目”？
@@ -49,6 +52,8 @@
 ### D2 能力→岗位→任命
 
 **原 ID**：BOSS-001、BOSS-007、BOSS-008
+
+**BOSS 状态**：`CONFIRMED_BY_BOSS`（D2；BOSS 保留最终任命权）
 
 **大白话**：
 
@@ -71,6 +76,8 @@
 
 **原 ID**：BOSS-002
 
+**BOSS 状态**：`DEFERRED`（阶段4前确认）
+
 **大白话**：
 
 - 先做 Web 预览还是 Electron 预览？
@@ -91,6 +98,8 @@
 ### D4 发布/安装/回滚/保留
 
 **原 ID**：BOSS-003、BOSS-011、BOSS-012
+
+**BOSS 状态**：`DEFERRED`（阶段5实施前确认）
 
 **大白话**：
 
@@ -113,6 +122,8 @@
 
 **原 ID**：BOSS-009
 
+**BOSS 状态**：`CONFIRMED_BY_BOSS`（D5）
+
 **大白话**：
 
 - 哪些调用可以花钱？
@@ -134,6 +145,8 @@
 
 **原 ID**：BOSS-006
 
+**BOSS 状态**：`CONFIRMED_BY_BOSS`（D6）
+
 **大白话**：
 
 - BOSS 在考试中心能看到什么？
@@ -154,6 +167,8 @@
 ### D7 安装版 provenance
 
 **原 ID**：BOSS-013
+
+**BOSS 状态**：`DEFERRED`（阶段5最终验收前确认）
 
 **大白话**：
 
@@ -210,10 +225,10 @@ UI 布局/图表
 ## 四、当前状态
 
 ```text
-7 个决策组：全部 PENDING_BOSS
+7 个决策组：4 组 CONFIRMED，3 组 DEFERRED
 13 个原 ID：全部保留
 AI 批准：0
-BOSS 批准：0
+BOSS 批准：D1/D2/D5/D6
 ```
 
 本条目不构成任何批准；等待 BOSS 逐组确认。
