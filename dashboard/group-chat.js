@@ -2571,6 +2571,45 @@
       reloadActive().then(openRealInfo);
     });
   }
+  async function startTaskFromChat() {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) { B.toast('还没有项目群'); return; }
+    if (group.suggestion) { B.toast('建议群不能直接启动开发任务'); return; }
+    const users = (group.messages || []).filter((message) => message.kind === 'user' && String(message.text || '').trim());
+    const isConfirmOnly = (value) => /^(确认|确定|开始|继续|可以|执行|好的?|行|OK|yes|go)[\s，。！!]*$/i.test(String(value || '').trim());
+    const substantive = users.slice().reverse().find((message) => {
+      const text = String(message.text || '').trim();
+      return text.length >= 3 && !isConfirmOnly(text);
+    });
+    const input = document.querySelector('#input');
+    const inputGoal = String(input?.value || '').trim();
+    const goal = String(substantive?.text || (inputGoal && !isConfirmOnly(inputGoal) ? inputGoal : '')).trim();
+    if (!goal) { B.toast('没有找到具体任务目标，请先输入要做什么，再点“开始任务”'); input?.focus(); return; }
+    const fullGoal = goal;
+    if (!window.confirm(`确认开始真实任务？\n\n目标：${goal.slice(0, 300)}\n\n确认后会创建 Run 并由团队执行，不只是发一条聊天消息。`)) return;
+    const button = document.querySelector('#startTask');
+    button.disabled = true; button.textContent = '正在启动…';
+    try {
+      const result = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: fullGoal }) });
+      if (result?.report?.ok === false) {
+        B.toast('任务已创建但执行被阻断：' + (result.report.blockedReason || '请查看任务详情'));
+      } else {
+        B.toast('任务已真正启动 · ' + (result?.report?.id || result?.runId || '运行中'));
+      }
+      await loadAll();
+      B.render();
+      scheduleRefresh();
+    } catch (error) {
+      B.toast('任务启动失败：' + error.message);
+    } finally {
+      button.disabled = false; button.textContent = '▶ 开始任务';
+    }
+  }
+  document.querySelector('#startTask')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    startTaskFromChat();
+  });
+
   async function boot() {
     overlay('正在读取本机项目与 Agent…');
     try {
