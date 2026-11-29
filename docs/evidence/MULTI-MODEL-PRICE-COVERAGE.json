@@ -1,0 +1,233 @@
+{
+  "at": "2026-11-29T05:01:57.571Z",
+  "inventory": "qual-001-ai-inventory.json",
+  "providerCount": 7,
+  "summary": {
+    "PRICED": 3,
+    "UNPRICED": 10,
+    "NON_API_METERING": 14
+  },
+  "models": [
+    {
+      "providerId": "provider-deepseek",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "PRICED",
+      "priceSource": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "priceVersion": "deepseek-v4.1-flash-1017-2026-11-23"
+    },
+    {
+      "providerId": "provider-deepseek",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-deepseek",
+      "provider": "deepseek",
+      "model": "deepseek-reasoner",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-openai",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "PRICED",
+      "priceSource": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "priceVersion": "openai-gpt-6.2-sol-standard-2026-11-23"
+    },
+    {
+      "providerId": "provider-openai",
+      "provider": "openai",
+      "model": "gpt-4o",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-openai",
+      "provider": "openai",
+      "model": "gpt-4o-mini",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-openai",
+      "provider": "openai",
+      "model": "gpt-4.1",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-qwen",
+      "provider": "qwen",
+      "model": "qwen-max",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "PRICED",
+      "priceSource": "https://www.alibabacloud.com/help/en/model-studio/qwen-max"
+    },
+    {
+      "providerId": "provider-qwen",
+      "provider": "qwen",
+      "model": "qwen-plus",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-qwen",
+      "provider": "qwen",
+      "model": "qwen-turbo",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-qwen",
+      "provider": "qwen",
+      "model": "qwen-long",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "codex-cli",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6.2-astra",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6.1-terra",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6.1-sol",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6-astra",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6-sol",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-6-luna",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-5.6-sol",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-5.6-terra",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider-codex",
+      "provider": "codex",
+      "model": "gpt-5.6-luna",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider_5t9t2331mwvn2qww",
+      "provider": "doubao",
+      "model": "ep-m-20261108105747-4ds8b",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    },
+    {
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "provider": "custom",
+      "model": "auto",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "provider": "custom",
+      "model": "glm-5.1",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider_oc0whjcwmwvp2vdd",
+      "provider": "custom",
+      "model": "deepseek-v3-2-volc",
+      "executionMode": "cli",
+      "enabled": true,
+      "status": "NON_API_METERING"
+    },
+    {
+      "providerId": "provider_dl1q110emwvvw3tu",
+      "provider": "custom",
+      "model": "kimi-k3",
+      "executionMode": "api",
+      "enabled": true,
+      "status": "UNPRICED"
+    }
+  ]
+}

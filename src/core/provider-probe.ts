@@ -197,13 +197,14 @@ export interface ProviderChatResult {
   latencyMs: number;
   requestId: string;
   reason?: string;
-  usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number };
+  usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number; cachedInputTokens?: number };
 }
 
 /** Minimal OpenAI-compatible project-chat call using the saved credential. */
 export async function chatWithProvider(input: ProviderProbeInput & {
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
   maxOutputTokens?: number;
+  deepSeekJson?: boolean;
 }): Promise<ProviderChatResult> {
   const endpoint = probeEndpoint(input.baseUrl, input.kind);
   const requestId = `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -216,6 +217,7 @@ export async function chatWithProvider(input: ProviderProbeInput & {
     model: input.model,
     messages: input.messages,
     stream: false,
+    ...(input.kind === 'deepseek' && input.deepSeekJson ? { thinking: { type: 'disabled' }, response_format: { type: 'json_object' } } : {}),
     [tokenField]: Math.max(64, Math.min(isKimiK3 ? 8192 : 2048, input.maxOutputTokens || (isKimiK3 ? 4096 : 512))),
   };
   const controller = new AbortController();
@@ -254,6 +256,7 @@ export async function chatWithProvider(input: ProviderProbeInput & {
         inputTokens: finite(parsed?.usage?.prompt_tokens),
         outputTokens: finite(parsed?.usage?.completion_tokens),
         totalTokens: finite(parsed?.usage?.total_tokens),
+        cachedInputTokens: finite(parsed?.usage?.prompt_tokens_details?.cached_tokens ?? parsed?.usage?.prompt_cache_hit_tokens),
       },
     };
   } catch (error) {

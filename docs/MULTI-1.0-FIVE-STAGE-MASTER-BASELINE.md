@@ -371,3 +371,11 @@ BOSS 以 67be9d3 为授权起点，允许 Phase 2～5 连续施工及已接入 P
 本轮运行：管理员复考已将实际 Task、Run、归档证据与 Usage 关联。Qwen Max 完成，DeepSeek Flash 在请求前被价格门禁拦截，未发送付费请求。代码保持 Phase 2 进行中。跨 Provider 真调用、全部执行入口、全题型和完整权限审计仍待验收。见 [隔离执行证据](evidence/MULTI-P2-01-CROSS-PROVIDER-RETEST.json)。
 
 完整回归首轮 414/416，R9 和 R11 在并行运行时出现 Worker 先退出。两文件纳入原有串行隔离组后，保持断言和测试数量，完整回归 416/416（1+1+13+3+3+395）。管理员鉴权和禁止能力的负向验证记录在同一隔离执行证据。此次新增正式关闭需求 0。
+
+### Phase 2 价格注册表与 Flash 复考
+
+统一价格查询继续由 CostPolicy 提供，官方 Flash 默认条目覆盖无本地配置的运行环境。按模型及端点解析，保存的端点价格可覆盖默认条目。价格更新生成版本 ID，并沿用已有追加式价格历史。复考入口要求价格可解析，余额与预算继续由现有门禁检查。Flash 的定价取自 [DeepSeek 官方价目](https://api-docs.deepseek.com/quick_start/pricing/)。工作日峰段判断沿用现有 UTC 时间规则，中国节假日例外尚未接入。
+
+已对资格库存 7 个 Provider、27 个执行单元检查价格，3 个 API 单元有价、10 个 API 单元缺价、14 个为非 API 执行单元。后者按自身计量方式核验。活动设置中的模型也可通过费用策略接口查看。见 [逐模型价格覆盖](evidence/MULTI-MODEL-PRICE-COVERAGE.json)。
+
+原 Flash 复考的 BLOCKED 证据与历史成绩保留。新一轮 Task、Run、归档与用量均已核验。DeepSeek 实际返回 105 输入、41 输出、0 缓存命中 Token，使用官方费率计算 USD 0.00004035，考核 100 分。见 [真实复考](evidence/MULTI-P2-01-DEEPSEEK-FLASH-PRICE-RETEST.json)。这项价格阻断已解除，Phase 2 全量验收仍待其他执行入口、复考和权限证据闭环。

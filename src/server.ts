@@ -2380,7 +2380,13 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
       if (req.method === 'GET' && pathname === '/api/cost-policy') {
         const config = loadCostPolicyConfig(baseDir);
-        return writeJson(res, 200, { config, report: new CostPolicy(config).report(store.state.usage) });
+        const policy = new CostPolicy(config);
+        const models = settingsCenter.listProviders().flatMap((provider) => provider.models.map((model) => {
+          const price = policy.price(provider.kind, model.modelId, provider.baseUrl);
+          return { providerId: provider.id, provider: provider.kind, modelId: model.modelId,
+            enabled: provider.enabled && model.enabled, status: price ? 'PRICED' : 'UNPRICED', price };
+        }));
+        return writeJson(res, 200, { config, models, report: policy.report(store.state.usage) });
       }
 
       if (req.method === 'GET' && pathname === '/api/model-routes') {
@@ -2891,7 +2897,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               inputPerMillion: body.inputPerMillion as number, outputPerMillion: body.outputPerMillion as number,
               cachedInputPerMillion: body.cachedInputPerMillion as number | undefined,
               usdPerCurrencyUnit: body.usdPerCurrencyUnit as number | undefined,
-              source, effectiveAt, updatedAt: nowIso(),
+              source, effectiveAt, updatedAt: nowIso(), priceVersion: 'manual-' + randomUUID(),
             };
             if (!validModelPrice(price) || officialUrl?.protocol !== 'https:' || !Number.isFinite(Date.parse(effectiveAt))) {
               return writeJson(res, 400, { error: '价格无效：请填写正数单价、币种、官方 HTTPS 来源和生效日期。非 USD 币种还需填写 USD 换算率。' });
@@ -3037,6 +3043,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         let answers: ExamAnswer[] = [];
         let failure: string | undefined;
         try {
+          const price = new CostPolicy(loadCostPolicyConfig(baseDir)).price(providerKind, candidate.modelId, provider.baseUrl);
+          if (!price) throw new Error('模型 ' + candidate.modelId + ' 价格未知，请在模型设置中配置价格');
           budget.preflightCall(call, { inputTokens: 512, outputTokens: 192 });
           const messages = [{
               role: 'user' as const,
@@ -3049,7 +3057,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               result = await client.chat(messages, { json: true, maxOutputTokens: 192 });
             } else {
               const response = await chatWithProvider({ kind: providerKind, apiKey: secret.apiKey,
-                baseUrl: provider.baseUrl, model: candidate.modelId, messages, maxOutputTokens: 192 });
+                baseUrl: provider.baseUrl, model: candidate.modelId, messages, maxOutputTokens: 192,
+                deepSeekJson: candidate.modelId === 'deepseek-flash' });
               if (!response.ok || !response.content) throw Object.assign(new Error('Provider 调用失败'), { status: response.httpStatus });
               result = { content: response.content, usage: response.usage };
             }

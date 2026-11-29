@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-29T05:01:08.204Z",
+  "previousExamId": "exam_f1e42ffc-3a5f-48e6-8875-8912f0f176d1",
+  "httpStatus": 201,
+  "model": "deepseek-flash",
+  "priceVersion": "deepseek-v4.1-flash-1017-2026-11-23",
+  "priceSource": "https://api-docs.deepseek.com/quick_start/pricing/",
+  "examId": "exam_3e20ae14-a6f0-4461-be6a-068dc57ec1dc",
+  "taskId": "exam-task-3ff9f0cf-88fc-420c-b32a-2d265f1a6f7f",
+  "runId": "exam-run-019e6d21-0c5d-479d-9d14-b4a6717f516f",
+  "status": "COMPLETED",
+  "score": 100,
+  "taskStatus": "Completed",
+  "runStatus": "completed",
+  "linked": true,
+  "usage": [
+    {
+      "inputTokens": 105,
+      "outputTokens": 41,
+      "cachedInputTokens": 0,
+      "costUsd": 0.00004034999999999999,
+      "usageStatus": "actual"
+    }
+  ]
+}

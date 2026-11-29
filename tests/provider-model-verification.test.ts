@@ -310,3 +310,16 @@ test('Claude, Doubao and custom probes use their expected API protocol and expli
     assert.equal(result.usage?.cachedInputTokens, kind === 'claude' ? 2 : undefined);
   }
 });
+
+test('official DeepSeek Flash pricing is available in an empty installation and never prices a relay', () => {
+  const policy = new CostPolicy(defaultCostPolicyConfig());
+  const price = policy.price('deepseek', 'deepseek-flash', 'https://api.deepseek.com/v1/chat/completions');
+  assert.equal(price?.inputPerMillionUsd, 0.15);
+  assert.equal(price?.outputPerMillionUsd, 0.6);
+  assert.equal(price?.cachedInputPerMillionUsd, 0.003);
+  assert.equal(price?.inputPerMillionUsdPeak, 0.3);
+  assert.equal(price?.outputPerMillionUsdPeak, 1.2);
+  assert.equal(price?.source, 'https://api-docs.deepseek.com/quick_start/pricing/');
+  assert.equal(policy.price('deepseek', 'deepseek-flash', 'https://relay.invalid/v1'), undefined);
+  assert.equal(policy.price('deepseek', 'unknown-flash', 'https://api.deepseek.com'), undefined);
+});

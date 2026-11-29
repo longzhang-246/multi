@@ -37,6 +37,22 @@ const QWEN_MAX_PRICES: ModelPrice[] = [
   source: QWEN_MAX_SOURCE, effectiveAt: '2026-11-24', updatedAt: '2026-11-24',
 }));
 
+const DEEPSEEK_DEFAULT_URL = 'https://api.deepseek.com';
+const DEEPSEEK_FLASH_PRICE: ModelPrice = {
+  provider: 'deepseek', model: 'deepseek-flash', baseUrl: DEEPSEEK_DEFAULT_URL,
+  inputPerMillionUsd: 0.15, outputPerMillionUsd: 0.6, cachedInputPerMillionUsd: 0.003,
+  inputPerMillionUsdPeak: 0.3, outputPerMillionUsdPeak: 1.2, cachedInputPerMillionUsdPeak: 0.006,
+  source: 'https://api-docs.deepseek.com/quick_start/pricing/',
+  effectiveAt: '2026-11-23T00:00:00Z', priceVersion: 'deepseek-v4.1-flash-1017-2026-11-23',
+};
+
+const OFFICIAL_MODEL_PRICES = [...QWEN_MAX_PRICES, DEEPSEEK_FLASH_PRICE];
+
+function officialPriceEndpoint(provider: ProviderKind, value: string): string {
+  const endpoint = priceEndpoint(value);
+  return provider === 'deepseek' && endpoint === DEEPSEEK_DEFAULT_URL + '/v1' ? DEEPSEEK_DEFAULT_URL : endpoint;
+}
+
 export function priceEndpoint(value: string): string {
   return value.trim().replace(/\/+$/, '').replace(/\/(?:chat\/completions|messages)$/, '');
 }
@@ -209,13 +225,15 @@ export class CostPolicy {
   constructor(readonly config: CostPolicyConfig) {}
 
   price(provider: ProviderKind, model: string, baseUrl?: string): ModelPrice | undefined {
-    const endpoint = (baseUrl && baseUrl.trim()) || (provider === 'qwen' ? process.env.QWEN_BASE_URL || QWEN_DEFAULT_URL : '');
+    const endpoint = (baseUrl && baseUrl.trim()) || (provider === 'qwen' ? process.env.QWEN_BASE_URL || QWEN_DEFAULT_URL : provider === 'deepseek' ? DEEPSEEK_DEFAULT_URL : '');
     const matching = this.config.prices.filter((item) => item.provider === provider && item.model === model);
-    const scoped = matching.find((item) => item.baseUrl && priceEndpoint(item.baseUrl) === priceEndpoint(endpoint));
-    const catalog = QWEN_MAX_PRICES.find((item) =>
-      item.provider === provider && item.model === model && priceEndpoint(item.baseUrl!) === priceEndpoint(endpoint));
+    const scoped = matching.find((item) => item.baseUrl && officialPriceEndpoint(provider, item.baseUrl) === officialPriceEndpoint(provider, endpoint));
+    const catalog = OFFICIAL_MODEL_PRICES.find((item) =>
+      item.provider === provider && item.model === model && officialPriceEndpoint(provider, item.baseUrl!) === officialPriceEndpoint(provider, endpoint));
     // Unscoped Qwen Max entries cannot identify the region behind a custom endpoint.
-    const legacy = provider === 'qwen' && model === 'qwen-max' ? undefined : matching.find((item) => !item.baseUrl);
+    const requiresScopedPrice = (provider === 'qwen' && model === 'qwen-max') ||
+      (provider === 'deepseek' && model === 'deepseek-flash' && officialPriceEndpoint(provider, endpoint) !== DEEPSEEK_DEFAULT_URL);
+    const legacy = requiresScopedPrice ? undefined : matching.find((item) => !item.baseUrl);
     const price = scoped ?? legacy ?? catalog;
     if (!price || !validModelPrice(price)) return undefined;
     return { ...price, unit: price.unit ?? 'per_million_tokens', currency: price.currency ?? 'USD', updatedAt: price.updatedAt ?? price.effectiveAt };
