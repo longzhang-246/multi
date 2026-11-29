@@ -2073,8 +2073,44 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               baseUrl: provider.baseUrl,
               messages: leadMessages,
             });
-        if (!reply.ok) {
-          return writeJson(res, 502, { error: `${reply.reason || '模型调用失败'}；消息已保存`, httpStatus: reply.httpStatus });
+        if (!reply.ok || !String(reply.content || '').trim()) {
+          const initialReason = reply.reason || '模型响应没有有效内容';
+          const alternatives = team.members
+            .filter((member) => member.enabled && member.agentId !== lead.id)
+            .sort((a, b) => b.priority - a.priority)
+            .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
+            .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
+          for (const { member, agent } of alternatives) {
+            const altProvider = settingsCenter.listProviders().find((item) => item.id === agent.providerId && item.enabled);
+            const altModel = altProvider?.models.find((item) => item.id === agent.modelId && item.enabled)
+              || altProvider?.models.find((item) => item.enabled);
+            if (!altProvider || !altModel || altProvider.kind === 'scripted') continue;
+            let altResolved: ReturnType<SettingsCenter['providerSecret']> | undefined;
+            if (altProvider.kind !== 'codex') {
+              altResolved = settingsCenter.providerSecret(altProvider.id);
+              if (altResolved.storage !== 'readable' || !altResolved.apiKey) continue;
+            }
+            try {
+              budgetManager.preflightCall({ provider: altProvider.kind, model: altModel.modelId });
+              if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
+              budgetManager.preflightAgent(agent.id, agent.budgetUsd);
+              const altMessages = [
+                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。请基于当前事实简洁回答。${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => '- ' + rule).join('\n')}` },
+                ...history,
+              ];
+              const altReply = altProvider.kind === 'codex'
+                ? await (async () => {
+                    const codexReply = await chatWithCodex({ messages: altMessages, cwd: project.rootPath || baseDir, timeoutMs: 120_000, model: altModel.modelId });
+                    return { ok: codexReply.ok, content: codexReply.content, reason: codexReply.reason, requestId: codexReply.requestId, httpStatus: 200, usage: codexReply.usage };
+                  })()
+                : await chatWithProvider({ kind: altProvider.kind as 'openai' | 'deepseek' | 'qwen', apiKey: altResolved!.apiKey!, model: altModel.modelId, baseUrl: altProvider.baseUrl, messages: altMessages });
+              if (!altReply.ok || !String(altReply.content || '').trim()) continue;
+              budgetManager.record({ provider: altProvider.kind, model: altModel.modelId, projectId, agentId: agent.id, purpose: 'project_chat', requestId: altReply.requestId, usage: altReply.usage });
+              const altMessage = collaboration.appendMessage(projectId, conversationId, { senderAgentId: agent.id, messageType: 'agent_message', content: altReply.content || '' });
+              return writeJson(res, 201, { message, reply: altMessage, fallbackFrom: lead.id, fallbackReason: initialReason, httpStatus: altReply.httpStatus });
+            } catch { /* try the next team member */ }
+          }
+          return writeJson(res, 502, { error: `${initialReason}；群内其他成员也没有有效回复；消息已保存` });
         }
         budgetManager.record({
           provider: provider.kind, model: model.modelId, projectId, agentId: lead.id,
