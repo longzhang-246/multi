@@ -422,8 +422,8 @@ D3/D4/D7 延后项
 ### 交付候选
 
 ```text
-MSI：Multi-AI-Studio-2.1.2-win-x64.msi
-SHA-256：f53d0049c28aa9b357143cbad5bffae2eb9db6d65d9a51efc444639588f218a9
+MSI：Multi-AI-Studio-2.1.3-win-x64.msi
+SHA-256：d501a052f808033032b4c57e7a7fdfe79fc83d3a0e02b3bbf7075c87f35e7cd2
 源码：Multi-AI-Studio-1.0-source.zip
 源码 SHA-256：见 SHA256SUMS.txt
 Release Manifest：release/latest.json（CANDIDATE）

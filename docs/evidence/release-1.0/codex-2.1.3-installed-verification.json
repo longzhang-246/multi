@@ -1,0 +1,15 @@
+{
+  "version": "2.1.3",
+  "previousVersion": "2.1.2",
+  "gitCommit": "f9982b63fab685ab85a9ff4a9dda4d604600e97f",
+  "installExitCode": 0,
+  "installedPath": "C:\\Users\\user\\AppData\\Local\\Programs\\Multi-AI Studio",
+  "verifiedFeatures": [
+    "项目分类与侧栏",
+    "实时预览与制作过程",
+    "更新的帮助页"
+  ],
+  "projectStateUnchanged": true,
+  "backupPath": "E:\\codex\\multi-1.0-release\\backup-before-2.1.3-20261129-154636",
+  "projectCount": 15
+}

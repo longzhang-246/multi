@@ -3,12 +3,12 @@
 - 日期：2026-11-29
 - 仓库：`E:\codex\Multi-AI-Studio-recovery`
 - 分支：`feature/multi-1.0-five-stage`
-- 最终源码提交：`925e400`（2.1.2 开始任务按钮）；产品功能提交：`90b8908`；安装/回滚证据提交：当前 HEAD
-- 安装包版本：`2.1.2`
-- 安装包：`Multi-AI-Studio-2.1.2-win-x64.msi`
+- 最终源码提交：`f9982b6`（2.1.3 开始任务按钮）；产品功能提交：`90b8908`；安装/回滚证据提交：当前 HEAD
+- 安装包版本：`2.1.3`
+- 安装包：`Multi-AI-Studio-2.1.3-win-x64.msi`
 - Release Manifest：`release/latest.json`
 - 源码/历史 bundle SHA-256：见 `SHA256SUMS.txt` 和 Release Manifest
-- 性质：**2.1.2 已实际安装到当前用户程序目录；正式发布签字仍待 BOSS，未自行宣布正式发布**
+- 性质：**2.1.3 已实际安装到当前用户程序目录；正式发布签字仍待 BOSS，未自行宣布正式发布**
 
 ## 一、接管现场
 
@@ -44,6 +44,11 @@
 
 ### Phase 4 质量与成品
 
+- 2.1.3 新增项目分类与左侧栏收起；
+- 新增实时预览时间轴，可回看实际保存的中间稿并回到实时画面；
+- 帮助文档同步补充“项目分类与侧栏”“实时预览与制作过程”；
+- 安装验证：项目状态未变，项目数 15，备份路径已记录。
+
 - 新增真实 Live Preview：
   - 项目 HTML/资源发现；
   - 预览会话 Cookie；
@@ -60,6 +65,7 @@
 - 打包后的 Electron 真实启动、原有 PROJECT ROOMS 页面加载、桌面鉴权、API 和新页面均通过冒烟；
 - 生成 SHA-256；
 - 提供源码归档、Git bundle、Release Manifest 和本报告。
+- 2.1.3 从 2.1.2 升级安装成功，安装验证见 `docs/evidence/release-1.0/codex-2.1.3-installed-verification.json`。
 - 群聊底栏新增显式“▶ 开始任务”，确认后调用 `/api/autonomous/run` 创建真实 Run；不再只发确认消息。
 
 ## 三、正式安装/升级/回滚实测
@@ -68,15 +74,15 @@
 
 ```text
 原程序版本：2.0.1
-安装包：2.1.2
+安装包：2.1.3
 安装退出码：0
-安装后版本：2.1.2
+安装后版本：2.1.3
 产品注册码：{0DD1B280-C13D-4ECA-A007-8B1CCAFE007A}
 ```
 
 - 安装前已备份原程序目录、正式数据和配置；
-- 2.1.2 已覆盖安装到 `C:\Users\user\AppData\Local\Programs\Multi-AI Studio`；
-- 用正式数据副本启动 2.1.2：项目 1 个、Provider 5 个，`projects/settings/exams/releases` 全部 200；
+- 2.1.3 已覆盖安装到 `C:\Users\user\AppData\Local\Programs\Multi-AI Studio`；
+- 用正式数据副本启动 2.1.3：项目 1 个、Provider 5 个，`projects/settings/exams/releases` 全部 200；
 - 用备份的 2.0.1 程序 + 同一份数据副本启动：项目/Provider 均能加载，回滚程序可用；
 - 原始 `%APPDATA%\Multi-AI Studio\studio` 未被测试写入。
 
@@ -85,8 +91,8 @@
 ## 四、已生成的交付物
 
 ```text
-E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.2-win-x64.msi
-E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.2-win-x64.msi.sha256
+E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.3-win-x64.msi
+E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.3-win-x64.msi.sha256
 E:\codex\multi-1.0-release\dist\build-result.json
 E:\codex\multi-1.0-release\source\Multi-AI-Studio-1.0-source.zip
 E:\codex\multi-1.0-release\source\Multi-AI-Studio-1.0-source.zip.sha256
@@ -97,9 +103,9 @@ E:\codex\multi-1.0-release\release-manifest.json
 安装包：
 
 ```text
-版本：2.1.2
-大小：227,083,084 bytes
-SHA-256：f53d0049c28aa9b357143cbad5bffae2eb9db6d65d9a51efc444639588f218a9
+版本：2.1.3
+大小：227,087,244 bytes
+SHA-256：d501a052f808033032b4c57e7a7fdfe79fc83d3a0e02b3bbf7075c87f35e7cd2
 签名：NotSigned
 ```
 
@@ -124,7 +130,7 @@ SHA-256：f53d0049c28aa9b357143cbad5bffae2eb9db6d65d9a51efc444639588f218a9
 
 1. **5 个考试单元 BLOCKED**（Qwen Turbo 429、Codex CLI 不支持、WorkBuddy Auto/GLM-5.1、Kimi 截断）仍保留，不能当 FAILED/COMPLETED。
 2. **Phase 2 的完整组织/岗位/API 鉴权矩阵**没有逐条重新签认；已有机制和测试通过，但不虚报全部 78 项关闭。
-3. **升级/回滚**：2.1.2 已实际覆盖安装；旧 2.0.1 备份程序能在同一正式数据副本上启动。未执行 MSI 卸载降级流程。
+3. **升级/回滚**：2.1.3 已实际覆盖安装；旧 2.0.1 备份程序能在同一正式数据副本上启动。未执行 MSI 卸载降级流程。
 4. **安装包未签名**（NotSigned），Windows 可能提示未知发布者；当前只有自签名证书，不能冒充正式 CA 签名。
 5. 5 个 BLOCKED、D3/D4/D7 延后项仍需按阶段确认。
 6. 本报告不代替 BOSS 最终验收，也不构成正式发布。
@@ -136,7 +142,7 @@ Phase 1：已冻结（历史）
 Phase 2：功能与测试已交付候选，5 个外部 BLOCKED 未关闭
 Phase 3：真实跨 Provider 协同验收通过
 Phase 4：Live Preview + L5 修复 + 回归通过
-Phase 5：2.1.2 已实际安装，升级/旧版回滚启动验证通过；正式发布签字待 BOSS
+Phase 5：2.1.3 已实际安装，升级/旧版回滚启动验证通过；正式发布签字待 BOSS
 ```
 
 ## 八、BOSS 验收建议
@@ -144,10 +150,10 @@ Phase 5：2.1.2 已实际安装，升级/旧版回滚启动验证通过；正式
 1. 先备份：
    `C:\Users\user\AppData\Roaming\Multi-AI Studio\studio`
 2. 关闭正在运行的 Multi-AI Studio / Supervisor；
-3. 2.1.2 已安装；重新启动并检查首页、考试中心、成品预览、发布中心；
+3. 2.1.3 已安装；重新启动并检查首页、考试中心、成品预览、发布中心；
 4. 首次启动检查 PROJECT ROOMS、考试中心、成品预览、发布中心；
 5. 发现问题保留安装包 SHA-256 和日志，不删除旧版本。
 
 ## 九、结论
 
-本次 2.1.2 已实际安装并完成升级/旧版回滚启动验证；仍有 5 个外部 BLOCKED 单元、未签名和 Phase 2 矩阵待签认。正式发布仍由 BOSS 决定。
+本次 2.1.3 已实际安装并完成升级/旧版回滚启动验证；仍有 5 个外部 BLOCKED 单元、未签名和 Phase 2 矩阵待签认。正式发布仍由 BOSS 决定。
