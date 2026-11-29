@@ -48,3 +48,15 @@ test('exam center compares completed attempts while preserving blocked status', 
   attempts[1].bankVersion = '2';
   assert.equal(buildExamCenterView(inventory, attempts).units[0].scoreTrend, null);
 });
+
+test('runtime exam history leaves archived evidence intact and deduplicates copied attempts', () => {
+  const inventory = { examUnits: [{ examUnitId: 'unit' }] };
+  const archived = { candidateId: 'unit', examId: 'full', status: 'COMPLETED', scoring: { total: 85 } };
+  const retest = { candidateId: 'unit', examId: 'retest', status: 'COMPLETED', dimension: 'testing', scoring: { total: 100 } };
+  const history = Object.freeze([archived]);
+  const [unit] = buildExamCenterView(inventory, [...history], [{ ...archived, status: 'FAILED' }, retest, retest]).units;
+  assert.equal(unit.historyCount, 2);
+  assert.equal(unit.latestExamId, 'full');
+  assert.equal(unit.score, 85);
+  assert.equal(unit.history[1].examId, 'retest');
+});

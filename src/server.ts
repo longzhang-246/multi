@@ -63,6 +63,7 @@ import { normalizeClaimPath } from './core/security';
 import { clipHistory } from './core/token-budget';
 import { MODEL_HARD_RULES } from './core/model-rules';
 import { buildExamCenterView } from './core/exam-center-view';
+import { ExamArchive } from './core/ai-exam';
 
 export interface ServerOptions {
   port?: number;
@@ -2926,7 +2927,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
         const inventory = fs.existsSync(inventoryPath) ? JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) : { examUnits: [] };
         const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
-        return writeJson(res, 200, buildExamCenterView(inventory, archive.records));
+        const runtimeRecords = new ExamArchive(path.join(dataDir, 'exams.json')).list();
+        return writeJson(res, 200, buildExamCenterView(inventory, archive.records, runtimeRecords));
       }
 
       if (req.method === 'GET' && pathname === '/api/approvals') {

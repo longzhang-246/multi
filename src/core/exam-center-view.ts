@@ -42,9 +42,15 @@ export interface ExamCenterView {
   units: ExamCenterUnit[];
 }
 
-export function buildExamCenterView(inventory: any, records: any[]): ExamCenterView {
+export function buildExamCenterView(inventory: any, records: any[], runtimeRecords: any[] = []): ExamCenterView {
   const units = Array.isArray(inventory?.examUnits) ? inventory.examUnits : [];
-  const history = Array.isArray(records) ? records : [];
+  const history = Array.isArray(records) ? [...records] : [];
+  const seenExamIds = new Set(history.map((record) => record.examId).filter(Boolean));
+  for (const record of runtimeRecords) {
+    if (!record.examId || seenExamIds.has(record.examId)) continue;
+    seenExamIds.add(record.examId);
+    history.push(record);
+  }
   const view: ExamCenterUnit[] = units.map((unit: any) => {
     const attempts = history.filter((record) => record.candidateId === unit.examUnitId);
     const fullExams = attempts.filter((attempt) => attempt.dimension === undefined);
