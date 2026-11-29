@@ -313,6 +313,32 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
 #continuePlan[hidden]{display:none!important}
 .task-mode.start-task{background:var(--green);border-color:var(--green);color:#fff;font-weight:800;box-shadow:0 3px 9px rgba(29,107,77,.18)}.task-mode.start-task:hover{background:var(--green2)}.task-mode.start-task:disabled{opacity:.55}
 </style>
+<style>
+.project-caption{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.project-caption .btn{padding:3px 7px;letter-spacing:0}
+.project-category{margin-bottom:5px}
+.project-category summary{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px;color:var(--green2);font-size:11px;font-weight:750;cursor:pointer;list-style:none}
+.project-category summary::-webkit-details-marker{display:none}
+.project-category summary::before{content:"▸";color:var(--ink2)}
+.project-category[open]>summary::before{content:"▾"}
+.project-category summary:hover{background:var(--green-soft)}
+.project-category summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.project-category summary small{margin-left:auto;color:var(--ink2);font-weight:500}
+.project-category .project-category{margin-left:12px;border-left:1px solid var(--line2);padding-left:3px}
+#projectSidebarToggle{width:auto;padding:0 7px;display:inline-flex;gap:4px;font-size:10px;flex:none}
+.app.no-sidebar{grid-template-columns:minmax(0,1fr) 374px}
+.app.no-sidebar .sidebar{display:none}
+.app.no-sidebar.no-inspector{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1240px){.app.no-sidebar:not(.no-inspector){grid-template-columns:minmax(0,1fr) 344px}}
+@media(max-width:1080px){.app.no-sidebar:not(.no-inspector){grid-template-columns:minmax(0,1fr) 324px}#projectSidebarToggle span{display:none}}
+@media(max-width:940px){.app.no-sidebar:not(.no-inspector){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.app:not(.no-sidebar) .sidebar{display:flex;position:absolute;inset:0 auto 0 0;width:min(285px,79%);z-index:15;box-shadow:12px 0 32px #20372b33}.sidebar .project-mobile-close{display:inline-flex}}
+@media(min-width:721px){.sidebar .project-mobile-close{display:none}}
+#projectCategoriesDialog .category-form{display:grid;gap:10px;margin:12px 0}
+#projectCategoriesDialog label{display:grid;gap:4px;font-size:12px}
+#projectCategoriesDialog input,#projectCategoriesDialog select{width:100%;padding:6px;border:1px solid var(--line2);border-radius:6px;background:white}
+#projectCategoriesDialog #projectCategoryStatus{font-size:11px;color:var(--ink2)}
+</style>
 <script src="/remote-auth.js"></script><script src="/push-client.js" defer></script></head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -340,11 +366,11 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
 </div>
 
 <div class="app">
-  <aside class="sidebar" aria-label="项目群聊">
-    <div class="brand"><div class="brand-mark"><img src="/assets/icon.png" alt="Multi"></div><div><div class="brand-name">Multi</div><div class="brand-sub">2.1.2 · PROJECT ROOMS</div></div></div>
+  <aside class="sidebar" id="projectSidebar" aria-label="项目群聊">
+    <div class="brand"><div class="brand-mark"><img src="/assets/icon.png" alt="Multi"></div><div><div class="brand-name">Multi</div><div class="brand-sub">2.1.3 · PROJECT ROOMS</div></div></div>
     <div class="side-actions"><button class="btn primary" id="newGroup" type="button"><svg class="ic"><use href="#i-plus"></use></svg>建群</button></div>
     <label class="search"><svg class="ic"><use href="#i-search"></use></svg><input id="search" type="search" placeholder="搜索项目群聊" aria-label="搜索项目群聊" autocomplete="off"></label>
-    <div class="caption">我的项目</div>
+    <div class="caption project-caption"><span>我的项目</span><button class="btn" id="manageProjectCategories" type="button">管理分类</button></div>
     <div class="group-list" id="groups" role="list"></div>
     <div class="side-foot"><button class="api-entry" id="apiEntry" type="button" aria-haspopup="dialog"><span class="api-key"><svg class="ic"><use href="#i-key"></use></svg></span><span class="api-copy"><b>API 连接</b><small id="apiEntryText">连接检查中…</small></span><span class="dot" id="apiDot"></span></button><button class="btn" id="moreSide" type="button" style="width:100%;margin-top:6px;font-size:9px">更多功能</button><a class="btn" href="/settings.html" style="width:100%;margin-top:6px;font-size:9px;text-decoration:none">⚙ 设置</a><div class="foot-hints"><span><kbd>Alt ↑↓</kbd> 切群</span><span><kbd>Ctrl K</kbd> API</span></div></div>
   </aside>
@@ -353,7 +379,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
     <header class="chat-head">
       <div class="ident"><div class="composite head-av" id="headAv"></div><div class="head-copy"><div class="title-line"><h1 id="groupName">额度面板</h1></div><div class="subline" id="subline" style="display:none"></div></div></div>
       <select class="mobile-group-select" id="mobileGroupSelect" aria-label="切换项目群"></select>
-      <div class="head-actions"><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
+      <div class="head-actions"><button class="icon-btn" id="livePreviewToggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 实时预览</button><button class="icon-btn" id="projectSidebarToggle" type="button" aria-controls="projectSidebar" aria-expanded="true">◧ <span>收起项目栏</span></button><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
     </header>
     <div class="more-bar" id="moreMenu" hidden><button id="continueRound" type="button">🔁 继续一轮</button><button id="pushBtn" type="button">🔔 开启通知</button><a href="/moments.html">✨ Moments</a><a href="/agents.html">👤 Agent 主页</a><a href="/liveware.html">⚡ 小工具</a></div>
     <div class="context" id="context"></div>
@@ -529,18 +555,23 @@ function developmentState(g){
 function isDeveloping(g){return developmentState(g)==='正在开发';}
 function renderSidebar(){
   const q=query.trim().toLowerCase();
-  const filtered=groups.filter(g=>!q||(g.name+' '+g.project+' '+g.members.map(m=>m.name+m.model).join(' ')).toLowerCase().includes(q));
+  const filtered=groups.filter(g=>!q||(g.name+' '+g.project+' '+g.members.map(m=>m.name+m.model).join(' ')).toLowerCase().includes(q)||window.projectNavigation?.matches(g,q));
   const fixed=filtered.filter(fixedGroup).sort((a,b)=>Number(!a.suggestion)-Number(!b.suggestion));
   const pins=pinnedIds();
   const pinned=filtered.filter(g=>!fixedGroup(g)&&pins.includes(g.id)).sort((a,b)=>pins.indexOf(a.id)-pins.indexOf(b.id));
   const rest=filtered.filter(g=>!fixedGroup(g)&&!pins.includes(g.id));
   const list=[...fixed,...pinned,...rest];
-  $('#groups').innerHTML=list.length?list.map(g=>{
+  const renderGroup=g=>{
     const is=g.id===activeId;const real=realMembers(g);const last=[...g.messages].reverse().find(m=>(m.kind==='user'||m.kind==='agent')&&!isLegacyRollCall(m.text)&&!(m.kind==='agent'&&(isBadAgentOutput(m.text)||isFalsePlanModeClaim(m.text))));
     const lastText=last?((last.kind==='user'?'BOSS：':member(g,last.memberId).name+'：')+last.text.replace(/@\S+/g,'@…')).slice(0,34):'还没有消息';
     const models=[...new Set(real.map(m=>m.model))].join(' · ');
     return `<button class="group ${is?'active':''}" data-group="${g.id}" type="button" aria-pressed="${is}">${composite(g)}<span class="group-copy"><span class="group-name">${esc(g.name)}${developmentState(g)?'<span class="'+(developmentState(g)==='正在开发'?'dev-badge':'idle-badge')+'">'+developmentState(g)+'</span>':''}${g.leadership?'<span class="mini-count" style="background:#e9f6ee;color:#26734f;border-color:#c9e5d4">领导群</span>':''}<span class="mini-count">${g.workStarted?real.length+' Agents':visibleModelCount(g)+' 模型'}</span>${fixedGroup(g)?'<span class="pin fixed" title="固定置顶">📌</span>':`<span class="pin ${pins.includes(g.id)?'on':''}" data-pin-project="${g.id}" title="${pins.includes(g.id)?'取消置顶':'置顶这个群'}">📌</span>`}</span><span class="group-last">${esc(lastText)}</span><span class="group-models">${esc(models)}</span></span><span class="group-time">${esc(g.when)}</span></button>`;
-  }).join(''):'<div class="empty">没有匹配的项目群聊。<br>清空搜索或新建一个群。</div>';
+  };
+  const holder = $('#groups');
+  const offset = holder.scrollTop;
+  holder.innerHTML = window.projectNavigation?.render(list, renderGroup, q, groups)
+    ?? (list.length ? list.map(renderGroup).join('') : '<div class="empty">没有匹配的项目群聊。</div>');
+  holder.scrollTop = offset;
   $('#apiEntryText').textContent=apiConnected?'DeepSeek / OpenAI 已就绪':'演示未连接 · 发送前会拦截';
   $('#apiDot').classList.toggle('off',!apiConnected);
 }
@@ -1295,6 +1326,9 @@ window.__chatBridge = {
 render();
 $('#input').focus();
 </script>
+<link rel="stylesheet" href="/live-project-preview.css">
+<script src="project-navigation.js"></script>
+<script src="live-project-preview.js"></script>
 <script src="group-chat.js"></script>
 </body>
 </html>

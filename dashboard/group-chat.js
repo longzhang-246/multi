@@ -8,6 +8,7 @@
   if (location.protocol === 'file:' || new URLSearchParams(location.search).has('demo')) return;
   const B = window.__chatBridge;
   if (!B) return;
+  window.liveProjectPreview?.connect({ api, currentProject: () => B.groups.find(group => group.id === B.activeId) });
   const ROLES = [['plan', '方案制定', '方案', 'spark'], ['build', '代码实现', '开发', 'code'], ['review', '代码审查', '审查', 'check'], ['test', '测试验证', '测试', 'test'], ['deliver', '交付结果', '交付', 'send']];
   const COLORS = ['violet', 'blue', 'green', 'orange', 'red'];
   const ICONS = ['spark', 'code', 'check', 'test', 'send'];
@@ -579,6 +580,9 @@
       providerConnections: settingsResponse.providerConnections || {},
     };
     window.__mdcSettings = settings;
+    window.projectNavigation?.configure(settings.projectNavigation, navigation =>
+      api('/api/settings/project-navigation', { method: 'PUT', body: JSON.stringify(navigation) })
+    );
     const projects = projectsResponse.items || [];
     const previousGroups = new Map((B.groups || []).map((group) => [group.id, group]));
     const next = projects.map(project => {

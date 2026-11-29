@@ -99,7 +99,14 @@ export interface OnboardingState {
   updatedAt?: string;
 }
 
+export interface ProjectNavigation {
+  categories: Array<{ id: string; name: string; parentId: string | null }>;
+  assignments: Record<string, string>;
+  sidebarHidden: boolean;
+}
+
 export interface AppSettings {
+  projectNavigation?: ProjectNavigation;
   schemaVersion: number;
   providers: ProviderConfig[];
   agents: AgentProfile[];
@@ -609,6 +616,31 @@ export class SettingsCenter {
     const agent = this.data.agents.find((a) => a.id === agentId);
     if (!agent) throw new Error('Agent 不存在');
     agent.lifecycle = 'DISABLED'; agent.updatedAt = now(); this.save(); return agent;
+  }
+
+  updateProjectNavigation(value: unknown): ProjectNavigation {
+    const input = value as ProjectNavigation;
+    const invalid = () => new Error('项目分类设置无效');
+    if (!input || !Array.isArray(input.categories) || input.categories.length > 200 ||
+        !input.assignments || typeof input.assignments !== 'object' || Array.isArray(input.assignments) ||
+        typeof input.sidebarHidden !== 'boolean') throw invalid();
+    const categories = input.categories.map(category => {
+      if (!category || typeof category.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(category.id) ||
+          typeof category.name !== 'string' || !category.name.trim() || category.name.trim().length > 40 ||
+          (category.parentId !== null && typeof category.parentId !== 'string')) throw invalid();
+      return { id: category.id, name: category.name.trim(), parentId: category.parentId };
+    });
+    const ids = new Set(categories.map(category => category.id));
+    const roots = new Set(categories.filter(category => category.parentId === null).map(category => category.id));
+    if (ids.size !== categories.length || categories.some(category => category.parentId !== null && !roots.has(category.parentId))) throw invalid();
+    const names = new Set(categories.map(category => JSON.stringify([category.parentId, category.name.toLowerCase()])));
+    if (names.size !== categories.length) throw new Error('同一级已有同名分类');
+    const entries = Object.entries(input.assignments);
+    if (entries.length > 10000 || entries.some(([project, category]) => !project || project.length > 200 || !ids.has(category))) throw invalid();
+    const next = { categories, assignments: Object.fromEntries(entries), sidebarHidden: input.sidebarHidden };
+    this.data.projectNavigation = next;
+    this.save();
+    return next;
   }
 
   updateSettings(patch: Partial<Pick<AppSettings, 'theme' | 'language' | 'defaultProjectDir' | 'defaultMode' | 'manualAgentId' | 'launchAtStartup' | 'logDir' | 'onboarding'>>) {

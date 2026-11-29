@@ -989,12 +989,17 @@ export class AgentRuntime {
       : undefined;
     const context = handoff ? this.compactHandoff(handoff) : '';
     const dependencies = this.compactDependencies(task);
+    const visualDraft = (task.role === 'worker' || task.role === 'fixer') &&
+      task.fileClaims.some(file => /\.(html?|svg|png|jpe?g|webp)$/i.test(file))
+      ? ['如果当前工具支持分步写入，请将可预览的阶段成果逐次保存到任务允许修改的文件。例如先保存表盘，再保存指针。未保存的步骤不要宣称已可预览。']
+      : [];
     return [
       `目标：${task.title}`,
       clipText(task.description, TOKEN_BUDGET.descriptionChars),
       `允许修改：${task.fileClaims.join(', ')}`,
       `验收：${clipText(task.acceptance.display, 500)}`,
       '不要修改验收测试；不要访问工作区之外。',
+      ...visualDraft,
       dependencies,
       context,
       ...personality,

@@ -123,6 +123,7 @@ export class AuthService {
       // dashboard 可以列出会话，但不能直接控制终端；控制必须换取 session token。
       if (/^\/api\/visual\/sessions\/[^/]+$/.test(pathname) && method === 'GET') return true;
       if (pathname === '/api/rules' || pathname.startsWith('/api/rules/')) return true;
+      if (method === 'PUT' && pathname === '/api/settings/project-navigation') return true;
       if (method === 'GET' && (pathname === '/api/settings' || pathname.startsWith('/api/settings/'))) return true;
       if ((method === 'POST' || method === 'PATCH' || method === 'DELETE') && /^\/api\/settings\/providers(?:\/[^/]+(?:\/(?:test|models(?:\/(?:discover|[^/]+(?:\/balance)?))?))?)?$/.test(pathname)) return true;
       if ((method === 'POST' || method === 'PATCH' || method === 'DELETE') && /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname)) return true;

@@ -65,6 +65,7 @@ import { MODEL_HARD_RULES } from './core/model-rules';
 import { buildExamCenterView, buildExamTeamView } from './core/exam-center-view';
 import { ExamDecisionStore } from './core/exam-decision';
 import { ArtifactPreview } from './core/artifact-preview';
+import { isLivePreviewFile, PreviewHistory } from './core/preview-history';
 import { ReleaseCenter } from './core/release-center';
 import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension, scoreRequirementsRetestResponse } from './core/ai-exam';
 import { randomUUID } from 'node:crypto';
@@ -300,18 +301,33 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const examDecisions = new ExamDecisionStore(dataDir);
   const releaseCenter = new ReleaseCenter(baseDir);
   const artifactPreview = new ArtifactPreview();
-  const previewTokens = new Map<string, { projectId: string; expiresAt: number }>();
-  const issuePreviewToken = (projectId: string): string => {
+  const previewHistory = new PreviewHistory(path.join(dataDir, 'preview-history'), artifactPreview);
+  const previewHistoryTimer = setInterval(() => {
+    const tasks = new Map(store.state.tasks.filter(task => task.status === 'Running').map(task => [task.id, task]));
+    for (const workspace of store.state.workspaces) {
+      const task = workspace.taskId ? tasks.get(workspace.taskId) : undefined;
+      if (!task || workspace.status !== 'active' || task.projectId !== workspace.projectId) continue;
+      const project = store.getProject(workspace.projectId);
+      if (!project) continue;
+      try {
+        previewHistory.capture(artifactPreview.snapshot({ ...project, rootPath: workspace.path }), workspace.id, task.title);
+      } catch { /* A saving or removed workspace can be checked on the next tick. */ }
+    }
+  }, 2500);
+  previewHistoryTimer.unref();
+  const previewTokens = new Map<string, { projectId: string; rootPath: string; expiresAt: number }>();
+  const issuePreviewToken = (projectId: string, rootPath: string): string => {
     const token = randomUUID();
-    previewTokens.set(token, { projectId, expiresAt: Date.now() + 2 * 60 * 60 * 1000 });
+    const now = Date.now();
+    for (const [key, value] of previewTokens) if (value.expiresAt <= now) previewTokens.delete(key);
+    previewTokens.set(token, { projectId, rootPath, expiresAt: now + 2 * 60 * 60 * 1000 });
     return token;
   };
-  const validPreviewToken = (request: http.IncomingMessage, projectId: string): boolean => {
+  const previewSession = (request: http.IncomingMessage, projectId: string) => {
     const cookie = String(request.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('mdc-preview='));
-    const token = cookie ? decodeURIComponent(cookie.slice('mdc-preview='.length)) : '';
+    const token = cookie ? cookie.slice('mdc-preview='.length) : '';
     const entry = previewTokens.get(token);
-    if (!entry || entry.projectId !== projectId || entry.expiresAt < Date.now()) return false;
-    return true;
+    return entry && entry.projectId === projectId && entry.expiresAt > Date.now() ? entry : undefined;
   };
   const workBuddyGateway = process.env.MDC_WORKBUDDY_GATEWAY === '1' ? await startWorkBuddyGateway() : null;
   if (workBuddyGateway) {
@@ -781,14 +797,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           /^\/api\/(state|system|health|workers|events|usage|fallback-attempts|takeover-blocks|costs(?:\/history)?|cost-prices(?:\/history)?|rules\/approvals|exams)$/.test(pathname) || pathname === '/api/connectors' ||
           /^\/api\/orchestrator\/runs(?:\/[^/]+(?:\/(events|workspace|recovery))?)?$/.test(pathname) ||
           /^\/api\/(projects|tasks)(?:\/[^/]+(?:\/(files|file|diff))?)?$/.test(pathname) ||
-          /^\/api\/projects\/[^/]+\/(?:activity|progress)$/.test(pathname) ||
+          /^\/api\/projects\/[^/]+\/(?:activity|progress|preview)$/.test(pathname) ||
           /^\/api\/projects\/[^/]+\/conversations(?:\/[^/]+\/(?:messages|summary))?$/.test(pathname) ||
           /^\/api\/workers\/[^/]+\/logs$/.test(pathname) || pathname === '/api/settings' || /^\/api\/settings\/teams(?:\/[^/]+)?$/.test(pathname) || /^\/api\/manual\/plans(?:\/[^/]+)?$/.test(pathname)
         );
         const isolatedEdit = req.method === 'PATCH' && (pathname === '/api/settings' || /^\/api\/manual\/plans\/[^/]+$/.test(pathname)
           || /^\/api\/settings\/providers\/[^/]+$/.test(pathname) || /^\/api\/settings\/teams\/[^/]+$/.test(pathname));
         const isolatedPricing = req.method === 'PUT' && /^\/api\/settings\/providers\/[^/]+\/models\/[^/]+\/price$/.test(pathname);
-        if (!allowedPost && !readOnly && !isolatedEdit && !isolatedPricing) {
+        const isolatedNavigation = req.method === 'PUT' && pathname === '/api/settings/project-navigation';
+        if (!allowedPost && !readOnly && !isolatedEdit && !isolatedPricing && !isolatedNavigation) {
           if (req.method === 'GET') return writeJson(res, 404, { error: '隔离测试接口未启用' });
           store.appendEvent('scripted_only_blocked', { data: { pathname } });
           return writeJson(res, 403, { error: '隔离测试仅允许 Scripted Provider' });
@@ -2190,14 +2207,45 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
         try {
-          const snapshot = artifactPreview.snapshot(project);
-          const token = issuePreviewToken(project.id);
-          const entrypoint = snapshot.entrypoint ? snapshot.entrypoint.split('/').map(encodeURIComponent).join('/') : '';
-          res.setHeader('Set-Cookie', `mdc-preview=${encodeURIComponent(token)}; Path=/preview; HttpOnly; SameSite=Strict; Max-Age=7200`);
-          return writeJson(res, 200, {
-            ...snapshot,
-            url: entrypoint ? `/preview/${encodeURIComponent(project.id)}/${entrypoint}` : null,
-          });
+          const live = url.searchParams.get('live') === '1';
+          const tasks = new Map(store.listTasks(projectId).map(task => [task.id, task]));
+          const workspaces = live ? store.state.workspaces.filter(workspace =>
+            workspace.projectId === projectId && workspace.status === 'active' && workspace.taskId &&
+            tasks.has(workspace.taskId) && fs.existsSync(workspace.path)
+          ).sort((a, b) =>
+            Number(tasks.get(b.taskId!)?.status === 'Running') - Number(tasks.get(a.taskId!)?.status === 'Running') ||
+            b.updatedAt.localeCompare(a.updatedAt)
+          ).slice(0, 8) : [];
+          const projectSnapshot = artifactPreview.snapshot(project);
+          let snapshot = projectSnapshot;
+          let workspaceId: string | undefined;
+          let taskTitle: string | undefined;
+          for (const workspace of workspaces) {
+            const candidate = artifactPreview.snapshot({ ...project, rootPath: workspace.path });
+            if (!candidate.entrypoint && !candidate.artifacts.some(item => item.kind === 'image')) continue;
+            snapshot = candidate;
+            workspaceId = workspace.id;
+            taskTitle = tasks.get(workspace.taskId!)?.title;
+            break;
+          }
+          const previousSession = url.searchParams.get('session') || '';
+          const previous = previewTokens.get(previousSession);
+          const sessionId = live
+            ? (previous?.projectId === project.id && previous.rootPath === snapshot.rootPath && previous.expiresAt > Date.now()
+              ? previousSession : issuePreviewToken(project.id, snapshot.rootPath))
+            : undefined;
+          const baseUrl = '/preview/' + encodeURIComponent(project.id) + '/' + (sessionId ? '@live/' + sessionId + '/' : '');
+          if (!live && previewSession(req, projectId)?.rootPath !== snapshot.rootPath) {
+            const token = issuePreviewToken(project.id, snapshot.rootPath);
+            res.setHeader('Set-Cookie', 'mdc-preview=' + token + '; Path=' + baseUrl + '; HttpOnly; SameSite=Strict; Max-Age=7200');
+          }
+          if (live) {
+            try { previewHistory.capture(snapshot, workspaceId, taskTitle); } catch { /* Transient writes will be retried. */ }
+          }
+          const versions = live ? previewHistory.list(projectId) : undefined;
+          const entrypoint = snapshot.entrypoint?.split('/').map(encodeURIComponent).join('/');
+          return writeJson(res, 200, { ...snapshot, baseUrl, sessionId, workspaceId, taskTitle, versions,
+            url: entrypoint ? baseUrl + entrypoint : null });
         } catch (error) {
           return writeJson(res, 409, { error: (error as Error).message });
         }
@@ -2731,6 +2779,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               note: process.env.MDC_UPDATE_VERSION ? '已读取本地更新清单；安装更新尚未实现。' : '未配置本地更新清单；未连接远程更新服务器，不会伪造下载或安装。',
               installed: false,
             });
+          }
+          if (req.method === 'PUT' && pathname === '/api/settings/project-navigation') {
+            return writeJson(res, 200, { navigation: settingsCenter.updateProjectNavigation(await readBody(req)) });
           }
           if (req.method === 'PATCH' && pathname === '/api/settings') {
             const body = await readBody(req);
@@ -3953,15 +4004,25 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = decodeURIComponent(previewMatch[1]);
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
-        if (!validPreviewToken(req, projectId)) return writeJson(res, 403, { error: '预览会话已失效' });
+        const livePath = /^@live\/([a-f0-9-]+)\/(.+)$/.exec(previewMatch[2]);
+        const session = livePath ? previewTokens.get(livePath[1]) : previewSession(req, projectId);
+        if (!session || session.projectId !== projectId || session.expiresAt <= Date.now()) {
+          return writeJson(res, 403, { error: '预览会话已失效' });
+        }
         try {
-          const relative = decodeURIComponent(previewMatch[2]);
-          const resolved = artifactPreview.resolve(project.rootPath, relative);
+          const archived = livePath && /^@version\/([a-f0-9-]+)\/(.+)$/.exec(livePath[2]);
+          const root = archived ? previewHistory.root(projectId, archived[1]) : session.rootPath;
+          const relative = decodeURIComponent(archived ? archived[2] : livePath ? livePath[2] : previewMatch[2]);
+          if (!root || (livePath && !isLivePreviewFile(relative))) {
+            return writeJson(res, 404, { error: '不支持预览该文件' });
+          }
+          const resolved = artifactPreview.resolve(root, relative);
           res.writeHead(200, {
             'content-type': resolved.contentType,
             'cache-control': 'no-store',
             'x-content-type-options': 'nosniff',
-            'content-security-policy': "sandbox allow-scripts allow-forms allow-modals allow-popups",
+            'referrer-policy': 'no-referrer',
+            'content-security-policy': livePath ? "sandbox allow-scripts" : "sandbox allow-scripts allow-forms allow-modals allow-popups",
           });
           fs.createReadStream(resolved.absolute).on('error', () => { if (!res.writableEnded) res.end(); }).pipe(res);
           return;
@@ -3992,6 +4053,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     store,
     visual,
     close: async () => {
+      clearInterval(previewHistoryTimer);
       for (const stream of eventStreams) stream.end();
       let safeToRelease = false;
       try {

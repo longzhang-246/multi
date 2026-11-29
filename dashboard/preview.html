@@ -22,8 +22,9 @@ iframe{width:100%;height:68vh;border:1px solid #d1d5db;border-radius:8px;backgro
 <body>
 <header><h1>成品预览</h1><a href="/settings.html">返回设置</a></header>
 <main>
+  <p class="muted">浏览项目目录中已有的成品文件。任务进行中，可在群聊顶部打开「实时预览」查看工作区。</p>
   <div class="bar">
-    <label class="muted">项目</label><select id="project"></select>
+    <label class="muted" for="project">项目</label><select id="project"></select>
     <button id="refresh">刷新预览</button>
     <span id="status" class="muted">正在加载…</span>
   </div>
@@ -55,8 +56,8 @@ async function api(path, options = {}) {
 }
 let current = null;
 function showFile(artifact) {
-  if (!current?.url || !artifact) return;
-  const base = current.url.replace(/[^/]+$/, '');
+  if (!current?.baseUrl || !artifact) return;
+  const base = current.baseUrl;
   const target = new URL(base + artifact.path.split('/').map(encodeURIComponent).join('/'), location.origin);
   $('#frame').src = target.href + '?v=' + Date.now();
   $('#title').textContent = artifact.path;
@@ -86,7 +87,7 @@ async function load(projectId) {
 async function boot() {
   try { token = (await window.mdcAuth?.getToken?.()) || ''; } catch { token = ''; }
   const projects = await api('/api/projects?limit=200');
-  const rows = projects.rows || projects.projects || [];
+  const rows = projects.items || projects.rows || projects.projects || [];
   const select = $('#project');
   select.innerHTML = rows.map((project) => '<option value="' + esc(project.id) + '">' + esc(project.name) + '</option>').join('');
   if (!rows.length) { $('#status').textContent = '还没有项目'; return; }
