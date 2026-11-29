@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "version": "2.1.0",
-  "gitCommit": "d2c313e",
-  "builtAt": "2026-11-29T06:26:52.439Z",
-  "installer": "Multi-AI-Studio-2.1.0-win-x64.msi",
-  "installerSha256": "ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca",
+  "version": "2.1.2",
+  "gitCommit": "f3b893488e5dd5590e755d7cd9b66cb210027402",
+  "builtAt": "2026-11-29T07:23:15.018Z",
+  "installer": "Multi-AI-Studio-2.1.2-win-x64.msi",
+  "installerSha256": "f53d0049c28aa9b357143cbad5bffae2eb9db6d65d9a51efc444639588f218a9",
   "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
-  "sourceArchiveSha256": "c4efaaf24592927faa31c9163fd8da55ca9389cea306033a4fc074f91f42671c",
+  "sourceArchiveSha256": "2032df8a2becd5d2cdf918bf29feeb0db883892613994e040121cff3ce99ad8e",
   "status": "CANDIDATE",
   "tests": {
-    "total": 423,
-    "passed": 423,
+    "total": 424,
+    "passed": 424,
     "failed": 0,
     "log": "MULTI-1.0-FINAL-REGRESSION.log"
   },
@@ -20,43 +20,18 @@
     "verified": false
   },
   "approvals": [],
-  "installerCommit": "b19decc",
-  "sourceCommit": "d2c313e",
-  "previewEvidence": "docs/evidence/release-1.0/packaged-smoke.json",
-  "note": "2.1.0 physically installed; BOSS final release signature and 5 external exam exceptions remain.",
+  "sourceCommit": "f3b8934",
+  "installerCommit": "925e400",
   "signature": "NotSigned",
   "installation": {
-    "version": "2.1.0",
+    "version": "2.1.2",
     "installed": true,
     "installExitCode": 0,
     "productCode": "{0DD1B280-C13D-4ECA-A007-8B1CCAFE007A}",
     "dataCopyProjects": 1,
     "dataCopyProviders": 5,
-    "rollbackOldBuildStarts": true,
-    "backupPath": "E:/codex/multi-1.0-release/backup-before-install"
+    "rollbackOldBuildStarts": true
   },
-  "knownBlockedUnits": [
-    {
-      "model": "qwen-turbo",
-      "reason": "HTTP 429 request limit",
-      "retestedAt": "2026-11-29"
-    },
-    {
-      "model": "codex-default",
-      "reason": "Codex CLI does not support this model"
-    },
-    {
-      "model": "wb-0/auto",
-      "reason": "WorkBuddy Auto returned malformed JSON"
-    },
-    {
-      "model": "wb-1/glm-5.1",
-      "reason": "WorkBuddy CLI returned HTTP 502/no text"
-    },
-    {
-      "model": "kimi-k3",
-      "reason": "JSON output truncated"
-    }
-  ],
-  "knownExceptions": 5
+  "knownBlockedUnits": 5,
+  "note": "2.1.2 installed; start-task button verified; 5 external exam exceptions and unsigned remain."
 }
