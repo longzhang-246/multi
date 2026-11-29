@@ -1,0 +1,14 @@
+﻿{
+    "version":  "2.2.1",
+    "gitCommit":  "e191ae69a1a913100c7383434fdd043796da072d",
+    "installer":  "E:\\codex\\multi-1.0-release\\dist-ui-002-221\\Multi-AI-Studio-2.2.1-win-x64.msi",
+    "installerSha256":  "cb41b5519c1e71191a372c9e456a9ccbe01cfea5207b7abf708287764a77e6f0",
+    "signature":  "NotSigned",
+    "installedVersion":  "2.2.1",
+    "healthVersion":  "2.2.1",
+    "desktopShortcut":  "C:\\Users\\user\\Desktop\\Multi.lnk",
+    "installExitCode":  0,
+    "window":  "1440x920 at 560,236",
+    "screen":  "2560x1392",
+    "status":  "INSTALLED"
+}
