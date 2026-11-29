@@ -410,7 +410,7 @@
     for (const message of messages) {
       const kind = messageKind(message);
       if (kind === 'sys') msgs.push({ id: message.id, kind: 'sys', text: message.content, at: fmt(message.createdAt) });
-      else msgs.push({ id: message.id, kind, memberId: message.senderAgentId, text: message.content, attachment: message.attachment, quote: message.quote || null, at: fmt(message.createdAt) });
+      else msgs.push({ id: message.id, kind, messageType: message.messageType, memberId: message.senderAgentId, text: message.content, attachment: message.attachment, quote: message.quote || null, at: fmt(message.createdAt) });
     }
     if (open) msgs.push({ id: 'taskcard_' + open.id, kind: 'task', taskId: open.id, at: fmt(open.updatedAt) });
     const taskEvents = [];
