@@ -661,7 +661,8 @@ function renderMessages(){
   const wasNearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<80;
   const planCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && String(m.text||'').length>=20 && /方案|分工|步骤|计划|任务|验收|交付/.test(String(m.text||'')));
   const lastPlanIndex=planCandidates.length?planCandidates[planCandidates.length-1].index:-1;
-  const planAction=(g.projectId && !g.suggestion && lastPlanIndex>=0)
+  const hasRunTasks=currentRunTasks(g).length>0;
+  const planAction=(g.projectId && !g.suggestion && !hasRunTasks && lastPlanIndex>=0)
     ? '<div class="plan-actions"><span>方案确认</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><small>确认方案后再启动，避免误触</small></div>'
     : '';
   const planActionIndex=lastPlanIndex>=0?lastPlanIndex:(g.pendingPlan?.id?messages.length-1:-1);
@@ -869,7 +870,7 @@ function renderMonitor(){
   const g=active(),section=document.querySelector('#monitorSection'),body=document.querySelector('#monitorBody');
   if(!section||!body)return;
   const tasks=currentRunTasks(g);
-  if(!tasks.length){section.style.display='none';if(liveMonitorTimer){clearInterval(liveMonitorTimer);liveMonitorTimer=null}return}
+  if(!tasks.length){section.style.display='none';body.innerHTML='';if(liveMonitorTimer){clearInterval(liveMonitorTimer);liveMonitorTimer=null}return}
   const running=tasks.filter(t=>t.status==='running').length;
   const blocked=tasks.filter(t=>t.status==='blocked').length;
   const done=tasks.filter(t=>t.status==='done').length;
