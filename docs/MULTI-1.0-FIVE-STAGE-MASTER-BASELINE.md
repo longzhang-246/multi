@@ -381,3 +381,12 @@ BOSS 以 67be9d3 为授权起点，允许 Phase 2～5 连续施工及已接入 P
 原 Flash 复考的 BLOCKED 证据与历史成绩保留。新一轮 Task、Run、归档与用量均已核验。DeepSeek 实际返回 105 输入、41 输出、0 缓存命中 Token，使用官方费率计算 USD 0.00004035，考核 100 分。见 [真实复考](evidence/MULTI-P2-01-DEEPSEEK-FLASH-PRICE-RETEST.json)。这项价格阻断已解除，Phase 2 全量验收仍待其他执行入口、复考和权限证据闭环。
 
 第二轮全量回归 417/417 通过。首轮 416/417，失败项的本地测试端点原先使用不限定端点的价格。为测试端点显式配置价格后原断言全部通过。另一隔离请求验证未配置价格的转发端点返回 BLOCKED，上游请求 0、用量 0。只读核对当前安装配置同为 7 个 Provider、27 个执行单元；价格覆盖按本仓库候选版本计算。
+
+### 持久施工与跨会话续接
+
+BOSS 引用 554fd8d。实际开工提交 be8eded 包含该提交及其后的 DeepSeek Flash 价格修复。冻结需求沿用 REQ-BASELINE-1.0-rc.1。
+
+- Codex 长期目标负责跨会话续接。本仓库的施工队列负责保存任务状态。入口为 `node scripts/multi-construction-queue.js status`，队列位于 Git 工作区元数据目录，独立于正式数据。
+- 78 个唯一范围中有 16 个历史 DONE、62 个待闭环范围。`claim` 恢复活跃项或领取下一项，`checkpoint ID 说明` 保存现场，`block ID 原因` 记录阻塞并领取下一可执行项。
+- 需求验收后用 `close ID COMMIT docs/evidence/文件` 关单并领取下一项。需有当前分支可达的提交、提交中存在的证据和实际验收结论。阶段验收用 `accept-phase 阶段 COMMIT docs/evidence/文件`，满足前置且该阶段范围都关闭后开放下一阶段。
+- 续接时先确认分支、当前 HEAD、任务基线和检查点。原始需求及执行权限以总账、冻结材料和 BOSS 的连续施工授权为准。单个 Provider 或测试阻塞记入队列，正式发布和正式安装保持 BOSS 控制。
