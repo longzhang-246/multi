@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, screen } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -385,11 +385,16 @@ async function closeSplash() {
 async function createDashboard() {
   const credential = await issueCredential('dashboard');
   dashboardToken = credential?.token || '';
+  const workArea = screen.getPrimaryDisplay().workAreaSize;
+  const requestedWidth = Number(process.env.MDC_WINDOW_WIDTH || 1440);
+  const requestedHeight = Number(process.env.MDC_WINDOW_HEIGHT || 920);
+  const windowWidth = Math.max(980, Math.min(requestedWidth, workArea.width - 32));
+  const windowHeight = Math.max(640, Math.min(requestedHeight, workArea.height - 32));
   mainWindow = new BrowserWindow({
-    width: Number(process.env.MDC_WINDOW_WIDTH || 1440),
-    height: Number(process.env.MDC_WINDOW_HEIGHT || 920),
-    minWidth: 1100,
-    minHeight: 720,
+    width: windowWidth,
+    height: windowHeight,
+    minWidth: Math.min(1100, windowWidth),
+    minHeight: Math.min(720, windowHeight),
     backgroundColor: '#080b11',
     title: 'Multi',
     icon: path.join(root, 'assets', 'icon.png'),
