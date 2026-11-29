@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { runProcess } from './exec';
 import { StateStore, newId, nowIso } from './store';
@@ -108,7 +109,12 @@ export async function runAcceptance(
       const entry = ['src/main.py', 'main.py'].find((candidate) => fs.existsSync(path.join(workspace.path, candidate)));
       if (entry) {
         const name = path.basename(exeFiles[0], path.extname(exeFiles[0]));
-        await runProcess({ file: 'pyinstaller', args: ['--noconfirm', '--clean', '--onefile', '--windowed', '--name', name, '--distpath', 'dist', '--workpath', 'build', '--specpath', 'build', entry], display: 'pyinstaller ' + entry }, { cwd: workspace.path, timeoutMs: 240000, signal, maxOutputBytes: 2 * 1024 * 1024 });
+        const buildScratch = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-pyinstaller-'));
+        try {
+          await runProcess({ file: 'pyinstaller', args: ['--noconfirm', '--clean', '--onefile', '--windowed', '--name', name, '--distpath', 'dist', '--workpath', buildScratch, '--specpath', buildScratch, entry], display: 'pyinstaller ' + entry }, { cwd: workspace.path, timeoutMs: 240000, signal, maxOutputBytes: 2 * 1024 * 1024 });
+        } finally {
+          fs.rmSync(buildScratch, { recursive: true, force: true });
+        }
       }
     }
   }
