@@ -34,9 +34,23 @@
     if (token) headers['x-mdc-token'] = token;
     if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
     const response = await fetch(path, { ...options, cache: 'no-store', headers });
+    let finalResponse = response;
+    if (finalResponse.status === 401 && window.mdcAuth?.refreshToken) {
+      try {
+        const fresh = await window.mdcAuth.refreshToken();
+        if (fresh) {
+          headers['x-mdc-token'] = fresh;
+          finalResponse = await fetch(path, { ...options, cache: 'no-store', headers });
+        }
+      } catch { /* keep original unauthorized response */ }
+    }
+    if (options.responseType === 'blob' && finalResponse.ok) return finalResponse.blob();
     let body = null;
-    try { body = await response.json(); } catch { /* no body */ }
-    if (!response.ok) throw new Error(body?.error || `HTTP ${response.status}`);
+    try { body = await finalResponse.json(); } catch { /* no body */ }
+    if (!finalResponse.ok) {
+      const detail = body?.error || body?.report?.blockedReason || body?.report?.error || body?.report?.summary || body?.message;
+      throw new Error(detail || `HTTP ${finalResponse.status}`);
+    }
     return body;
   }
 
@@ -147,6 +161,8 @@
       roleLabel: pendingRole ? '成员（待规划）' : `${(ROLES.find((r) => r[0] === key) || ROLES[0])[2]} Agent`,
       provider: meta.provider,
       model: meta.model,
+      avatar: agent.avatar || '',
+      bio: agent.bio || '',
       logo: providerLogo(meta.provider),
       logoClass: providerClass(meta.provider),
       color: COLORS[index % COLORS.length],
@@ -239,6 +255,10 @@
       tasks.push({
         id: task.id,
         title: task.title,
+        taskKey: task.taskKey,
+        orchestrationId: task.orchestrationId,
+        rawStatus: task.status,
+        stageLabel: row.stageLabel,
         status: taskStatus(task.status),
         step: 1,
         percent: Math.max(0, Math.min(100, Number(row.percent || 0))),
@@ -260,6 +280,8 @@
         assignee: taskAssignee(task),
         step: stepForTask({ ...task, stage: row.stage }),
         updatedAt: row.updatedAt || task.updatedAt,
+        startedAt: task.startedAt || task.createdAt || '',
+        createdAt: task.createdAt || '',
       });
     }
     const latest = tasks[tasks.length - 1];
@@ -300,52 +322,86 @@
     return list.slice(0, 20);
   }
   async function loadGroup(project) {
-    const detail = await api(`/api/projects/${encodeURIComponent(project.id)}`);
+    const route = '/api/projects/' + encodeURIComponent(project.id);
+    const conversationData = async () => {
+      const result = await api(route + '/conversations');
+      const conversation = result.conversations?.[0] || null;
+      const messages = conversation
+        ? (await api(route + '/conversations/' + encodeURIComponent(conversation.id) + '/messages?limit=200')).messages || []
+        : [];
+      return { conversation, messages };
+    };
+    const [detail, chat, progress, activity, usageSummary, usageRows] = await Promise.all([
+      api(route),
+      conversationData().catch(() => ({ conversation: null, messages: [] })),
+      api(route + '/progress').catch(() => ({ tasks: [] })),
+      api(route + '/activity?limit=120').catch(() => ({ events: [] })),
+      api('/api/usage/summary').catch(() => ({ totalCostUsd: 0, byProject: {} })),
+      api('/api/usage?limit=500').then(response => response.usage || []).catch(() => []),
+    ]);
     const p = detail.project || project;
     const team = p.team || (settings.teams || [])[0] || { members: [] };
     const members = teamMembers(team);
-    let conversation = null;
-    let messages = [];
-    try {
-      const conversations = await api(`/api/projects/${encodeURIComponent(p.id)}/conversations`);
-      conversation = conversations.conversations?.[0] || null;
-      if (conversation) {
-        const response = await api(`/api/projects/${encodeURIComponent(p.id)}/conversations/${encodeURIComponent(conversation.id)}/messages?limit=200`);
-        messages = response.messages || [];
-      }
-    } catch { /* project may have no chat yet */ }
-    let progress = { tasks: [] };
-    try { progress = await api(`/api/projects/${encodeURIComponent(p.id)}/progress`); } catch { /* no tasks */ }
+    const { conversation, messages } = chat;
     const tasks = await projectTaskDetails(p.id, progress);
-    const activity = await api(`/api/projects/${encodeURIComponent(p.id)}/activity?limit=120`).catch(() => ({ events: [] }));
-    const usageSummary = await api('/api/usage/summary').catch(() => ({ totalCostUsd: 0, byProject: {} }));
-    const usageRows = await api('/api/usage?limit=500').then((response) => response.usage || []).catch(() => []);
     const handoffs = handoffsFor({ members }, activity);
     const taskMap = Object.fromEntries(tasks.map((task) => [task.id, task]));
     const groupUsage = usageSummary.byProject?.[p.id] || { calls: 0, costUsd: 0 };
     const day = usageSummary.day || new Date().toLocaleDateString('en-CA');
-    const modelMap = {};
-    const modelTotalMap = {};
+    const groupAgentIds = new Set(members.map((member) => member.agentId));
+    const usageByModel = new Map();
     for (const usage of usageRows) {
-      if (usage.projectId !== p.id && !(usage.taskId && taskMap[usage.taskId])) continue;
-      const key = `${usage.provider || 'unknown'} / ${usage.model || 'unknown'}`;
-      modelTotalMap[key] = (modelTotalMap[key] || 0) + (usage.costUsd || 0);
-      if (String(usage.createdAt || '').slice(0, 10) !== day) continue;
-      modelMap[key] = (modelMap[key] || 0) + (usage.costUsd || 0);
+      const belongsToGroup = usage.projectId === p.id
+        || (usage.taskId && taskMap[usage.taskId])
+        || (usage.agentId && groupAgentIds.has(usage.agentId));
+      if (!belongsToGroup) continue;
+      const agent = (settings.agents || []).find((item) => item.id === usage.agentId);
+      const provider = (settings.providers || []).find((item) => item.id === agent?.providerId)
+        || (settings.providers || []).find((item) => item.kind === usage.provider);
+      const providerName = provider?.name || usage.provider || '未知服务商';
+      const modelName = usage.model || agent?.modelId || '未知模型';
+      const providerText = `${providerName} ${provider?.kind || usage.provider || ''}`.toLowerCase();
+      const modelText = String(modelName).toLowerCase();
+      const unit = /workbuddy|work buddy/.test(providerText) || (/custom/.test(providerText) && /^(auto|glm|deepseek-v3)/.test(modelText))
+        ? 'credits'
+        : /kimi|moonshot|deepseek|qwen|doubao|豆包|通义/.test(providerText + ' ' + modelText)
+          ? 'cny'
+          : 'usd';
+      const key = `${providerName}|${modelName}|${unit}`;
+      const current = usageByModel.get(key) || { provider: providerName, model: modelName, unit, calls: 0, tokens: 0, costUsd: 0 };
+      current.calls += Number(usage.calls || 1);
+      current.tokens += Number(usage.totalTokens || 0);
+      current.costUsd += Number(usage.costUsd || 0);
+      usageByModel.set(key, current);
     }
     const usageStats = {
       groupTotal: groupUsage.costUsd || 0,
       groupCalls: groupUsage.calls || 0,
-      modelsToday: Object.entries(modelMap).sort((a, b) => b[1] - a[1]).slice(0, 8),
-      modelsTotal: Object.entries(modelTotalMap).sort((a, b) => b[1] - a[1]).slice(0, 12),
+      modelsToday: [],
+      modelsTotal: [],
+      modelUsage: [...usageByModel.values()].sort((a, b) => b.calls - a.calls),
       globalTotal: usageSummary.totalCostUsd || 0,
       day,
     };
-    const open = tasks.find((task) => task.status === 'running' || task.status === 'blocked') || tasks[tasks.length - 1] || null;
-    if (open) open.step = stepsForTask(open).find((s) => s.status === 'current')?.number || 1;
+    const activeOrchestrationId = ['draft', 'approved'].includes(progress.currentPlan?.status)
+      ? undefined : progress.currentPlan?.orchestrationId;
+    const flowTasks = activeOrchestrationId ? tasks.filter((task) => task.orchestrationId === activeOrchestrationId) : tasks;
+    const manualDelivery = Boolean(progress.currentPlan?.manualDelivery);
+    const finished = progress.currentPlan?.status === 'completed' || manualDelivery;
+    const open = flowTasks.find((task) => task.status === 'running') ||
+      (!finished && flowTasks.find((task) => task.status === 'blocked')) || flowTasks[flowTasks.length - 1] || null;
+    if (open) open.step = stepsForTask(open).find((step) => step.status === 'current')?.number || 5;
     const steps = stepsForTask(open);
+    if (finished) for (const step of steps) {
+      step.status = 'done';
+      step.note = '已完成';
+    }
+    if (manualDelivery) for (const step of steps) {
+      step.status = step.number === steps.length ? 'done' : 'archived';
+      step.note = step.number === steps.length ? '人工验收通过' : '自动运行见任务明细';
+    }
     for (const step of steps) {
-      step.items = tasks.filter((task) => task.step === step.number);
+      step.items = manualDelivery ? [] : flowTasks.filter((task) => task.step === step.number);
       step.count = step.items.length;
       step.currentItem = step.items.find((task) => task.id === open?.id)?.id || '';
     }
@@ -353,17 +409,50 @@
     for (const message of messages) {
       const kind = messageKind(message);
       if (kind === 'sys') msgs.push({ id: message.id, kind: 'sys', text: message.content, at: fmt(message.createdAt) });
-      else msgs.push({ id: message.id, kind, memberId: message.senderAgentId, text: message.content, at: fmt(message.createdAt) });
+      else msgs.push({ id: message.id, kind, memberId: message.senderAgentId, text: message.content, attachment: message.attachment, quote: message.quote || null, at: fmt(message.createdAt) });
     }
     if (open) msgs.push({ id: 'taskcard_' + open.id, kind: 'task', taskId: open.id, at: fmt(open.updatedAt) });
+    const taskEvents = [];
+    const membersById = new Map(members.map((member) => [member.id, member]));
+    for (const handoff of handoffs.slice().reverse()) {
+      const from = membersById.get(handoff.from);
+      const to = membersById.get(handoff.to);
+      if (!from || !to) continue;
+      taskEvents.push({
+        id: 'event_handoff_' + handoff.id,
+        kind: 'event',
+        title: '工作交接',
+        text: `${from.name} → ${to.name}：${handoff.note}`,
+        at: handoff.at || '',
+      });
+    }
+    flowTasks.forEach((task, index) => {
+      const agent = task.agentName || task.assignee?.name || '未分配 Agent';
+      const number = index + 1;
+      if (task.status === 'running') {
+        taskEvents.push({ id: 'event_task_start_' + task.id, kind: 'event', title: '开始执行', text: `${agent} 正在处理第 ${number} 项：${task.title}`, at: fmt(task.updatedAt) });
+      } else if (task.status === 'done') {
+        taskEvents.push({ id: 'event_task_done_' + task.id, kind: 'event', title: '任务完成', text: `${agent} 已完成第 ${number} 项：${task.title}`, at: fmt(task.updatedAt) });
+      } else if (task.status === 'blocked') {
+        taskEvents.push({ id: 'event_task_block_' + task.id, kind: 'event', title: '任务阻塞', text: `${agent} 的第 ${number} 项被阻塞：${task.reason || '等待处理'}`, at: fmt(task.updatedAt) });
+      }
+      if (task.role === 'reviewer' || task.status === 'running' && /review/i.test(task.title || '')) {
+        taskEvents.push({ id: 'event_review_' + task.id, kind: 'event', title: '等待审查', text: `${agent} 正在审查第 ${number} 项：${task.title}`, at: fmt(task.updatedAt) });
+      }
+    });
+    for (const event of taskEvents.slice(-10)) {
+      if (!msgs.some((message) => message.id === event.id)) msgs.push(event);
+    }
     const when = fmt(p.updatedAt || p.createdAt);
     return {
       id: p.id,
       projectId: p.id,
       conversationId: conversation?.id || '',
+      attachmentDraft: attachmentDrafts.get(p.id),
       rootPath: p.rootPath || '',
       teamId: team.id || p.teamId || '',
       teamMembers: (team.members || []).map((member) => ({ ...member })),
+      chatSettings: p.chatSettings || {},
       name: p.name,
       project: p.name,
       leadership: p.projectType === 'leadership-software',
@@ -372,7 +461,7 @@
       members,
       steps,
       planLocked: true,
-      planTaskCount: tasks.length,
+      planTaskCount: flowTasks.length,
       workStarted: tasks.length > 0 || Boolean(open),
       currentTask: open?.id || '',
       tasks: taskMap,
@@ -382,6 +471,10 @@
       messages: msgs,
       draft: B.groups?.find((g) => g.id === p.id)?.draft || '',
       reply: null,
+      pendingPlan: ['draft', 'approved'].includes(progress.currentPlan?.status) ? progress.currentPlan : null,
+      activePlan: progress.currentPlan && !['draft', 'approved'].includes(progress.currentPlan.status) ? progress.currentPlan : null,
+      planLoaded: Object.hasOwn(progress, 'currentPlan'),
+      taskGoal: localStorage.getItem(`mdcTaskGoal:${p.id}`) || '',
       demo: false,
     };
   }
@@ -397,6 +490,85 @@
       draft: '', reply: null, demo: false,
     };
   }
+  async function retryMember(memberId) {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) throw new Error('还没有项目群');
+    let conversationId = group.conversationId;
+    if (!conversationId) {
+      const created = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations`, { method: 'POST', body: JSON.stringify({ title: '项目协作' }) });
+      conversationId = created.conversation?.id;
+    }
+    if (!conversationId) throw new Error('没有可用会话');
+    await api(`/api/projects/${encodeURIComponent(group.projectId)}/members/${encodeURIComponent(memberId)}/retry`, {
+      method: 'POST', body: JSON.stringify({ conversationId }),
+    });
+    await loadAll();
+    B.render();
+  }
+  async function refreshMemberStatus() {
+    const result = await api('/api/quotas');
+    window.__mdcQuotaSnapshot = result.quotas || null;
+    B.render();
+  }
+  B.retryMember = retryMember;
+  B.refreshMemberStatus = refreshMemberStatus;
+  async function regeneratePlan(goal) {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) throw new Error('还没有项目群');
+    const taskGoal = group.activePlan?.goal || group.pendingPlan?.goal || group.taskGoal
+      || [...(group.messages || [])].reverse().find((message) => message.kind === 'user' && /(帮我|请你|制作|开发|实现|修复|生成|设计|分析|整理|输出|做一|完成)/.test(message.text || ''))?.text;
+    if (!taskGoal) throw new Error('没有找到当前任务目标，请先发一条任务');
+    const discussion = await api(`/api/projects/${encodeURIComponent(group.projectId)}/discuss`, {
+      method: 'POST', body: JSON.stringify({ goal: String(taskGoal).slice(0, 4000) }),
+    });
+    group.conversationId = discussion.conversationId || group.conversationId;
+    await loadAll();
+    const pendingGroup = B.groups.find((item) => item.id === group.id);
+    if (pendingGroup) {
+      pendingGroup.pendingPlan = discussion.plan || null;
+      pendingGroup.taskGoal = taskGoal;
+    }
+    localStorage.setItem(`mdcTaskGoal:${group.projectId}`, taskGoal);
+    if (discussion.plan) localStorage.setItem(`mdcPendingPlan:${group.projectId}`, JSON.stringify(discussion.plan));
+    B.render();
+    B.toast(discussion.plan ? '新方案已发到群里，BOSS 确认后才会启动' : '方案已重新生成');
+    setTimeout(maybeShowTaskConfirmation, 600);
+  }
+  B.regeneratePlan = regeneratePlan;
+  async function continuePlan() {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) throw new Error('还没有项目群');
+    const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/plans/continue`, { method: 'POST', body: '{}' });
+    const plan = result.plan;
+    if (!plan?.id) throw new Error('没有可继续的方案');
+    const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: plan.goal, planId: plan.id }) });
+    group.activePlan = plan;
+    group.pendingPlan = null;
+    localStorage.setItem(`mdcActivePlan:${group.projectId}`, JSON.stringify(plan));
+    localStorage.removeItem(`mdcPendingPlan:${group.projectId}`);
+    if (run.report && run.report.ok === false) {
+      const failed = Object.values(group.tasks || {})
+        .filter((task) => ['blocked', 'failed'].includes(String(task.status || '').toLowerCase()))
+        .map((task) => `${task.title}: ${task.reason || task.lastError || '未知原因'}`)
+        .slice(0, 3);
+      B.toast(failed.length ? '继续失败：' + failed.join('；') : '已继续，但执行失败：' + (run.report.blockedReason || '请查看实时监测'));
+    } else {
+      B.toast('已继续未完成任务');
+    }
+    await loadAll();
+    B.render();
+    scheduleRefresh();
+  }
+  B.continuePlan = continuePlan;
+  async function clearProjectTasks() {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) throw new Error('还没有项目群');
+    const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/tasks`, { method: 'DELETE' });
+    await loadAll();
+    B.render();
+    B.toast(`已清理 ${Number(result.removedTasks || 0)} 个任务`);
+  }
+  B.clearProjectTasks = clearProjectTasks;
   async function loadAll() {
     const [settingsResponse, projectsResponse] = await Promise.all([api('/api/settings'), api('/api/projects?size=50')]);
     settings = {
@@ -406,35 +578,57 @@
       agents: settingsResponse.agents || settingsResponse.settings?.agents || [],
       providerConnections: settingsResponse.providerConnections || {},
     };
+    window.__mdcSettings = settings;
     const projects = projectsResponse.items || [];
-    const next = [];
-    for (const project of projects) {
-      try { next.push(await loadGroup(project)); } catch (error) {
-        next.push({
-          ...placeholderGroup(),
-          id: project.id, projectId: project.id, name: project.name, project: project.name,
-          messages: [{ id: 'error-' + project.id, kind: 'sys', text: '项目读取失败：' + error.message, at: '' }],
-        });
-      }
-    }
+    const previousGroups = new Map((B.groups || []).map((group) => [group.id, group]));
+    const next = projects.map(project => {
+      const previous = previousGroups.get(project.id);
+      if (previous) return { ...previous, name: project.name, project: project.name };
+      const team = (settings.teams || []).find(team => team.id === project.teamId);
+      return {
+        ...placeholderGroup(), id: project.id, projectId: project.id, name: project.name, project: project.name,
+        teamId: project.teamId, teamMembers: team?.members || [], members: teamMembers(team || { members: [] }),
+        leadership: project.projectType === 'leadership-software', suggestion: project.projectType === 'suggestion',
+        when: fmt(project.updatedAt) || '—', messages: [],
+      };
+    });
     B.groups = next.length ? next.sort((a, b) => Number(Boolean(b.leadership)) - Number(Boolean(a.leadership))) : [placeholderGroup()];
+    const mobileSelect = document.querySelector('#mobileGroupSelect');
+    if (mobileSelect) {
+      mobileSelect.innerHTML = B.groups.map((group) => `<option value="${esc(group.id)}">${esc(group.name)}</option>`).join('');
+      mobileSelect.value = B.activeId;
+    }
     const queueEntry = document.querySelector('#leadershipQueueEntry');
     if (queueEntry) queueEntry.style.display = B.groups.some((group) => group.suggestion || group.leadership) ? 'block' : 'none';
     B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected');
-    B.activeId = B.groups.some((g) => g.id === B.activeId) ? B.activeId : B.groups[0].id;
+    const savedActive = localStorage.getItem('mdcActiveGroup');
+    B.activeId = savedActive && B.groups.some((g) => g.id === savedActive)
+      ? savedActive
+      : (B.groups.some((g) => g.id === B.activeId) ? B.activeId : B.groups[0].id);
+    localStorage.setItem('mdcActiveGroup', B.activeId);
+    if (mobileSelect) mobileSelect.value = B.activeId;
     B.render();
+    await reloadActive();
+    if (!window.__mdcQuotaSnapshot || Date.now() - Number(window.__mdcQuotaAt || 0) > 15000) {
+      window.__mdcQuotaAt = Date.now();
+      api('/api/quotas').then((result) => {
+        window.__mdcQuotaSnapshot = result.quotas || null;
+        B.render();
+      }).catch(() => null);
+    }
     applyRealLabels();
   }
   function applyRealLabels() {
     const strip = document.querySelector('.strip-left');
     if (strip) strip.innerHTML = '<span class="demo-pill" style="background:#e4f3e9;border-color:#cbe4d5;color:#1f654b"><i class="demo-dot"></i>真实项目</span><span>来自本机 Supervisor · 项目、任务和聊天会保留在现有数据中</span>';
     document.querySelectorAll('.demo-badge').forEach((node) => { node.textContent = 'LIVE'; node.style.background = '#e6f4eb'; node.style.borderColor = '#cce5d8'; node.style.color = '#27745b'; });
-    const kicker = document.querySelector('.kicker'); if (kicker) kicker.textContent = '五步交付 · LIVE';
+    const kicker = document.querySelector('.kicker'); if (kicker) kicker.textContent = '五步流程 · LIVE';
     const foot = document.querySelector('.insp-foot span'); if (foot) foot.textContent = '本地项目 · 真实事件';
     const apiText = document.querySelector('#apiEntryText');
     if (apiText) {
       const connections = Object.entries(settings?.providerConnections || {}).filter(([, v]) => v?.state === 'connected').map(([k]) => k);
-      apiText.textContent = B.apiConnected ? `${connections.length} 个 Provider 已连接` : '未连接 · 发送任务前会拦截';
+      const connectedCount = (settings?.providers || []).filter((provider) => provider.enabled !== false && settings?.providerConnections?.[provider.kind]?.state === 'connected').length;
+      apiText.textContent = B.apiConnected ? `${connectedCount} 个 Provider 已连接` : '未连接 · 发送任务前会拦截';
     }
     const apiDot = document.querySelector('#apiDot'); if (apiDot) apiDot.classList.toggle('off', !B.apiConnected);
   }
@@ -630,12 +824,153 @@
       if (button) { button.disabled = false; button.textContent = '保存并验证'; }
     }
   }
+  async function ensureConversationId(group) {
+    if (group.conversationId) return group.conversationId;
+    const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations`);
+    let id = result.conversations?.[0]?.id || '';
+    if (!id) {
+      const created = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations`, {
+        method: 'POST', body: JSON.stringify({ title: '项目协作' }),
+      });
+      id = created.conversation?.id || created.id || '';
+    }
+    if (!id) throw new Error('会话尚未建立，请刷新后重试');
+    group.conversationId = id;
+    return id;
+  }
+  const shownTaskConfirmIds = new Set();
+  function maybeShowTaskConfirmation() {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group || !group.messages?.length) return;
+    if (group.pendingPlan) return;
+    if (document.querySelector('#taskConfirmDialog')) return;
+    const index = [...group.messages].map((message, i) => ({ message, i })).reverse()
+      .find(({ message }) => message.kind === 'agent' && /(请.{0,8}确认|等待.{0,6}确认|回复.{0,4}确认|确认.{0,8}(推进|执行|开始)|沿用.{0,8}确认)/.test(message.text || '') && /(建议由|由\s*.{1,40}(负责|执行|制作|完成)|任务方案|任务分工|交付要求|制作分工|执行方案|派工单|制作成片|独立审片)/.test(message.text || ''));
+    if (!index || shownTaskConfirmIds.has(index.message.id)) return;
+    shownTaskConfirmIds.add(index.message.id);
+    const priorUser = [...group.messages.slice(0, index.i)].reverse().find((message) => message.kind === 'user');
+    const stalePlan = /(另一位|其他人|某人|Claude|当前对话没有派发任务|没有.{0,8}派发|没有.{0,8}工具)/.test(index.message.text || '');
+    const dialog = document.createElement('dialog');
+    dialog.id = 'taskConfirmDialog';
+    dialog.innerHTML = `<div class="dialog" style="width:min(560px,calc(100vw - 30px))">
+      <div class="dialog-head"><div><h2>任务方案已生成</h2><p>${stalePlan ? '这段是历史方案，分工不明确，建议重新生成。' : '确认后立即创建并启动任务，不再只是发一条“确认”消息。'}</p></div><button class="x" id="taskConfirmClose" type="button" aria-label="关闭">×</button></div>
+      <div style="margin:10px 0;padding:10px 12px;border:1px solid #d9e9df;border-radius:8px;background:#f6fbf8;max-height:230px;overflow:auto;white-space:pre-wrap;font-size:11px;line-height:1.7;color:#456352">${esc(index.message.text)}</div>
+      <div class="dialog-actions"><button class="btn" id="taskConfirmChat" type="button">再聊聊</button><button class="btn" id="taskConfirmRegenerate" type="button">重新生成方案</button><button class="btn" id="taskConfirmCancel" type="button">先不开始</button><button class="btn primary" id="taskConfirmStart" type="button">确认，开始任务</button></div>
+    </div>`;
+    document.body.appendChild(dialog);
+    const close = () => { if (dialog.open) dialog.close(); dialog.remove(); };
+    dialog.querySelector('#taskConfirmClose').addEventListener('click', close);
+    dialog.querySelector('#taskConfirmCancel').addEventListener('click', close);
+    dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+    dialog.querySelector('#taskConfirmChat').addEventListener('click', () => {
+      close();
+      const input = document.querySelector('#input');
+      if (!input) return;
+      input.value = '关于这个方案，我还想确认：';
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      B.toast('先和大脑沟通；确认后再点“重新生成方案”');
+    });
+    dialog.querySelector('#taskConfirmRegenerate').addEventListener('click', async () => {
+      const button = dialog.querySelector('#taskConfirmRegenerate');
+      button.disabled = true;
+      button.textContent = '重新生成中…';
+      try {
+        const discussion = await api(`/api/projects/${encodeURIComponent(group.projectId)}/discuss`, {
+          method: 'POST', body: JSON.stringify({ goal: priorUser?.text || '按当前群聊需求重新制定方案' }),
+        });
+        group.conversationId = discussion.conversationId || group.conversationId;
+        close();
+        await reloadActive();
+        scheduleRefresh();
+        B.toast('大脑已重新生成方案');
+        setTimeout(maybeShowTaskConfirmation, 700);
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = '重新生成方案';
+        B.toast('重新生成失败：' + error.message);
+      }
+    });
+    dialog.querySelector('#taskConfirmStart').addEventListener('click', async () => {
+      const button = dialog.querySelector('#taskConfirmStart');
+      button.disabled = true;
+      button.textContent = '正在启动…';
+      try {
+        const preferredMember = (group.members || []).find((member) => String(index.message.text || '').includes(shortName(member.name)) || String(index.message.text || '').includes(member.name));
+        const goal = `${priorUser?.text || '按当前群聊讨论执行任务'}\n\n[GPT 已确认的任务方案，执行时必须遵循]\n${index.message.text}`;
+        const run = await api(`/api/autonomous/run`, { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal, preferredAgentId: preferredMember?.id || '' }) });
+        if (run.report && run.report.ok === false) {
+          close();
+          B.toast('任务已创建，但执行失败：' + (run.report.blockedReason || '请查看任务详情'));
+          await reloadActive();
+          scheduleRefresh();
+          return;
+        }
+        close();
+        B.toast(`任务已启动 · ${run.report?.id || '运行中'}`);
+        await reloadActive();
+        scheduleRefresh();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = '确认，开始任务';
+        B.toast('任务启动失败：' + error.message);
+      }
+    });
+    dialog.showModal();
+  }
+  const attachmentDrafts = new Map();
+  function attachmentEndpoint(group, conversationId) {
+    return '/api/projects/' + encodeURIComponent(group.projectId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages';
+  }
+  const attachInput = document.querySelector('#chatAttachInput');
+  document.querySelector('#chatAttach')?.addEventListener('click', () => attachInput.click());
+  attachInput?.addEventListener('change', () => {
+    const file = attachInput.files[0];
+    attachInput.value = '';
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!file || !group?.projectId) return;
+    if (!file.size) { B.toast('请选择非空文件'); return; }
+    attachmentDrafts.set(group.id, file);
+    group.attachmentDraft = file;
+    B.render();
+  });
+  document.querySelector('#chatAttachRemove')?.addEventListener('click', () => {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group) return;
+    attachmentDrafts.delete(group.id);
+    group.attachmentDraft = null;
+    B.render();
+  });
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest?.('[data-chat-download]');
+    if (!button) return;
+    const group = B.groups.find((item) => item.id === B.activeId);
+    const attachment = group?.messages.find((message) => message.id === button.dataset.chatDownload)?.attachment;
+    if (!attachment) return;
+    button.disabled = true;
+    try {
+      const endpoint = attachmentEndpoint(group, group.conversationId) + '?attachment=' + encodeURIComponent(attachment.id);
+      const blob = await api(endpoint, { responseType: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      B.toast('附件下载失败：' + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
   async function realSend(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);
     const input = document.querySelector('#input');
     const text = input.value.trim();
-    if (!group || !text || busy) return;
+    const file = group && attachmentDrafts.get(group.id);
+    if (!group || (!text && !file) || busy) return;
     if (!group.projectId) { B.toast('请先用左侧“建群”创建项目'); return; }
     if (!B.apiConnected) {
       group.draft = input.value;
@@ -645,67 +980,213 @@
       return;
     }
     busy = true;
+    const reply = group.reply;
+    const quote = reply ? { name: reply.name, text: String(reply.text || '').slice(0, 600) } : undefined;
+    group.reply = null;
     group.draft = '';
+    const pendingId = 'pending-' + Date.now();
+    group.messages.push({ id: pendingId, kind: 'user', text, at: '发送中…', quote });
+    window.__mdcScrollBottom?.();
     B.render();
+    const livePoll = setInterval(() => { reloadActive().catch(() => {}); }, 2200);
     try {
-      if (document.querySelector('#taskMode').classList.contains('active')) {
-        await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
-          method: 'POST', body: JSON.stringify({ content: text, respond: false }),
-        }).catch(() => null);
-        const accepted = await api("/api/autonomous/run", { method: "POST", body: JSON.stringify({ projectId: group.projectId, goal: text }) });
-        B.toast("任务已提交，正在后台运行");
+      const conversationId = await ensureConversationId(group);
+      if (file) {
+        const metadata = JSON.stringify({ name: file.name, content: text, quote, respond: true });
+        const endpoint = attachmentEndpoint(group, conversationId);
+        const result = await api(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/vnd.multi.chat-attachment' },
+          body: new Blob([metadata, '\n', file]),
+        });
+        if (attachmentDrafts.get(group.id) === file) attachmentDrafts.delete(group.id);
+        const current = B.groups.find((item) => item.id === group.id);
+        if (current?.attachmentDraft === file) current.attachmentDraft = null;
+        B.toast(result.attachmentNotice || (result.reply ? '附件已发送，成员已回复' : '附件已发送'));
         await reloadActive();
-        void watchAutonomousRun(accepted.runId, group.id);
         scheduleRefresh();
-      } else {
-        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId || '')}/messages`, {
-          method: 'POST', body: JSON.stringify({ content: text, respond: true, broadcast: !text.includes('@') }),
+        return;
+      }
+      const confirmIntent = /^(确认|确定|开始|开跑|执行|按这个做|就这么做|可以开始|同意)/.test(text);
+      const priorMessages = (group.messages || []).filter((message) => message.id !== pendingId);
+      const lastPlan = confirmIntent
+        ? [...priorMessages].reverse().find((message) => message.kind === 'agent' && String(message.text || '').length >= 80 && /(方案|分工|制作|执行|交付|脚本|审片|任务)/.test(message.text || ''))
+        : null;
+      if (confirmIntent) {
+        const pendingPlan = group.pendingPlan;
+        if (!pendingPlan?.id) {
+          B.toast('还没有待确认的完整方案，先让大脑发方案');
+          return;
+        }
+        const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: pendingPlan.goal || text, planId: pendingPlan.id }) });
+        B.toast(run.report?.ok === false
+          ? '方案执行失败：' + (run.report.blockedReason || '请查看任务详情')
+          : '方案执行完成');
+        await reloadActive();
+        scheduleRefresh();
+        return;
+      }
+      const finalizeDiscussion = /^(?:请\s*)?(?:按.*讨论.*)?(?:定稿|生成方案明细|整理方案明细|出最终方案)[。！!\s]*$/.test(text);
+      const taskIntent = finalizeDiscussion || text.length >= 8
+        && /(帮我|请你|开发|实现|修复|分析|总结|设计|翻译|生成|整理|排查|优化|做一个|做个|做一|做成|制作|输出|渲染|视频|宣传片|出片|写|完成|执行)/.test(text);
+      if (taskIntent) {
+        await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(conversationId)}/messages`, {
+          method: 'POST', body: JSON.stringify({ content: text, respond: false, quote }),
+        }).catch(() => null);
+        const discussion = await api(`/api/projects/${encodeURIComponent(group.projectId)}/discuss`, {
+          method: 'POST', body: JSON.stringify({ goal: text, finalizeDiscussion }),
+        });
+        group.conversationId = discussion.conversationId || group.conversationId;
+        await reloadActive();
+        const pendingGroup = B.groups.find((item) => item.id === group.id);
+        if (pendingGroup) {
+          pendingGroup.pendingPlan = discussion.plan || null;
+          pendingGroup.taskGoal = text;
+        }
+        localStorage.setItem(`mdcTaskGoal:${group.projectId}`, text);
+        if (discussion.plan) localStorage.setItem(`mdcPendingPlan:${group.projectId}`, JSON.stringify(discussion.plan));
+        B.render();
+        const directExecution = !finalizeDiscussion && /^(?:(?:请|帮我|请你)\s*)?(?:开发|实现|修复|制作|做一个|做个|生成|交付)/.test(text)
+          && !/(?:先讨论|先给.{0,6}方案|先出.{0,6}方案|等我确认|不要执行|不要开工|别开工)/.test(text);
+        if (directExecution && discussion.plan?.id && !discussion.plan.blockedReason) {
+          B.toast('方案校验通过，正在派发');
+          const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: discussion.plan.goal || text, planId: discussion.plan.id }) });
+          await reloadActive();
+          B.toast(run.report?.ok === true ? '交付已通过验收' : '执行未通过：' + (run.report?.blockedReason || '请查看任务详情'));
+        } else {
+          B.toast(discussion.plan?.blockedReason || (discussion.plan ? '方案已发到群里，等待确认' : '方案缺少可执行计划'));
+        }
+        scheduleRefresh();
+        return;
+      }
+
+      {
+        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(conversationId)}/messages`, {
+          method: 'POST', body: JSON.stringify({ content: text, respond: true, quote, broadcast: /@(所有人|全体|everyone|all)|都出来|其他人呢|让大家|全体出来|都来聊聊/i.test(text) }),
         });
         B.toast(result.reply ? 'Agent 已回复' : '消息已保存');
         await reloadActive();
+        setTimeout(() => reloadActive().catch(() => null), 6000);
       }
     } catch (error) {
+      group.messages = group.messages.filter((message) => message.id !== pendingId);
       group.messages.push({ id: 'err-' + Date.now(), kind: 'sys', text: '请求失败：' + error.message, at: '' });
       group.draft = text;
+      group.reply = reply;
       if (input) input.value = text;
       B.render();
       B.toast(error.message);
     } finally {
+      clearInterval(livePoll);
       busy = false;
     }
   }
-  async function watchAutonomousRun(runId, groupId) {
-    while (runId) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+  document.querySelector('#chatEmoji')?.addEventListener('click', () => {
+    const input = document.querySelector('#input');
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const dialog = document.createElement('dialog');
+    dialog.innerHTML = '<div class="dialog"><div class="dialog-head"><h2>插入表情</h2><button type="button" class="x" aria-label="关闭">×</button></div><div class="row" style="flex-wrap:wrap;gap:6px"></div></div>';
+    const row = dialog.querySelector('.row');
+    for (const emoji of ['😀','😂','😊','😉','🤔','😅','😢','😮','👍','👏','🙏','❤️','🎉','✅','👀','💡','📌','🔥']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.textContent = emoji;
+      button.addEventListener('click', () => {
+        dialog.close();
+        input.focus();
+        input.setRangeText(emoji, start, end, 'end');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      row.append(button);
+    }
+    dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  document.querySelector('#chatHistorySearch')?.addEventListener('click', () => {
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.conversationId) { B.toast('当前群还没有聊天记录'); return; }
+    const dialog = document.createElement('dialog');
+    dialog.innerHTML = '<div class="dialog" style="width:min(580px,calc(100vw - 32px))"><div class="dialog-head"><h2>查找聊天记录</h2><button type="button" class="x" aria-label="关闭">×</button></div><form class="row"><input class="field" type="search" aria-label="关键词" placeholder="输入关键词" maxlength="160" required><button class="btn primary" type="submit">搜索</button></form><div aria-live="polite" class="list" style="max-height:55vh;overflow:auto;margin-top:10px"></div></div>';
+    const form = dialog.querySelector('form');
+    const input = form.querySelector('input');
+    const results = dialog.querySelector('.list');
+    let request = 0;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const keyword = input.value.trim();
+      if (!keyword) return;
+      const version = ++request;
+      results.textContent = '正在查找…';
       try {
-        const { run } = await api("/api/orchestrator/runs/" + encodeURIComponent(runId));
-        if (B.activeId === groupId) await reloadActive();
-        if (!["queued", "running", "paused"].includes(run.status)) {
-          if (B.activeId === groupId) B.toast(run.status === "completed" ? "任务已通过验收" : (run.error || "请查看项目进度"));
-          return;
+        const response = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/conversations/' +
+          encodeURIComponent(group.conversationId) + '/messages?q=' + encodeURIComponent(keyword));
+        if (version !== request || !dialog.open) return;
+        results.replaceChildren();
+        for (const message of response.messages || []) {
+          const entry = document.createElement('article');
+          entry.className = 'plan-task';
+          const heading = document.createElement('b');
+          heading.textContent = (message.senderAgentId
+            ? group.members.find((member) => member.id === message.senderAgentId)?.name || '群成员'
+            : 'BOSS') + ' · ' + new Date(message.createdAt).toLocaleString();
+          const content = document.createElement('div');
+          content.style.whiteSpace = 'pre-wrap';
+          content.textContent = message.content;
+          entry.append(heading, content);
+          results.append(entry);
         }
-      } catch {
-        if (B.activeId === groupId) B.toast("暂时无法刷新进度，请查看项目状态");
-        return;
+        if (!results.children.length) results.textContent = '没有找到相关消息';
+      } catch (error) {
+        if (version === request && dialog.open) results.textContent = '查找失败：' + error.message;
       }
-    }
-  }
+    });
+    dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    input.focus();
+  });
+  window.__mdcRealSend = realSend;
+  const groupLoads = new Map();
   async function reloadActive() {
-    const group = B.groups.find((g) => g.id === B.activeId);
+    const group = B.groups.find(g => g.id === B.activeId);
     if (!group?.projectId) return;
-    try {
-      const fresh = await loadGroup({ id: group.projectId, name: group.name });
-      const index = B.groups.findIndex((g) => g.id === group.id);
-      if (index >= 0) B.groups[index] = fresh;
-      B.render();
-      applyRealLabels();
-    } catch (error) {
-      B.toast('刷新失败：' + error.message);
-    }
+    if (groupLoads.has(group.id)) return groupLoads.get(group.id);
+    const request = (async () => {
+      try {
+        const fresh = await loadGroup({ id: group.projectId, name: group.name });
+        const index = B.groups.findIndex(g => g.id === group.id);
+        if (index < 0) return;
+        const previous = B.groups[index];
+        fresh.draft = previous.draft;
+        fresh.reply = previous.reply;
+        if (!fresh.planLoaded) {
+          fresh.pendingPlan = previous.pendingPlan;
+          fresh.activePlan = previous.activePlan;
+        }
+        fresh.taskGoal = previous.taskGoal ?? fresh.taskGoal;
+        B.groups[index] = fresh;
+        if (B.activeId === group.id) {
+          B.render();
+          applyRealLabels();
+        }
+      } catch (error) {
+        if (B.activeId === group.id) B.toast('刷新失败：' + error.message);
+      } finally {
+        groupLoads.delete(group.id);
+      }
+    })();
+    groupLoads.set(group.id, request);
+    return request;
   }
+  window.__mdcLoadActiveGroup = reloadActive;
   function scheduleRefresh() {
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, 15000);
+    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, B.groups.find((group) => group.id === B.activeId)?.activePlan?.status === 'executing' ? 2200 : 15000);
   }
   async function createRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -772,19 +1253,56 @@
       return true;
     });
     const body = document.querySelector('#infoBody');
-    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:13px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div><span class="demo-badge" style="margin-left:auto">LIVE</span></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.provider)}</b><small>${esc(m.model)}</small>${!group.suggestion && m.id !== brainMember?.agentId ? `<button type="button" data-remove-member="${esc(m.id)}" style="margin-top:5px;border:1px solid #ecd4ce;border-radius:5px;background:#fff8f6;color:#a05247;font-size:8px;padding:2px 7px;cursor:pointer">移除</button>` : ''}</div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；删除采用归档，不删除源码、任务和历史。'}</p>`;
+    if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:15px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.provider)}</b><small>${esc(m.model)}</small>${!group.suggestion && m.id !== brainMember?.agentId ? `<button type="button" data-remove-member="${esc(m.id)}" style="margin-top:4px;border:1px solid #ecd4ce;border-radius:5px;background:#fff8f6;color:#a05247;font-size:8px;padding:2px 6px;cursor:pointer">移除</button>` : ''}</div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；归档只隐藏群聊，彻底删除会清除该项目的任务和历史，请谨慎。'}</p>`;
     if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">不再手动分配五个职务；方案确认后由大脑统一分配任务和权限。</p>');
+    if (body) {
+      const chatSettings = group.chatSettings || {};
+      body.insertAdjacentHTML('beforeend', '<div class="memory-quick"><div><b>本群记忆</b><small>自动记住这个群的长期偏好；会产生少量模型调用。</small></div><label class="memory-switch"><input id="autoMemory" type="checkbox" ' + (chatSettings.autoMemory === true ? 'checked' : '') + '> 自动提炼</label><a href="/memory.html?project=' + encodeURIComponent(group.projectId || '') + '">查看记忆</a><button class="btn" id="saveMemoryQuick" type="button">保存</button><span id="memoryQuickStatus"></span></div>');
+      document.querySelector('#saveMemoryQuick')?.addEventListener('click', async () => {
+        const enabled = document.querySelector('#autoMemory')?.checked === true;
+        try {
+          await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'PATCH', body: JSON.stringify({ chatSettings: { maxResponders: Number(chatSettings.maxResponders || (group.teamMembers || []).length || 1), mutedAgentIds: Array.isArray(chatSettings.mutedAgentIds) ? chatSettings.mutedAgentIds : [], activity: chatSettings.activity || 'normal', reviewerAgentId: chatSettings.reviewerAgentId || '', autoMemory: enabled } }) });
+          chatSettings.autoMemory = enabled;
+          document.querySelector('#memoryQuickStatus').textContent = enabled ? '已开启' : '已关闭';
+          B.toast(enabled ? '本群记忆自动提炼已开启' : '本群记忆自动提炼已关闭');
+        } catch (error) { document.querySelector('#memoryQuickStatus').textContent = '保存失败：' + error.message; }
+      });
+      const muted = new Set(Array.isArray(chatSettings.mutedAgentIds) ? chatSettings.mutedAgentIds : []);
+      const memberRows = (group.teamMembers || []).map((member) => {
+        const agent = (settings.agents || []).find((item) => item.id === member.agentId) || {};
+        return `<label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#587362"><input type="checkbox" data-mute="${esc(member.agentId)}" ${muted.has(member.agentId) ? 'checked' : ''}>${esc(shortAgentName(agent.name || member.agentId, group.name))}</label>`;
+      }).join('');
+      body.insertAdjacentHTML('beforeend', `<details class="info-advanced" open><summary>群聊规则</summary><div class="note" style="margin-top:8px">控制活跃度、固定评审员和哪些成员可以响应。</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:5px"><label style="font-size:10px;color:#587362">活跃度 <select id="chatActivity" style="margin-left:4px;font-size:10px"><option value="normal" ${chatSettings.activity === 'mention-only' ? '' : 'selected'}>正常：主答人回复（@全体才全员）</option><option value="mention-only" ${chatSettings.activity === 'mention-only' ? 'selected' : ''}>仅 @：无 @ 不响应</option></select></label><label style="font-size:10px;color:#587362">全员响应上限 <input id="chatMaxResponders" type="number" min="1" max="20" value="${esc(chatSettings.maxResponders || (group.teamMembers || []).length || 1)}" style="width:56px;margin-left:4px"></label><span id="chatSettingsStatus" style="font-size:9px;color:#8a9f90"></span></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${memberRows || '<span style="font-size:10px;color:#8a9f90">没有成员</span>'}</div><div style="margin-top:8px"><label style="font-size:10px;color:#587362" title="只在有审查任务时优先使用">固定评审员（有审查任务时） <select id="chatReviewer" style="margin-left:5px;font-size:10px"><option value="">不固定（由大脑分配）</option>${(group.teamMembers || []).map((member) => { const agent = (settings.agents || []).find((item) => item.id === member.agentId) || {}; return `<option value="${esc(member.agentId)}" ${chatSettings.reviewerAgentId === member.agentId ? 'selected' : ''}>${esc(shortAgentName(agent.name || member.agentId, group.name))}${agent.role === 'reviewer' ? ' · 审查' : ''}</option>`; }).join('')}</select></label></div><div style="margin-top:7px"><button class="btn" id="saveChatSettings" type="button" style="font-size:9px">保存群聊规则</button></div></details>`);
+      document.querySelector('#saveChatSettings')?.addEventListener('click', async () => {
+        const maxResponders = Number(document.querySelector('#chatMaxResponders')?.value || 1);
+        const activity = document.querySelector('#chatActivity')?.value || 'normal';
+        const autoMemory = document.querySelector('#autoMemory')?.checked === true;
+        const reviewerAgentId = document.querySelector('#chatReviewer')?.value || '';
+        const mutedAgentIds = [...body.querySelectorAll('[data-mute]:checked')].map((input) => input.dataset.mute);
+        try {
+          await api(`/api/projects/${encodeURIComponent(group.projectId)}`, { method: 'PATCH', body: JSON.stringify({ chatSettings: { maxResponders, mutedAgentIds, activity, autoMemory, reviewerAgentId } }) });
+          document.querySelector('#chatSettingsStatus').textContent = '已保存';
+          B.toast('群聊节奏已保存');
+        } catch (error) { document.querySelector('#chatSettingsStatus').textContent = '失败：' + error.message; }
+      });
+      body.insertAdjacentHTML('beforeend', '<details class="info-advanced"><summary>高级：更换成员模型</summary><div class="note" style="margin-top:8px;background:#f7faf7;border-color:#dce8df;color:#708779"><b style="color:#42614f">更换角色模型</b>：GPT 大脑分配任务时，可以在同一服务商内按任务换用其他模型，但不会更换服务商。这里设置的是默认模型；保存后下一次任务生效，不需要重建群。</div>');
+      renderTeamModelEditor(body, group);
+      body.insertAdjacentHTML('beforeend', '<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><button class="btn primary" id="saveTeamModels" type="button" style="font-size:9px">保存角色模型</button><span id="teamModelStatus" style="font-size:9px;color:#8a9f90">保存后下一次任务生效</span></div></details>');
+      document.querySelector('#saveTeamModels')?.addEventListener('click', saveTeamRoles, true);
+    }
     body?.querySelectorAll('[data-remove-member]').forEach((button) => {
       button.addEventListener('click', () => removeRealMember(group, button.dataset.removeMember), true);
     });
     const actions = document.querySelector('#infoDialog .dialog-actions');
     if (actions) {
       const management = group.suggestion
-        ? '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="leadershipReports" type="button">建议列表</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>'
+        ? '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="renameGroup" type="button">重命名</button>'
         : group.leadership
           ? '<button class="btn" id="leadershipReports" type="button">建议列表</button><span class="status" style="font-size:9px;color:#8a9f90">领导群 · 不可删除</span>'
-          : '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="reportSoftware" type="button">提交改进建议</button><button class="btn" id="mySuggestions" type="button">我的建议记录</button><button class="btn" id="renameGroup" type="button">重命名</button><button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button>';
-      actions.innerHTML = `${management}<button class="btn primary" data-close="infoDialog" type="button">关闭</button>`;
+          : '<button class="btn" id="addMember" type="button">添加成员</button><button class="btn" id="renameGroup" type="button">重命名</button>';
+      const more = group.leadership ? '' : `<details class="info-more"><summary>更多管理</summary><div class="info-more-panel">${group.suggestion ? '<button class="btn" id="leadershipReports" type="button">建议列表</button>' : '<button class="btn" id="reportSoftware" type="button">提交改进建议</button><button class="btn" id="mySuggestions" type="button">我的建议记录</button>'}<button class="btn" id="deleteGroup" type="button" style="border-color:#eccdc7;color:#a15348">归档群聊</button><button class="btn" id="purgeGroup" type="button" style="border-color:#dcb4ad;color:#9b3f35;font-weight:750">彻底删除</button><button class="btn" id="clearChat" type="button" style="border-color:#eccdc7;color:#a15348">清空聊天记录</button></div></details>`;
+      actions.innerHTML = `${management}${more}<button class="btn primary" data-close="infoDialog" type="button">关闭</button>`;
+      document.querySelector('#clearChat')?.addEventListener('click', clearChatHistory, true);
       document.querySelector('#addMember')?.addEventListener('click', openAddMemberDialog, true);
       document.querySelector('#reportSoftware')?.addEventListener('click', openSoftwareReport, true);
       document.querySelector('#mySuggestions')?.addEventListener('click', openSoftwareReportList, true);
@@ -813,6 +1331,36 @@
       await loadAll();
       B.toast("角色模型已保存");
     } catch (error) { B.toast("保存模型失败：" + error.message); }
+  }
+  async function clearChatHistory(event) {
+    if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId) return;
+    let dialog = document.querySelector('#clearChatDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'clearChatDialog';
+      dialog.innerHTML = '<div class="dialog" style="width:min(420px,calc(100vw - 30px))"><div class="dialog-head"><div><h2>清空聊天记录</h2><p>只清空当前会话的消息，不删除成员、项目文件、任务和评分记录。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div class="row" style="margin-top:8px"><button class="btn" id="clearChatCancel" type="button">取消</button><button class="btn primary" id="clearChatConfirm" type="button" style="background:#a15348;border-color:#a15348">确认清空</button><span id="clearChatStatus" class="status"></span></div></div>';
+      document.body.appendChild(dialog);
+      dialog.querySelector('.x').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#clearChatCancel').addEventListener('click', () => dialog.close());
+    }
+    const status = dialog.querySelector('#clearChatStatus');
+    const confirm = dialog.querySelector('#clearChatConfirm');
+    status.textContent = '';
+    if (!dialog.open) dialog.showModal();
+    confirm.onclick = async () => {
+      confirm.disabled = true;
+      try {
+        const conversationId = await ensureConversationId(group);
+        await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(conversationId)}/messages`, { method: 'DELETE' });
+        dialog.close();
+        document.querySelector('#infoDialog')?.close();
+        await loadAll();
+        B.toast('聊天记录已清空');
+      } catch (error) { status.textContent = '清空失败：' + error.message; }
+      finally { confirm.disabled = false; }
+    };
   }
   async function renameRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -919,6 +1467,11 @@
     const provider = (settings?.providers || []).find((item) => item.id === providerId);
     return String(provider?.kind || '').toLowerCase() === 'openai' || /gpt|openai/i.test(String(provider?.name || ''));
   }
+  function selectedModelValues() {
+    return [...document.querySelectorAll('#rolePreview [data-provider-pick]:checked')]
+      .map((input) => input.closest('.provider-pick')?.querySelector('[data-provider-model]')?.value)
+      .filter(Boolean);
+  }
   function renderConfiguredRoles() {
     const preview = document.querySelector('#rolePreview');
     if (!preview) return;
@@ -927,18 +1480,28 @@
       preview.innerHTML = '<div class="empty" style="padding:7px">没有已连接且已启用模型的 Provider。请先在 API 连接中保存 Key。</div>';
       return;
     }
-    const cards = models.map((model) => {
-      const logo = model.logoClass ? `<span class="av brand ${model.logoClass}" style="width:28px;height:28px"></span>` : `<span class="av brand" style="width:28px;height:28px">${ic('key')}</span>`;
-      return `<label style="display:flex;align-items:center;gap:5px;border:1px solid #e1ece5;border-radius:6px;padding:5px;background:#fbfdfb;font-size:9px;color:#587664;cursor:pointer"><input type="checkbox" data-model-pick value="${esc(model.providerId)}|${esc(model.modelId)}" checked>${logo}<span style="min-width:0"><b style="display:block;font-size:9px;color:#42614f">${esc(model.providerName)}</b><small style="display:block;font-size:8px;color:#90a297;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:95px">${esc(model.modelName)}</small></span></label>`;
+    const providers = new Map();
+    for (const model of models) {
+      if (!providers.has(model.providerId)) providers.set(model.providerId, []);
+      providers.get(model.providerId).push(model);
+    }
+    const cards = [...providers.entries()].map(([providerId, providerModels]) => {
+      const first = providerModels[0];
+      const logo = first.logoClass ? `<span class="av brand ${first.logoClass}" style="width:30px;height:30px"></span>` : `<span class="av brand" style="width:30px;height:30px">${ic('key')}</span>`;
+      const options = providerModels.map((model, index) => `<option value="${esc(model.providerId)}|${esc(model.modelId)}" ${index === 0 ? 'selected' : ''}>${esc(model.modelName)}</option>`).join('');
+      return `<label class="provider-pick" style="display:flex;flex-direction:column;gap:6px;border:1px solid #e1ece5;border-radius:9px;padding:9px;background:#fbfdfb;cursor:pointer;min-width:0">
+        <span style="display:flex;align-items:center;gap:7px;min-width:0"><input type="checkbox" data-provider-pick value="${esc(providerId)}" checked>${logo}<b style="font-size:10px;color:#42614f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(first.providerName)}</b></span>
+        <select data-provider-model="${esc(providerId)}" class="field" style="margin:0;padding:4px;font-size:9px">${options}</select>
+      </label>`;
     }).join('');
-    preview.innerHTML = `<div style="font-size:9px;color:#668170;margin:2px 0 5px">已连接的模型（${models.length} 个）· GPT 默认当大脑，其他勾选模型加入为待分配成员</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${cards}</div>`;
+    preview.innerHTML = `<div style="font-size:10px;color:#668170;margin:2px 0 6px">已连接服务商（${providers.size} 个）· 勾选加入群，每个服务商选择一个模型；GPT 大脑需要 OpenAI/GPT 模型。</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${cards}</div>`;
   }
   function renderAutoRoles() {
     const target = document.querySelector('#roleAuto');
     if (!target) return;
     const models = configuredModels();
-    const selected = [...document.querySelectorAll('#rolePreview [data-model-pick]:checked')]
-      .map((input) => models.find((model) => `${model.providerId}|${model.modelId}` === input.value)).filter(Boolean);
+    const selected = selectedModelValues()
+      .map((value) => models.find((model) => `${model.providerId}|${model.modelId}` === value)).filter(Boolean);
     if (!selected.length) { target.innerHTML = '<div class="empty" style="padding:6px">至少选择一个已连接模型。</div>'; return; }
     target.innerHTML = ROLES.map((role, index) => {
       const model = selected[index % selected.length];
@@ -949,9 +1512,9 @@
   }
   function openConfiguredNew(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
-    document.querySelector('#newName').value = '';
+    document.querySelector('#newName').value = `新项目群 ${new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })}`;
     const nameInput = document.querySelector('#newName');
-    if (nameInput) nameInput.focus();
+    if (nameInput) { nameInput.focus(); nameInput.select(); }
     const mode = document.querySelector('#newMode');
     if (mode) { mode.style.display = 'none'; const label = document.querySelector('label[for="newMode"]'); if (label) label.style.display = 'none'; }
     const project = document.querySelector('#newProject');
@@ -980,44 +1543,72 @@
   function backendRole(roleKey) {
     return roleKey === 'plan' ? 'planner' : roleKey === 'review' ? 'reviewer' : roleKey === 'deliver' ? 'integrator' : 'worker';
   }
+  const reservedAgentNames = new Set();
   async function ensureRoleAgent(role, modelValue, permissions, groupName) {
     const [providerId, modelId] = String(modelValue || '').split('|');
     if (!providerId || !modelId) throw new Error('每个角色都必须选择一个已配置模型');
     if (!permissions.length) throw new Error(role[1] + '至少选择一个权限');
-    let name = `${groupName} · ${role[2]}`;
+    const backendRoleKey = backendRole(role[0]);
+    const reusable = (settings.agents || [])
+      .filter((agent) => agent.providerId === providerId && agent.modelId === modelId)
+      .filter((agent) => agent.lifecycle === 'ENABLED' && agent.test?.passed)
+      .filter((agent) => agent.role === backendRoleKey)
+      .filter((agent) => !/·\s*成员\s*\d*\s*$/.test(String(agent.name || '')))
+      .sort((a, b) => Number(/^HA ·/.test(b.name || '')) - Number(/^HA ·/.test(a.name || '')))[0];
+    if (reusable && !reservedAgentNames.has(reusable.name)) {
+      reservedAgentNames.add(reusable.name);
+      return reusable;
+    }
+    const providerLabel = (settings.providers || []).find((provider) => provider.id === providerId)?.name || role[2];
+    const roleLabel = role[0] === 'plan' ? '大脑' : providerLabel;
+    let name = `${groupName} · ${roleLabel}`;
     let suffix = 2;
-    while ((settings.agents || []).some((agent) => agent.name === name)) name = `${groupName} · ${role[2]} ${suffix++}`;
+    const isTaken = (candidate) => (settings.agents || []).some((agent) => agent.name === candidate) || reservedAgentNames.has(candidate);
+    while (isTaken(name)) name = `${groupName} · ${role[2]} ${suffix++}`;
     const existing = (settings.agents || []).find((agent) => agent.name === name && agent.providerId === providerId && agent.modelId === modelId);
-    if (existing) return existing;
-    const created = await api('/api/settings/agents', {
-      method: 'POST',
-      body: JSON.stringify({
-        name, role: backendRole(role[0]), providerId, modelId, permissions,
-        capabilities: ['software-development'], tools: ['readFile', 'writeFile'],
-        systemPrompt: '遵守工程规则、预算、ReviewGate 与最小权限。', inputFormat: 'text', outputFormat: 'files+summary',
-        budgetUsd: 2, timeoutMs: 120000, concurrency: 1, autoJoin: true,
-      }),
-    });
+    if (existing) { reservedAgentNames.add(name); return existing; }
+    reservedAgentNames.add(name);
+    let created = null;
+    for (let attempt = 0; attempt < 12 && !created; attempt += 1) {
+      try {
+        created = await api('/api/settings/agents', {
+          method: 'POST',
+          body: JSON.stringify({
+            name, role: backendRole(role[0]), providerId, modelId, permissions,
+            capabilities: ['software-development'], tools: ['readFile', 'writeFile'],
+            systemPrompt: '遵守工程规则、预算、ReviewGate 与最小权限。', inputFormat: 'text', outputFormat: 'files+summary',
+            budgetUsd: 2, timeoutMs: 120000, concurrency: 1, autoJoin: true,
+          }),
+        });
+      } catch (error) {
+        if (!/名称已存在/.test(String(error.message || ''))) throw error;
+        while (isTaken(name)) name = `${groupName} · ${role[2]} ${suffix++}`;
+        reservedAgentNames.add(name);
+      }
+    }
+    if (!created) throw new Error('Agent 名称连续冲突，请重试');
     const agent = created.agent;
     const tested = await api(`/api/settings/agents/${encodeURIComponent(agent.id)}/test`, { method: 'POST', body: '{}' });
     if (!tested.agent?.test?.passed) throw new Error(`${role[1]} Agent 校验失败：${tested.agent?.test?.message || '配置不完整'}`);
     const enabled = await api(`/api/settings/agents/${encodeURIComponent(agent.id)}/enable`, { method: 'POST', body: '{}' });
-    return enabled.agent || agent;
+    const finalAgent = enabled.agent || agent;
+    if (settings.agents) settings.agents.push(finalAgent);
+    return finalAgent;
   }
   async function createConfiguredGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
-    const name = document.querySelector('#newName').value.trim();
+    const name = document.querySelector('#newName').value.trim() || `新项目群 ${new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })}`;
     const error = document.querySelector('#newError');
     const button = document.querySelector('#create');
-    if (!name) { error.textContent = '请先给项目群起一个名字。'; error.classList.add('show'); return; }
-    const models = [...document.querySelectorAll('#rolePreview [data-model-pick]:checked')].map((input) => input.value);
+    if (!name) { error.textContent = '群名自动生成失败，请手动输入。'; error.classList.add('show'); return; }
+    const models = selectedModelValues();
     if (!models.length) { error.textContent = '至少选择一个已连接模型。'; error.classList.add('show'); return; }
     if (button) { button.disabled = true; button.textContent = '创建中…'; }
     try {
       const rootPath = document.querySelector('#newRoot')?.value.trim() || '';
       const initGit = document.querySelector('#initGit')?.checked === true;
       const configured = configuredModels();
-      const selected = [...document.querySelectorAll('#rolePreview [data-model-pick]:checked')].map((input) => input.value);
+      const selected = selectedModelValues();
       let gptModel = selected.find(isGptModelValue);
       if (!gptModel) {
         const gptChoice = configured.find((model) => isGptModelValue(`${model.providerId}|${model.modelId}`));
@@ -1045,6 +1636,11 @@
         { agentId: brainAgent.id, projectRole: 'planner', isLead: true, enabled: true, priority: 100 },
         ...memberAgents.map((agent, index) => ({ agentId: agent.id, projectRole: 'member', isLead: false, enabled: true, priority: 90 - index })),
       ];
+      const badTemporaryNames = members
+        .map((member) => (settings.agents || []).find((agent) => agent.id === member.agentId)?.name || '')
+        .filter((memberName) => /·\s*成员\s*\d*\s*$/.test(memberName));
+      if (badTemporaryNames.length)
+        throw new Error('建群已中止：成员名称仍是临时编号，请先在设置里准备真实成员。');
       const baseTeamName = `${name} · 群团队`;
       let teamName = baseTeamName;
       let teamSuffix = 2;
@@ -1318,7 +1914,7 @@
     style.textContent = `
       .strip,.strip-left,.strip-right,.foot-hints{display:none!important}
       .context{display:none!important}
-      #taskMode{display:none!important}
+      
       body{padding:10px!important;align-items:stretch!important}
       .app{width:100%!important;max-width:none!important;height:calc(100vh - 20px)!important;min-height:600px!important;margin:0!important}
       .global-quota-bar{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;margin:0 0 6px;border:1px solid #d8e7dd;border-radius:8px;background:rgba(250,253,251,.92);box-shadow:0 2px 8px rgba(31,70,49,.04);font-size:10px;color:#42614f}
@@ -1347,7 +1943,8 @@
     `;
     document.head.appendChild(style);
   }
-  function renderUsageNew() {
+  let usagePanelCache = { key: '', at: 0, providers: [] };
+  async function renderUsageNew() {
     const section = document.querySelector('#usageSection');
     if (!section) return;
     let panel = document.querySelector('#usageNew');
@@ -1359,18 +1956,202 @@
       else section.appendChild(panel);
     }
     const group = B.groups?.find((item) => item.id === B.activeId);
-    const u = group?.usageStats || {};
-    const today = new Map(u.modelsToday || []);
-    const totals = new Map(u.modelsTotal || []);
-    const names = [...new Set([...totals.keys(), ...today.keys()])];
-    const money = (value) => '$' + Number(value || 0).toFixed(6);
-    const groupToday = [...today.values()].reduce((sum, value) => sum + Number(value || 0), 0);
-    panel.innerHTML = `${names.length ? `<div class="usage-models" style="border-top:0;padding-top:0">${names.map((name) => `<div class="usage-model"><span>${esc(name)}</span><b>累计 ${money(totals.get(name))} · 今日 ${money(today.get(name))}</b></div>`).join('')}</div>` : '<div class="usage-global">还没有模型消耗记录</div>'}<div class="usage-row" style="margin-top:6px"><span>本群总消耗</span><b>${money(u.groupTotal)}</b></div><div class="usage-row"><span>本群今日</span><b>${money(groupToday)}</b></div><div class="usage-global">全部项目当前总消耗：<b>${money(u.globalTotal)}</b></div>`;
+    if (!group?.projectId) { panel.innerHTML = '<div class="usage-global">还没有项目</div>'; return; }
+    const cacheKey = group.id;
+    if (usagePanelCache.key !== cacheKey || Date.now() - usagePanelCache.at > 30_000) {
+      try {
+        const token = await window.mdcAuth.getToken();
+        const response = await fetch('/api/usage?limit=500', { headers: { 'x-mdc-token': token } });
+        const payload = await response.json();
+        const rows = payload.usage || [];
+        const agentIds = new Set((group.members || []).filter((member) => !member.synthetic).map((member) => member.id));
+        const taskIds = new Set(Object.keys(group.tasks || {}));
+        const today = new Date().toLocaleDateString('en-CA');
+        const providers = new Map();
+        for (const usage of rows) {
+          const belongs = usage.projectId === group.projectId
+            || (usage.taskId && taskIds.has(usage.taskId))
+            || (usage.agentId && agentIds.has(usage.agentId));
+          if (!belongs) continue;
+          const agent = (settings.agents || []).find((item) => item.id === usage.agentId);
+          const provider = (settings.providers || []).find((item) => item.id === agent?.providerId)
+            || (settings.providers || []).find((item) => item.kind === usage.provider);
+          const providerName = provider?.name || usage.provider || '未知服务商';
+          const modelName = usage.model || agent?.modelId || '未知模型';
+          const text = `${providerName} ${provider?.kind || usage.provider || ''} ${modelName}`.toLowerCase();
+          const unit = /workbuddy|work buddy/.test(text) || (/custom/.test(text) && /^(auto|glm|deepseek-v3)/.test(modelName.toLowerCase()))
+            ? 'credits'
+            : /doubao|豆包/.test(text) ? 'tokens'
+              : /codex/.test(text) ? 'quota'
+                : /openai|gpt|claude/.test(text) ? 'usd' : 'cny';
+          const current = providers.get(providerName) || { provider: providerName, unit, calls: 0, tokens: 0, costUsd: 0, todayCalls: 0, todayTokens: 0, todayCostUsd: 0, models: new Set() };
+          const calls = Number(usage.calls || 1);
+          const tokens = Number(usage.totalTokens || 0);
+          const cost = Number(usage.costUsd || 0);
+          current.calls += calls; current.tokens += tokens; current.costUsd += cost;
+          current.models.add(modelName);
+          if (new Date(usage.createdAt || 0).toLocaleDateString('en-CA') === today) {
+            current.todayCalls += calls; current.todayTokens += tokens; current.todayCostUsd += cost;
+          }
+          providers.set(providerName, current);
+        }
+        usagePanelCache = { key: cacheKey, at: Date.now(), providers: [...providers.values()].sort((a, b) => b.calls - a.calls) };
+      } catch {
+        usagePanelCache = { key: cacheKey, at: Date.now(), providers: [] };
+      }
+    }
+    const providers = usagePanelCache.providers;
+    const tokenText = (value) => Number(value || 0).toLocaleString('en-US');
+    const amount = (item, today) => {
+      const calls = today ? item.todayCalls : item.calls;
+      const tokens = today ? item.todayTokens : item.tokens;
+      const usd = today ? item.todayCostUsd : item.costUsd;
+      if (item.unit === 'usd') return `$${Number(usd || 0).toFixed(6)}`;
+      if (item.unit === 'cny') return `¥${(Number(usd || 0) * 7.2).toFixed(4)}`;
+      if (item.unit === 'tokens') return `免费 ${tokenText(tokens)} tok`;
+      if (item.unit === 'credits') return `积分计费 · ${calls} 次`;
+      return `额度计费 · ${calls} 次`;
+    };
+    panel.innerHTML = providers.length
+      ? `<div class="usage-models" style="border-top:0;padding-top:0">${providers.map((item) => `<div class="usage-model" style="align-items:center"><span style="display:flex;align-items:center;gap:6px;min-width:0"><img src="${esc(providerLogo(item.provider))}" alt="" style="width:24px;height:24px;object-fit:contain;border:1px solid #e4eee8;border-radius:7px;background:#fff;padding:2px;flex:none"><span style="min-width:0"><b style="display:block;color:#42614f;font-size:10px">${esc(item.provider)}</b><small style="display:block;font-size:8px;color:#91a397;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([...item.models].join(' / '))}</small></span></span><b style="text-align:right;font-size:9px"><span style="color:#2b6b4d">今日 ${amount(item, true)}</span><small style="display:block;color:#91a397;font-size:8px">项目 ${amount(item, false)}</small></b></div>`).join('')}</div>`
+      : '<div class="usage-global">本群还没有模型调用记录</div>';
+    panel.insertAdjacentHTML('beforeend', '<div class="usage-global">金额单位与顶部服务商一致；人民币按 $1 ≈ ¥7.2 估算，积分/免费额度不折成人民币</div>');
   }
+
+  function agentScoreData(group) {
+    const byAgent = new Map();
+    for (const task of Object.values(group.tasks || {})) {
+      const name = task.assignee?.name || task.agentName || '';
+      if (!name) continue;
+      const member = (group.members || []).find((item) => item.name === name || item.id === task.assignee?.id);
+      const row = byAgent.get(name) || { name, provider: task.provider || member?.provider || '', model: task.model || member?.model || '', done: 0, blocked: 0, retries: 0, total: 0 };
+      row.total += 1;
+      if (['done', 'completed', 'merged', 'integrated'].includes(task.status)) row.done += 1;
+      if (task.status === 'blocked') row.blocked += 1;
+      if (Number(task.attempts || 0) > 1 || Number(task.repairCycles || 0) > 0) row.retries += 1;
+      byAgent.set(name, row);
+    }
+    return [...byAgent.values()].map((row) => {
+      const score = row.done > 0 ? Math.max(0, Math.min(100, 80 + row.done * 6 - row.blocked * 10 - row.retries * 3)) : null;
+      return { ...row, score };
+    }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
+  }
+  function crossProjectScoreHistory() {
+    const rows = new Map();
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i) || '';
+        if (!key.startsWith('mdc.agentScores.v1.')) continue;
+        const records = JSON.parse(localStorage.getItem(key) || '{}');
+        for (const record of Object.values(records)) {
+          if (!record || record.score === null || Number(record.done || 0) <= 0) continue;
+          const identity = record.model ? `${record.provider || ''}|${record.model}` : record.name;
+          const current = rows.get(identity) || { name: record.name, provider: record.provider || '', model: record.model || '', scoreSum: 0, weight: 0, done: 0, blocked: 0, retries: 0 };
+          current.scoreSum += Number(record.score || 0) * Number(record.total || 1);
+          current.weight += Number(record.total || 1);
+          current.done += Number(record.done || 0);
+          current.blocked += Number(record.blocked || 0);
+          current.retries += Number(record.retries || 0);
+          rows.set(identity, current);
+        }
+      }
+    } catch { /* localStorage unavailable */ }
+    return [...rows.values()].map((row) => ({ ...row, score: Math.round(row.scoreSum / Math.max(1, row.weight)) }))
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  }
+  function agentScoreSummary(group) {
+    const current = agentScoreData(group).filter((row) => row.score !== null);
+    const history = crossProjectScoreHistory();
+    const merged = new Map();
+    for (const row of current) {
+      const key = row.model ? `${row.provider || ''}|${row.model}` : row.name;
+      merged.set(key, row);
+    }
+    for (const row of history) {
+      const key = row.model ? `${row.provider || ''}|${row.model}` : row.name;
+      if (!merged.has(key)) merged.set(key, row);
+    }
+    const rows = [...merged.values()].filter((row) => row.score !== null && row.score !== undefined);
+    if (!rows.length) return '';
+    return rows.map((row) => `${row.model || row.name} ${row.score}分（完成${row.done}/阻塞${row.blocked}/重试${row.retries}）`).join('；');
+  }
+  function renderAgentScores() {
+    const list = document.querySelector('#agentScoreList');
+    if (!list) return;
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group) { list.innerHTML = '<div class="empty" style="padding:7px">还没有项目</div>'; return; }
+    const reviewer = (group.members || []).find((member) => member.role === 'reviewer' || member.projectRole === 'reviewer');
+    const badge = document.querySelector('#scoreReviewer');
+    if (badge) badge.textContent = `项目：${group.name}${reviewer ? ` · 审查：${reviewer.name}` : ''}`;
+    const rows = agentScoreData(group);
+    if (!rows.length) { list.innerHTML = '<div class="empty" style="padding:7px">任务完成后由审查 Agent 评分</div>'; return; }
+    const key = `mdc.agentScores.v1.${group.projectId || group.id}`;
+    try {
+      const previous = JSON.parse(localStorage.getItem(key) || '{}');
+      let changed = false;
+      for (const row of rows) {
+        if (row.score === null) continue;
+        const stamp = `${row.score}|${row.done}|${row.blocked}|${row.retries}`;
+        if (previous[row.name]?.stamp !== stamp) {
+          previous[row.name] = { score: row.score, done: row.done, blocked: row.blocked, retries: row.retries, total: row.total, provider: row.provider, model: row.model, at: new Date().toISOString(), stamp };
+          changed = true;
+        }
+      }
+      if (changed) localStorage.setItem(key, JSON.stringify(previous));
+    } catch { /* localStorage unavailable */ }
+    list.innerHTML = rows.map((row) => {
+      const scored = row.score !== null;
+      const tone = !scored ? '#9aada0' : row.score >= 90 ? '#2b6b4d' : row.score >= 75 ? '#8a6a2f' : '#a05247';
+      const width = scored ? Math.max(4, Math.min(100, row.score)) : 0;
+      return `<div style="padding:5px 0;border-bottom:1px solid #edf4ef"><div style="display:flex;align-items:center;gap:5px"><b style="font-size:10px;color:#42614f;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(row.name)}</b><b style="font-size:13px;color:${tone}">${scored ? row.score : '—'}</b><small style="font-size:8px;color:#91a397">${scored ? '分' : '暂无'}</small></div><div style="height:4px;border-radius:99px;background:#edf4ef;margin:3px 0 2px"><i style="display:block;height:100%;width:${width}%;border-radius:99px;background:${tone}"></i></div><small style="font-size:8px;color:#82988a">${scored ? `完成 ${row.done} · 阻塞 ${row.blocked} · 重试 ${row.retries}` : '还没有任务记录'}</small></div>`;
+    }).join('');
+  }
+  function installQuotaDockTab() {
+    const inspector = document.querySelector('.inspector');
+    if (!inspector || document.querySelector('#quotaDockTab')) return;
+    inspector.style.position = 'relative';
+    const tab = document.createElement('button');
+    tab.id = 'quotaDockTab';
+    tab.type = 'button';
+    tab.textContent = '额度面板';
+    tab.title = '展开额度面板';
+    tab.style.cssText = 'position:absolute;top:7px;right:48px;z-index:30;display:none;align-items:center;justify-content:center;height:28px;min-width:86px;padding:0 12px;border:1px solid #1e5a43;border-radius:8px;background:linear-gradient(145deg,#2f8b64,#1f6249);color:#fff;font-size:10px;font-weight:800;letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 12px rgba(24,78,56,.28)';
+    tab.addEventListener('click', () => { window.mdcDesktop?.expandQuota?.(); });
+    inspector.appendChild(tab);
+    window.addEventListener('mdc-quota-collapsed', (event) => {
+      tab.style.display = event.detail ? 'inline-flex' : 'none';
+    });
+  }
+  function installAgentScorePanel() {
+    const inspector = document.querySelector('.inspector');
+    if (!inspector || document.querySelector('#agentScoreSection')) return;
+    const history = inspector.querySelector('.history');
+    const historySection = history?.closest('.section') || null;
+    const section = document.createElement('div');
+    section.className = 'section';
+    section.id = 'agentScoreSection';
+    section.style.display = 'none';
+    section.innerHTML = '<div class="section-head"><b>AI 审查评分</b><span id="scoreReviewer">等待审查 Agent</span></div><div id="agentScoreList"><div class="empty" style="padding:7px">任务完成后由审查 Agent 评分</div></div>';
+    if (historySection) inspector.insertBefore(section, historySection); else inspector.appendChild(section);
+    renderAgentScores();
+    setInterval(renderAgentScores, 1800);
+    document.addEventListener('click', () => setTimeout(renderAgentScores, 80), true);
+  }
+  function updateConfirmPlanButton() {
+    const button = document.querySelector('#confirmPlan');
+    if (!button) return;
+    const group = B.groups.find((item) => item.id === B.activeId);
+    if (!group?.projectId || group.suggestion || group.workStarted) { button.hidden = true; return; }
+    const lastUser = [...(group.messages || [])].reverse().find((message) => message.kind === 'user');
+    const draft = document.querySelector('#input')?.value.trim() || '';
+    button.hidden = !(lastUser?.text || draft);
+    button.textContent = '开始分配任务';
+  }
+  window.__mdcUpdateConfirmPlan = updateConfirmPlanButton;
   function installCommanderButton() {
     const taskButton = document.querySelector('#taskMode');
     if (!taskButton || document.querySelector('#confirmPlan')) return;
-    taskButton.insertAdjacentHTML('afterend', '<button class="task-mode" id="confirmPlan" type="button" title="由总指挥根据任务复杂度和模型余额分配" style="border-color:#b9d9c5;background:#e8f5ed;color:#246246;font-weight:750">确认方案，开始分配</button>');
+    taskButton.insertAdjacentHTML('afterend', '<button class="task-mode" id="confirmPlan" type="button" title="先检查各模型额度，再按需求分配任务" style="border-color:#b9d9c5;background:#e8f5ed;color:#246246;font-weight:750">开始分配任务</button>');
     document.querySelector('#confirmPlan').addEventListener('click', async (event) => {
       event.preventDefault(); event.stopImmediatePropagation();
       const group = B.groups.find((item) => item.id === B.activeId);
@@ -1389,7 +2170,7 @@
       } catch (error) {
         B.toast('额度检查失败：' + error.message);
       } finally {
-        button.disabled = false; button.textContent = '确认方案，开始分配';
+        button.disabled = false; button.textContent = '开始分配任务';
       }
     }, true);
   }
@@ -1398,7 +2179,7 @@
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.id = 'assignPreviewDialog';
-      dialog.innerHTML = '<div class="dialog" style="width:min(680px,calc(100vw - 26px));max-height:86vh;overflow:auto"><div class="dialog-head"><div><h2>分配前额度检查</h2><p>总指挥只会把任务分给余额/额度充足且能力匹配的模型。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div id="assignPreviewBody"></div><div class="dialog-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="assignPreviewRecharge" type="button">去充值 / 设置余额</button><button class="btn" id="assignPreviewRecheck" type="button">重新检查</button><button class="btn primary" id="assignPreviewContinue" type="button">继续分配</button><button class="btn" data-close-preview type="button">取消</button></div></div>';
+      dialog.innerHTML = '<div class="dialog" style="width:min(680px,calc(100vw - 26px));max-height:86vh;overflow:auto"><div class="dialog-head"><div><h2>确认开始工作</h2><p>先检查每个模型的额度与能力，确认后团队进入开发。</p></div><button class="x" type="button" aria-label="关闭">×</button></div><div id="assignPreviewBody"></div><div class="dialog-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="assignPreviewRecharge" type="button">去充值 / 设置余额</button><button class="btn" id="assignPreviewRecheck" type="button">重新检查</button><button class="btn primary" id="assignPreviewContinue" type="button">确认并开始开发</button><button class="btn" data-close-preview type="button">取消</button></div></div>';
       document.body.appendChild(dialog);
       dialog.querySelector('.x').addEventListener('click', () => dialog.close());
       dialog.querySelector('[data-close-preview]').addEventListener('click', () => dialog.close());
@@ -1442,70 +2223,97 @@
     continueButton.onclick = async () => {
       continueButton.disabled = true; continueButton.textContent = '分配中…';
       try {
-        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, { method: 'POST', body: JSON.stringify({ goal }) });
+        const scoreHint = agentScoreSummary(group);
+        const assignmentGoal = scoreHint ? `${goal}\n\n历史跨群评分参考（只含已完成任务，未完成不计，只作参考）：${scoreHint}` : goal;
+        const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/assign`, { method: 'POST', body: JSON.stringify({ goal: assignmentGoal }) });
         dialog.close();
-        B.toast(`总指挥 ${result.commander?.name || ''} 已分配 ${result.assignments?.length || 0} 个任务`);
+        const taskCount = result.assignments?.length || result.tasks?.length || 0;
+        if (group.conversationId) {
+          await api(`/api/projects/${encodeURIComponent(group.projectId)}/conversations/${encodeURIComponent(group.conversationId)}/messages`, {
+            method: 'POST',
+            body: JSON.stringify({
+              content: `【开始开发】已确认 ${taskCount} 项任务，团队进入开发状态。${result.commander?.name ? `总指挥：${result.commander.name}。` : ''}`,
+              respond: false,
+              messageType: 'system_event',
+            }),
+          }).catch(() => null);
+        }
+        B.toast(`已确认 ${taskCount} 项任务，群进入开发状态`);
         await loadAll();
       } catch (error) {
         B.toast('总指挥分配失败：' + error.message);
-      } finally { continueButton.disabled = false; continueButton.textContent = '继续分配'; }
+      } finally { continueButton.disabled = false; continueButton.textContent = '确认并开始开发'; }
     };
     if (!dialog.open) dialog.showModal();
   }
   function installGlobalQuotaBar() {
     if (document.querySelector('#globalQuotaBar')) return;
+    const style = document.createElement('style');
+    style.id = 'quotaDockStyle';
+    style.textContent = `
+      body.has-global-quota .app{height:100vh!important;padding-top:0!important}
+      #globalQuotaBar{position:fixed;right:14px;top:52px;width:318px;max-height:calc(100vh - 70px);z-index:1200;display:flex;flex-direction:column;gap:8px;padding:11px;border:1px solid #2c4639;border-radius:14px;background:linear-gradient(165deg,#15231b,#0d1712);box-shadow:0 14px 38px rgba(0,0,0,.28);color:#e8f4ed;overflow:auto;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+      #globalQuotaBar .gq-head{display:flex;align-items:center;gap:6px;padding:1px 2px 5px}
+      #globalQuotaBar .gq-title{font-size:13px;font-weight:800;color:#f3fbf6;letter-spacing:.02em;flex:1}
+      #globalQuotaBar .gq-actions{display:flex;gap:5px}
+      #globalQuotaBar button{border:1px solid #385444;border-radius:7px;background:#1b2c22;color:#bcd8c8;padding:3px 7px;font-size:9px;cursor:pointer}
+      #globalQuotaBar button:hover{background:#254234;color:#fff}
+      #globalQuotaBar .gq-list{display:flex;flex-direction:column;gap:7px}
+      #globalQuotaBar .gq-card{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #2b4336;border-radius:10px;background:linear-gradient(150deg,#1a2b21,#132019);min-height:58px}
+      #globalQuotaBar .gq-card img{width:27px;height:27px;object-fit:contain;border-radius:7px;background:#fff;padding:2px;flex:none}
+      #globalQuotaBar .gq-info{min-width:0;flex:1}
+      #globalQuotaBar .gq-info b{display:block;font-size:9px;color:#9dbdae;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #globalQuotaBar .gq-info strong{display:block;font-size:16px;line-height:1.3;color:#f8fffb;font-weight:800;word-break:break-word}
+      #globalQuotaBar .gq-state{font-size:8px;color:#7fae94;border:1px solid #345543;border-radius:99px;padding:1px 5px;white-space:nowrap;align-self:flex-start;margin-top:2px}
+      #globalQuotaBar .gq-card[data-tone="off"] .gq-info strong{color:#b9a783}
+      #globalQuotaBar .gq-card[data-tone="warn"] .gq-info strong{color:#e0bd82}
+      #globalQuotaBar .gq-card[data-tone="off"] .gq-state{color:#b6a27f;border-color:#5b4933}
+      #globalQuotaBar .gq-foot{font-size:8px;color:#6f8d7d;text-align:center;padding-top:2px}
+      #globalQuotaBar.is-collapsed{width:58px;height:58px;padding:0;border-radius:16px;overflow:hidden}
+      #globalQuotaBar.is-collapsed .gq-list,#globalQuotaBar.is-collapsed .gq-foot,#globalQuotaBar.is-collapsed .gq-actions #globalQuotaRefresh{display:none}
+      #globalQuotaBar.is-collapsed .gq-head{padding:0;height:58px;align-items:center;justify-content:center}
+      #globalQuotaBar.is-collapsed .gq-title{display:none}
+      #globalQuotaBar.is-collapsed .gq-actions{padding:0}
+      #globalQuotaBar.is-collapsed #globalQuotaCollapse{width:58px;height:58px;border:0;border-radius:16px;background:#1a3023;color:#bde0ca;font-size:10px;font-weight:750}
+      @media(max-width:1100px){#globalQuotaBar{width:276px;right:8px;top:46px}}
+    `;
+    document.head.appendChild(style);
     const bar = document.createElement('div');
     bar.id = 'globalQuotaBar';
     bar.className = 'global-quota-bar';
-    bar.innerHTML = '<span class="gq-title">余额</span><span class="gq-chip" data-quota="loading">读取中…</span><button class="gq-refresh" id="globalQuotaRefresh" type="button">刷新</button>';
-    document.body.insertBefore(bar, document.querySelector('.app'));
+    bar.innerHTML = '<div class="gq-head"><span class="gq-title">额度面板</span><div class="gq-actions"><button id="globalQuotaRefresh" type="button">刷新</button><button id="globalQuotaCollapse" type="button">收起</button></div></div><div class="gq-list"><div class="gq-card" data-quota="loading"><div class="gq-info"><b>额度</b><strong>读取中…</strong></div></div></div><div class="gq-foot">数据来自各服务商</div>';
+    document.body.appendChild(bar);
     document.body.classList.add('has-global-quota');
     const render = async (force = false) => {
       const button = document.querySelector('#globalQuotaRefresh');
       if (button) button.disabled = true;
+      const list = bar.querySelector('.gq-list');
       try {
         const result = await api(`/api/quotas?${force ? 'refresh=1&' : ''}_=${Date.now()}`);
-        const q = result.quotas || {};
-        const ds = q.deepseek || {};
-        const oa = q.openai || {};
-        const qw = q.qwen || {};
-        const cx = q.codex || {};
-        const p5 = cx.ok ? Math.max(0, 100 - Number(cx.primaryUsed || 0)) : null;
-        const pw = cx.ok ? Math.max(0, 100 - Number(cx.secondaryUsed || 0)) : null;
-        const set = (key, text, tone) => {
-          const chip = document.querySelector(`[data-quota="${key}"]`);
-          if (!chip) return;
-          chip.textContent = text;
-          chip.dataset.tone = tone || '';
-          chip.title = text;
-        };
-        const providers = q.providers || [];
-        const title = bar.querySelector('.gq-title');
-        const refresh = bar.querySelector('#globalQuotaRefresh');
-        bar.querySelectorAll('.gq-chip').forEach((chip) => chip.remove());
-        if (refresh) {
-          for (const provider of providers) {
-            const chip = document.createElement('span');
-            chip.className = 'gq-chip';
-            chip.dataset.quota = provider.id;
-            chip.dataset.tone = provider.ok ? 'ok' : 'off';
-            chip.textContent = `${provider.name} ${provider.label}`;
-            chip.title = provider.manualRequired ? '该服务商没有可用余额接口，请手动配置' : provider.label;
-            bar.insertBefore(chip, refresh);
-          }
-          if (!providers.length) {
-            const chip = document.createElement('span');
-            chip.className = 'gq-chip'; chip.dataset.quota = 'none'; chip.dataset.tone = 'off'; chip.textContent = '暂无服务商';
-            bar.insertBefore(chip, refresh);
-          }
+        const providers = result.quotas?.providers || [];
+        if (!providers.length) {
+          list.innerHTML = '<div class="gq-card" data-tone="off"><div class="gq-info"><b>额度</b><strong>暂无服务商</strong></div></div>';
+        } else {
+          list.innerHTML = providers.map((provider) => {
+            const icon = providerLogo(provider.name) || 'assets/providers/generic.svg';
+            const tone = provider.ok ? '' : (provider.manualRequired ? 'warn' : 'off');
+            return `<div class="gq-card" data-tone="${tone}" title="${esc(provider.manualRequired ? '该服务商没有可用余额接口，请手动配置' : provider.label)}"><img src="${esc(icon)}" alt=""><div class="gq-info"><b>${esc(provider.name)}</b><strong>${esc(provider.label)}</strong></div><span class="gq-state">${provider.ok ? '在线' : (provider.manualRequired ? '手动' : '不可用')}</span></div>`;
+          }).join('');
         }
       } catch (error) {
-        document.querySelectorAll('[data-quota]').forEach((chip) => { chip.textContent = '余额读取失败'; chip.dataset.tone = 'off'; });
+        list.innerHTML = '<div class="gq-card" data-tone="off"><div class="gq-info"><b>额度</b><strong>余额读取失败</strong></div></div>';
       } finally {
         if (button) button.disabled = false;
       }
     };
-    document.querySelector('#globalQuotaRefresh')?.addEventListener('click', () => render(true), true);
+    document.querySelector('#globalQuotaRefresh')?.addEventListener('click', (event) => { event.preventDefault(); render(true); }, true);
+    const collapse = document.querySelector('#globalQuotaCollapse');
+    collapse?.addEventListener('click', (event) => {
+      event.preventDefault();
+      const next = !bar.classList.contains('is-collapsed');
+      bar.classList.toggle('is-collapsed', next);
+      collapse.textContent = next ? '额度' : '收起';
+    }, true);
     render();
     setInterval(() => render(), 60_000);
   }
@@ -1515,11 +2323,13 @@
     document.querySelector('#quotaPanel')?.remove();
     if (document.querySelector('#suggestionPanel')) return;
     const firstSection = inspector.querySelector('.section');
+    const footer = inspector.querySelector('.insp-foot');
+    if (footer) footer.style.display = 'none';
     const section = document.createElement('div');
     section.className = 'section';
     section.id = 'suggestionPanel';
     section.innerHTML = '<div class="section-head"><b>建议列表</b><button class="reduce" id="suggestionPanelRefresh" type="button">刷新</button></div><div id="suggestionList"><div class="empty" style="padding:7px">正在读取…</div></div>';
-    if (firstSection) inspector.insertBefore(section, firstSection); else inspector.appendChild(section);
+    if (footer) inspector.insertBefore(section, footer); else if (firstSection) inspector.appendChild(section); else inspector.appendChild(section);
     section.style.cssText += ';border:1px solid #e0ece4;border-radius:9px;padding:7px 8px;margin:8px 13px;background:#fbfdfb';
     const render = async () => {
       const list = document.querySelector('#suggestionList');
@@ -1559,7 +2369,7 @@
     const status = dialog.querySelector('#addMemberStatus');
     const submit = dialog.querySelector('#addMemberSubmit');
     status.textContent = '';
-    let selectedValue = '';
+    const selectedModels = new Set();
     dialog.querySelectorAll('[data-member-model]').forEach((card) => card.classList.remove('selected'));
     if (!dialog.open) dialog.showModal();
     grid.innerHTML = '<div class="empty" style="padding:12px;grid-column:1/-1">正在读取群成员…</div>';
@@ -1583,37 +2393,58 @@
       return;
     }
     submit.disabled = false;
-    grid.innerHTML = choices.map((choice) => {
-      const icon = choice.logoClass
-        ? `<span class="av brand ${choice.logoClass}" style="width:44px;height:44px;border-radius:11px"></span>`
-        : choice.logo
-          ? `<span class="av brand" style="width:44px;height:44px;border-radius:11px"><img src="${esc(choice.logo)}" alt=""></span>`
+    const providerGroups = new Map();
+    for (const choice of choices) {
+      const entry = providerGroups.get(choice.providerId) || {
+        providerId: choice.providerId,
+        providerName: choice.providerName,
+        logo: choice.logo,
+        logoClass: choice.logoClass,
+        models: [],
+      };
+      entry.models.push(choice);
+      providerGroups.set(choice.providerId, entry);
+    }
+    grid.innerHTML = [...providerGroups.values()].map((providerGroup) => {
+      const icon = providerGroup.logoClass
+        ? `<span class="av brand ${providerGroup.logoClass}" style="width:44px;height:44px;border-radius:11px"></span>`
+        : providerGroup.logo
+          ? `<span class="av brand" style="width:44px;height:44px;border-radius:11px"><img src="${esc(providerGroup.logo)}" alt=""></span>`
           : `<span class="av green" style="width:44px;height:44px;border-radius:11px">${ic('key')}</span>`;
-      return `<button type="button" data-member-model="${esc(choice.providerId)}|${esc(choice.modelId)}" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 7px 9px;border:1px solid #e1ece5;border-radius:10px;background:#fbfdfb;cursor:pointer"><span style="display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:#fff;border:1px solid #e4eee8;box-shadow:0 3px 10px rgba(32,82,55,.07)">${icon}</span><b style="font-size:10px;color:#405f4e;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(choice.providerName)}</b><small style="font-size:8px;color:#91a397;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(choice.modelName)}</small></button>`;
+      return `<div data-provider-card="${esc(providerGroup.providerId)}" style="display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 10px;border:1px solid #e1ece5;border-radius:10px;background:#fbfdfb"><span style="display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:#fff;border:1px solid #e4eee8;box-shadow:0 3px 10px rgba(32,82,55,.07)">${icon}</span><b style="font-size:10px;color:#405f4e;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(providerGroup.providerName)}</b><select data-provider-model="${esc(providerGroup.providerId)}" class="field" style="width:100%;margin:0;font-size:9px;padding:4px"><option value="">选择模型</option>${providerGroup.models.map((model) => `<option value="${esc(model.providerId)}|${esc(model.modelId)}">${esc(model.modelName)}</option>`).join('')}</select></div>`;
     }).join('');
-    grid.querySelectorAll('[data-member-model]').forEach((card) => {
-      card.addEventListener('click', () => {
-        selectedValue = card.dataset.memberModel || '';
-        grid.querySelectorAll('[data-member-model]').forEach((item) => {
-          item.style.borderColor = item === card ? '#8fc7a7' : '#e1ece5';
-          item.style.background = item === card ? '#eef8f2' : '#fbfdfb';
-          item.style.boxShadow = item === card ? 'inset 0 0 0 1px #8fc7a7' : 'none';
-        });
+    grid.querySelectorAll('[data-provider-model]').forEach((select) => {
+      select.addEventListener('change', () => {
+        for (const value of [...selectedModels]) {
+          if (value.startsWith(`${select.dataset.providerModel}|`)) selectedModels.delete(value);
+        }
+        if (select.value) selectedModels.add(select.value);
+        const card = select.closest('[data-provider-card]');
+        if (card) {
+          card.style.borderColor = select.value ? '#8fc7a7' : '#e1ece5';
+          card.style.background = select.value ? '#eef8f2' : '#fbfdfb';
+          card.style.boxShadow = select.value ? 'inset 0 0 0 1px #8fc7a7' : 'none';
+        }
+        status.textContent = '';
       });
     });
+
     submit.onclick = async (click) => {
       click.preventDefault();
-      if (!selectedValue) { status.textContent = '请选择一个模型'; return; }
+      if (!selectedModels.size) { status.textContent = '请至少选择一个模型'; return; }
       submit.disabled = true;
       try {
-        const memberRole = ['build', '代码实现', '成员', 'code'];
-        const agent = await ensureRoleAgent(memberRole, selectedValue, roleDefaults('build'), group.name);
-        if ((team.members || []).some((member) => member.agentId === agent.id)) throw new Error('这个 Agent 已在群里');
-        const members = [...(team.members || []), { agentId: agent.id, projectRole: 'member', isLead: false, enabled: true, priority: Math.min(99, ...(team.members || []).map((member) => member.priority || 0)) - 1 }];
+        const members = [...(team.members || [])];
+        for (const selectedValue of selectedModels) {
+          const agent = await ensureRoleAgent(['build', '代码实现', '成员', 'code'], selectedValue, roleDefaults('build'), group.name);
+          if (members.some((member) => member.agentId === agent.id)) continue;
+          members.push({ agentId: agent.id, projectRole: 'member', isLead: false, enabled: true, priority: Math.min(99, ...members.map((member) => member.priority || 0)) - 1 });
+        }
         await api(`/api/settings/teams/${encodeURIComponent(team.id)}`, { method: 'PATCH', body: JSON.stringify({ members }) });
+        const addedCount = selectedModels.size;
         dialog.close();
         await loadAll();
-        B.toast('成员已加入，等待规划者分配职务');
+        B.toast(`已添加 ${addedCount} 个成员`);
       } catch (error) { status.textContent = '失败：' + error.message; }
       finally { submit.disabled = false; }
     };
@@ -1643,9 +2474,8 @@
   }
   function hardenUi() {
     installUiFixes();
-    installGlobalQuotaBar();
-    installCommanderButton();
     installSuggestionPanel();
+    installAgentScorePanel();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
     setInterval(renderUsageNew, 1200);
     document.addEventListener('click', () => setTimeout(renderUsageNew, 80), true);
@@ -1653,9 +2483,10 @@
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
     const apiEntry = document.querySelector('#apiEntry');
     if (apiEntry && !document.querySelector('#rulesEntry')) {
-      apiEntry.insertAdjacentHTML('afterend', '<a class="rules-entry" id="helpEntry" href="/help.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#f5fbf7;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">帮助文档 · 全部功能说明</a><a class="rules-entry" id="settingsEntry" href="/settings.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">设置 · 服务商 / 模型 / 职务权限</a><button class="rules-entry" id="rulesEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">规则经验 · 工程规则与踩坑记录</button><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button><button class="rules-entry" id="leadershipQueueEntry" type="button" style="display:none;width:100%;margin-top:5px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">建议群 · 软件改进建议</button>');
+      apiEntry.insertAdjacentHTML('afterend', '<a class="rules-entry" id="helpEntry" href="/help.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#f5fbf7;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">帮助文档 · 全部功能说明</a><a class="rules-entry" id="usageEntry" href="/usage.html" style="display:block;width:100%;margin-top:6px;border:1px solid #d5e8dc;border-radius:7px;background:#fbfdfb;color:#456b55;padding:6px 8px;font-size:9px;text-align:left;text-decoration:none">消费记录 · 每个群费用</a><button class="rules-entry" id="quotaEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #d5e8dc;border-radius:7px;background:#fbfdfb;color:#456b55;padding:6px 8px;font-size:9px;text-align:left">额度面板 · 悬浮窗</button><a class="rules-entry" id="settingsEntry" href="/settings.html" style="display:block;width:100%;margin-top:6px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700;text-decoration:none">设置 · 服务商 / 模型 / 职务权限</a><button class="rules-entry" id="archiveEntry" type="button" style="width:100%;margin-top:5px;border:1px solid #dce8df;border-radius:7px;background:#fbfdfb;color:#63806d;padding:6px 8px;font-size:9px;text-align:left">归档箱 · 恢复已完成项目</button><button class="rules-entry" id="leadershipQueueEntry" type="button" style="display:none;width:100%;margin-top:5px;border:1px solid #cfe3d7;border-radius:7px;background:#eef8f2;color:#2c6b4f;padding:6px 8px;font-size:9px;text-align:left;font-weight:700">建议群 · 软件改进建议</button>');
       document.querySelector('#rulesEntry')?.addEventListener('click', openRules, true);
       document.querySelector('#archiveEntry')?.addEventListener('click', openArchiveBin, true);
+      document.querySelector('#quotaEntry')?.addEventListener('click', () => { window.mdcDesktop?.openQuota?.(); }, true);
       document.querySelector('#leadershipQueueEntry')?.addEventListener('click', openLeadershipQueue, true);
     }
     document.querySelectorAll('#apiOn,#apiOff').forEach((node) => { node.style.display = 'none'; });
@@ -1665,7 +2496,7 @@
     document.querySelector('#apiHelp')?.remove();
     document.addEventListener('click', (event) => {
       if (event.target.closest('#apiSide') || event.target.closest('#apiEntry')) {
-        event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();
+        event.preventDefault(); event.stopImmediatePropagation(); window.location.href = '/api.html';
       }
       if (event.target.closest('#infoBtn')) {
         event.preventDefault(); event.stopImmediatePropagation(); openRealInfo(event);
@@ -1677,6 +2508,19 @@
     document.querySelector('#create')?.addEventListener('click', createConfiguredGroup, true);
     document.querySelector('#composer')?.addEventListener('submit', realSend, true);
     document.querySelector('#send')?.addEventListener('click', realSend, true);
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('#send')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      realSend(event);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.target.id !== 'input' || event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey) return;
+      if (event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      realSend(event);
+    }, true);
     document.querySelector('#stream')?.addEventListener('click', async (event) => {
       const target = event.target.closest('[data-changes]');
       if (!target) return;
@@ -1704,19 +2548,27 @@
     }, true);
     document.addEventListener('keydown', (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();
+        event.preventDefault(); event.stopImmediatePropagation(); window.location.href = '/api.html';
       }
       if ((event.ctrlKey || event.metaKey) && event.key === ',') {
         event.preventDefault(); event.stopImmediatePropagation(); openSettingsPage();
       }
     }, true);
     document.querySelector('#groups')?.addEventListener('contextmenu', (event) => {
+      const pinned = event.target.closest('[data-pin-project]');
+      if (pinned) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        window.togglePinnedProject?.(pinned.dataset.pinProject);
+        return;
+      }
       const row = event.target.closest('[data-group]');
       if (!row) return;
       event.preventDefault();
       B.activeId = row.dataset.group;
+      localStorage.setItem('mdcActiveGroup', B.activeId);
       B.render();
-      openRealInfo();
+      reloadActive().then(openRealInfo);
     });
   }
   async function boot() {
@@ -1724,6 +2576,14 @@
     try {
       if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi 桌面端打开。');
       await loadAll();
+      window.__mdcRefresh = async () => { await loadAll(); B.render(); };
+      const draftParam = new URLSearchParams(location.search).get('draft');
+      const draftInput = document.querySelector('#input');
+      if (draftParam && draftInput) {
+        draftInput.value = draftParam;
+        draftInput.dispatchEvent(new Event('input', { bubbles: true }));
+        draftInput.focus();
+      }
       hardenUi();
       const inspector = document.querySelector('#inspector');
       if (inspector) inspector.scrollTop = 0;
@@ -1735,5 +2595,6 @@
       fail(error.message || String(error));
     }
   }
+  document.querySelector('#mobileGroupSelect')?.addEventListener('change', (event) => { B.activeId = event.target.value; localStorage.setItem('mdcActiveGroup', B.activeId); B.render(); reloadActive(); });
   boot();
 })();
