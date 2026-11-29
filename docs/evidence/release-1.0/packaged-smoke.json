@@ -1,29 +1,29 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T05:51:26.240Z",
-  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-gG9PNd",
+  "startedAt": "2026-11-29T05:59:29.322Z",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-packaged-smoke-iWirBY",
   "pages": [
     {
       "page": "preview.html",
       "title": "成品预览 · Multi-AI Studio",
-      "url": "http://127.0.0.1:53631/preview.html"
+      "url": "http://127.0.0.1:64390/preview.html"
     },
     {
       "page": "release-center.html",
       "title": "发布中心 · Multi-AI Studio",
-      "url": "http://127.0.0.1:53631/release-center.html"
+      "url": "http://127.0.0.1:64390/release-center.html"
     },
     {
       "page": "exam-center.html",
       "title": "AI 能力考试中心 · Multi-AI Studio",
-      "url": "http://127.0.0.1:53631/exam-center.html"
+      "url": "http://127.0.0.1:64390/exam-center.html"
     }
   ],
   "checks": [
     {
       "name": "desktop group-chat page",
       "ok": true,
-      "url": "http://127.0.0.1:53631/group-chat.html"
+      "url": "http://127.0.0.1:64390/group-chat.html"
     },
     {
       "name": "desktop auth injection",
@@ -52,7 +52,7 @@
     }
   ],
   "errors": [
-    "DevTools listening on ws://127.0.0.1:53628/devtools/browser/219fd67e-a16e-41f3-a584-d6dab5db94ac"
+    "DevTools listening on ws://127.0.0.1:64386/devtools/browser/1f81eaf7-0b88-40e3-9781-b2e5e7b26ee4"
   ],
   "images": [
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-home.png",
@@ -61,8 +61,8 @@
     "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\packaged-exam-center.png"
   ],
   "tab": {
-    "url": "http://127.0.0.1:53631/group-chat.html",
+    "url": "http://127.0.0.1:64390/group-chat.html",
     "title": ""
   },
-  "finishedAt": "2026-11-29T05:51:30.169Z"
+  "finishedAt": "2026-11-29T05:59:33.084Z"
 }
