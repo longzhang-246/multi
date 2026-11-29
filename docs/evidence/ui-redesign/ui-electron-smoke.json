@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "startedAt": "2026-11-29T08:46:45.161Z",
-  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-hfXsXf",
+  "startedAt": "2026-11-29T08:52:26.410Z",
+  "temp": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui-electron-WARVOD",
   "pages": [
     {
       "file": "group-chat.html",
@@ -282,38 +282,6 @@
       "ok": true
     }
   ],
-  "rects": {
-    "app": {
-      "y": 70,
-      "h": 814,
-      "x": 22,
-      "w": 1396
-    },
-    "chat": {
-      "y": 71,
-      "h": 812,
-      "x": 329,
-      "w": 714
-    },
-    "head": {
-      "y": 71,
-      "h": 64,
-      "x": 329,
-      "w": 714
-    },
-    "ident": {
-      "y": 81,
-      "h": 44,
-      "x": 349,
-      "w": 250
-    },
-    "stream": {
-      "y": 135,
-      "h": 629,
-      "x": 329,
-      "w": 714
-    }
-  },
   "widths": [
     {
       "width": 1280,
@@ -344,5 +312,5 @@
       "overflow": false
     }
   ],
-  "finishedAt": "2026-11-29T08:47:06.783Z"
+  "finishedAt": "2026-11-29T08:52:47.514Z"
 }
