@@ -262,3 +262,10 @@ Phase 2～5 分别有 5、4、2、1 个工作包。Phase 2 当前 1 项进行中
 BOSS 以 67be9d3 为授权起点，允许 Phase 2～5 连续施工及已接入 Provider 的正常付费调用。D3、D4、D7 在对应阶段记录默认技术方案和验证证据。正式发布、正式安装和不可逆操作仍由 BOSS 决定。
 
 服务商优势页已接入模型能力设置。现有成员选择入口执行能力约束：禁止时跳过该成员，限制时需要明确指定，允许遵循现有成员资格。该入口只检查与执行岗位关联的能力。其他执行路径、考试成绩参与匹配及真实单项考试仍待完整验证。
+
+### Phase 2 执行入口复验
+
+- 代码提交 `9ec6dcb`。后台任务在创建工作区和预留预算前重查能力规则，常规执行与恢复沿用同一检查。手动 Agent 生命周期校验也执行该规则。
+- `npm test` 完整通过 416/416（1 + 1 + 13 + 401），编译通过。测试进程移除了会污染隔离用例的本机 Qwen 环境变量。
+- QUAL-002 原始 27 单元仍为 22 COMPLETED、5 BLOCKED、0 FAILED。阻塞有历史证据：Qwen Turbo HTTP 429，Codex CLI 不支持该模型标识，WorkBuddy Auto 返回无效 JSON，WorkBuddy GLM-5.1 HTTP 502，Kimi K3 返回无效 JSON。见 [R1](evidence/qual-002-r1-retries.json) 和 [R1B](evidence/qual-002-r1b-retries.json)。这是历史结果，本轮未重考这五个单元。
+- 本次新增正式关闭需求 0。直接模型调用、全部题型与 Provider、统一 Task/Run/Evidence 关联仍未闭环。Phase 2 进行中，Phase 3～5 未验收。
