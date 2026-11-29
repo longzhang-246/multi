@@ -96,6 +96,23 @@ export async function runAcceptance(
   fs.writeFileSync(stdoutPath, processResult.stdout, 'utf8');
   fs.writeFileSync(stderrPath, processResult.stderr, 'utf8');
 
+  if (process.platform === 'win32') {
+    const exeFiles = (taskAcceptance.expectedFiles || []).filter((file) => /\.exe$/i.test(file));
+    const validExe = (file) => {
+      try {
+        const full = path.join(workspace.path, normalizeClaimPath(file));
+        return fs.existsSync(full) && fs.statSync(full).size >= 100 * 1024 && fs.readFileSync(full).subarray(0, 2).toString('ascii') === 'MZ';
+      } catch { return false; }
+    };
+    if (exeFiles.length && exeFiles.some((file) => !validExe(file))) {
+      const entry = ['src/main.py', 'main.py'].find((candidate) => fs.existsSync(path.join(workspace.path, candidate)));
+      if (entry) {
+        const name = path.basename(exeFiles[0], path.extname(exeFiles[0]));
+        await runProcess({ file: 'pyinstaller', args: ['--noconfirm', '--clean', '--onefile', '--windowed', '--name', name, '--distpath', 'dist', '--workpath', 'build', '--specpath', 'build', entry], display: 'pyinstaller ' + entry }, { cwd: workspace.path, timeoutMs: 240000, signal, maxOutputBytes: 2 * 1024 * 1024 });
+      }
+    }
+  }
+
   const missing = (taskAcceptance.expectedFiles || []).filter((file) => {
     try {
       return !fs.existsSync(path.join(workspace.path, normalizeClaimPath(file)));
