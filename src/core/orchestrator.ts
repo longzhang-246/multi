@@ -1996,9 +1996,38 @@ export class AutonomousOrchestrator {
     }
   }
 
+  /** Copy verified exe deliverables out of isolated task worktrees into the project. */
+  private promoteVerifiedDeliverables(projectId: string): void {
+    const project = this.store.getProject(projectId);
+    if (!project?.rootPath) return;
+    const completed = this.store.listTasks(projectId)
+      .filter((task) => task.status === 'Completed' && task.orchestrationId === (this.activeOrchestrationId || this.options.orchestrationId))
+      .sort((a, b) => String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')));
+    for (const task of completed) {
+      const workspace = this.store.state.workspaces.find((item) => item.taskId === task.id && item.status === 'active');
+      if (!workspace) continue;
+      for (const claim of task.acceptance.expectedFiles || task.fileClaims || []) {
+        if (!/\.exe$/i.test(claim)) continue;
+        const source = path.join(workspace.path, claim);
+        try {
+          if (!fs.existsSync(source) || fs.statSync(source).size < 100 * 1024) continue;
+          if (fs.readFileSync(source).subarray(0, 2).toString('ascii') !== 'MZ') continue;
+          const target = path.join(project.rootPath, claim);
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.copyFileSync(source, target);
+          this.store.appendEvent('artifact_promoted', {
+            projectId, taskId: task.id,
+            data: { source, target, bytes: fs.statSync(target).size },
+          });
+        } catch { /* one artifact must not hide the report */ }
+      }
+    }
+  }
+
   private finish(report: OrchestrationReport, logDir: string, audit: RunAuditContext): OrchestrationReport {
     if (this.finishedReportIds.has(report.id)) return report;
     report.finishedAt = report.finishedAt || nowIso();
+    try { this.promoteVerifiedDeliverables(report.projectId); } catch { /* delivery must not hide report */ }
     this.normalizeBudgetBlocked(report.projectId);
     try { this.engineeringRules?.recordRunFailure(report); } catch { /* failure recording must not hide primary error */ }
     try { this.engineeringRules?.recordRunExperience(report); } catch { /* experience recording must not hide primary result */ }
