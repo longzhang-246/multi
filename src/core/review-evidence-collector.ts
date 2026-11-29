@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -7,6 +8,7 @@ import {
   EvidenceCommand,
   ReviewEvidencePacket,
   ReviewEvidenceRecord,
+  CollectorIdentity,
   computeEvidenceId,
 } from './review-evidence-types';
 
@@ -141,6 +143,13 @@ export function collectReviewEvidence(input: CollectReviewEvidenceInput): Review
   const requirement = requireNonEmpty(input.requirement, 'requirement');
   const acceptance = requireNonEmpty(input.acceptance, 'acceptance');
   const timeoutMs = Math.max(1000, Math.min(10 * 60 * 1000, Number(input.timeoutMs || 120000)));
+  const collector: CollectorIdentity = input.collectorIdentity ? {
+    collectorId: requireNonEmpty(input.collectorIdentity.collectorId, 'collectorIdentity.collectorId'),
+    version: requireNonEmpty(input.collectorIdentity.version, 'collectorIdentity.version'),
+    host: requireNonEmpty(input.collectorIdentity.host, 'collectorIdentity.host'),
+    pid: Number(input.collectorIdentity.pid),
+    startedAt: requireNonEmpty(input.collectorIdentity.startedAt, 'collectorIdentity.startedAt'),
+  } : { collectorId: 'q003-r3-local-collector', version: '1', host: os.hostname(), pid: process.pid, startedAt: new Date().toISOString() };
 
   let toplevel: string;
   let commitHash: string;
@@ -184,6 +193,7 @@ export function collectReviewEvidence(input: CollectReviewEvidenceInput): Review
     buildStatus: 'not_configured',
     evidence: [],
     createdAt: new Date().toISOString(),
+    collector,
   };
 
   addRecord(packet, { kind: 'repository', path: '.', sha256: commitHash, content: repositoryPath, metadata: { head: commitHash } });

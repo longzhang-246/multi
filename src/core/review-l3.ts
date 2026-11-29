@@ -43,6 +43,41 @@ export interface EvidenceReviewReport {
   confidence: 'low' | 'medium' | 'high';
 }
 
+export const EVIDENCE_REVIEW_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  additionalProperties: false,
+  required: ['schemaVersion', 'gitHead', 'reviewer', 'approved', 'checks', 'issues', 'unknowns', 'confidence'],
+  properties: {
+    schemaVersion: { const: 3 },
+    gitHead: { type: 'string', minLength: 1 },
+    reviewer: {
+      type: 'object', additionalProperties: false, required: ['id', 'provider', 'model'],
+      properties: { id: { type: 'string', minLength: 1 }, provider: { type: 'string' }, model: { type: 'string' } },
+    },
+    approved: { type: 'boolean' },
+    confidence: { enum: ['low', 'medium', 'high'] },
+    issues: { type: 'array', items: { type: 'string' } },
+    unknowns: { type: 'array', items: { type: 'string' } },
+    checks: {
+      type: 'array', minItems: 12, maxItems: 12,
+      items: {
+        type: 'object', additionalProperties: false,
+        required: ['item', 'applicable', 'status', 'evidenceIds', 'applicabilityEvidenceIds', 'issues', 'reasoning'],
+        properties: {
+          item: { enum: [...REVIEW_CHECKLIST] },
+          applicable: { type: 'boolean' },
+          status: { enum: ['PASS', 'FAIL', 'N/A', 'UNKNOWN'] },
+          evidenceIds: { type: 'array', items: { type: 'string', pattern: '^ev_[a-f0-9]{32}$' } },
+          applicabilityEvidenceIds: { type: 'array', items: { type: 'string', pattern: '^ev_[a-f0-9]{32}$' } },
+          issues: { type: 'array', items: { type: 'string' } },
+          reasoning: { type: 'string' },
+        },
+      },
+    },
+  },
+} as const;
+
 export interface EvidenceReviewValidation {
   admissible: boolean;
   aiApproved: boolean;
@@ -118,7 +153,10 @@ export function buildEvidenceReviewPrompt(
     '证据索引：',
     evidenceLines,
     '',
-    '输出固定 JSON：',
+    '审查结果必须符合以下固定 JSON Schema（不要输出 Schema 本身）：',
+    JSON.stringify(EVIDENCE_REVIEW_JSON_SCHEMA, null, 2),
+    '',
+    '审查输出示例（只示意结构，必须替换为真实结论和真实 Evidence ID；不要返回 Schema 定义）：',
     JSON.stringify({
       schemaVersion: 3,
       gitHead: packet.commitHash,
@@ -137,8 +175,25 @@ export function buildEvidenceReviewPrompt(
         reasoning: '',
       })),
     }, null, 2),
+    '',
+    '证据索引：',
     '每项只能使用 evidenceIds 和 applicabilityEvidenceIds；不得返回 path、file、startLine、endLine、codeEvidence、testEvidence 或 testResult 字段。',
     '所有 12 个 item 必须且只能出现一次。',
+  ].join('\n');
+}
+
+export function buildEvidenceFormatRepairPrompt(raw: string): string {
+  return [
+    '你上一次的 Evidence Review 输出不符合 Q003-R3 严格 JSON Schema。现在只做一次格式修复。',
+    '不得改变原始审查结论 approved，不得改变任何 check 的 status，不得新增或删除 Evidence ID，不得补造证据或理由。',
+    '只允许修正字段类型、数组结构、schemaVersion、gitHead、reviewer 和固定结构。',
+    '必须返回审查对象，不要返回 JSON Schema 定义本身。',
+    'evidenceIds 和 applicabilityEvidenceIds 必须是字符串数组，禁止逗号分隔字符串。',
+    '固定 Schema：',
+    JSON.stringify(EVIDENCE_REVIEW_JSON_SCHEMA, null, 2),
+    '原始输出：',
+    raw,
+    '只输出修复后的 JSON 对象。',
   ].join('\n');
 }
 

@@ -51,6 +51,32 @@ export interface ReviewEvidencePacket {
   buildStatus: 'passed' | 'failed' | 'not_configured';
   evidence: ReviewEvidenceRecord[];
   createdAt: string;
+  collector?: CollectorIdentity;
+  manifest?: EvidenceManifest;
+  manifestSignature?: string;
+}
+
+export interface CollectorIdentity {
+  collectorId: string;
+  version: string;
+  host: string;
+  pid: number;
+  startedAt: string;
+}
+
+export interface EvidenceManifest {
+  schemaVersion: 1;
+  taskId: string;
+  repositoryId: string;
+  reviewId: string;
+  commitHash: string;
+  createdAt: string;
+  collector: CollectorIdentity;
+  evidenceIds: string[];
+  evidenceHashes: Array<{ evidenceId: string; sha256: string }>;
+  packetHash: string;
+  previousManifestHash?: string;
+  manifestHash: string;
 }
 
 export interface EvidenceCommand {
@@ -70,6 +96,7 @@ export interface CollectReviewEvidenceInput {
   baseRef?: string;
   testFiles?: string[];
   timeoutMs?: number;
+  collectorIdentity?: CollectorIdentity;
 }
 
 export function computeEvidenceId(input: {

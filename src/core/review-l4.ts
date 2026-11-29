@@ -3,6 +3,7 @@ import {
   EvidenceReviewReport,
   EvidenceReviewValidation,
   buildEvidenceReviewPrompt,
+  buildEvidenceFormatRepairPrompt,
   parseEvidenceReview,
   suggestApplicability,
   validateEvidenceReview,
@@ -35,6 +36,11 @@ export interface ReviewRun {
   validation?: EvidenceReviewValidation;
   usage?: ReviewCallResult['usage'];
   error?: string;
+  originalRaw?: string;
+  repairPrompt?: string;
+  repairRaw?: string;
+  repairUsage?: ReviewCallResult['usage'];
+  repaired?: boolean;
 }
 
 export interface IndependentReviewInput {
@@ -83,8 +89,36 @@ export async function runIndependentReview(
     const report = parseEvidenceReview(raw);
     const validation = validateEvidenceReview(report, input.packet, input.context, suggestions);
     return { ...base, status: 'COMPLETED', durationMs: Date.now() - started, report, validation };
-  } catch (error) {
-    return { ...base, status: 'FORMAT_ERROR', durationMs: Date.now() - started, error: String((error as Error).message || error) };
+  } catch (firstError) {
+    // One bounded format repair only. It may not introduce new Evidence IDs.
+    const repairPrompt = buildEvidenceFormatRepairPrompt(raw);
+    let repair: ReviewCallResult;
+    try {
+      repair = await call(repairPrompt, reviewer.id);
+    } catch (error) {
+      return { ...base, status: 'FORMAT_ERROR', durationMs: Date.now() - started, error: `format repair call failed: ${String((error as Error).message || error)}`, originalRaw: raw, repairPrompt };
+    }
+    const repairRaw = String(repair.text || '');
+    if (repair.timedOut) return { ...base, status: 'FORMAT_ERROR', durationMs: Date.now() - started, error: 'format repair timeout', originalRaw: raw, repairPrompt, repairRaw, repairUsage: repair.usage };
+    if (repair.error) return { ...base, status: 'FORMAT_ERROR', durationMs: Date.now() - started, error: `format repair error: ${repair.error}`, originalRaw: raw, repairPrompt, repairRaw, repairUsage: repair.usage };
+    const originalIds = new Set(raw.match(/ev_[a-f0-9]{32}/g) || []);
+    try {
+      const report = parseEvidenceReview(repairRaw);
+      const repairedIds = report.checks.flatMap((check) => [...check.evidenceIds, ...check.applicabilityEvidenceIds]);
+      const introduced = repairedIds.filter((id) => !originalIds.has(id));
+      if (introduced.length) throw new Error(`format repair introduced evidence ids: ${introduced.join(',')}`);
+      const validation = validateEvidenceReview(report, input.packet, input.context, suggestions);
+      return {
+        ...base, raw: repairRaw, status: 'COMPLETED', durationMs: Date.now() - started,
+        report, validation, originalRaw: raw, repairPrompt, repairRaw, repairUsage: repair.usage, repaired: true,
+      };
+    } catch (repairError) {
+      return {
+        ...base, raw: repairRaw, status: 'FORMAT_ERROR', durationMs: Date.now() - started,
+        error: `format repair failed: ${String((repairError as Error).message || repairError)}`,
+        originalRaw: raw, repairPrompt, repairRaw, repairUsage: repair.usage, repaired: true,
+      };
+    }
   }
 }
 
@@ -122,7 +156,12 @@ export function compareReviews(first: ReviewRun, second: ReviewRun): ReviewConfl
 
 export interface CrossReviewResult {
   status: 'COMPLETED' | 'ERROR' | 'TIMEOUT' | 'FORMAT_ERROR' | 'BLOCKED';
+  prompt: string;
   raw: string;
+  provider?: string;
+  model?: string;
+  usage?: ReviewCallResult['usage'];
+  durationMs?: number;
   missedByFirst: string[];
   falseApprove: string[];
   falseReject: string[];
@@ -168,20 +207,21 @@ export async function runCrossReview(
   dual: DualReviewResult,
 ): Promise<CrossReviewResult> {
   const prompt = buildCrossReviewPrompt(input.requirement, input.packet, dual.first, dual.second);
+  const started = Date.now();
   let result: ReviewCallResult;
   try { result = await call(prompt, 'cross-reviewer'); }
-  catch (error) { return { status: 'ERROR', raw: '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: String((error as Error).message || error) }; }
-  if (result.timedOut) return { status: 'TIMEOUT', raw: result.text || '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: 'timeout' };
-  if (result.error) return { status: 'ERROR', raw: result.text || '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: result.error };
+  catch (error) { return { status: 'ERROR', prompt, raw: '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: String((error as Error).message || error), durationMs: Date.now() - started }; }
+  const metadata = { prompt, provider: result.provider, model: result.model, usage: result.usage, durationMs: Date.now() - started };
+  if (result.timedOut) return { status: 'TIMEOUT', ...metadata, raw: result.text || '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: 'timeout' };
+  if (result.error) return { status: 'ERROR', ...metadata, raw: result.text || '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: result.error };
   const raw = String(result.text || '').trim();
-  if (!raw) return { status: 'ERROR', raw: '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: 'empty cross review' };
+  if (!raw) return { status: 'ERROR', ...metadata, raw: '', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: 'empty cross review' };
   try {
     const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
     const array = (value: unknown): string[] => Array.isArray(value) ? value.map(String) : [];
     const status = ['COMPLETED', 'BLOCKED'].includes(String(parsed.status)) ? parsed.status : 'FORMAT_ERROR';
     return {
-      status,
-      raw,
+      status, ...metadata, raw,
       missedByFirst: array(parsed.missedByFirst),
       falseApprove: array(parsed.falseApprove),
       falseReject: array(parsed.falseReject),
@@ -190,7 +230,7 @@ export async function runCrossReview(
       notes: array(parsed.notes),
     };
   } catch (error) {
-    return { status: 'FORMAT_ERROR', raw, missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: String((error as Error).message || error) };
+    return { status: 'FORMAT_ERROR', ...metadata, raw, missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [], error: String((error as Error).message || error) };
   }
 }
 

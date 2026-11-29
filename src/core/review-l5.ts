@@ -6,6 +6,7 @@ import {
 import { CrossReviewResult, DualReviewResult } from './review-l4';
 import { ReviewEvidenceContext, resolveReviewEvidence } from './review-evidence-resolver';
 import { ReviewEvidencePacket } from './review-evidence-types';
+import { TestEvidenceAssessment } from './review-test-evidence';
 
 export type GateDecision = 'PASS' | 'BLOCKED' | 'REJECTED';
 
@@ -16,6 +17,7 @@ export interface ReviewGateInput {
   crossReview: CrossReviewResult;
   suggestions?: ApplicabilitySuggestion[];
   testExitCode?: number | null;
+  testEvidence?: TestEvidenceAssessment;
 }
 
 export interface ReviewGateResult {
@@ -27,6 +29,7 @@ export interface ReviewGateResult {
   failedChecks: string[];
   unknownChecks: string[];
   conflictCount: number;
+  testEvidence?: TestEvidenceAssessment;
 }
 
 function validateRun(
@@ -85,8 +88,22 @@ export function evaluateProgrammaticGate(input: ReviewGateInput): ReviewGateResu
       evidenceValid: true, firstValidation: validations[0], secondValidation: validations[1],
       failedChecks: [...new Set(validations.flatMap((validation) => validation.failedChecks))],
       unknownChecks: [...new Set(validations.flatMap((validation) => validation.unknownChecks))],
-      conflictCount: input.dual.conflicts.length,
+      conflictCount: input.dual.conflicts.length, testEvidence: input.testEvidence,
     };
+  }
+
+  if (input.testEvidence) {
+    if (!input.testEvidence.executed) reasons.push('test evidence: not executed');
+    if (input.testEvidence.executed && !input.testEvidence.passed) {
+      return {
+        decision: 'REJECTED', reasons: [...new Set([...reasons, 'test evidence: command failed'])],
+        evidenceValid: true, firstValidation: validations[0], secondValidation: validations[1],
+        failedChecks: [...new Set(validations.flatMap((validation) => validation.failedChecks))],
+        unknownChecks: [...new Set(validations.flatMap((validation) => validation.unknownChecks))],
+        conflictCount: input.dual.conflicts.length, testEvidence: input.testEvidence,
+      };
+    }
+    if (!input.testEvidence.coversChangedFiles) reasons.push('test evidence: changed files not covered by tests');
   }
 
   const failedChecks = [...new Set(validations.flatMap((validation) => validation.failedChecks))];

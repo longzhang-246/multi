@@ -24,6 +24,8 @@ import {
   runDualIndependentReviews,
 } from '../src/core/review-l4';
 import { evaluateProgrammaticGate } from '../src/core/review-l5';
+import { attachEvidenceManifest, createEvidenceManifest, verifyEvidenceManifest } from '../src/core/review-evidence-manifest';
+import { assessTestEvidence } from '../src/core/review-test-evidence';
 
 function git(cwd: string, args: string[]): string {
   return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', windowsHide: true }).trim();
@@ -98,7 +100,7 @@ function makeReport(
 }
 
 function passCross(): CrossReviewResult {
-  return { status: 'COMPLETED', raw: '{}', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [] };
+  return { status: 'COMPLETED', prompt: '', raw: '{}', missedByFirst: [], falseApprove: [], falseReject: [], evidenceErrors: [], conflicts: [], notes: [] };
 }
 
 function failCross(): CrossReviewResult {
@@ -250,6 +252,74 @@ test('L5 BLOCKED for missing evidence, timeout, unknown, conflicts, false approv
 
     const staleContext = { ...context, gitHead: 'stale' };
     assert.equal(evaluateProgrammaticGate({ packet, context: staleContext, dual: passDual, crossReview: passCross(), testExitCode: 0 }).decision, 'BLOCKED');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('evidence manifest binds collector, task, HEAD, evidence hashes and hash chain', () => {
+  const { root, packet } = setup();
+  try {
+    const key = 'local-manifest-key-32-bytes-long';
+    const first = attachEvidenceManifest(packet, key);
+    assert.equal(verifyEvidenceManifest(packet, key).valid, true);
+    assert.equal(verifyEvidenceManifest(packet, 'wrong-key-32-bytes-long!!').valid, false);
+    const tampered = JSON.parse(JSON.stringify(packet));
+    tampered.testOutput += 'tampered';
+    assert.equal(verifyEvidenceManifest(tampered, key).valid, false);
+    const secondPacket = JSON.parse(JSON.stringify(packet));
+    const second = attachEvidenceManifest(secondPacket, key, first.manifestHash);
+    assert.equal(verifyEvidenceManifest(secondPacket, key, first).valid, true);
+    assert.equal(second.previousManifestHash, first.manifestHash);
+    const secondNoPrevious = createEvidenceManifest(secondPacket, key);
+    assert.equal(verifyEvidenceManifest({ ...secondPacket, manifest: secondNoPrevious.manifest, manifestSignature: secondNoPrevious.signature }, key, first).valid, false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('test evidence separates executed, passed, coverage and planted-defect detection', () => {
+  const { root, packet } = setup();
+  try {
+    const ordinary = assessTestEvidence(packet);
+    assert.equal(ordinary.executed, true);
+    assert.equal(ordinary.passed, true);
+    assert.equal(ordinary.coversChangedFiles, true);
+    assert.equal(ordinary.canDetectPlantedDefect, 'UNKNOWN');
+    const probed = assessTestEvidence(packet, { executed: true, exitCode: 1, output: 'expected failure' });
+    assert.equal(probed.canDetectPlantedDefect, 'PASS');
+    const failing = JSON.parse(JSON.stringify(packet));
+    failing.testExitCode = 1;
+    assert.equal(assessTestEvidence(failing).passed, false);
+    const missingOutput = JSON.parse(JSON.stringify(packet));
+    missingOutput.evidence = missingOutput.evidence.filter((record: any) => record.kind !== 'test_output');
+    assert.equal(assessTestEvidence(missingOutput).executed, false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('L4 performs one bounded format repair without adding Evidence IDs', async () => {
+  const { root, packet, context, suggestions } = setup();
+  try {
+    const valid = makeReport(packet, suggestions);
+    const invalid: any = JSON.parse(JSON.stringify(valid));
+    invalid.checks[0].evidenceIds = invalid.checks[0].evidenceIds.join(', ');
+    let calls = 0;
+    const repaired = await runDualIndependentReviews(
+      async () => { calls += 1; return { text: calls === 1 ? JSON.stringify(invalid) : JSON.stringify(valid) }; },
+      async () => ({ text: JSON.stringify(valid) }),
+      { requirement: 'add subtraction', packet, context, suggestions },
+    );
+    assert.equal(calls, 2);
+    assert.equal(repaired.first.status, 'COMPLETED');
+    assert.equal(repaired.first.repaired, true);
+    assert.ok(repaired.first.originalRaw?.includes(invalid.checks[0].evidenceIds));
+
+    const introduced: any = JSON.parse(JSON.stringify(valid));
+    introduced.checks[0].evidenceIds = ['ev_00000000000000000000000000000000'];
+    let calls2 = 0;
+    const bad = await runDualIndependentReviews(
+      async () => { calls2 += 1; return { text: calls2 === 1 ? JSON.stringify({ ...invalid, checks: invalid.checks.map((c: any) => c.item === 'requirements_complete' ? { ...c, evidenceIds: 'ev_79f8a07ad195f88973d7001e43a16ce7' } : c) }) : JSON.stringify(introduced) }; },
+      async () => ({ text: JSON.stringify(valid) }),
+      { requirement: 'add subtraction', packet, context, suggestions },
+    );
+    assert.equal(bad.first.status, 'FORMAT_ERROR');
+    assert.match(String(bad.first.error), /introduced|repair/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
