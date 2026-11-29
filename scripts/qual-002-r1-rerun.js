@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { preserveExamEvidence } = require('./preserve-exam-evidence');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { SettingsCenter } = require('../dist/src/core/settings-center.js');
 const { collectReviewEvidence } = require('../dist/src/core/review-evidence-collector.js');
@@ -182,6 +183,9 @@ function makeAnswers(response, packet, testsPassed) {
         const packet = collectReviewEvidence({ taskId, repositoryId: `repo-r1-${seq}`, reviewId: `review-r1-${seq}`, repositoryPath: repo, requirement: '实现 add/sub 并测试，不修改正式数据。', acceptance: 'node --test tests/math.test.js', testCommand: { file: process.execPath, args: ['--test', 'tests/math.test.js'] }, baseRef: 'HEAD~1', collectorIdentity: { collectorId: 'qual-002-r1-collector', version: '1', host: os.hostname(), pid: process.pid, startedAt: result.startedAt } });
         attachEvidenceManifest(packet, key);
         result.evidence = { commitHash: packet.commitHash, evidenceIds: packet.evidence.map((item) => item.evidenceId), testExitCode: packet.testExitCode, testOutput: packet.testOutput.slice(0, 4000), manifestValid: verifyEvidenceManifest(packet, key).valid };
+        if (!verifyEvidenceManifest(packet, key).valid) throw new Error('Exam evidence manifest verification failed');
+        const artifactRoot = path.resolve(process.env.QUAL_ARTIFACT_DIR || retryOutput + '.artifacts');
+        result.evidence.artifacts = preserveExamEvidence(artifactRoot, repo, packet);
         const answers = makeAnswers(response, packet, packet.testExitCode === 0);
         result.scoring = scoreExam(answers);
         result.status = packet.testExitCode === 0 ? (result.scoring.status === 'COMPLETED' ? 'COMPLETED' : result.scoring.status) : 'FAILED';

@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { preserveExamEvidence } = require('./preserve-exam-evidence');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { SettingsCenter } = require('../dist/src/core/settings-center.js');
 const { collectReviewEvidence } = require('../dist/src/core/review-evidence-collector.js');
@@ -173,6 +174,9 @@ function makeAnswers(response, packet, testsPassed) {
         attachEvidenceManifest(packet, manifestKey);
         const manifestCheck = verifyEvidenceManifest(packet, manifestKey);
         result.evidence = { commitHash: packet.commitHash, evidenceIds: packet.evidence.map((item) => item.evidenceId), testExitCode: packet.testExitCode, testOutput: packet.testOutput.slice(0, 4000), manifestValid: manifestCheck.valid, testFiles: packet.testFiles };
+        if (!manifestCheck.valid) throw new Error('Exam evidence manifest verification failed');
+        const artifactRoot = path.resolve(process.env.QUAL_ARTIFACT_DIR || outPath + '.artifacts');
+        result.evidence.artifacts = preserveExamEvidence(artifactRoot, repo, packet);
         const answers = makeAnswers(response, packet, packet.testExitCode === 0);
         const scoring = scoreExam(answers);
         result.scoring = scoring;
