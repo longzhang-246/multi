@@ -100,7 +100,7 @@ node --test dist/tests/ui-redesign.test.js
 - 浅色/深色 tokens；
 - 主色科技蓝，语义成功/警告/错误；
 - Button/Card/Table/Badge/Empty/Loading/Error/Progress/Metric 等共享组件；
-- 固定左侧导航、主题切换、密度切换；
+- 固定顶部导航、主题切换、密度切换；
 - 设置页自动出现“外观与界面”；
 - 所有旧页面共享同一壳层；
 - 不修改 Task/Run 状态机、调度、Provider、权限、考试评分。

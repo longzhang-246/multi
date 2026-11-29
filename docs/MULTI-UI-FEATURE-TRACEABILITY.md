@@ -20,20 +20,20 @@
 |---|---|---|---|---|---|---|
 | M01 工作台 / 项目 | `/api/projects`、`/api/state`、`group-chat.js` | `group-chat.html` | 左侧项目列表、新建、工作台 | 选择项目/建群/查看进度 | 项目真实数据；空态/错误可见 | Electron smoke、`light-group-chat.png` |
 | M01 开始任务 | `/api/autonomous/run` | `group-chat.html` | 底栏“▶ 开始任务” | 选择实质目标→确认 | 创建真实 Run；返回 Run/阻断原因 | `tests/start-task-ui.test.ts`、`packaged-smoke` |
-| M02 AI 团队 | `/api/settings`、`/api/exams` | `team-center.html` | 左侧“团队” | 查看成员/Provider/能力/团队 | 真实成员和考试状态；无数据空态 | `light-team-center.png`、UI smoke |
-| M03 能力考试 | `/api/exams`、`/api/exams/decision` | `exam-center.html` | 左侧“考试” | 查看执行单元、决策 | 27 单元真实状态；BLOCKED 原因 | `light-exam-center.png` |
-| M04 任务 | `/api/state`、`/api/orchestrator/runs/:id/:action` | `task-center.html` | 左侧“任务” | 筛选、查看 Run、暂停/恢复/取消 | 真实 Task/Run 状态；控制结果刷新/错误提示 | `light-task-center.png`、UI smoke |
-| M05 Provider | `/api/settings` | `settings.html` | 左侧“Provider” | Provider卡、模型、Key、Base URL、测试、价格 | 真实配置；Key 不返回前端 | `light-settings.png` |
+| M02 AI 团队 | `/api/settings`、`/api/exams` | `team-center.html` | 顶部“团队” | 查看成员/Provider/能力/团队 | 真实成员和考试状态；无数据空态 | `light-team-center.png`、UI smoke |
+| M03 能力考试 | `/api/exams`、`/api/exams/decision` | `exam-center.html` | 顶部“考试” | 查看执行单元、决策 | 27 单元真实状态；BLOCKED 原因 | `light-exam-center.png` |
+| M04 任务 | `/api/state`、`/api/orchestrator/runs/:id/:action` | `task-center.html` | 顶部“任务” | 筛选、查看 Run、暂停/恢复/取消 | 真实 Task/Run 状态；控制结果刷新/错误提示 | `light-task-center.png`、UI smoke |
+| M05 Provider | `/api/settings` | `settings.html` | 顶部“Provider” | Provider卡、模型、Key、Base URL、测试、价格 | 真实配置；Key 不返回前端 | `light-settings.png` |
 | M06 聊天协作 | `/api/projects/:id/conversations` | `group-chat.html` | 项目群聊/输入框 | 发消息、@成员、附件、确认方案 | 真实消息/成员回复/任务入口 | Electron smoke、`light-group-chat.png` |
-| M07 质量审查 | `/api/state`（task 状态/attempt/error） | `quality-center.html` | 左侧“质量” | 查看质量队列和证据 | 无证据显示“无证据”，不伪造 PASS | `light-quality-center.png` |
-| M08 上下文 | `/api/state.context` | `context-center.html` | 左侧“上下文” | 查看使用率/阈值/续接关系 | 65/70/75 来自后端；UNKNOWN 不计算 | `light-context-center.png` |
-| M09 成本经验 | `/api/state`（usage/tasks） | `experience-center.html` | 左侧“成本” | 查看 Provider 成本/任务历史 | 未知成本显示 unknown，不按 0 | `light-experience-center.png` |
-| M10 发布 | `/api/releases` | `release-center.html` | 左侧“发布” | 查看当前版本/历史/哈希 | 只读 Manifest；未实现操作明确说明 | Electron smoke |
-| M11 设置/外观 | `/api/settings` + localStorage | `settings.html` | 左侧“设置”、外观卡 | 切主题/密度/保存 | 即时应用并持久化；不影响业务 | `dark-settings.png`、UI smoke |
-| F12 帮助 | 静态帮助页 | `help.html` | 左侧“帮助” | 查看功能说明 | 2.1.3 帮助内容实际加载 | Electron smoke |
+| M07 质量审查 | `/api/state`（task 状态/attempt/error） | `quality-center.html` | 顶部“质量” | 查看质量队列和证据 | 无证据显示“无证据”，不伪造 PASS | `light-quality-center.png` |
+| M08 上下文 | `/api/state.context` | `context-center.html` | 顶部“上下文” | 查看使用率/阈值/续接关系 | 65/70/75 来自后端；UNKNOWN 不计算 | `light-context-center.png` |
+| M09 成本经验 | `/api/state`（usage/tasks） | `experience-center.html` | 顶部“成本” | 查看 Provider 成本/任务历史 | 未知成本显示 unknown，不按 0 | `light-experience-center.png` |
+| M10 发布 | `/api/releases` | `release-center.html` | 顶部“发布” | 查看当前版本/历史/哈希 | 只读 Manifest；未实现操作明确说明 | Electron smoke |
+| M11 设置/外观 | `/api/settings` + localStorage | `settings.html` | 顶部“设置”、外观卡 | 切主题/密度/保存 | 即时应用并持久化；不影响业务 | `dark-settings.png`、UI smoke |
+| F12 帮助 | 静态帮助页 | `help.html` | 顶部“帮助” | 查看功能说明 | 2.1.3 帮助内容实际加载 | Electron smoke |
 | F13 旧 Agent 功能 | 原页面 API | `agents.html` | 群聊/旧入口 | 保留原操作 | 原逻辑保留，套用统一壳 | page inventory |
 | F14 旧 API/技能/记忆/Moments | 原页面 API | `api.html`、`skills.html` 等 | 原入口 | 保留原操作 | 原逻辑保留，套用统一壳 | page inventory |
-| F15 预览 | `/api/projects/:id/preview` | `preview.html` | 左侧“预览”/设置入口 | 选择项目、iframe 预览 | 真实文件/资源；路径隔离 | packaged smoke |
+| F15 预览 | `/api/projects/:id/preview` | `preview.html` | 顶部“预览”/设置入口 | 选择项目、iframe 预览 | 真实文件/资源；路径隔离 | packaged smoke |
 
 ## 3. 入口巡检
 
