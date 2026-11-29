@@ -43,7 +43,7 @@
     { href: '/task-center.html', label: '任务', icon: 'tasks' },
     { group: 'AI 团队' },
     { href: '/team-center.html', label: '团队', icon: 'team' },
-    { href: '/exam-center.html', label: '考试', icon: 'exam' },
+    { href: '/exam-center.html', label: '能力', icon: 'exam' },
     { group: '工程中心' },
     { href: '/quality-center.html', label: '质量', icon: 'quality' },
     { href: '/context-center.html', label: '上下文', icon: 'context' },
