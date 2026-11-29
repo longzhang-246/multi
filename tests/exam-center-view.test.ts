@@ -38,11 +38,13 @@ test('exam center compares completed attempts while preserving blocked status', 
     { candidateId: 'unit', status: 'COMPLETED', bankVersion: '1', scoring: { total: 80 } },
     { candidateId: 'unit', status: 'COMPLETED', bankVersion: '1', scoring: { total: 86.4 } },
     { candidateId: 'unit', status: 'BLOCKED', bankVersion: '1', scoring: { total: 0 } },
+    { candidateId: 'unit', status: 'COMPLETED', bankVersion: '1', dimension: 'development', scoring: { total: 100 } },
   ];
   const [unit] = buildExamCenterView(inventory, attempts).units;
   assert.equal(unit.status, 'BLOCKED');
   assert.equal(unit.score, null);
   assert.equal(unit.scoreTrend, 6.4);
+  assert.equal(unit.history[3].dimension, 'development');
   attempts[1].bankVersion = '2';
   assert.equal(buildExamCenterView(inventory, attempts).units[0].scoreTrend, null);
 });

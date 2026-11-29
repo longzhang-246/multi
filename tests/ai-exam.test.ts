@@ -109,3 +109,31 @@ test('role recommendations require BOSS approval and do not grant permissions', 
   assert.ok(roles.every((role) => role.requiresBossApproval === true));
   assert.equal(roles.filter((role) => role.primary).length, 1);
 });
+
+test('single-dimension retests keep separate scores and do not replace the full profile', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qual-single-exam-'));
+  try {
+    const archivePath = path.join(dir, 'exams.json');
+    const archive = new ExamArchive(archivePath);
+    const full = archive.create({ candidate: candidate(), taskId: 'full', answers: answers() });
+    const development = answers().filter((answer) => answer.questionId === 'dev-01');
+    const retest = archive.create({
+      candidate: candidate(), taskId: 'development', answers: development, dimension: 'development',
+    });
+    assert.equal(retest.scoring.total, 100);
+    assert.equal(retest.status, 'COMPLETED');
+    assert.deepEqual(retest.capabilityProfile.dimensions, { development: 100 });
+    assert.deepEqual(retest.capabilityProfile.recommendedRoles, []);
+    const reloaded = new ExamArchive(archivePath);
+    const profile = reloaded.profile(candidate().examUnitId);
+    assert.equal(profile.latest?.examId, full.examId);
+    assert.equal(profile.history[1].dimension, 'development');
+    assert.throws(() => reloaded.create({
+      candidate: candidate(), taskId: 'development', answers: development, dimension: 'development',
+    }), /new taskId/);
+    assert.equal(scoreExam([], BASE_EXAM_BANK, 'development').status, 'BLOCKED');
+    const requirements = answers({}, ['req-hidden-01']).filter((answer) => answer.questionId === 'req-01');
+    assert.equal(scoreExam(requirements, BASE_EXAM_BANK, 'requirements').status, 'BLOCKED');
+    assert.throws(() => scoreExam(development, BASE_EXAM_BANK, 'requirements'), /outside exam dimension/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

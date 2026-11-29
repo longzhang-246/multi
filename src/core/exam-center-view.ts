@@ -1,5 +1,6 @@
 export interface ExamCenterAttempt {
   examId: string | null;
+  dimension?: string;
   taskId: string | null;
   completedAt: string | null;
   status: string;
@@ -46,9 +47,10 @@ export function buildExamCenterView(inventory: any, records: any[]): ExamCenterV
   const history = Array.isArray(records) ? records : [];
   const view: ExamCenterUnit[] = units.map((unit: any) => {
     const attempts = history.filter((record) => record.candidateId === unit.examUnitId);
-    const latest = attempts[attempts.length - 1];
+    const fullExams = attempts.filter((attempt) => attempt.dimension === undefined);
+    const latest = fullExams[fullExams.length - 1];
     const latestProfile = latest?.status === 'BLOCKED' ? null : latest?.capabilityProfile;
-    const completed = attempts.filter((attempt) => attempt.status === 'COMPLETED' &&
+    const completed = fullExams.filter((attempt) => attempt.status === 'COMPLETED' &&
       Number.isFinite(attempt.scoring?.total));
     const [previous, current] = completed.slice(-2);
     const comparable = previous && current && previous.bankVersion === current.bankVersion;
@@ -71,6 +73,7 @@ export function buildExamCenterView(inventory: any, records: any[]): ExamCenterV
       scoreTrend,
       history: attempts.map((attempt) => ({
         examId: attempt.examId || null,
+        ...(attempt.dimension === undefined ? {} : { dimension: attempt.dimension }),
         taskId: attempt.taskId || null,
         completedAt: attempt.completedAt || null,
         status: attempt.status,

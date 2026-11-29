@@ -77,7 +77,7 @@ function renderHistory(unit) {
   const attempts = unit.history.map(attempt => {
     const dimensions = Object.entries(attempt.dimensions)
       .map(([name, score]) => escapeHtml(name) + ' ' + escapeHtml(score)).join(' · ');
-    return '<li>' + [attempt.completedAt, attempt.status, attempt.score,
+    return '<li>' + [attempt.completedAt, attempt.dimension ? dimensionLabels[attempt.dimension] || attempt.dimension : '全科', attempt.status, attempt.score,
       attempt.examId, attempt.taskId].map(escapeHtml).join(' · ') +
       (dimensions ? '<br>' + dimensions : '') + '</li>';
   }).join('');

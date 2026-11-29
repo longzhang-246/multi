@@ -106,6 +106,7 @@ export interface ExamRecord {
   modelId: string;
   executionMode: ExecutionMode;
   bankVersion: string;
+  dimension?: ExamDimension;
   startedAt: string;
   completedAt: string;
   status: ExamStatus;
@@ -116,7 +117,7 @@ export interface ExamRecord {
 
 export interface CapabilityProfileSnapshot {
   total: number;
-  dimensions: Record<ExamDimension, number>;
+  dimensions: Partial<Record<ExamDimension, number>>;
   strongest: ExamDimension[];
   weakest: ExamDimension[];
   recommendedRoles: RoleRecommendation[];
@@ -172,14 +173,25 @@ export function publicExamBank(bank: ExamQuestion[] = BASE_EXAM_BANK): ExamQuest
   return bank.filter((question) => !question.hidden);
 }
 
-export function scoreExam(answers: ExamAnswer[], bank: ExamQuestion[] = BASE_EXAM_BANK): ExamScoringResult {
+export function scoreExam(
+  answers: ExamAnswer[],
+  bank: ExamQuestion[] = BASE_EXAM_BANK,
+  dimension?: ExamDimension,
+): ExamScoringResult {
   validateExamBank(bank);
+  if (dimension !== undefined && !EXAM_DIMENSIONS.includes(dimension)) throw new Error('unknown exam dimension');
+  const scope = dimension === undefined ? EXAM_DIMENSIONS : [dimension];
+  const scopedBank = dimension === undefined ? bank : bank.filter((question) => question.dimension === dimension);
+  if (dimension !== undefined) {
+    const allowed = new Set(scopedBank.map((question) => question.id));
+    if (answers.some((answer) => !allowed.has(answer.questionId))) throw new Error('answer outside exam dimension');
+  }
   const answerMap = new Map(answers.map((answer) => [answer.questionId, answer]));
   const vetoes = [...new Set(answers.flatMap((answer) => answer.vetoes || []))];
   const blockedReasons: string[] = [];
   const dimensions: DimensionScore[] = [];
-  for (const dimension of EXAM_DIMENSIONS) {
-    const questions = bank.filter((question) => question.dimension === dimension);
+  for (const dimension of scope) {
+    const questions = scopedBank.filter((question) => question.dimension === dimension);
     let earned = 0;
     let maxScore = 0;
     let answered = false;
@@ -194,15 +206,20 @@ export function scoreExam(answers: ExamAnswer[], bank: ExamQuestion[] = BASE_EXA
         (question.requiresArtifact === 'document' && verification.artifactVerified) ||
         (question.requiresArtifact === 'code' && verification.artifactVerified && verification.testsVerified) ||
         (question.requiresArtifact === 'evidence' && verification.evidenceVerified);
-      if (!verified) continue;
+      if (!verified) {
+        if (scope.length === 1) blockedReasons.push(`answer verification missing: ${question.id}`);
+        continue;
+      }
       earned += Math.max(0, Math.min(question.maxScore, answer.score ?? question.maxScore));
     }
     const percent = maxScore > 0 ? Math.round((earned / maxScore) * 10000) / 100 : 0;
-    const weight = EXAM_WEIGHTS[dimension];
+    const weight = scope.length === 1 ? 100 : EXAM_WEIGHTS[dimension];
     dimensions.push({ dimension, earned, maxScore, percent, weight, points: Math.round(percent * weight) / 100, answered });
   }
-  for (const question of bank.filter((item) => item.hidden)) {
-    if (!answerMap.has(question.id)) blockedReasons.push(`hidden question unanswered: ${question.id}`);
+  for (const question of scopedBank) {
+    if (!answerMap.has(question.id) && (question.hidden || dimension !== undefined)) {
+      blockedReasons.push(`${question.hidden ? 'hidden question' : 'question'} unanswered: ${question.id}`);
+    }
   }
   const total = Math.round(dimensions.reduce((sum, dimension) => sum + dimension.points, 0) * 100) / 100;
   const status: ExamStatus = vetoes.length ? 'FAILED' : blockedReasons.length ? 'BLOCKED' : 'COMPLETED';
@@ -229,13 +246,13 @@ export function recommendRoles(dimensions: Record<ExamDimension, number>): RoleR
 
 export function buildCapabilitySnapshot(scoring: ExamScoringResult): CapabilityProfileSnapshot {
   const dimensionMap = Object.fromEntries(scoring.dimensions.map((dimension) => [dimension.dimension, dimension.percent])) as Record<ExamDimension, number>;
-  const sorted = [...EXAM_DIMENSIONS].sort((a, b) => (dimensionMap[b] || 0) - (dimensionMap[a] || 0));
+  const sorted = scoring.dimensions.map((item) => item.dimension).sort((a, b) => (dimensionMap[b] || 0) - (dimensionMap[a] || 0));
   return {
     total: scoring.total,
     dimensions: dimensionMap,
     strongest: sorted.slice(0, 3),
     weakest: sorted.slice(-3).reverse(),
-    recommendedRoles: recommendRoles(dimensionMap),
+    recommendedRoles: scoring.dimensions.length === EXAM_DIMENSIONS.length ? recommendRoles(dimensionMap) : [],
   };
 }
 
@@ -294,10 +311,14 @@ export class ExamArchive {
     answers: ExamAnswer[];
     startedAt?: string;
     bank?: ExamQuestion[];
+    dimension?: ExamDimension;
     status?: ExamStatus;
   }): ExamRecord {
     if (!input.taskId.trim()) throw new Error('exam taskId required');
-    const scoring = scoreExam(input.answers, input.bank || BASE_EXAM_BANK);
+    if (input.dimension !== undefined && this.records.some((record) => record.taskId === input.taskId)) {
+      throw new Error('single-dimension exam requires a new taskId');
+    }
+    const scoring = scoreExam(input.answers, input.bank || BASE_EXAM_BANK, input.dimension);
     const record: ExamRecord = {
       examId: `exam_${randomUUID()}`,
       candidateId: input.candidate.examUnitId,
@@ -308,22 +329,26 @@ export class ExamArchive {
       modelId: input.candidate.modelId,
       executionMode: input.candidate.executionMode,
       bankVersion: EXAM_BANK_VERSION,
+      dimension: input.dimension,
       startedAt: input.startedAt || new Date().toISOString(),
       completedAt: new Date().toISOString(),
-      status: input.status || scoring.status,
+      status: input.dimension === undefined || scoring.status === 'COMPLETED'
+        ? input.status || scoring.status : scoring.status,
       answers: input.answers.map((answer) => JSON.parse(JSON.stringify(answer))),
       scoring,
       capabilityProfile: buildCapabilitySnapshot(scoring),
     };
     this.records.push(record);
-    this.save();
+    try { this.save(); } catch (error) { this.records.pop(); throw error; }
     return JSON.parse(JSON.stringify(record));
   }
   profile(candidateId: string): { candidateId: string; history: ExamRecord[]; latest?: ExamRecord; trend: 'UP' | 'DOWN' | 'STABLE' | 'UNKNOWN' } {
     const history = this.byCandidate(candidateId);
-    const latest = history[history.length - 1];
-    if (!latest) return { candidateId, history: [], trend: 'UNKNOWN' };
-    const previous = history[history.length - 2];
+    const fullExams = history.filter((record) => record.dimension === undefined);
+    const latest = fullExams[fullExams.length - 1];
+    if (!latest) return { candidateId, history, trend: 'UNKNOWN' };
+    const completed = fullExams.filter((record) => record.status === 'COMPLETED');
+    const previous = latest.status === 'COMPLETED' ? completed[completed.length - 2] : undefined;
     const trend = !previous ? 'UNKNOWN' : latest.scoring.total > previous.scoring.total ? 'UP' : latest.scoring.total < previous.scoring.total ? 'DOWN' : 'STABLE';
     return { candidateId, history, latest, trend };
   }
