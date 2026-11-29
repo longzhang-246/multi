@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "version": "2.1.0",
-  "gitCommit": "701d808",
+  "gitCommit": "d2c313e",
   "builtAt": "2026-11-29T06:26:52.439Z",
   "installer": "Multi-AI-Studio-2.1.0-win-x64.msi",
   "installerSha256": "ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca",
   "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
-  "sourceArchiveSha256": "b3c8648bff0d30f10ed911a52a1768f640022657b8382865a07d83b06f1c493b",
+  "sourceArchiveSha256": "c4efaaf24592927faa31c9163fd8da55ca9389cea306033a4fc074f91f42671c",
   "status": "CANDIDATE",
   "tests": {
     "total": 423,
@@ -21,7 +21,7 @@
   },
   "approvals": [],
   "installerCommit": "b19decc",
-  "sourceCommit": "701d808",
+  "sourceCommit": "d2c313e",
   "previewEvidence": "docs/evidence/release-1.0/packaged-smoke.json",
   "note": "2.1.0 physically installed; BOSS final release signature and 5 external exam exceptions remain.",
   "signature": "NotSigned",
