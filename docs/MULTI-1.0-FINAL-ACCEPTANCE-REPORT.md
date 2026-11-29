@@ -3,12 +3,12 @@
 - 日期：2026-11-29
 - 仓库：`E:\codex\Multi-AI-Studio-recovery`
 - 分支：`feature/multi-1.0-five-stage`
-- 最终源码提交：`b19decc`（2.1.0 版本）；产品功能提交：`90b8908`
+- 最终源码提交：`b19decc`（2.1.0 版本）；产品功能提交：`90b8908`；安装/回滚证据提交：当前 HEAD
 - 安装包版本：`2.1.0`
 - 安装包：`Multi-AI-Studio-2.1.0-win-x64.msi`
 - Release Manifest：`release/latest.json`
 - 源码/历史 bundle SHA-256：见 `SHA256SUMS.txt` 和 Release Manifest
-- 性质：**Release Candidate，交 BOSS 本人安装验收；未自行宣布正式发布**
+- 性质：**2.1.0 已实际安装到当前用户程序目录；正式发布签字仍待 BOSS，未自行宣布正式发布**
 
 ## 一、接管现场
 
@@ -61,7 +61,27 @@
 - 生成 SHA-256；
 - 提供源码归档、Git bundle、Release Manifest 和本报告。
 
-## 三、已生成的交付物
+## 三、正式安装/升级/回滚实测
+
+### 已执行
+
+```text
+原程序版本：2.0.1
+安装包：2.1.0
+安装退出码：0
+安装后版本：2.1.0
+产品注册码：{0DD1B280-C13D-4ECA-A007-8B1CCAFE007A}
+```
+
+- 安装前已备份原程序目录、正式数据和配置；
+- 2.1.0 已覆盖安装到 `C:\Users\user\AppData\Local\Programs\Multi-AI Studio`；
+- 用正式数据副本启动 2.1.0：项目 1 个、Provider 5 个，`projects/settings/exams/releases` 全部 200；
+- 用备份的 2.0.1 程序 + 同一份数据副本启动：项目/Provider 均能加载，回滚程序可用；
+- 原始 `%APPDATA%\Multi-AI Studio\studio` 未被测试写入。
+
+证据：`docs/evidence/release-1.0/formal-install-upgrade-rollback.json`、`installed-formal-data.json`、`rollback-legacy-data.json`。
+
+## 四、已生成的交付物
 
 ```text
 E:\codex\multi-1.0-release\dist\Multi-AI-Studio-2.1.0-win-x64.msi
@@ -82,7 +102,7 @@ SHA-256：ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca
 签名：NotSigned
 ```
 
-## 四、实际验收证据
+## 五、实际验收证据
 
 | 项 | 结果 | 证据 |
 |---|---|---|
@@ -97,34 +117,34 @@ SHA-256：ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca
 | MSI 解包 | 管理解包成功 | 构建日志 |
 | 安装后启动 | 打包版启动、鉴权、API、页面通过 | 同上 |
 
-## 五、仍未关闭 / 未验证
+## 六、仍未关闭 / 未验证
 
 1. **5 个考试单元 BLOCKED**（Qwen Turbo 429、Codex CLI 不支持、WorkBuddy Auto/GLM-5.1、Kimi 截断）仍保留，不能当 FAILED/COMPLETED。
 2. **Phase 2 的完整组织/岗位/API 鉴权矩阵**没有逐条重新签认；已有机制和测试通过，但不虚报全部 78 项关闭。
-3. **升级/回滚**未对现有正式安装版执行真实 MSI 覆盖；为保护正式安装，只做了 MSI 管理解包和隔离打包版启动。BOSS 安装前应先备份正式数据。
-4. **安装包未签名**（NotSigned），Windows 可能提示未知发布者。
+3. **升级/回滚**：2.1.0 已实际覆盖安装；旧 2.0.1 备份程序能在同一正式数据副本上启动。未执行 MSI 卸载降级流程。
+4. **安装包未签名**（NotSigned），Windows 可能提示未知发布者；当前只有自签名证书，不能冒充正式 CA 签名。
 5. 5 个 BLOCKED、D3/D4/D7 延后项仍需按阶段确认。
 6. 本报告不代替 BOSS 最终验收，也不构成正式发布。
 
-## 六、阶段状态
+## 七、阶段状态
 
 ```text
 Phase 1：已冻结（历史）
 Phase 2：功能与测试已交付候选，5 个外部 BLOCKED 未关闭
 Phase 3：真实跨 Provider 协同验收通过
 Phase 4：Live Preview + L5 修复 + 回归通过
-Phase 5：安装包/源码/Manifest 候选生成，正式安装与回滚待 BOSS
+Phase 5：2.1.0 已实际安装，升级/旧版回滚启动验证通过；正式发布签字待 BOSS
 ```
 
-## 七、BOSS 安装建议
+## 八、BOSS 验收建议
 
 1. 先备份：
    `C:\Users\user\AppData\Roaming\Multi-AI Studio\studio`
 2. 关闭正在运行的 Multi-AI Studio / Supervisor；
-3. 安装 `Multi-AI-Studio-2.1.0-win-x64.msi`；
+3. 2.1.0 已安装；重新启动并检查首页、考试中心、成品预览、发布中心；
 4. 首次启动检查 PROJECT ROOMS、考试中心、成品预览、发布中心；
 5. 发现问题保留安装包 SHA-256 和日志，不删除旧版本。
 
-## 八、结论
+## 九、结论
 
-本次交付已达到**可安装、可启动、可预览、可真实调用多 Provider 的 Release Candidate** 水平；不等于所有历史需求全部关闭，也不等于 BOSS 已验收。正式发布仍由 BOSS 决定。
+本次 2.1.0 已实际安装并完成升级/旧版回滚启动验证；仍有 5 个外部 BLOCKED 单元、未签名和 Phase 2 矩阵待签认。正式发布仍由 BOSS 决定。

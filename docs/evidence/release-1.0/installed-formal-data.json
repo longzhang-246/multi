@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "label": "installed-2.1.0",
+  "exe": "C:\\Users\\user\\AppData\\Local\\Programs\\Multi-AI Studio\\Multi-AI Studio.exe",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-formal-data-Cmqnvw",
+  "tab": {
+    "url": "http://127.0.0.1:65035/group-chat.html",
+    "title": ""
+  },
+  "counts": {
+    "projects": 1,
+    "providers": 5,
+    "examUnits": 0
+  },
+  "statuses": {
+    "projects": 200,
+    "settings": 200,
+    "exams": 200,
+    "releases": 200
+  },
+  "screenshot": "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\installed-formal-data-installed-2.1.0.png",
+  "errors": [
+    "DevTools listening on ws://127.0.0.1:65027/devtools/browser/999f5146-e997-4382-9f7b-932391acefb0"
+  ],
+  "at": "2026-11-29T06:40:15.564Z"
+}
