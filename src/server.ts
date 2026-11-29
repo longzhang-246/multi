@@ -2333,7 +2333,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
-        return writeJson(res, 200, { providers, at: nowIso(), supervisorProtocol: 2, appVersion: '2.0.0' });
+        return writeJson(res, 200, { providers, at: nowIso(), supervisorProtocol: 2, appVersion });
       }
 
       if (req.method === 'GET' && pathname === '/api/system') {
