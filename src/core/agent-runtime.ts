@@ -33,6 +33,7 @@ export interface AgentRuntimeOptions {
   ipcEventSink?: (event: Record<string, unknown>) => void;
   /** Current SettingsCenter lifecycle; a stale ENABLED snapshot must not outlive an Agent disable. */
   agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
+  capabilityExecutionBlock?: (task: Task) => string | undefined;
 }
 
 export class AgentRuntime {
@@ -160,6 +161,14 @@ export class AgentRuntime {
   }
 
   async execute(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
+    const capabilityBlock = this.options.capabilityExecutionBlock?.(task);
+    if (capabilityBlock) {
+      this.store.appendEvent('capability_execution_blocked', {
+        taskId: task.id, projectId: task.projectId, agentId: agent.id,
+        data: { provider: task.provider, providerId: task.providerId, model: task.model, role: task.role, reason: capabilityBlock },
+      });
+      return { ok: false, summary: capabilityBlock, errorCode: 'permission_denied', retryable: false, blocked: true };
+    }
     const budget = this.options.budget;
     const canReserve = budget && typeof (budget as any).reserveAttempt === 'function';
     const reservation = canReserve ? budget!.reserveAttempt({

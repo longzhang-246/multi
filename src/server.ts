@@ -404,6 +404,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     reviewerMode: 'ai',
     requireRealProvider: true,
     providerFactory: executionProvider,
+    capabilityExecutionBlock: (task) => settingsCenter.capabilityExecutionBlock(task),
     engineeringRules,
     maxDurationMs: 15 * 60 * 1000,
   });
@@ -414,6 +415,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const provider = settingsCenter.listProviders().find((item) => item.id === agent?.providerId && item.enabled);
     const model = provider?.models.find((item) => item.id === agent?.modelId && item.enabled);
     if (!agent || !model || !provider) return 'DISABLED';
+    if (task && settingsCenter.capabilityExecutionBlock(task)) return 'DISABLED';
     if (task && (task.provider !== provider.kind || task.model !== model.modelId ||
         !task.agentPermissions?.every((permission) => agent.permissions.some((current) => current === permission)))) return 'DISABLED';
     return agent.lifecycle;
@@ -3476,6 +3478,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           fixPayloads: scriptedOnly?.fixPayloads,
           payloads: scriptedOnly?.payloads ?? (testMode && body.payloads && typeof body.payloads === 'object' ? body.payloads as Record<string, string> : undefined),
           providerFactory: executionProvider,
+          capabilityExecutionBlock: (task) => settingsCenter.capabilityExecutionBlock(task),
           agentSelector: scriptedOnly ? undefined : (role, task) => {
             if (role === 'worker' && task.acceptance.requiredCases?.length && task.fileClaims.every((file) => /(^|[/\\])tests?[/\\]/i.test(file))) {
               const tester = selectProjectAgent(task.projectId, 'tester', undefined, task, true);

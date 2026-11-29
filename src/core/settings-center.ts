@@ -625,6 +625,27 @@ export class SettingsCenter {
     return this.eligibleAgents(role)[0];
   }
 
+  capabilityExecutionBlock(input: {
+    role: string; provider: ProviderKind; providerId?: string; model?: string; agentProfileId?: string;
+  }): string | undefined {
+    const capability = roleCapability[input.role];
+    if (!capability || input.provider === 'scripted') return undefined;
+    const providers = this.data.providers.filter((item) => item.enabled && item.kind === input.provider &&
+      (!input.providerId || item.id === input.providerId));
+    const agent = this.data.agents.find((item) => item.id === input.agentProfileId && item.lifecycle === 'ENABLED');
+    for (const provider of providers) {
+      const model = input.model
+        ? provider.models.find((item) => item.enabled && item.modelId === input.model)
+        : provider.models.find((item) => item.enabled && item.default) || provider.models.find((item) => item.enabled);
+      const access = model?.capabilityAccess?.[capability];
+      if (access === 'denied') return '模型能力已禁止：' + capability;
+      if (access === 'limited' && !(agent?.providerId === provider.id && agent.modelId === model?.id)) {
+        return '模型能力要求明确指派：' + capability;
+      }
+    }
+    return undefined;
+  }
+
   selectAgentExecution(role: string, preferredId?: string) {
     const eligible = this.eligibleAgents();
     const preferred = eligible.find((item) => item.id === preferredId);

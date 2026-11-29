@@ -126,6 +126,7 @@ export interface OrchestratorOptions {
   selectManualIntegrator?: (task: Task) => ReturnType<NonNullable<OrchestratorOptions['agentSelector']>>;
   agentSelector?: (role: AgentRole, task: Task) => { name?: string; provider: ProviderKind; providerId?: string; model?: string; agentId?: string; permissions?: string[]; lifecycle?: string } | undefined;
   agentLifecycleResolver?: (agentProfileId: string, task?: Task) => string | undefined;
+  capabilityExecutionBlock?: (task: Task) => string | undefined;
   agentBudgetResolver?: (agentProfileId: string) => number | undefined;
 }
 
@@ -445,6 +446,7 @@ export class AutonomousOrchestrator {
       workerMode: this.options.workerMode,
       workerEnv: this.options.workerEnv,
       agentLifecycleResolver: this.options.agentLifecycleResolver,
+      capabilityExecutionBlock: this.options.capabilityExecutionBlock,
       ipcEventSink: (event) => {
         audit.projectLog.append({
           eventId: String(event.eventId || `ipc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),

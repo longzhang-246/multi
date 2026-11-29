@@ -102,8 +102,12 @@ test('model capability controls persist and apply to automatic and preferred age
     const reopened = new SettingsCenter(dir);
     assert.notEqual(reopened.selectAgentExecution('worker')?.agentId, agent.id);
     assert.equal(reopened.selectAgentExecution('worker', agent.id)?.agentId, agent.id);
+    const execution = { role: 'worker', provider: selected.provider, providerId: selected.providerId, model: selected.model };
+    assert.match(reopened.capabilityExecutionBlock(execution) || '', /明确指派/);
+    assert.equal(reopened.capabilityExecutionBlock({ ...execution, agentProfileId: agent.id }), undefined);
     reopened.updateModel(agent.providerId, agent.modelId, { capabilityAccess: { development: 'denied' } });
     assert.notEqual(reopened.selectAgentExecution('worker', agent.id)?.agentId, agent.id);
+    assert.match(reopened.capabilityExecutionBlock({ ...execution, agentProfileId: agent.id }) || '', /禁止/);
     assert.throws(() => reopened.updateModel(agent.providerId, agent.modelId, {
       capabilityAccess: { development: 'invalid' as never },
     }), /能力设置无效/);
