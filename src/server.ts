@@ -750,6 +750,28 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       quota: gptStatus.available ? 'ok' : 'unknown',
     },
   });
+  const refreshModelRegistryFromSettings = () => {
+    const refresh: Record<string, any> = {};
+    for (const provider of settingsCenter.listProviders()) {
+      if (!provider.enabled || !['deepseek', 'qwen', 'openai'].includes(provider.kind)) continue;
+      let authenticated = false;
+      try {
+        const secret = settingsCenter.providerSecret(provider.id);
+        authenticated = secret.storage === 'readable' && Boolean(secret.apiKey);
+      } catch { authenticated = false; }
+      if (!authenticated) continue;
+      const model = provider.models.find((item) => item.enabled && item.default)?.modelId
+        || provider.models.find((item) => item.enabled)?.modelId;
+      if (!model) continue;
+      refresh[provider.kind] = {
+        health: { id: provider.kind, kind: provider.kind, available: true, authenticated: true, reason: '本地设置已配置 Key' },
+        model,
+        quota: 'ok',
+      };
+    }
+    modelRegistry.refresh(refresh);
+  };
+  refreshModelRegistryFromSettings();
   orchestrationService.setModelRegistry(modelRegistry);
   void startupQuotaPromise.then((quota) => {
     if (!quota?.codex?.ok) return;
