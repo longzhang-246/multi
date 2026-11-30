@@ -117,14 +117,14 @@ export class DynamicPlanner {
         file: process.platform === 'win32' ? 'npm.cmd' : 'npm',
         args: ['test'],
         display: 'npm test',
-        timeoutMs: 120000,
+        timeoutMs: 300000,
       };
     } else if (testFiles.length) {
       testCommand = {
         file: process.execPath,
         args: ['--test', ...testFiles.slice(0, 30)],
         display: `node --test ${testFiles.slice(0, 3).join(' ')}${testFiles.length > 3 ? ' …' : ''}`,
-        timeoutMs: 120000,
+        timeoutMs: 300000,
       };
     }
     return {
@@ -181,7 +181,7 @@ export class DynamicPlanner {
         file: process.execPath,
         args: ['-e', `const fs=require('node:fs');for(const f of ${JSON.stringify(fileClaims)}){if(!fs.existsSync(f))process.exit(1)}`],
         display: `node -e verify ${fileClaims.join(', ')}`,
-        timeoutMs: 120000,
+        timeoutMs: 300000,
       };
       tasks.push({
         key: `work-${index + 1}`,
@@ -300,7 +300,7 @@ export class DynamicPlanner {
         maxAttempts: 2,
         repairCycles: 0,
         maxRepairCycles: plan.maxRepairCycles,
-        timeoutMs: 120000,
+        timeoutMs: 300000,
         createdAt: nowIso(),
         updatedAt: nowIso(),
       } satisfies Task;
