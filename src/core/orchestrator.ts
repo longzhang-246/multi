@@ -1210,12 +1210,22 @@ export class AutonomousOrchestrator {
     );
     if (!tasks.length) return false;
     const lastTask = tasks[tasks.length - 1];
-    const reviewer = this.finalReviewerForTask(lastTask);
+    let reviewer = this.finalReviewerForTask(lastTask);
+    let singleModel = false;
     if (!reviewer || (reviewer.provider && reviewer.provider === lastTask.provider)) {
+      reviewer = this.reviewerForTask(lastTask, lastTask.provider) || reviewer;
+      singleModel = true;
+      this.store.appendEvent('final_review_single_model', {
+        projectId,
+        taskId: lastTask.id,
+        data: { reason: '没有独立于最后 Developer 的 Final Reviewer，使用同模型最终审查', provider: reviewer?.provider },
+      });
+    }
+    if (!reviewer) {
       this.store.appendEvent('final_review_blocked', {
         projectId,
         taskId: lastTask.id,
-        data: { reason: '没有独立于最后 Developer 的 Final Reviewer' },
+        data: { reason: '没有可用的 Final Reviewer' },
       });
       return false;
     }
