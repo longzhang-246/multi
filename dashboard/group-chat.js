@@ -2510,7 +2510,6 @@
   }
   function hardenUi() {
     installUiFixes();
-    installSuggestionPanel();
     installAgentScorePanel();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
     setInterval(renderUsageNew, 1200);
