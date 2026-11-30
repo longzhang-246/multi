@@ -2669,10 +2669,58 @@
     codeScreenTaskId = '';
   }
 
+  const workspaceCodeCache = new Map();
+  async function refreshWorkspaceCode(group, task) {
+    if (codeScreenTaskId !== task.id) return false;
+    let listing;
+    try {
+      listing = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/files?taskId=' + encodeURIComponent(task.id));
+    } catch { return false; }
+    const allFiles = Array.isArray(listing.files) ? listing.files : [];
+    const candidates = allFiles.filter((file) => file.kind === 'file' && /\.(?:html?|css|js|cjs|mjs|ts|tsx|jsx|json|md|txt|py|yml|yaml|xml|svg)$/i.test(file.path)).slice(0, 4);
+    if (!candidates.length) return false;
+    const chunks = [];
+    let lineCount = 0;
+    for (const file of candidates) {
+      if (lineCount >= 260) break;
+      const key = task.id + '|' + file.path;
+      let entry = workspaceCodeCache.get(key);
+      if (!entry || entry.size !== file.size || entry.modifiedAt !== file.modifiedAt) {
+        try {
+          const detail = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/file?taskId=' + encodeURIComponent(task.id) + '&path=' + encodeURIComponent(file.path));
+          entry = { ...file, content: String(detail.content || '') };
+          workspaceCodeCache.set(key, entry);
+        } catch { continue; }
+      }
+      const contentLines = String(entry.content || '').split(/\r?\n/);
+      chunks.push('// ' + file.path + '  ·  ' + Number(file.size || 0).toLocaleString() + ' bytes  ·  LIVE');
+      chunks.push(...contentLines.slice(0, 120));
+      chunks.push('');
+      lineCount += Math.min(contentLines.length, 120) + 2;
+    }
+    if (!chunks.length) return false;
+    const pre = document.querySelector('#csCode');
+    if (pre) {
+      pre.innerHTML = chunks.map((line) => {
+        const cls = line.startsWith('//') ? 'cs-dim' : '';
+        return '<span class="' + cls + '">' + codeEscape(line) + '</span>';
+      }).join('\n');
+      pre.scrollTop = 0;
+    }
+    const meta = document.querySelector('#csMeta');
+    if (meta) meta.textContent = candidates.length + ' FILES · ' + lineCount + ' LINES · LIVE';
+    return true;
+  }
+
   async function refreshCodeScreen(group, task) {
     if (codeScreenFetching) return;
     codeScreenFetching = true;
     try {
+    if (await refreshWorkspaceCode(group, task)) {
+      const clock = document.querySelector('#csClock');
+      if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      return;
+    }
       const data = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/diff?taskId=' + encodeURIComponent(task.id));
       if (codeScreenTaskId !== task.id) return;
       const files = Array.isArray(data.files) ? data.files : [];
