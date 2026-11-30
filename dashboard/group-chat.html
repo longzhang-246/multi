@@ -752,8 +752,9 @@ function renderTaskBoard(){
     const status=stat(task.status);counts[status]+=1;
     const displayStatus=terminalLabel[task.rawStatus]||label[status];
     const member=findMember(task);
-    const agent=member?.name||task.agentName||'未分配 Agent';
-    const model=member?.model||task.model||'未记录模型';
+    const isIntegration=task.role==='integrator';
+    const agent=isIntegration?'系统集成':(member?.name||task.agentName||'未分配 Agent');
+    const model=isIntegration?'本地 Git / 测试':(member?.model||task.model||'未记录模型');
     const role=(ROLES.find(r=>r[0]===task.role)||[])[2]||task.role||'成员';
     const reason=task.reason||task.lastError||'';
     const next=task.next||'';

@@ -1505,6 +1505,15 @@ export class AutonomousOrchestrator {
       this.store.appendEvent('integration_permission_denied', { projectId, taskId: integrationTask.id, data: { reason: 'no_enabled_integrator', rule: 'agent-unavailable' } });
       return { attempted: true, passed: false, taskId: integrationTask.id, reason: '没有可用且已启用的 Integrator Agent' };
     }
+    this.store.updateTask(integrationTask.id, {
+      agentName: '系统集成',
+      agentProfileId: 'system-integrator',
+      model: '本地 Git / 测试',
+    });
+    integrationTask.agentName = '系统集成';
+    integrationTask.agentProfileId = 'system-integrator';
+    integrationTask.model = '本地 Git / 测试';
+
     this.store.upsertAgent({
       id: newId('ag'),
       name: 'Integrator-1',
