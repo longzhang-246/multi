@@ -102,6 +102,7 @@ export class AuthService {
       if (/^\/api\/projects\/[^/]+\/discuss$/.test(pathname) && method === 'POST') return true;
       if (/^\/api\/projects\/[^/]+\/assign$/.test(pathname) && method === 'POST') return true;
       if (/^\/api\/projects\/[^/]+\/plans\/continue$/.test(pathname) && method === 'POST') return true;
+      if (/^\/api\/projects\/[^/]+\/tasks$/.test(pathname) && method === 'DELETE') return true;
       if (/^\/api\/projects\/[^/]+\/software-reports(?:\/[^/]+\/(?:process|resolve))?$/.test(pathname)) return true;
       if (/^\/api\/projects\/[^/]+\/software-release\/(?:approve|candidates)$/.test(pathname)) return true;
       if (method === 'GET' && /^\/api\/(projects|tasks)(?:\/[^/]+)?$/.test(pathname)) return true;

@@ -3786,6 +3786,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         });
       }
 
+      const clearTasksMatch = /^\/api\/projects\/([^/]+)\/tasks$/.exec(pathname);
+      if (req.method === 'DELETE' && clearTasksMatch) {
+        const projectId = decodeURIComponent(clearTasksMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        const stale = store.listTasks(projectId).filter((task) => ['Pending', 'Ready', 'Blocked', 'Failed'].includes(task.status));
+        for (const task of stale) store.updateTask(task.id, { status: 'Cancelled', lastError: '已清理旧任务，等待新一轮方案' });
+        store.appendEvent('project_tasks_cleared', { projectId, data: { cancelled: stale.map((task) => task.id) } });
+        return writeJson(res, 200, { projectId, cancelled: stale.map((task) => task.id), count: stale.length });
+      }
+
       if (req.method === 'POST' && pathname === '/api/autonomous/run') {
         let activeProjectId: string | undefined;
         try {
