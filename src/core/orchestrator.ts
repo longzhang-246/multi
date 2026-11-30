@@ -727,6 +727,51 @@ export class AutonomousOrchestrator {
     return prepared;
   }
 
+  /** Recover orphaned Running tasks and transient Blocked/Failed tasks. */
+  private recoverStalledTasks(projectId: string): number {
+    const tasks = this.ownTasks(projectId);
+    const now = Date.now();
+    let recovered = 0;
+    for (const task of tasks) {
+      const latestRun = [...this.store.state.runs]
+        .filter((run) => run.taskId === task.id)
+        .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0];
+      if (task.status === 'Running') {
+        const last = Date.parse(latestRun?.heartbeatAt || latestRun?.startedAt || task.startedAt || '') || 0;
+        const limit = Math.max(30000, Number(task.timeoutMs || 120000));
+        if (!latestRun || now - last > limit) {
+          this.store.setTaskStatus(task.id, 'Blocked', {
+            blockedReason: '自动看门狗：运行心跳超时，进入自动修复',
+            lastError: 'watchdog_heartbeat_timeout',
+          });
+          this.store.appendEvent('task_watchdog_recovered', {
+            projectId, taskId: task.id,
+            data: { reason: 'heartbeat_timeout', lastHeartbeatAt: latestRun?.heartbeatAt, startedAt: task.startedAt },
+          });
+          recovered += 1;
+        }
+        continue;
+      }
+      if (!['Blocked', 'Failed'].includes(task.status)) continue;
+      const reason = String(task.blockedReason || task.lastError || '');
+      if (!/(超时|心跳|调度停滞|工作区|stalled|timeout|中断|依赖不可达)/i.test(reason)) continue;
+      if (/(权限|permission|file_claim|未声明|白名单|密钥|凭据|authentication)/i.test(reason)) continue;
+      this.store.updateTask(task.id, {
+        attempts: 0,
+        maxAttempts: Math.max(Number(task.maxAttempts || 1) + 1, 2),
+        lastError: undefined,
+        blockedReason: undefined,
+      });
+      this.store.setTaskStatus(task.id, 'Ready');
+      this.store.appendEvent('task_auto_repaired', {
+        projectId, taskId: task.id,
+        data: { previousStatus: task.status, reason, cycle: task.repairCycles + 1 },
+      });
+      recovered += 1;
+    }
+    return recovered;
+  }
+
   private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan, audit: RunAuditContext): Promise<ReviewLoopResult> {
     this.engineeringRules?.selectRules({ text: `${plan.summary} ${plan.tasks.map((t) => t.title).join(' ')}`, role: 'reviewer', projectId, stage: 'reviewer' });
     const gate = new ReviewGate(this.store, this.workspaces);
@@ -1655,6 +1700,17 @@ export class AutonomousOrchestrator {
     report.provider = tasks.find((task) => task.provider !== 'scripted')?.provider;
     try {
       await this.runScheduler(projectId, state, audit);
+      let repairRounds = 0;
+      while (repairRounds < this.maxRepairCycles) {
+        const recovered = this.recoverStalledTasks(projectId);
+        if (!recovered) break;
+        repairRounds += 1;
+        this.store.appendEvent('task_repair_round', {
+          projectId,
+          data: { recovered, round: repairRounds },
+        });
+        await this.runScheduler(projectId, state, audit);
+      }
       this.normalizeBudgetBlocked(projectId);
       const reviewResult = await this.runReviewLoop(projectId, state, plan, audit);
       if (!reviewResult.passed) {
