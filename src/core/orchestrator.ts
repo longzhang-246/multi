@@ -754,7 +754,7 @@ export class AutonomousOrchestrator {
       }
       if (!['Blocked', 'Failed'].includes(task.status)) continue;
       const reason = String(task.blockedReason || task.lastError || '');
-      if (!/(超时|心跳|调度停滞|工作区|stalled|timeout|中断|依赖不可达)/i.test(reason)) continue;
+      if (!/(超时|心跳|调度停滞|工作区|stalled|timeout|中断|依赖不可达|不是合法 JSON|语法无效|write_files)/i.test(reason)) continue;
       if (/(权限|permission|file_claim|未声明|白名单|密钥|凭据|authentication)/i.test(reason)) continue;
       this.store.updateTask(task.id, {
         attempts: 0,

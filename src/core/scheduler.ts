@@ -411,6 +411,26 @@ export class Scheduler {
         data: { attempt, delay, reason: outcome.summary },
       });
     } else {
+      const malformedOutput = /(不是合法 JSON|语法无效|Invalid or unexpected token|Unexpected token|write_files)/i.test(outcome.summary || '');
+      const maxRepairCycles = Math.max(1, Number(task.maxRepairCycles || 3));
+      if (malformedOutput && Number(task.repairCycles || 0) < maxRepairCycles) {
+        const repairCycles = Number(task.repairCycles || 0) + 1;
+        this.store.updateTask(taskId, {
+          repairCycles,
+          attempts: 0,
+          maxAttempts: Math.max(Number(task.maxAttempts || 1) + 1, 2),
+          lastError: `自动修复：${outcome.summary}`,
+          blockedReason: undefined,
+        });
+        this.store.setTaskStatus(taskId, 'Retrying', { lastError: `自动修复：${outcome.summary}` });
+        this.retryAt.set(taskId, Date.now() + Math.min(5000, 600 * repairCycles));
+        this.store.appendEvent('task_malformed_output_auto_retry', {
+          taskId, projectId: task.projectId,
+          data: { repairCycles, reason: outcome.summary },
+        });
+        this.notify();
+        return;
+      }
       this.store.setTaskStatus(taskId, 'Failed', {
         lastError: outcome.summary,
       });
