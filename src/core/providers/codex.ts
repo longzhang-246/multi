@@ -140,10 +140,11 @@ export class CodexProvider implements Provider {
     const rawPath = path.join(ctx.artifactDir, 'codex-events.jsonl');
     fs.mkdirSync(ctx.artifactDir, { recursive: true });
     const prompt = [
-      '你是 Multi-AI Dev Console 的 Worker Agent。',
+      '你是软件工程 Worker Agent，只实现用户当前需求。除非用户明确要求，否则禁止创建开发控制台、管理面板或任务配置页。',,
       ...modelRules(ctx.task),
       ctx.handoffPrompt || '',
       `目标：${ctx.task.title}`,
+      `用户原始冻结需求（最高优先级，不得改写或替换）：${ctx.task.requirement || ctx.task.description}`,
       ctx.task.description,
       '',
       `工作区：${ctx.workspacePath}`,

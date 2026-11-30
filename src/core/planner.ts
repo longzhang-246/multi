@@ -273,8 +273,15 @@ export class DynamicPlanner {
     plan = { ...plan, tasks: drafts };
     const ids = new Map<string, string>();
     for (const draft of plan.tasks) ids.set(draft.key, newId('task'));
-    const requirementText = (plan.requirements || []).length
-      ? '\n\n逐条验收需求（必须全部满足，不得多出未要求模块）：' + (plan.requirements || []).map((item) => `${item.id}｜${item.text}｜验证：${item.verify}`).join('；')
+    const effectivePlanRequirements = (plan.requirements || []).length
+      ? plan.requirements!
+      : [
+          { id: 'R1', text: `必须实现用户目标：${plan.goal}`, verify: '实际运行交付物并验证核心行为' },
+          { id: 'R2', text: '不得添加用户未要求的模块、页面或功能', verify: '逐项对照用户目标检查交付物' },
+        ];
+    plan = { ...plan, requirements: effectivePlanRequirements };
+    const requirementText = effectivePlanRequirements.length
+      ? '\n\n逐条验收需求（必须全部满足，不得多出未要求模块）：' + effectivePlanRequirements.map((item) => `${item.id}｜${item.text}｜验证：${item.verify}`).join('；')
       : '';
     const created: Task[] = [];
     for (const draft of plan.tasks) {

@@ -1236,6 +1236,11 @@ export class AutonomousOrchestrator {
     const goal = String(plan.goal || '');
     const issues: string[] = [];
     const clockGoal = /时钟|clock/i.test(goal);
+    if (/modbus/i.test(goal)) {
+      if (!/modbus/i.test(diffText)) issues.push('目标要求 Modbus，但最终 diff 未出现 Modbus');
+      if (!/(crc16|crc-16|crc)/i.test(diffText)) issues.push('目标要求 CRC16，但最终 diff 未发现 CRC 实现');
+      if (/(任务控制台|任务配置|Multi-AI Dev Console|task control)/i.test(diffText)) issues.push('最终 diff 出现通用任务控制台模板，不是 Modbus 工具');
+    }
     if (clockGoal) {
       if (!/(clock|时间|Date|setInterval|setTimeout|时钟)/i.test(diffText)) issues.push('目标要求时钟，但最终 diff 未发现时钟实现');
       for (const [label, pattern] of [['温度换算', /温度|temperature|converter/i], ['天气', /天气|weather/i], ['计算器', /计算器|calculator/i]] as Array<[string, RegExp]>) {

@@ -294,9 +294,10 @@ export class QwenProvider implements Provider {
       }
     }
     const prompt = [
-      '你是 Multi-AI Dev Console 的 Worker Agent（Qwen）。',
+      '你是软件工程 Worker Agent（Qwen），只实现用户当前需求。除非用户明确要求，否则禁止创建开发控制台、管理面板或任务配置页。',,
       ...modelRules(ctx.task),
       `目标：${ctx.task.title}`,
+      `用户原始冻结需求（最高优先级，不得改写或替换）：${ctx.task.requirement || ctx.task.description}`,
       ctx.task.description,
       ctx.task.lastError ? "上一轮没有通过，请修正以下错误，并用最短的完整 JSON 写文件：" + ctx.task.lastError : "",
       references.length ? "仅供阅读的前置成果：" + references.join(", ") : "",

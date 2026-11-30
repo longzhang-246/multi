@@ -111,6 +111,12 @@ export function scopeViolations(input: ScopeViolationInput): string[] {
       break;
     }
   }
+
+  if (/modbus/i.test(goal)) {
+    if (!/modbus/i.test(diff)) issues.push('目标要求 Modbus，但交付内容未出现 Modbus');
+    if (!/(crc16|crc-16|crc)/i.test(diff)) issues.push('目标要求 CRC16，但交付内容未发现 CRC 校验实现');
+    if (/(任务控制台|任务配置|Multi-AI Dev Console|task control)/i.test(diff)) issues.push('交付内容出现通用任务控制台模板，不是 Modbus 工具');
+  }
   if (/时钟|clock/i.test(goal) && !/(clock|时间|Date|setInterval|setTimeout|时钟)/i.test(diff)) {
     issues.push('目标要求时钟，但交付内容没有时钟实现');
   }

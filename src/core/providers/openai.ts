@@ -90,10 +90,11 @@ export class OpenAiProvider implements Provider {
     }
 
     const prompt = [
-      '你是 Multi-AI Dev Console 的 Developer Agent。只输出严格 JSON，不输出 Markdown。',
+      '你是软件工程 Developer Agent，只实现用户当前需求，只输出严格 JSON，不输出 Markdown。除非用户明确要求，否则禁止创建开发控制台、管理面板或任务配置页。',
       ...modelRules(ctx.task),
       ctx.handoffPrompt || '',
       `目标：${ctx.task.title}`,
+      `用户原始冻结需求（最高优先级，不得改写或替换）：${ctx.task.requirement || ctx.task.description}`,
       clipText(ctx.task.description, TOKEN_BUDGET.descriptionChars),
       `只允许修改：${ctx.task.fileClaims.join(', ')}`,
       `验收命令（由控制平面执行）：${clipText(ctx.task.acceptance.display, 500)}`,
