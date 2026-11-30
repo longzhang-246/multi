@@ -2640,6 +2640,106 @@
       button.disabled = false; button.textContent = '▶ 开始任务';
     }
   }
+  let codeScreenPoll = null;
+  let codeScreenScroll = null;
+  let codeScreenTaskId = '';
+  let codeScreenFetching = false;
+
+  function codeEscape(value) {
+    return String(value).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
+  }
+
+  function stopCodeScreen() {
+    if (codeScreenPoll) { clearInterval(codeScreenPoll); codeScreenPoll = null; }
+    if (codeScreenScroll) { clearInterval(codeScreenScroll); codeScreenScroll = null; }
+    codeScreenTaskId = '';
+  }
+
+  async function refreshCodeScreen(group, task) {
+    if (codeScreenFetching) return;
+    codeScreenFetching = true;
+    try {
+      const data = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/diff?taskId=' + encodeURIComponent(task.id));
+      if (codeScreenTaskId !== task.id) return;
+      const files = Array.isArray(data.files) ? data.files : [];
+      const lines = [];
+      for (const file of files.slice(0, 8)) {
+        lines.push('// ' + file.path + '  [' + (file.status || 'M') + ']');
+        lines.push(...String(file.diff || '').split(/\r?\n/).slice(0, 160));
+        lines.push('');
+      }
+      const pre = document.querySelector('#csCode');
+      const meta = document.querySelector('#csMeta');
+      if (pre) {
+        if (!lines.length) {
+          pre.innerHTML = '<span class="cs-dim">// waiting for task output...\n// workspace is being written</span>';
+        } else {
+          pre.innerHTML = lines.map((line) => {
+            const cls = line.startsWith('+') && !line.startsWith('+++') ? 'cs-add'
+              : line.startsWith('-') && !line.startsWith('---') ? 'cs-del'
+                : line.startsWith('@@') ? 'cs-hunk' : line.startsWith('//') ? 'cs-dim' : '';
+            return '<span class="' + cls + '">' + codeEscape(line) + '</span>';
+          }).join('\n');
+        }
+        pre.scrollTop = 0;
+      }
+      if (meta) meta.textContent = files.length + ' FILES · ' + lines.length + ' LINES · LIVE';
+      const clock = document.querySelector('#csClock');
+      if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    } catch {
+      const pre = document.querySelector('#csCode');
+      if (pre) pre.innerHTML = '<span class="cs-dim">// waiting for task output...</span>';
+    } finally {
+      codeScreenFetching = false;
+    }
+  }
+
+  function renderCodeScreen() {
+    const section = document.querySelector('#codeScreen');
+    if (!section) return;
+    const group = B.groups.find((item) => item.id === B.activeId);
+    const tasks = group ? currentRunTasks(group) : [];
+    const active = tasks.find((task) => ['running', 'testing', 'reviewing', 'repairing'].includes(String(task.status || '').toLowerCase()));
+    if (!active || !group?.projectId) {
+      section.hidden = true;
+      stopCodeScreen();
+      return;
+    }
+    section.hidden = false;
+    const title = document.querySelector('#csTask');
+    if (title) title.textContent = active.title || '当前任务';
+    if (codeScreenTaskId !== active.id) {
+      codeScreenTaskId = active.id;
+      const pre = document.querySelector('#csCode');
+      if (pre) pre.innerHTML = '<span class="cs-dim">// connecting to live task output...</span>';
+      void refreshCodeScreen(group, active);
+    }
+    if (!codeScreenPoll) {
+      codeScreenPoll = setInterval(() => {
+        const currentGroup = B.groups.find((item) => item.id === B.activeId);
+        const currentTasks = currentGroup ? currentRunTasks(currentGroup) : [];
+        const current = currentTasks.find((task) => ['running', 'testing', 'reviewing', 'repairing'].includes(String(task.status || '').toLowerCase()));
+        if (!currentGroup || !current) { section.hidden = true; stopCodeScreen(); return; }
+        if (current.id !== codeScreenTaskId) {
+          codeScreenTaskId = current.id;
+          const t = document.querySelector('#csTask');
+          if (t) t.textContent = current.title || '当前任务';
+        }
+        void refreshCodeScreen(currentGroup, current);
+      }, 1300);
+    }
+    if (!codeScreenScroll) {
+      codeScreenScroll = setInterval(() => {
+        const pre = document.querySelector('#csCode');
+        if (!pre || pre.scrollHeight <= pre.clientHeight + 2) return;
+        pre.scrollTop += 1;
+        if (pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 2) pre.scrollTop = 0;
+      }, 55);
+    }
+  }
+
+  window.__mdcRenderCodeScreen = renderCodeScreen;
+
   function confirmStart(planSummary, goal) {
     return new Promise((resolve) => {
       const dialog = document.createElement('dialog');
