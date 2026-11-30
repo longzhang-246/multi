@@ -3,6 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { StateStore, newId, nowIso } from './store';
+import { createRequirementFingerprint } from './requirement-scope';
 import { AcceptanceSpec, AgentRole, Project, ProviderKind, Task, TaskPayload } from './types';
 
 export interface PlannedTask {
@@ -294,6 +295,7 @@ export class DynamicPlanner {
         description: draft.description + requirementText,
         requirement: plan.goal,
         requirementVersion: plan.id,
+        requirementFingerprint: createRequirementFingerprint({ goal: plan.goal, projectId: plan.projectId, coreFunctions: (plan.requirements || []).map((item) => item.text), allowedFiles: draft.fileClaims }),
         role: draft.role,
         status: 'Pending' as const,
         dependsOn: draft.dependsOn.map((key) => ids.get(key)).filter((value): value is string => Boolean(value)),

@@ -1,3 +1,5 @@
+import type { RequirementFingerprint } from './requirement-scope';
+
 export type TaskStatus =
   | 'Pending'
   | 'Ready'
@@ -155,6 +157,7 @@ export interface Task {
   /** Frozen user requirement; members may not rewrite it. */
   requirement?: string;
   requirementVersion?: string;
+  requirementFingerprint?: RequirementFingerprint;
   role: AgentRole;
   status: TaskStatus;
   priority: number;

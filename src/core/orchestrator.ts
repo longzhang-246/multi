@@ -22,6 +22,7 @@ import { runProcess } from './exec';
 import { createProvider } from './providers';
 import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task, ReviewFinding, SeverityConflict, ExecutionOutcome } from './types';
 import { loadBudgetConfig, BudgetGuard } from './budget';
+import { validateFingerprint, scopeViolations } from './requirement-scope';
 import { BudgetManager } from './budget-manager';
 import { ModelRegistry } from './model-registry';
 import { ExecutionRouter, RoutingStrategy } from './execution-router';
@@ -409,6 +410,29 @@ export class AutonomousOrchestrator {
 
   private enforceEngineeringRules(task: Task, outcome: ExecutionOutcome, stage: string): ExecutionOutcome {
     if (!this.engineeringRules) return outcome;
+    const runForScope = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+    const fingerprintIssues = validateFingerprint(task);
+    const changedFiles = Array.isArray(outcome.evidence?.changedFiles) ? outcome.evidence!.changedFiles as string[] : [];
+    let scopeIssues = fingerprintIssues;
+    if (task.requirementFingerprint && runForScope?.workspacePath) {
+      let executedText = '';
+      for (const file of changedFiles.slice(0, 30)) {
+        try { executedText += '\n' + fs.readFileSync(path.join(runForScope.workspacePath, file), 'utf8'); } catch { /* missing file */ }
+      }
+      scopeIssues = scopeIssues.concat(scopeViolations({
+        goal: task.requirement || task.requirementFingerprint.coreFunctions.join('\n'),
+        coreFunctions: task.requirementFingerprint.coreFunctions,
+        changedFiles,
+        allowedFiles: task.requirementFingerprint.allowedFiles,
+        diffText: executedText,
+      }));
+    }
+    if (scopeIssues.length) {
+      const summary = [...new Set(scopeIssues)].join('; ');
+      this.store.updateTask(task.id, { blockedReason: summary, lastError: 'requirement_drift' });
+      this.store.appendEvent('requirement_scope_blocked', { projectId: task.projectId, taskId: task.id, runId: runForScope?.id, data: { stage, issues: scopeIssues, requirementFingerprint: task.requirementFingerprint } });
+      return { ...outcome, ok: false, blocked: true, retryable: false, errorCode: 'rule_violation', summary: '需求偏离，已阻断: ' + summary };
+    }
     const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
     const check = this.engineeringRules.check({
       task,
@@ -486,6 +510,12 @@ export class AutonomousOrchestrator {
           this.store.updateTask(task.id, { blockedReason: summary, lastError: 'manual_approval_required' });
           this.store.appendEvent('manual_approval_blocked', { projectId: task.projectId, taskId: task.id, data: { approvalId: gate.approval?.approvalId, reason: gate.reason } });
           return { ok: false, blocked: true, retryable: false, errorCode: 'rule_violation', summary };
+        }
+        const preflightIssues = validateFingerprint(task);
+        if (preflightIssues.length) {
+          this.store.updateTask(task.id, { blockedReason: preflightIssues.join('; '), lastError: 'requirement_drift' });
+          this.store.appendEvent('requirement_preflight_blocked', { projectId: task.projectId, taskId: task.id, data: { issues: preflightIssues, requirementFingerprint: task.requirementFingerprint } });
+          return { ok: false, blocked: true, retryable: false, errorCode: 'rule_violation', summary: 'preflight fingerprint: ' + preflightIssues.join('; ') };
         }
         await scheduler.waitUntilRunnable(task.id, signal);
         return this.enforceEngineeringRules(task, await runtime.execute(task, agent, signal), 'worker');

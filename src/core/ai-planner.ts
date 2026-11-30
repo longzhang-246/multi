@@ -3,6 +3,7 @@ import { newId, nowIso } from './store';
 import { DevelopmentPlan, PlannedTask, RepoScan } from './planner';
 import { Project, ProviderKind, Task } from './types';
 import { modelFor } from './model-config';
+import { planScopeIssues } from './requirement-scope';
 import { allowedCommandNames } from './security';
 import {
   approvalFromFindings,
@@ -152,8 +153,8 @@ export class DeepSeekPlanner {
     }
     if (!Array.isArray(parsed.tasks) || !parsed.tasks.length) throw new Error('AI Planner 没有返回任务');
     const scopeProbe = JSON.stringify({ summary: parsed.summary, functionalCases: parsed.functionalCases, requirements: parsed.requirements, tasks: parsed.tasks });
-    const unrelatedScope = /(猪八戒|温度|摄氏度|华氏度|开尔文|天气|计算器)/i;
-    if (!unrelatedScope.test(input.goal) && unrelatedScope.test(scopeProbe)) throw new Error('AI Planner 计划混入与用户目标无关的模块/主题，已拒绝');
+    const planIssues = planScopeIssues(input.goal, scopeProbe);
+    if (planIssues.length) throw new Error(planIssues.join('; '));
     const keys = new Set(parsed.tasks.map((task) => task.key).filter(Boolean));
     const tasks: PlannedTask[] = parsed.tasks.map((task, index) => {
       const key = String(task.key || `work-${index + 1}`);
