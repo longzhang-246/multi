@@ -1202,6 +1202,19 @@ export class AutonomousOrchestrator {
     }
   }
 
+  private goalFidelityIssues(plan: DevelopmentPlan, diffText: string): string[] {
+    const goal = String(plan.goal || '');
+    const issues: string[] = [];
+    const clockGoal = /时钟|clock/i.test(goal);
+    if (clockGoal) {
+      if (!/(clock|时间|Date|setInterval|setTimeout|时钟)/i.test(diffText)) issues.push('目标要求时钟，但最终 diff 未发现时钟实现');
+      for (const [label, pattern] of [['温度换算', /温度|temperature|converter/i], ['天气', /天气|weather/i], ['计算器', /计算器|calculator/i]] as Array<[string, RegExp]>) {
+        if (!pattern.test(goal) && pattern.test(diffText)) issues.push(`目标未要求${label}，但最终 diff 包含了它`);
+      }
+    }
+    return issues;
+  }
+
   private async finalReview(projectId: string, state: RunState, plan: DevelopmentPlan, scopeTaskIds?: Set<string>): Promise<boolean> {
     if (!this.options.finalReview) return true;
     const tasks = this.ownTasks(projectId).filter(
@@ -1295,6 +1308,8 @@ export class AutonomousOrchestrator {
       usage: reviewer.lastUsage,
     });
     const findings = result.findings || toReviewFindings(result.issues);
+    const scopeIssues = this.goalFidelityIssues(plan, diffs.join('\n'));
+    if (scopeIssues.length) result.issues.push(...scopeIssues);
     const requirements = plan.requirements || [];
     const covered = new Set<string>();
     if (result.rawResponse) {
@@ -1306,7 +1321,7 @@ export class AutonomousOrchestrator {
       for (const requirement of requirements) if (String(result.rawResponse).includes(requirement.id)) covered.add(requirement.id);
     }
     const missingRequirements = requirements.filter((requirement) => !covered.has(requirement.id));
-    const approved = approvalFromFindings(result.approved, findings, result.issues) && missingRequirements.length === 0;
+    const approved = approvalFromFindings(result.approved, findings, result.issues) && missingRequirements.length === 0 && scopeIssues.length === 0;
     if (missingRequirements.length) result.issues.push('需求未覆盖: ' + missingRequirements.map((item) => item.id + ' ' + item.text).join('；'));
     const finalReviewMode: 'single_model' | 'cross_model' =
       provider === lastTask.provider ? 'single_model' : 'cross_model';
