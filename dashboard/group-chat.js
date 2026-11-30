@@ -1576,12 +1576,12 @@
     return roleKey === 'plan' ? 'planner' : roleKey === 'review' ? 'reviewer' : roleKey === 'deliver' ? 'integrator' : 'worker';
   }
   const reservedAgentNames = new Set();
-  async function ensureRoleAgent(role, modelValue, permissions, groupName) {
+  async function ensureRoleAgent(role, modelValue, permissions, groupName, forceNew = false) {
     const [providerId, modelId] = String(modelValue || '').split('|');
     if (!providerId || !modelId) throw new Error('每个角色都必须选择一个已配置模型');
     if (!permissions.length) throw new Error(role[1] + '至少选择一个权限');
     const backendRoleKey = backendRole(role[0]);
-    const reusable = (settings.agents || [])
+    const reusable = forceNew ? undefined : (settings.agents || [])
       .filter((agent) => agent.providerId === providerId && agent.modelId === modelId)
       .filter((agent) => agent.lifecycle === 'ENABLED' && agent.test?.passed)
       .filter((agent) => agent.role === backendRoleKey)
@@ -1597,7 +1597,7 @@
     let suffix = 2;
     const isTaken = (candidate) => (settings.agents || []).some((agent) => agent.name === candidate) || reservedAgentNames.has(candidate);
     while (isTaken(name)) name = `${groupName} · ${role[2]} ${suffix++}`;
-    const existing = (settings.agents || []).find((agent) => agent.name === name && agent.providerId === providerId && agent.modelId === modelId);
+    const existing = forceNew ? undefined : (settings.agents || []).find((agent) => agent.name === name && agent.providerId === providerId && agent.modelId === modelId);
     if (existing) { reservedAgentNames.add(name); return existing; }
     reservedAgentNames.add(name);
     let created = null;
@@ -1650,18 +1650,18 @@
       let brainModel = gptModel;
       let brainAgent;
       try {
-        brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name);
+        brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name, true);
       } catch (gptError) {
         const fallback = configured.find((model) => !isGptModelValue(`${model.providerId}|${model.modelId}`));
         if (!fallback) throw new Error(`大脑不可用，且没有备用模型：${gptError.message}`);
         brainModel = `${fallback.providerId}|${fallback.modelId}`;
-        brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name);
+        brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name, true);
         B.toast(`GPT 不可用，已用 ${fallback.providerName} / ${fallback.modelName} 当大脑`);
       }
       const memberModels = [...new Set([...selected, gptModel, brainModel])].filter((value) => value && value !== brainModel);
       const memberAgents = [];
       for (const modelValue of memberModels) {
-        const agent = await ensureRoleAgent(['build', '代码实现', '成员', 'code'], modelValue, roleDefaults('build'), name);
+        const agent = await ensureRoleAgent(['build', '代码实现', '成员', 'code'], modelValue, roleDefaults('build'), name, true);
         memberAgents.push(agent);
       }
       const members = [
