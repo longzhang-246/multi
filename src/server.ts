@@ -3874,6 +3874,9 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 if (!planner) throw new PlanValidationError(deterministic.issuesAfter, plan.id);
                 validated = (await makeRepairer(validated).repair(validated, deterministic.issuesAfter)).plan;
               }
+              const finalRepair = repairExecutionPlan(validated);
+              validated = finalRepair.plan;
+              if (finalRepair.issuesAfter.length) throw new PlanValidationError(finalRepair.issuesAfter, validated.id);
               // 规划器推荐的执行器属于自动分工，可以由同组备用成员接管。
               const implementationKeys = validated.tasks
                 .filter((task) => !/(打包|exe|build|编译|发布|交付)/i.test(task.title + ' ' + task.description))
