@@ -18,3 +18,7 @@ contextBridge.exposeInMainWorld('mdcDesktop', {
   openSettings: () => ipcRenderer.invoke('mdc:open-settings'),
   openExternal: (url) => ipcRenderer.invoke('mdc:open-external', url),
 });
+
+contextBridge.exposeInMainWorld('mdcShell', {
+  openFolder: (folder) => ipcRenderer.invoke('mdc:open-folder', folder),
+});

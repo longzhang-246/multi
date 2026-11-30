@@ -22,6 +22,16 @@ ipcMain.handle('mdc:choose-folder', async () => {
   return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
 });
 
+ipcMain.handle('mdc:open-folder', async (_event, target) => {
+  const folder = path.resolve(String(target || ''));
+  if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) {
+    throw new Error('文件夹不存在：' + folder);
+  }
+  const error = await shell.openPath(folder);
+  if (error) throw new Error(error);
+  return true;
+});
+
 ipcMain.handle('mdc:open-settings', async () => {
   if (!serverUrl) throw new Error('Supervisor 尚未启动');
   if (settingsWindow && !settingsWindow.isDestroyed()) {
