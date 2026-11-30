@@ -36,6 +36,12 @@ export interface RepoScan {
   hasTests: boolean;
 }
 
+export interface PlanRequirement {
+  id: string;
+  text: string;
+  verify: string;
+}
+
 export interface DevelopmentPlan {
   id: string;
   projectId: string;
@@ -43,6 +49,7 @@ export interface DevelopmentPlan {
   summary: string;
   assumptions: string[];
   functionalCases?: string[];
+  requirements?: PlanRequirement[];
   risks: string[];
   scan: RepoScan;
   tasks: PlannedTask[];
@@ -265,6 +272,9 @@ export class DynamicPlanner {
     plan = { ...plan, tasks: drafts };
     const ids = new Map<string, string>();
     for (const draft of plan.tasks) ids.set(draft.key, newId('task'));
+    const requirementText = (plan.requirements || []).length
+      ? '\n\n逐条验收需求（必须全部满足，不得多出未要求模块）：' + (plan.requirements || []).map((item) => `${item.id}｜${item.text}｜验证：${item.verify}`).join('；')
+      : '';
     const created: Task[] = [];
     for (const draft of plan.tasks) {
       const id = ids.get(draft.key) as string;
@@ -281,7 +291,7 @@ export class DynamicPlanner {
           .update(JSON.stringify({ title: draft.title, claims: draft.fileClaims, acceptance }))
           .digest('hex'),
         title: draft.title,
-        description: draft.description,
+        description: draft.description + requirementText,
         role: draft.role,
         status: 'Pending' as const,
         dependsOn: draft.dependsOn.map((key) => ids.get(key)).filter((value): value is string => Boolean(value)),

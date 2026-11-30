@@ -18,12 +18,14 @@ export class CodexReviewer {
     diff: string;
     testPassed: boolean;
     workspacePath?: string;
+    requirements?: Array<{ id: string; text: string; verify: string }>;
   }): Promise<{ approved: boolean; issues: string[] }> {
     const exe = findExecutable();
     if (!exe) throw new Error('未找到 Codex CLI，无法执行 Codex Reviewer');
     if (!input.workspacePath) throw new Error('Codex Reviewer 缺少 workspacePath');
     const prompt = [
       '你是独立代码审查员，不能修改文件，只输出严格 JSON。',
+      ...(input.requirements?.length ? ['逐条需求清单（必须在 requirements_covered 返回全部 id；缺任何一条或多出未要求模块，approved=false）：', ...input.requirements.map((item) => item.id + '｜' + item.text + '｜验证：' + item.verify)] : []),
       ...modelRules(input.task),
       `任务：${input.task.title}`,
       `测试：${input.testPassed ? 'passed' : 'failed'}`,

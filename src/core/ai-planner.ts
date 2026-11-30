@@ -104,6 +104,8 @@ export class DeepSeekPlanner {
 
   async plan(input: { project: Project; goal: string; scan: RepoScan }): Promise<DevelopmentPlan> {
     const prompt = [
+      '先输出逐条编号需求 requirements:[{"id":"R1","text":"用户要求","verify":"可执行验证方式"}]；每条需求必须映射到任务。',
+      '最终审查会逐条检查 requirements_covered；缺少任何需求 ID、或多出未要求模块，方案不允许通过。',
       '强制需求边界：只按用户目标规划，禁止添加用户未要求的模块、页面、按钮或功能；目标是时钟（例如孙悟空主题时钟）就不要规划温度换算、天气等额外模块。',
       '必须规划独立验收任务；functionalCases 必须直接验证用户目标的核心行为，不能只验证文件存在或页面能打开。',
       `用户目标：${input.goal}`,
@@ -129,6 +131,7 @@ export class DeepSeekPlanner {
     };
     let parsed: {
       functionalCases?: unknown;
+      requirements?: unknown;
       summary?: string;
       assumptions?: string[];
       risks?: string[];
@@ -177,6 +180,18 @@ export class DeepSeekPlanner {
       goal: input.goal,
       summary: String(parsed.summary || 'AI Planner 生成'),
       functionalCases: Array.isArray(parsed.functionalCases) ? parsed.functionalCases.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).slice(0, 12) : undefined,
+      requirements: (() => {
+        const raw = Array.isArray(parsed.requirements) ? parsed.requirements : [];
+        const items = raw.map((item: any, index: number) => ({
+          id: String(item?.id || `R${index + 1}`).trim(),
+          text: String(item?.text || '').trim(),
+          verify: String(item?.verify || '').trim(),
+        })).filter((item) => item.text);
+        if (items.length) return items;
+        return (Array.isArray(parsed.functionalCases) ? parsed.functionalCases : [])
+          .filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+          .map((text, index) => ({ id: `R${index + 1}`, text, verify: text }));
+      })(),
       assumptions: parsed.assumptions || [],
       risks: parsed.risks || [],
       scan: input.scan,
@@ -195,7 +210,7 @@ export class DeepSeekReviewer {
 
   constructor(private readonly client = new DeepSeekPlanningClient()) { this.model = client.selectedModel; }
 
-  async review(input: { task: Task; diff: string; testPassed: boolean }): Promise<{
+  async review(input: { task: Task; diff: string; testPassed: boolean; requirements?: Array<{ id: string; text: string; verify: string }> }): Promise<{
     approved: boolean;
     issues: string[];
     findings?: import('./types').ReviewFinding[];
@@ -204,6 +219,8 @@ export class DeepSeekReviewer {
     repairAttempts?: number;
   }> {
     const prompt = [
+      ...(input.requirements?.length ? ['逐条需求清单（必须在 requirements_covered 返回全部 id；缺任何一条或多出未要求模块，approved=false）：', ...input.requirements.map((item) => item.id + '｜' + item.text + '｜验证：' + item.verify)] : []),
+
       `任务：${input.task.title}`,
       `开发者声明文件：${input.task.fileClaims.join(', ')}`,
       `测试是否通过：${input.testPassed}`,

@@ -188,7 +188,7 @@ export class QwenCommander implements Commander {
     };
   }
 
-  async review(input: CommanderReviewInput): Promise<{
+  async review(input: CommanderReviewInput & { requirements?: Array<{ id: string; text: string; verify: string }> }): Promise<{
     approved: boolean;
     issues: string[];
     findings?: ReviewFinding[];
@@ -197,8 +197,9 @@ export class QwenCommander implements Commander {
     repairAttempts?: number;
   }> {
     const prompt = [
+      ...(input.requirements?.length ? ['逐条需求清单（必须在 requirements_covered 返回全部 id；缺任何一条或多出未要求模块，approved=false）：', ...input.requirements.map((item) => item.id + '｜' + item.text + '｜验证：' + item.verify)] : []),
       `任务：${input.task.title}`,
-      `开发者声明文件：${input.task.fileClaims.join(', ')}`,
+          `开发者声明文件：${input.task.fileClaims.join(', ')}`,
       `测试是否通过：${input.testPassed}`,
       '独立审查以下 git diff，检查逻辑、安全、范围、测试覆盖。',
       '返回严格 JSON Schema：',

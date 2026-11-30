@@ -33,7 +33,7 @@ export interface AiReviewer {
   provider?: ProviderKind;
   model?: string;
   lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
-  review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string }): Promise<{
+  review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string; requirements?: Array<{ id: string; text: string; verify: string }> }): Promise<{
     approved: boolean;
     issues: string[];
     findings?: import('./types').ReviewFinding[];
@@ -1252,7 +1252,7 @@ export class AutonomousOrchestrator {
     const finalTask = {
       ...lastTask,
       title: 'Final integration review',
-      description: '独立最终审查整个工程的最终 diff；fileClaims 为本次所有已完成任务的修改文件。',
+      description: '独立最终审查整个工程的最终 diff；fileClaims 为本次所有已完成任务的修改文件。' + ((plan.requirements || []).length ? '\n\n必须逐条核对以下需求，并在 requirements_covered 中返回全部需求 ID：\n' + (plan.requirements || []).map((item) => `${item.id}｜${item.text}｜验证：${item.verify}`).join('\n') : ''),
       fileClaims: [...changedFiles],
     };
     let result: {
@@ -1268,6 +1268,7 @@ export class AutonomousOrchestrator {
         task: finalTask,
         diff: diffs.join('\n'),
         testPassed,
+        requirements: plan.requirements || [],
       });
     } catch (error) {
       const rawPath = error instanceof ReviewOutputError
@@ -1294,7 +1295,19 @@ export class AutonomousOrchestrator {
       usage: reviewer.lastUsage,
     });
     const findings = result.findings || toReviewFindings(result.issues);
-    const approved = approvalFromFindings(result.approved, findings, result.issues);
+    const requirements = plan.requirements || [];
+    const covered = new Set<string>();
+    if (result.rawResponse) {
+      try {
+        const parsedRaw = JSON.parse(String(result.rawResponse).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+        const list = parsedRaw.requirements_covered || parsedRaw.requirementsCovered;
+        if (Array.isArray(list)) list.forEach((id: unknown) => covered.add(String(id)));
+      } catch { /* fall back to ID scan */ }
+      for (const requirement of requirements) if (String(result.rawResponse).includes(requirement.id)) covered.add(requirement.id);
+    }
+    const missingRequirements = requirements.filter((requirement) => !covered.has(requirement.id));
+    const approved = approvalFromFindings(result.approved, findings, result.issues) && missingRequirements.length === 0;
+    if (missingRequirements.length) result.issues.push('需求未覆盖: ' + missingRequirements.map((item) => item.id + ' ' + item.text).join('；'));
     const finalReviewMode: 'single_model' | 'cross_model' =
       provider === lastTask.provider ? 'single_model' : 'cross_model';
     const reviewId = newId('rv');
