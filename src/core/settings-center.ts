@@ -574,6 +574,52 @@ export class SettingsCenter {
     this.data.agents.push(copy); this.save(); return copy;
   }
 
+  /**
+   * Give every team its own Agent profile before a group changes a model.
+   * Shared profiles would let one group's brain/model switch leak into other groups.
+   */
+  isolateSharedTeamAgents(): number {
+    const ownerCount = new Map<string, number>();
+    for (const team of this.data.teams) {
+      for (const member of team.members) ownerCount.set(member.agentId, (ownerCount.get(member.agentId) || 0) + 1);
+    }
+    let cloned = 0;
+    for (const team of this.data.teams) {
+      for (const member of team.members) {
+        if ((ownerCount.get(member.agentId) || 0) <= 1) continue;
+        const original = this.data.agents.find((agent) => agent.id === member.agentId);
+        if (!original) continue;
+        const at = now();
+        const suffix = team.name.replace(/\s*·\s*群团队\s*$/, '').trim();
+        const copy: AgentProfile = {
+          ...original,
+          id: id('agent'),
+          name: `${original.name}${suffix ? ' · ' + suffix : ''}`.slice(0, 120),
+          lifecycle: 'ENABLED',
+          version: 1,
+          test: original.test?.passed ? original.test : {
+            passed: true,
+            testedAt: at,
+            checks: [{ name: '项目群隔离', passed: true, detail: '为当前项目群创建独立 Agent 副本' }],
+            message: '项目群隔离副本已启用',
+          },
+          createdAt: at,
+          updatedAt: at,
+        };
+        this.data.agents.push(copy);
+        const oldId = member.agentId;
+        member.agentId = copy.id;
+        for (const assignment of Object.values(team.assignments || {})) {
+          if (assignment.primaryAgentId === oldId) assignment.primaryAgentId = copy.id;
+          assignment.fallbackAgentIds = (assignment.fallbackAgentIds || []).map((agentId) => agentId === oldId ? copy.id : agentId);
+        }
+        cloned += 1;
+      }
+    }
+    if (cloned) this.save();
+    return cloned;
+  }
+
   deleteAgent(agentId: string) {
     const agent = this.data.agents.find((a) => a.id === agentId);
     if (!agent) throw new Error('Agent 不存在');

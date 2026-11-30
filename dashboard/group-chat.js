@@ -1233,6 +1233,7 @@
     if (groupName && value.startsWith(`${groupName} · `)) value = value.slice(groupName.length + 3);
     const parts = value.split('·');
     value = (parts[parts.length - 1] || value).trim().replace(/\s*Agent$/i, '').trim();
+    if (/^GPT\s*大脑$/i.test(value)) value = '大脑';
     return value || '未命名';
   }
   function openRealInfo(event) {
@@ -1299,7 +1300,7 @@
           B.toast('群聊节奏已保存');
         } catch (error) { document.querySelector('#chatSettingsStatus').textContent = '失败：' + error.message; }
       });
-      body.insertAdjacentHTML('beforeend', '<details class="info-advanced"><summary>高级：更换成员模型</summary><div class="note" style="margin-top:8px;background:#f7faf7;border-color:#dce8df;color:#708779"><b style="color:#42614f">更换角色模型</b>：GPT 大脑分配任务时，可以在同一服务商内按任务换用其他模型，但不会更换服务商。这里设置的是默认模型；保存后下一次任务生效，不需要重建群。</div>');
+      body.insertAdjacentHTML('beforeend', '<details class="info-advanced"><summary>高级：更换成员模型</summary><div class="note" style="margin-top:8px;background:#f7faf7;border-color:#dce8df;color:#708779"><b style="color:#42614f">更换角色模型</b>：大脑分配任务时，可以在同一服务商内按任务换用其他模型，但不会更换服务商。这里设置的是默认模型；保存后下一次任务生效，不需要重建群。</div>');
       renderTeamModelEditor(body, group);
       body.insertAdjacentHTML('beforeend', '<div style="display:flex;align-items:center;gap:8px;margin-top:7px"><button class="btn primary" id="saveTeamModels" type="button" style="font-size:9px">保存角色模型</button><span id="teamModelStatus" style="font-size:9px;color:#8a9f90">保存后下一次任务生效</span></div></details>');
       document.querySelector('#saveTeamModels')?.addEventListener('click', saveTeamRoles, true);
@@ -1517,7 +1518,7 @@
         <select data-provider-model="${esc(providerId)}" class="field" style="margin:0;padding:4px;font-size:9px">${options}</select>
       </label>`;
     }).join('');
-    preview.innerHTML = `<div style="font-size:10px;color:#668170;margin:2px 0 6px">已连接服务商（${providers.size} 个）· 勾选加入群，每个服务商选择一个模型；GPT 大脑需要 OpenAI/GPT 模型。</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${cards}</div>`;
+    preview.innerHTML = `<div style="font-size:10px;color:#668170;margin:2px 0 6px">已连接服务商（${providers.size} 个）· 勾选加入群，每个服务商选择一个模型；大脑需要 OpenAI/GPT 模型。</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${cards}</div>`;
   }
   function renderAutoRoles() {
     const target = document.querySelector('#roleAuto');
@@ -1652,7 +1653,7 @@
         brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name);
       } catch (gptError) {
         const fallback = configured.find((model) => !isGptModelValue(`${model.providerId}|${model.modelId}`));
-        if (!fallback) throw new Error(`GPT 大脑不可用，且没有备用模型：${gptError.message}`);
+        if (!fallback) throw new Error(`大脑不可用，且没有备用模型：${gptError.message}`);
         brainModel = `${fallback.providerId}|${fallback.modelId}`;
         brainAgent = await ensureRoleAgent(['plan', '方案制定', '大脑', 'spark'], brainModel, roleDefaults('plan'), name);
         B.toast(`GPT 不可用，已用 ${fallback.providerName} / ${fallback.modelName} 当大脑`);
@@ -1676,7 +1677,7 @@
       let teamName = baseTeamName;
       let teamSuffix = 2;
       while ((settings.teams || []).some((team) => team.name === teamName)) teamName = `${baseTeamName} ${teamSuffix++}`;
-      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: teamName, description: '项目群聊：GPT 大脑 + 待分配成员', members }) });
+      const teamResponse = await api('/api/settings/teams', { method: 'POST', body: JSON.stringify({ name: teamName, description: '项目群聊：大脑 + 待分配成员', members }) });
       const team = teamResponse.team;
       const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: brainAgent.id, ...(rootPath ? { rootPath, initGit } : {}) }) });
       document.querySelector('#newDialog').close();
