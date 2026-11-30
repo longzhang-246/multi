@@ -546,7 +546,10 @@ function pinnedIds(){try{const v=JSON.parse(localStorage.getItem(PIN_KEY)||'[]')
 function togglePinnedProject(id){if(!id)return;const list=pinnedIds();const next=list.includes(id)?list.filter(x=>x!==id):[id,...list];localStorage.setItem(PIN_KEY,JSON.stringify(next));if(window.__chatBridge?.render)window.__chatBridge.render();else renderSidebar()}
 function developmentState(g){
   if(!g.pendingPlan&&(g.activePlan?.manualDelivery||g.activePlan?.status==='completed'))return '已交付';
-  const states=Object.values(g.tasks||{}).map(t=>String(t.status||'').toLowerCase());
+  const taskList=Object.values(g.tasks||{});
+  const lastTask=taskList[taskList.length-1];
+  if(lastTask&&['done','completed'].includes(String(lastTask.status||'').toLowerCase()))return '已交付';
+  const states=taskList.map(t=>String(t.status||'').toLowerCase());
   if(states.some(s=>['running','testing','reviewing','repairing','in_progress'].includes(s)))return '正在开发';
   if(states.some(s=>['pending','queued','ready'].includes(s)))return '已分配';
   return '';
@@ -721,7 +724,7 @@ function renderTaskBoard(){
   section.style.display='';
   document.querySelector('#taskBoardSummary').textContent=`${tasks.length} 项 · 进行 ${counts.running} · 完成 ${counts.done}`;
   const clearTasks=document.querySelector('#clearProjectTasks'); if(clearTasks)clearTasks.hidden=!tasks.length;
-  const continuePlan=document.querySelector('#continuePlan'); if(continuePlan){const running=tasks.some(task=>task.status==='running');continuePlan.hidden=running||(!g.pendingPlan&&Boolean(g.activePlan?.manualDelivery))||!tasks.some(task=>['blocked','queued','ready'].includes(task.status));continuePlan.disabled=running}
+  const continuePlan=document.querySelector('#continuePlan'); if(continuePlan){const running=tasks.some(task=>task.status==='running');const lastTask=tasks[tasks.length-1];const latestDone=lastTask&&['done','completed'].includes(String(lastTask.status||'').toLowerCase());continuePlan.hidden=running||latestDone||(!g.pendingPlan&&Boolean(g.activePlan?.manualDelivery))||!tasks.some(task=>['blocked','queued','ready'].includes(task.status));continuePlan.disabled=running}
   document.querySelector('#taskBoard').innerHTML=rows;
   const groups=new Map();
   tasks.forEach((task,index)=>{
