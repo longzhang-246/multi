@@ -543,10 +543,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         : (role === 'worker' || role === 'fixer')
           ? members.filter((member) => member.projectRole === role || member.projectRole === 'member')
           : members.filter((member) => member.projectRole === role);
+    const eligibleMembers = [];
     for (const member of roleMembers) {
       const selected = settingsCenter.selectAgentExecution(role, member.agentId);
       if (selected?.agentId !== member.agentId || (requiredProvider && selected.provider !== requiredProvider)) continue;
       if (strictTeam && (role === 'worker' || role === 'fixer' || (role === 'tester' && task?.role === 'worker')) && !selected.permissions.includes('file.write')) continue;
+      eligibleMembers.push(selected);
+    }
+    if (eligibleMembers.length) {
+      let selected = eligibleMembers[0];
+      if ((role === 'worker' || role === 'fixer') && eligibleMembers.length > 1) {
+        const seed = String(task?.id || task?.taskKey || task?.title || 'worker');
+        let hash = 0;
+        for (let i = 0; i < seed.length; i += 1) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+        selected = eligibleMembers[Math.abs(hash) % eligibleMembers.length];
+      }
       if (task) task.providerId = selected.providerId;
       return constrain(selected);
     }
