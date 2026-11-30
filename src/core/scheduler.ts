@@ -347,6 +347,26 @@ export class Scheduler {
     }
 
     if (outcome.blocked) {
+      const transient = /(超时|备用 Agent.*不可用|API\/执行超时|timeout|temporar|network|不可达)/i.test(outcome.summary || '');
+      const targetRepairCycles = Math.max(1, Number(task.maxRepairCycles || 3));
+      if (transient && Number(task.repairCycles || 0) < targetRepairCycles) {
+        const repairCycles = Number(task.repairCycles || 0) + 1;
+        this.store.updateTask(taskId, {
+          repairCycles,
+          maxAttempts: Math.max(Number(task.maxAttempts || 1), Number(task.attempts || 0) + 1),
+          blockedReason: undefined,
+          lastError: `自动修复：${outcome.summary}`,
+        });
+        this.store.setTaskStatus(taskId, 'Retrying', { lastError: `自动修复：${outcome.summary}` });
+        this.retryAt.set(taskId, Date.now() + Math.min(5000, 600 * repairCycles));
+        this.store.appendEvent('task_blocked_auto_retry', {
+          taskId,
+          projectId: task.projectId,
+          data: { repairCycles, reason: outcome.summary },
+        });
+        this.notify();
+        return;
+      }
       if (task.status === 'Running') {
         this.store.setTaskStatus(taskId, 'Blocked', {
           blockedReason: outcome.summary,
