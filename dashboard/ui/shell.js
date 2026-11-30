@@ -177,7 +177,6 @@
 
   const LEGACY_UNAVAILABLE = {
     '/memory.html': ['Agent 记忆', '/api/agent-memory'],
-    '/ideas.html': ['公共好点子', '/api/public-ideas'],
     '/liveware.html': ['小工具', '/api/liveware'],
     '/moments.html': ['Agent Moments', '/api/moments'],
     '/remote-access.html': ['局域网访问', '/api/remote-access'],

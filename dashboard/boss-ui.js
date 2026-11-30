@@ -3,7 +3,6 @@
   const items = [
     ['/group-chat.html', '群聊'],
     ['/usage.html', '消费'],
-    ['/ideas.html', '点子'],
     ['/settings.html', '设置'],
     ['/help.html', '帮助'],
   ];
