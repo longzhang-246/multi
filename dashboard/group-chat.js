@@ -2611,6 +2611,47 @@
       reloadActive().then(openRealInfo);
     });
   }
+  let startupProgressTimer = null;
+  function showStartupProgress() {
+    let panel = document.querySelector('#startupProgress');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'startupProgress';
+      panel.style.cssText = 'position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9999;width:min(430px,calc(100vw - 28px));background:#fff;border:1px solid #cfe3d7;border-radius:12px;padding:11px 13px 10px;box-shadow:0 14px 36px rgba(22,52,38,.18)';
+      panel.innerHTML = '<div style="display:flex;align-items:center;gap:7px;margin-bottom:7px"><span style="width:7px;height:7px;border-radius:50%;background:#2b7a58;box-shadow:0 0 8px #2b7a58;animation:cs-pulse 1.2s ease-in-out infinite"></span><b id="startupProgressTitle" style="font-size:11px;color:#2f5d46">正在启动任务</b><span id="startupProgressPct" style="margin-left:auto;font-size:9px;color:#7b9182">8%</span></div><div style="height:5px;border-radius:99px;background:#edf4ef;overflow:hidden"><i id="startupProgressBar" style="display:block;height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#4ae1ae);transition:width .45s ease"></i></div><div id="startupProgressText" style="margin-top:6px;font-size:9px;color:#7b9182">正在创建任务计划</div>';
+      document.body.appendChild(panel);
+    }
+    panel.style.display = 'block';
+    setStartupProgress(8, '正在创建任务计划');
+    const startedAt = Date.now();
+    clearInterval(startupProgressTimer);
+    startupProgressTimer = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const percent = Math.min(88, 8 + Math.round(elapsed / 260));
+      const text = elapsed < 3500 ? '正在创建任务计划' : elapsed < 9000 ? '正在分配 Agent 并准备工作区' : '任务已提交，等待首个执行事件';
+      setStartupProgress(percent, text);
+    }, 650);
+  }
+  function setStartupProgress(percent, text) {
+    const bar = document.querySelector('#startupProgressBar');
+    const pct = document.querySelector('#startupProgressPct');
+    const label = document.querySelector('#startupProgressText');
+    const title = document.querySelector('#startupProgressTitle');
+    if (bar) bar.style.width = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
+    if (pct) pct.textContent = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
+    if (label && text) label.textContent = text;
+    if (title && Number(percent) >= 100) title.textContent = '任务已启动';
+  }
+  function finishStartupProgress(delay) {
+    clearInterval(startupProgressTimer);
+    startupProgressTimer = null;
+    setStartupProgress(100, '任务已启动，正在加载进度');
+    setTimeout(() => {
+      const panel = document.querySelector('#startupProgress');
+      if (panel) panel.style.display = 'none';
+    }, Number(delay) || 900);
+  }
+
   async function startTaskFromChat() {
     const group = B.groups.find((item) => item.id === B.activeId);
     if (!group?.projectId) { B.toast('还没有项目群'); return; }
@@ -2634,6 +2675,8 @@
       : lastProposal ? String(lastProposal.text || '').slice(0, 700) : '当前还没有最终方案；本次将按目标重新生成任务计划。';
     const confirmed = await confirmStart(planSummary, goal);
     if (!confirmed) return;
+    showStartupProgress();
+    let startupOk = false;
     const button = document.querySelector('[data-start-plan]') || document.querySelector('#startTask');
     button.disabled = true; button.textContent = '正在启动…';
     try {
@@ -2648,7 +2691,13 @@
       await loadAll();
       B.render();
       scheduleRefresh();
+      startupOk = true;
+      finishStartupProgress(1400);
     } catch (error) {
+      clearInterval(startupProgressTimer);
+      startupProgressTimer = null;
+      const startupPanel = document.querySelector('#startupProgress');
+      if (startupPanel) startupPanel.style.display = 'none';
       B.toast('任务启动失败：' + error.message);
     } finally {
       button.disabled = false; button.textContent = '▶ 开始任务';
@@ -2672,28 +2721,50 @@
   const workspaceCodeCache = new Map();
   async function refreshWorkspaceCode(group, task) {
     if (codeScreenTaskId !== task.id) return false;
-    let listing;
+    const textFilePattern = /\.(?:html?|css|js|cjs|mjs|ts|tsx|jsx|json|md|txt|py|yml|yaml|xml|svg)$/i;
+    let sourceTask = task;
+    let sourceLabel = 'LIVE';
+    let listing = null;
     try {
       listing = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/files?taskId=' + encodeURIComponent(task.id));
-    } catch { return false; }
-    const allFiles = Array.isArray(listing.files) ? listing.files : [];
-    const candidates = allFiles.filter((file) => file.kind === 'file' && /\.(?:html?|css|js|cjs|mjs|ts|tsx|jsx|json|md|txt|py|yml|yaml|xml|svg)$/i.test(file.path)).slice(0, 4);
+    } catch { listing = null; }
+    let allFiles = Array.isArray(listing?.files) ? listing.files : [];
+    let candidates = allFiles.filter((file) => file.kind === 'file' && textFilePattern.test(file.path)).slice(0, 4);
+    if (!candidates.length) {
+      const latest = Object.values(group.tasks || {})
+        .filter((item) => item && item.id !== task.id && ['done', 'completed', 'merged', 'integrated'].includes(String(item.status || '').toLowerCase()))
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+      if (latest) {
+        try {
+          const fallbackListing = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/files?taskId=' + encodeURIComponent(latest.id));
+          const fallbackFiles = Array.isArray(fallbackListing?.files) ? fallbackListing.files : [];
+          const fallbackCandidates = fallbackFiles.filter((file) => file.kind === 'file' && textFilePattern.test(file.path)).slice(0, 4);
+          if (fallbackCandidates.length) {
+            sourceTask = latest;
+            sourceLabel = 'LATEST';
+            listing = fallbackListing;
+            allFiles = fallbackFiles;
+            candidates = fallbackCandidates;
+          }
+        } catch { /* keep waiting state */ }
+      }
+    }
     if (!candidates.length) return false;
     const chunks = [];
     let lineCount = 0;
     for (const file of candidates) {
       if (lineCount >= 260) break;
-      const key = task.id + '|' + file.path;
+      const key = sourceTask.id + '|' + file.path;
       let entry = workspaceCodeCache.get(key);
       if (!entry || entry.size !== file.size || entry.modifiedAt !== file.modifiedAt) {
         try {
-          const detail = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/file?taskId=' + encodeURIComponent(task.id) + '&path=' + encodeURIComponent(file.path));
+          const detail = await api('/api/projects/' + encodeURIComponent(group.projectId) + '/file?taskId=' + encodeURIComponent(sourceTask.id) + '&path=' + encodeURIComponent(file.path));
           entry = { ...file, content: String(detail.content || '') };
           workspaceCodeCache.set(key, entry);
         } catch { continue; }
       }
       const contentLines = String(entry.content || '').split(/\r?\n/);
-      chunks.push('// ' + file.path + '  ·  ' + Number(file.size || 0).toLocaleString() + ' bytes  ·  LIVE');
+      chunks.push('// ' + file.path + '  ·  ' + Number(file.size || 0).toLocaleString() + ' bytes  ·  ' + sourceLabel);
       chunks.push(...contentLines.slice(0, 120));
       chunks.push('');
       lineCount += Math.min(contentLines.length, 120) + 2;
@@ -2708,7 +2779,7 @@
       pre.scrollTop = 0;
     }
     const meta = document.querySelector('#csMeta');
-    if (meta) meta.textContent = candidates.length + ' FILES · ' + lineCount + ' LINES · LIVE';
+    if (meta) meta.textContent = candidates.length + ' FILES · ' + lineCount + ' LINES · ' + sourceLabel;
     return true;
   }
 
