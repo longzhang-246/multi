@@ -2007,11 +2007,15 @@ export class AutonomousOrchestrator {
       const workspace = this.store.state.workspaces.find((item) => item.taskId === task.id && item.status === 'active');
       if (!workspace) continue;
       for (const claim of task.acceptance.expectedFiles || task.fileClaims || []) {
-        if (!/\.exe$/i.test(claim)) continue;
         const source = path.join(workspace.path, claim);
         try {
-          if (!fs.existsSync(source) || fs.statSync(source).size < 100 * 1024) continue;
-          if (fs.readFileSync(source).subarray(0, 2).toString('ascii') !== 'MZ') continue;
+          if (!fs.existsSync(source) || !fs.statSync(source).isFile()) continue;
+          if (/\.exe$/i.test(claim)) {
+            if (fs.statSync(source).size < 100 * 1024) continue;
+            if (fs.readFileSync(source).subarray(0, 2).toString('ascii') !== 'MZ') continue;
+          } else if (/^(build|node_modules|\.git)\//i.test(claim)) {
+            continue;
+          }
           const target = path.join(project.rootPath, claim);
           fs.mkdirSync(path.dirname(target), { recursive: true });
           fs.copyFileSync(source, target);
