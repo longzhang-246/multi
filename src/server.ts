@@ -3889,10 +3889,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               if (finalRepair.issuesAfter.length) throw new PlanValidationError(finalRepair.issuesAfter, validated.id);
               // 规划器推荐的执行器属于自动分工，可以由同组备用成员接管。
               const implementationKeys = validated.tasks
-                .filter((task) => !/(打包|编译|构建|build|发布|pyinstaller)/i.test(task.title))
+                .filter((task) => !/(打包|编译|build|发布|pyinstaller)/i.test(task.title))
                 .map((task) => task.key);
               const normalizedTasks = validated.tasks.map((task) => {
-                const packaging = /(打包|编译|构建|build|发布|pyinstaller)/i.test(task.title);
+                const packaging = /(打包|编译|build|发布|pyinstaller)/i.test(task.title);
                 if (!packaging) return { ...task, providerLocked: testMode };
                 const dependsOn = task.dependsOn.length ? task.dependsOn : implementationKeys;
                 const dependencyClaims = validated.tasks
