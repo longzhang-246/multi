@@ -32,15 +32,16 @@
       <div><button class="btn primary" type="submit">保存分类</button> <button class="btn" type="button" data-delete>删除空分类</button></div>
     </form>
     <form class="category-form" data-project-form>
-      <label>项目<select data-project></select></label>
+      <label>项目<select data-project multiple size="6" aria-label="选择要迁移的项目（可多选）"></select></label>
       <label>移到分类<select data-destination></select></label>
-      <div><button class="btn primary" type="submit" data-move>移动项目</button></div>
+      <div><button class="btn primary" type="submit" data-move>迁移所选项目</button></div>
     </form>
     <p id="projectCategoryStatus" role="status"></p>
   </div>`;
   document.body.append(dialog);
 
   const field = (name) => dialog.querySelector('[data-' + name + ']');
+  const selectedProjectIds = () => [...field('project').selectedOptions].map(option => option.value).filter(Boolean);
   const status = dialog.querySelector('#projectCategoryStatus');
   function categoryLabel(category) {
     const parent = navigation.categories.find(item => item.id === category.parentId);
@@ -63,14 +64,19 @@
   }
 
   function updateDestination() {
+    const projectIds = selectedProjectIds();
+    const assigned = [...new Set(projectIds.map(id => navigation.assignments[id] || ''))];
     fillOptions(field('destination'), [['', '未分类'], ...navigation.categories.map(category => [category.id, categoryLabel(category)])],
-      navigation.assignments[field('project').value]);
-    field('move').disabled = !field('project').value;
+      assigned.length === 1 ? assigned[0] : '');
+    field('move').disabled = projectIds.length === 0;
   }
 
   function refreshDialog(projectId, categoryId) {
     fillOptions(field('edit'), [['', '新建分类'], ...navigation.categories.map(category => [category.id, categoryLabel(category)])], categoryId);
     fillOptions(field('project'), visibleProjects.filter(project => project.projectId).map(project => [project.id, project.name]), projectId);
+    if (projectId) {
+      for (const option of field('project').options) option.selected = option.value === projectId;
+    }
     updateCategoryFields();
     updateDestination();
   }
@@ -153,23 +159,25 @@
     const category = { id, name, parentId };
     if (index === -1) categories.push(category);
     else categories[index] = category;
-    void save({ ...navigation, categories }, '已保存分类', () => refreshDialog(field('project').value, id));
+    void save({ ...navigation, categories }, '已保存分类', () => refreshDialog(selectedProjectIds()[0], id));
   });
   field('delete').addEventListener('click', () => {
     const id = field('edit').value;
     if (!id || field('delete').disabled) return;
     void save({ ...navigation, categories: navigation.categories.filter(category => category.id !== id) },
-      '已删除空分类', () => refreshDialog(field('project').value));
+      '已删除空分类', () => refreshDialog(selectedProjectIds()[0]));
   });
   field('project-form').addEventListener('submit', event => {
     event.preventDefault();
-    const projectId = field('project').value;
-    if (!projectId) return;
+    const projectIds = selectedProjectIds();
+    if (!projectIds.length) return;
     const assignments = { ...navigation.assignments };
     const categoryId = field('destination').value;
-    if (categoryId) assignments[projectId] = categoryId;
-    else delete assignments[projectId];
-    void save({ ...navigation, assignments }, '已移动项目', () => refreshDialog(projectId, field('edit').value));
+    for (const projectId of projectIds) {
+      if (categoryId) assignments[projectId] = categoryId;
+      else delete assignments[projectId];
+    }
+    void save({ ...navigation, assignments }, `已迁移 ${projectIds.length} 个项目`, () => refreshDialog(projectIds[0], field('edit').value));
   });
 
   window.projectNavigation = {
