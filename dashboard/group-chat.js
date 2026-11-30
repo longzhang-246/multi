@@ -2617,7 +2617,7 @@
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'startupProgress';
-      panel.style.cssText = 'position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9999;width:min(430px,calc(100vw - 28px));background:#fff;border:1px solid #cfe3d7;border-radius:12px;padding:11px 13px 10px;box-shadow:0 14px 36px rgba(22,52,38,.18)';
+      panel.style.cssText = 'position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:9999;width:min(430px,calc(100vw - 28px));background:#fff;border:1px solid #cfe3d7;border-radius:12px;padding:11px 13px 10px;box-shadow:0 14px 36px rgba(22,52,38,.18)';
       panel.innerHTML = '<div style="display:flex;align-items:center;gap:7px;margin-bottom:7px"><span style="width:7px;height:7px;border-radius:50%;background:#2b7a58;box-shadow:0 0 8px #2b7a58;animation:cs-pulse 1.2s ease-in-out infinite"></span><b id="startupProgressTitle" style="font-size:11px;color:#2f5d46">正在启动任务</b><span id="startupProgressPct" style="margin-left:auto;font-size:9px;color:#7b9182">8%</span></div><div style="height:5px;border-radius:99px;background:#edf4ef;overflow:hidden"><i id="startupProgressBar" style="display:block;height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#4ae1ae);transition:width .45s ease"></i></div><div id="startupProgressText" style="margin-top:6px;font-size:9px;color:#7b9182">正在创建任务计划</div>';
       document.body.appendChild(panel);
     }
@@ -2688,11 +2688,22 @@
       }
       group.pendingPlan = null;
       localStorage.removeItem(`mdcPendingPlan:${group.projectId}`);
+      B.toast('启动请求已发送，正在创建任务…');
       await loadAll();
       B.render();
       scheduleRefresh();
+      const waitUntil = Date.now() + 30000;
+      let taskVisible = false;
+      while (Date.now() < waitUntil) {
+        const current = B.groups.find((item) => item.id === group.id);
+        if (current && Object.keys(current.tasks || {}).length) { taskVisible = true; break; }
+        setStartupProgress(88, '任务已提交，等待调度器派出第一个 Agent');
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await loadAll();
+        B.render();
+      }
       startupOk = true;
-      finishStartupProgress(1400);
+      finishStartupProgress(taskVisible ? 600 : 1800);
     } catch (error) {
       clearInterval(startupProgressTimer);
       startupProgressTimer = null;
