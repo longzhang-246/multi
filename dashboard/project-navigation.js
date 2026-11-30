@@ -33,6 +33,7 @@
     </form>
     <form class="category-form" data-project-form>
       <label>项目<select data-project multiple size="6" aria-label="选择要迁移的项目（可多选）"></select></label>
+      <label style="display:flex;align-items:center;gap:7px;font-weight:400;color:#4b5563;font-size:12px"><input type="checkbox" data-unclassified-only style="width:auto">只看未分类（默认列表已标注每个项目的当前分类）</label>
       <label>移到分类<select data-destination></select></label>
       <div><button class="btn primary" type="submit" data-move>迁移所选项目</button></div>
     </form>
@@ -46,6 +47,11 @@
   function categoryLabel(category) {
     const parent = navigation.categories.find(item => item.id === category.parentId);
     return parent ? parent.name + ' / ' + category.name : category.name;
+  }
+
+  function projectOptionLabel(project) {
+    const category = navigation.categories.find(item => item.id === navigation.assignments[project.id]);
+    return (category ? categoryLabel(category) : '未分类') + ' · ' + project.name;
   }
 
   function fillOptions(select, options, selected) {
@@ -73,7 +79,10 @@
 
   function refreshDialog(projectId, categoryId) {
     fillOptions(field('edit'), [['', '新建分类'], ...navigation.categories.map(category => [category.id, categoryLabel(category)])], categoryId);
-    fillOptions(field('project'), visibleProjects.filter(project => project.projectId).map(project => [project.id, project.name]), projectId);
+    const onlyUnclassified = Boolean(field('unclassified-only')?.checked);
+    const projects = visibleProjects.filter(project => project.projectId)
+      .filter(project => !onlyUnclassified || !navigation.assignments[project.id]);
+    fillOptions(field('project'), projects.map(project => [project.id, projectOptionLabel(project)]), projectId);
     if (projectId) {
       for (const option of field('project').options) option.selected = option.value === projectId;
     }
@@ -148,6 +157,7 @@
   field('close').addEventListener('click', () => dialog.close());
   field('edit').addEventListener('change', updateCategoryFields);
   field('project').addEventListener('change', updateDestination);
+  field('unclassified-only').addEventListener('change', () => refreshDialog(selectedProjectIds()[0], field('edit').value));
   field('category-form').addEventListener('submit', event => {
     event.preventDefault();
     const id = field('edit').value || crypto.randomUUID();
