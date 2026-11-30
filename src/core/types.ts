@@ -152,6 +152,9 @@ export interface Task {
   inputHash: string;
   title: string;
   description: string;
+  /** Frozen user requirement; members may not rewrite it. */
+  requirement?: string;
+  requirementVersion?: string;
   role: AgentRole;
   status: TaskStatus;
   priority: number;

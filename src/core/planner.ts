@@ -292,6 +292,8 @@ export class DynamicPlanner {
           .digest('hex'),
         title: draft.title,
         description: draft.description + requirementText,
+        requirement: plan.goal,
+        requirementVersion: plan.id,
         role: draft.role,
         status: 'Pending' as const,
         dependsOn: draft.dependsOn.map((key) => ids.get(key)).filter((value): value is string => Boolean(value)),

@@ -968,8 +968,13 @@ export class AgentRuntime {
   }
 
   private buildPrompt(task: Task, agent?: Agent): string {
-    const rules = task.ruleContext
-      ? ['', '必须先遵守以下 ACTIVE 工程规则；违规会被自动阻断：', clipText(task.ruleContext, TOKEN_BUDGET.ruleContextChars)]
+    const safeRuleContext = String(task.ruleContext || '')
+      .split('\n')
+      .filter((line) => !/\]\s*经验[:：]/.test(line))
+      .join('\n')
+      .trim();
+    const rules = safeRuleContext
+      ? ['', '必须先遵守以下 ACTIVE 工程规则；违规会被自动阻断：', clipText(safeRuleContext, TOKEN_BUDGET.ruleContextChars)]
       : [];
     const tone: Record<string, string> = {
       planner: '果断、直接、有担当：负责拍板和承担结果，不搞平等投票。',
@@ -995,6 +1000,8 @@ export class AgentRuntime {
       : [];
     return [
       `目标：${task.title}`,
+      `用户原始冻结需求（不可被成员改写）：${task.requirement || '未记录；以任务描述为唯一范围'}`,
+      `需求版本：${task.requirementVersion || 'legacy'}`,
       clipText(task.description, TOKEN_BUDGET.descriptionChars),
       `允许修改：${task.fileClaims.join(', ')}`,
       `验收：${clipText(task.acceptance.display, 500)}`,

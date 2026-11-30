@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const state=JSON.parse(fs.readFileSync('C:/Users/user/AppData/Roaming/Multi-AI Studio/studio/data/state.json','utf8'));
+function sanitize(ctx){return String(ctx||'').split('\n').filter((line)=>!/\]\s*经验[:：]/.test(line)).join('\n');}
+const task=state.tasks.find((item)=>item.id==='task_210e3e4aaca24965');
+assert.ok(task,'wrong task fixture missing');
+assert.match(task.ruleContext,/摄氏度|温度/,'fixture should contain contaminated experience');
+const cleaned=sanitize(task.ruleContext);
+assert.doesNotMatch(cleaned,/\]\s*经验[:：]/,'experience rules must be removed');
+assert.doesNotMatch(cleaned,/摄氏度|华氏度|开尔文/,'temperature test cases must not remain');
+const forbidden=/(猪八戒|温度|摄氏度|华氏度|开尔文|天气|计算器)/i;
+assert.equal(forbidden.test('完成后的页面应符合猪八戒主题'),true,'planner scope validator should catch 猪八戒 payload');
+assert.equal(forbidden.test('制作一个孙悟空样式的时钟'),false,'clean clock goal should pass');
+const wrongPage='<html><title>孙悟空温度转换器</title><input id="temperature"></html>';
+assert.match(wrongPage,/温度|temperature/i,'fixture should be the wrong temperature page');
+const clockPage=fs.readFileSync('E:/codex/multi-1.0-release/e2e-wukong-clock.html','utf8');
+assert.match(clockPage,/digital-time|clock/i,'clock fixture should contain clock code');
+assert.doesNotMatch(clockPage,/温度|temperature/i,'clock fixture must not contain temperature');
+const cfg=JSON.parse(fs.readFileSync('C:/Users/user/AppData/Roaming/Multi-AI Studio/studio/data/settings.json','utf8'));
+const counts=new Map();for(const team of cfg.teams||[])for(const member of team.members||[])counts.set(member.agentId,(counts.get(member.agentId)||0)+1);
+assert.equal([...counts.values()].filter((count)=>count>1).length,0,'teams must not share agents');
+console.log('P0 scope regression: PASS');

@@ -175,7 +175,7 @@ const SEED_RULES: Array<Pick<EngineeringRule, 'key' | 'name' | 'content' | 'appl
   { key: 'scope-fidelity', name: '严格按用户需求交付，禁止夹带', content: '只实现用户明确要求的功能和本任务描述。禁止添加用户未要求的模块、页面、按钮、文案或功能。缺少核心功能、或者多出无关模块，均判为失败。', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
   { key: 'group-isolation', name: '每个项目群必须独立', content: '每个项目群必须拥有自己的 Agent、方案、消息、任务、工作区和交付文件；新群不得复用旧群 Agent，也不得读取或夹带其他群的产物。', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
   { key: 'functional-acceptance', name: '验收必须验证真实核心功能', content: '验收必须实际执行用户要求的功能并断言结果。只检查文件存在、页面能打开、测试命令退出码为 0，不能算通过。核心功能未实际运行或结果不正确，必须失败。', appliesTo: ['reviewer', 'integrator', 'worker'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
-  { key: 'no-cross-group-artifacts', name: '交付物不得来自其他群或历史项目', content: '交付文件只能来自当前项目群的任务工作区。禁止复制其他群、旧项目或模板中的页面、温度换算、计算器等无关产物。', appliesTo: ['worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
+  { key: 'no-cross-group-artifacts', name: '交付物不得来自其他群或历史项目', content: '交付文件只能来自当前项目群的任务工作区。禁止复制其他群、旧项目或模板中的页面、无关模块等无关产物。', appliesTo: ['worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
 ];
 
 export class EngineeringRuleCenter {
@@ -534,13 +534,8 @@ export class EngineeringRuleCenter {
       .sort((a, b) => b.score - a.score || a.r.key.localeCompare(b.r.key))
       .slice(0, Math.max(1, input.limit || 8)).map((x) => x.r);
     // 经验区是全局大脑：不按当前项目/角色过滤，所有模型都读取最近的高价值经验。
-    const sharedExperience = this.data.rules
-      .filter((r) => r.state === 'ACTIVE' && r.enforced && r.key.startsWith('experience:'))
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, 5);
-    for (const rule of sharedExperience) {
-      if (!relevant.some((item) => item.ruleId === rule.ruleId)) relevant.push(rule);
-    }
+    // Do not inject cross-project experience rules into task execution context.
+
     for (const rule of relevant) {
       this.data.reads.push({ id: newId('read'), ruleId: rule.ruleId, taskId: input.taskId, runId: input.runId, projectId: input.projectId, stage: input.stage || 'planner', provider: input.provider, version: rule.version, at: nowIso() });
     }
