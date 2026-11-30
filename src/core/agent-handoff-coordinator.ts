@@ -8,6 +8,7 @@ import { BudgetManager } from './budget-manager';
 export interface TakeoverResult {
   recovered: boolean;
   paused?: boolean;
+  retryScheduled?: boolean;
   mode: 'cross_model' | 'same_model_retry' | 'none';
   reason: string;
   handoff?: Handoff;
@@ -217,6 +218,26 @@ export class AgentHandoffCoordinator {
 
     if (!fallback) {
       const reason = `所有备用 Agent 均不可用: ${classification.reason}`;
+      const transient = /(超时|timeout|网络|不可用|API\/执行超时|不是合法 JSON|语法无效|write_files)/i.test(`${reason} ${outcome.summary || ''}`);
+      const repairCycles = Number(task.repairCycles || 0);
+      const maxRepairCycles = Math.max(1, Number(task.maxRepairCycles || 3));
+      if (transient && repairCycles < maxRepairCycles) {
+        this.store.updateTask(task.id, {
+          repairCycles: repairCycles + 1,
+          attempts: 0,
+          maxAttempts: Math.max(Number(task.maxAttempts || 1) + 1, 2),
+          blockedReason: undefined,
+          lastError: `自动修复：${reason}`,
+          takeoverCount: count + 1,
+        });
+        this.store.setTaskStatus(task.id, 'Ready');
+        this.store.appendEvent('handoff_auto_retry', {
+          taskId: task.id,
+          projectId: task.projectId,
+          data: { repairCycles: repairCycles + 1, reason, handoffId: handoff.id },
+        });
+        return { recovered: false, retryScheduled: true, mode: 'none', reason, handoff, checkpoint };
+      }
       this.store.updateTask(task.id, {
         blockedReason: reason,
         lastError: reason,

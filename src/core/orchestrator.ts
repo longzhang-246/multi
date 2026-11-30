@@ -532,7 +532,7 @@ export class AutonomousOrchestrator {
                   outcome.summary = result.reason;
                 }
               }
-              return result.recovered || (Boolean(this.options.fallbackAgent) && result.paused === true);
+              return result.recovered || result.retryScheduled === true || (Boolean(this.options.fallbackAgent) && result.paused === true);
             }
           : undefined,
       },
