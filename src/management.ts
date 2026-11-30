@@ -18,7 +18,7 @@ function matches(query: URLSearchParams, ...fields: Array<string | undefined>): 
 }
 
 export function pageRows<T>(rows: T[], query: URLSearchParams) {
-  const size = Math.max(1, Math.min(50, Math.floor(Number(query.get('size')) || 12)));
+  const size = Math.max(1, Math.min(500, Math.floor(Number(query.get('size')) || 12)));
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const page = Math.max(1, Math.min(pages, Math.floor(Number(query.get('page')) || 1)));
   return { items: rows.slice((page - 1) * size, page * size), total: rows.length, page, pages };

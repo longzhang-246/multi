@@ -580,7 +580,7 @@
   }
   B.clearProjectTasks = clearProjectTasks;
   async function loadAll() {
-    const [settingsResponse, projectsResponse] = await Promise.all([api('/api/settings'), api('/api/projects?size=50')]);
+    const [settingsResponse, projectsResponse] = await Promise.all([api('/api/settings'), api('/api/projects?size=500')]);
     settings = {
       ...settingsResponse,
       ...(settingsResponse.settings || {}),
