@@ -2051,7 +2051,7 @@
     panel.innerHTML = providers.length
       ? `<div class="usage-models" style="border-top:0;padding-top:0">${providers.map((item) => `<div class="usage-model" style="align-items:center"><span style="display:flex;align-items:center;gap:6px;min-width:0"><img src="${esc(providerLogo(item.provider))}" alt="" style="width:24px;height:24px;object-fit:contain;border:1px solid #e4eee8;border-radius:7px;background:#fff;padding:2px;flex:none"><span style="min-width:0"><b style="display:block;color:#42614f;font-size:10px">${esc(item.provider)}</b><small style="display:block;font-size:8px;color:#91a397;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([...item.models].join(' / '))}</small></span></span><b style="text-align:right;font-size:9px"><span style="color:#2b6b4d">今日 ${amount(item, true)}</span><small style="display:block;color:#91a397;font-size:8px">项目 ${amount(item, false)}</small></b></div>`).join('')}</div>`
       : '<div class="usage-global">本群还没有模型调用记录</div>';
-    panel.insertAdjacentHTML('beforeend', '<div class="usage-global">金额单位与顶部服务商一致；人民币按 $1 ≈ ¥7.2 估算，积分/免费额度不折成人民币</div>');
+    panel.insertAdjacentHTML('beforeend', '<div class="usage-global">金额单位与顶部服务商一致；人民币按 $1 ≈ ¥7.2 估算，积分/免费额度不折成人民币</div><div style="margin-top:7px"><a href="/usage.html" style="display:inline-block;border:1px solid #cfe3d7;border-radius:6px;background:#eef8f2;color:#2c6b4f;padding:4px 8px;font-size:9px;font-weight:700;text-decoration:none">查看全部群总统计 →</a></div>');
   }
 
   function agentScoreData(group) {
@@ -2509,6 +2509,9 @@
     })();
   }
   function hardenUi() {
+    const usageSection = document.querySelector('#usageSection');
+    const codeScreen = document.querySelector('#codeScreen');
+    if (usageSection && codeScreen) codeScreen.insertAdjacentElement('afterend', usageSection);
     installUiFixes();
     installAgentScorePanel();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
@@ -3010,4 +3013,74 @@
     if (event.target?.id === 'brainSwitch') openDialog();
     if (event.target?.id === 'brainSave') save();
   });
+})();
+
+/* QUOTA_BUTTON_PANEL: real quota dialog for the group header. */
+(() => {
+  'use strict';
+  let dialog = null;
+
+  async function token() {
+    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
+  }
+
+  async function getQuotas(refresh) {
+    const headers = {};
+    const t = await token();
+    if (t) headers['x-mdc-token'] = t;
+    const response = await fetch('/api/quotas?' + (refresh ? 'refresh=1&' : '') + '_=' + Date.now(), { headers, cache: 'no-store' });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.error || body?.message || ('HTTP ' + response.status));
+    return body?.quotas?.providers || [];
+  }
+
+  function ensureDialog() {
+    if (dialog) return dialog;
+    dialog = document.createElement('dialog');
+    dialog.id = 'quotaDialog';
+    dialog.innerHTML = '<div class="dialog" style="width:min(620px,calc(100vw - 26px))"><div class="dialog-head"><div><h2>额度面板</h2><p>读取各服务商的真实余额/额度；手动额度会标为“手动”。</p></div><button class="x" type="button" data-quota-close aria-label="关闭">×</button></div><div id="quotaDialogBody" style="display:grid;gap:7px;max-height:420px;overflow:auto;padding:2px"><div class="empty">正在读取…</div></div><div class="dialog-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="quotaDialogRefresh" type="button">刷新</button><a class="btn" href="/usage.html" style="text-decoration:none">查看总统计</a><button class="btn" data-quota-close type="button">关闭</button></div></div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target.closest('[data-quota-close]')) dialog.close();
+    });
+    dialog.querySelector('#quotaDialogRefresh').addEventListener('click', () => load(true));
+    return dialog;
+  }
+
+  async function load(refresh) {
+    const body = dialog?.querySelector('#quotaDialogBody');
+    if (!body) return;
+    body.innerHTML = '<div class="empty" style="padding:10px">正在读取额度（实时查询，约 10–20 秒）…</div>';
+    try {
+      const providers = await getQuotas(refresh);
+      let enabledNames = null;
+      try {
+        const settingsResponse = await fetch('/api/settings', { headers: { 'x-mdc-token': await token() }, cache: 'no-store' });
+        const settingsBody = await settingsResponse.json();
+        enabledNames = new Set((settingsBody.settings?.providers || []).filter((provider) => provider.enabled).map((provider) => provider.name));
+      } catch { /* keep all providers when settings unavailable */ }
+      const visibleProviders = enabledNames ? providers.filter((provider) => enabledNames.has(provider.name)) : providers;
+      body.innerHTML = visibleProviders.length ? visibleProviders.map((provider) => {
+        const tone = provider.ok ? '#2b6b4d' : (provider.manualRequired ? '#9a6a2f' : '#a05247');
+        const label = provider.label || (provider.ok ? '可用' : '不可用');
+        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e0ece4;border-radius:8px;background:#fbfdfb"><span style="font-size:16px">●</span><div style="min-width:0;flex:1"><b style="display:block;font-size:12px;color:#2f5d46">' + esc(provider.name || '服务商') + '</b><small style="display:block;font-size:10px;color:#7b9182">' + esc(provider.manualRequired ? '积分接口未连接：需调试模式启动 WorkBuddy' : label) + '</small></div><b style="font-size:11px;color:' + tone + '">' + (provider.manualRequired ? '需调试' : (provider.ok ? '在线' : '不可用')) + '</b></div>';
+      }).join('') + (visibleProviders.some((provider) => provider.manualRequired) ? '<div class="empty" style="padding:2px 4px;text-align:left;font-size:10px;color:#7b9182">WorkBuddy 需用 --remote-debugging-port=9333 启动才能读取积分；否则只能手动。</div>' : '') : '<div class="empty" style="padding:10px">暂无服务商额度数据</div>';
+    } catch (error) {
+      body.innerHTML = '<div class="empty" style="padding:10px;color:#a05247">额度读取失败：' + esc(error.message || error) + '</div>';
+    }
+  }
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target?.closest?.('#quotaBtn');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    ensureDialog();
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    load(false);
+  }, true);
 })();

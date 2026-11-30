@@ -184,17 +184,17 @@ kbd{font:10px/1.3 inherit;color:#607a69;background:#fbfdfb;border:1px solid #d3e
 .cs-video-btn{cursor:pointer;border:1px solid rgba(74,225,174,.28);border-radius:6px;padding:2px 5px;color:#8ad6bb;font-size:8px;letter-spacing:.08em;background:rgba(74,225,174,.06)}
 .cs-video-btn:hover{color:#d7ffed;border-color:rgba(74,225,174,.65);background:rgba(74,225,174,.14)}
 .cs-body{position:relative;height:190px;overflow:hidden;background:#000}
-.cs-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62;filter:saturate(1.25) contrast(1.08) brightness(.72);z-index:0}
-.cs-video-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.58),rgba(0,0,0,.18) 62%,rgba(0,0,0,.46))}
+.cs-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;filter:saturate(1.08) contrast(1.02) brightness(1.04);z-index:0}
+.cs-video-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.30),rgba(0,0,0,.04) 58%,rgba(0,0,0,.18))}
 .cs-idle{position:absolute;inset:-20%;z-index:2;pointer-events:none;background:
 radial-gradient(circle at 20% 30%,rgba(74,225,174,.18),transparent 30%),
 radial-gradient(circle at 78% 68%,rgba(47,142,255,.14),transparent 32%),
 repeating-linear-gradient(115deg,rgba(74,225,174,.045) 0 1px,transparent 1px 9px);
 background-size:140% 140%,150% 150%,100% 100%;animation:cs-idle-drift 14s ease-in-out infinite alternate}
 .cs-idle:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(74,225,174,.09),transparent);transform:translateX(-100%);animation:cs-idle-sweep 7s linear infinite}
-.cs-body pre{position:relative;z-index:4;margin:0;padding:11px 13px 18px;height:100%;overflow:hidden;background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.48) 68%,rgba(0,0,0,.24));font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:11px;line-height:1.6;color:#eafff4;text-shadow:0 0 8px rgba(74,225,174,.28),0 1px 2px #000;white-space:pre;tab-size:2;scrollbar-width:none}
+.cs-body pre{position:relative;z-index:4;margin:0;padding:11px 13px 18px;height:100%;overflow:hidden;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.25) 68%,rgba(0,0,0,.10));font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:11px;line-height:1.6;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000,0 0 8px rgba(0,0,0,.9);white-space:pre;tab-size:2;scrollbar-width:none}
 .cs-body pre::-webkit-scrollbar{display:none}
-.cs-body pre .cs-dim{color:#477f69}.cs-body pre .cs-add{color:#7dffc7}.cs-body pre .cs-del{color:#ff9d8a}.cs-body pre .cs-hunk{color:#66b7ff}
+.cs-body pre .cs-dim{color:rgba(255,255,255,.82)}.cs-body pre .cs-add{color:#fff;font-weight:700}.cs-body pre .cs-del{color:#fff;text-decoration:line-through;opacity:.75}.cs-body pre .cs-hunk{color:#fff;font-weight:700}
 .cs-scan{position:absolute;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px);mix-blend-mode:screen;opacity:.42}
 .cs-scan:after{content:"";position:absolute;left:0;right:0;height:38%;background:linear-gradient(180deg,transparent,rgba(74,225,174,.1),transparent);animation:cs-scan 4.5s linear infinite}
 .cs-glow{position:absolute;inset:auto 0 0;z-index:5;height:55px;background:linear-gradient(0deg,rgba(74,225,174,.12),transparent);pointer-events:none}
@@ -345,6 +345,14 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
 @media(prefers-reduced-motion:reduce){.transfer.play .plane,.transfer.play .receiver{animation:none!important}.bar i,.task-bar i,.inspector{transition:none!important}}
 #continuePlan[hidden]{display:none!important}
 .task-mode.start-task{background:var(--green);border-color:var(--green);color:#fff;font-weight:800;box-shadow:0 3px 9px rgba(29,107,77,.18)}.task-mode.start-task:hover{background:var(--green2)}.task-mode.start-task:disabled{opacity:.55}
+
+/* live-screen brightness */
+.code-screen{background:radial-gradient(circle at 18% 0%,rgba(74,225,174,.18),transparent 42%),linear-gradient(155deg,#0a2525,#0a1728 62%,#071018)!important}
+.cs-body{background:radial-gradient(circle at 28% 18%,#123a36,#0a1b26 58%,#061018)!important}
+.cs-video{opacity:.98!important;filter:saturate(1.14) contrast(1.02) brightness(1.16)!important}
+.cs-video-shade{background:linear-gradient(90deg,rgba(0,0,0,.20),rgba(0,0,0,.01) 58%,rgba(0,0,0,.10))!important}
+.cs-idle{background:linear-gradient(135deg,rgba(18,92,79,.92),rgba(19,55,92,.94) 62%,rgba(8,30,34,.96)),radial-gradient(circle at 20% 30%,rgba(74,225,174,.32),transparent 34%),radial-gradient(circle at 78% 68%,rgba(47,142,255,.24),transparent 36%),repeating-linear-gradient(115deg,rgba(120,255,214,.06) 0 1px,transparent 1px 9px)!important}
+.cs-body pre{background:linear-gradient(90deg,rgba(2,14,18,.32),rgba(2,14,18,.09) 68%,rgba(2,14,18,0))!important;color:#fff!important;text-shadow:0 1px 3px #000,0 0 2px #000,0 0 8px rgba(0,0,0,.85)!important}
 </style>
 <style>
 .project-caption{display:flex;justify-content:space-between;align-items:center;gap:6px}
@@ -411,7 +419,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
     <header class="chat-head">
       <div class="ident"><div class="composite head-av" id="headAv"></div><div class="head-copy"><div class="title-line"><h1 id="groupName">额度面板</h1></div><div class="subline" id="subline" style="display:none"></div></div></div>
       <select class="mobile-group-select" id="mobileGroupSelect" aria-label="切换项目群"></select>
-      <div class="head-actions"><button class="icon-btn" id="livePreviewToggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 实时预览</button><button class="icon-btn" id="projectSidebarToggle" type="button" aria-controls="projectSidebar" aria-expanded="true">◧ <span>收起项目栏</span></button><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="brainSwitch" type="button" title="切换当前群的大脑模型" aria-label="切换当前群的大脑模型" style="width:auto;padding:0 8px;font-size:10px;color:#6b4f9e;font-weight:750">🧠 大脑</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
+      <div class="head-actions"><button class="icon-btn" id="livePreviewToggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 实时预览</button><button class="icon-btn" id="projectSidebarToggle" type="button" aria-controls="projectSidebar" aria-expanded="true">◧ <span>收起项目栏</span></button><button class="icon-btn" id="usageOverviewBtn" type="button" title="全部项目群总消费统计" aria-label="打开全部项目群总消费统计" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750" onclick="location.href='/usage.html'">📊 总统计</button><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="brainSwitch" type="button" title="切换当前群的大脑模型" aria-label="切换当前群的大脑模型" style="width:auto;padding:0 8px;font-size:10px;color:#6b4f9e;font-weight:750">🧠 大脑</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
     </header>
     <div class="more-bar" id="moreMenu" hidden><button id="continueRound" type="button">🔁 继续一轮</button><button id="pushBtn" type="button">🔔 开启通知</button><a href="/moments.html">✨ Moments</a><a href="/agents.html">👤 Agent 主页</a><a href="/liveware.html">⚡ 小工具</a></div>
     <div class="context" id="context"></div>
@@ -454,7 +462,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
     <div class="step-card"><div class="step-top"><span class="pill" id="stepNo">第 4 / 5 步</span><span id="stepState">测试验证</span><span class="state" id="stepBadge">阻塞</span></div><h2 id="stepTitle">测试验证</h2><p id="stepSub">测试 Agent · DeepSeek V3.2</p><div class="bar"><i id="stepBar" style="width:60%"></i></div></div>
     <div class="steps" id="steps"></div>
     <div id="planLock" class="plan-lock"></div>
-    <div class="section" id="usageSection"><div class="section-head"><b>模型消耗</b><span>本群实际调用</span></div><div id="usageSummary"></div></div>
+    <div class="section" id="usageSection"><div class="section-head"><b>本群花费</b><span>本群实际调用</span></div><div id="usageSummary"></div></div>
     <div id="blocked"></div>
     <div class="section"><div class="section-head"><b>成员状态</b><span id="modelPulseState">待机</span><button id="refreshMemberStatus" type="button" title="刷新连接和额度状态">↻ 刷新</button></div><div id="modelPulse" class="pulse-stage"></div><div class="handoff" style="display:none"><div class="handoff-top"><b id="handoffTitle">审查 Agent → 测试 Agent</b><span id="handoffStatus">已接收</span></div><div class="transfer" id="transfer"><div class="endpoint" id="from"></div><div class="track"><svg class="plane"><use href="#i-send"></use></svg><span class="head">›</span><span class="flight">paper plane</span></div><div class="endpoint" id="to"></div></div><div class="handoff-meta"><span id="handoffNote"></span><b id="handoffTime"></b></div><div class="event" id="handoffEvent"></div></div></div>
     <div class="section" style="display:none"><div class="section-head"><b>本群模型</b><span id="modelCount"></span></div><div class="models" id="models"></div></div>
