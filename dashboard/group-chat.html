@@ -769,7 +769,7 @@ function renderTaskBoard(){
   tasks.forEach((task,index)=>{
     const member=findMember(task);
     const key=member?.id||task.agentName||('unassigned-'+index);
-    if(!groups.has(key))groups.set(key,{member,agent:member?.name||task.agentName||'未分配 Agent',model:member?.model||task.model||'未记录模型',role:(ROLES.find(r=>r[0]===task.role)||[])[2]||task.role||'成员',items:[]});
+    if(!groups.has(key)){const isIntegration=task.role==='integrator';groups.set(key,{member,agent:isIntegration?'系统集成':(member?.name||task.agentName||'未分配 Agent'),model:isIntegration?'本地 Git / 测试':(member?.model||task.model||'未记录模型'),role:(ROLES.find(r=>r[0]===task.role)||[])[2]||task.role||'成员',items:[]});}
     groups.get(key).items.push({no:index+1,status:stat(task.status)});
   });
   teamSection.style.display='';
