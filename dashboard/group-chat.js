@@ -616,9 +616,11 @@
     if (queueEntry) queueEntry.style.display = B.groups.some((group) => group.suggestion || group.leadership) ? 'block' : 'none';
     B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected');
     const savedActive = localStorage.getItem('mdcActiveGroup');
-    B.activeId = savedActive && B.groups.some((g) => g.id === savedActive)
-      ? savedActive
-      : (B.groups.some((g) => g.id === B.activeId) ? B.activeId : B.groups[0].id);
+    if (!B.groups.some((g) => g.id === B.activeId)) {
+      B.activeId = savedActive && B.groups.some((g) => g.id === savedActive)
+        ? savedActive
+        : B.groups[0].id;
+    }
     localStorage.setItem('mdcActiveGroup', B.activeId);
     if (mobileSelect) mobileSelect.value = B.activeId;
     B.render();
@@ -1186,8 +1188,12 @@
     const error = document.querySelector('#newError');
     if (!name) { error.textContent = '请先给项目群起一个名字。'; error.classList.add('show'); return; }
     try {
-      await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊' }) });
+      const created = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊' }) });
       document.querySelector('#newDialog').close();
+      if (created.project?.id) {
+        B.activeId = created.project.id;
+        localStorage.setItem('mdcActiveGroup', created.project.id);
+      }
       await loadAll();
       B.toast('项目群已创建');
     } catch (cause) {
@@ -1674,6 +1680,11 @@
       const team = teamResponse.team;
       const projectResponse = await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: '项目群聊', teamId: team.id, leadAgentId: brainAgent.id, ...(rootPath ? { rootPath, initGit } : {}) }) });
       document.querySelector('#newDialog').close();
+      const createdId = projectResponse.project?.id;
+      if (createdId) {
+        B.activeId = createdId;
+        localStorage.setItem('mdcActiveGroup', createdId);
+      }
       settings = await api('/api/settings');
       await loadAll();
       B.toast('项目群已创建 · ' + (projectResponse.project?.name || name));
