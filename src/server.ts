@@ -354,30 +354,6 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       settingsCenter.createProvider({ kind: 'custom', name: workBuddyName, baseUrl: workBuddyGateway.baseUrl, models: workBuddyModels }, workBuddyGateway.token);
     }
   }
-  const suggestionRoot = path.join(dataDir, 'suggestions');
-  fs.mkdirSync(suggestionRoot, { recursive: true });
-  const existingSuggestion = store.state.projects.find((project) => project.id === leadershipProjectId || project.projectType === leadershipProjectType || project.projectType === suggestionProjectType);
-  if (existingSuggestion) {
-    if (existingSuggestion.archived) store.restoreProject(existingSuggestion.id);
-    store.updateProject(existingSuggestion.id, {
-      name: '建议群 · 软件改进',
-      description: '接收其他群大脑提交的软件改进建议；只讨论方案，不修改软件源码，不派发代码任务。',
-      projectType: suggestionProjectType,
-      rootPath: suggestionRoot,
-    });
-  } else if (options.enableLeadershipGroup || process.env.MDC_LEADERSHIP_GROUP === '1') {
-    const team = settingsCenter.getDefaultTeam();
-    store.createProject({
-      id: leadershipProjectId,
-      name: '建议群 · 软件改进',
-      description: '接收其他群大脑提交的软件改进建议；只讨论方案，不修改软件源码，不派发代码任务。',
-      projectType: suggestionProjectType,
-      rootPath: suggestionRoot,
-      baseBranch: 'main',
-      teamId: team.id,
-      leadAgentId: team.members.find((member) => member.isLead)?.agentId,
-    });
-  }
   const manualPlans = new ManualPlanStore(dataDir, settingsCenter);
   const collaboration = new CollaborationStore(baseDir);
   const connectors = new ConnectorRegistry();
