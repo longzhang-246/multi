@@ -180,13 +180,26 @@ kbd{font:10px/1.3 inherit;color:#607a69;background:#fbfdfb;border:1px solid #d3e
 .cs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px 8px;color:#bfffe4;font-family:"Cascadia Code",Consolas,monospace;font-size:9px;letter-spacing:.1em;border-bottom:1px solid rgba(74,225,174,.14)}
 .cs-title{display:flex;align-items:center;gap:7px;min-width:0}.cs-title i{width:6px;height:6px;border-radius:50%;background:#4ae1ae;box-shadow:0 0 8px #4ae1ae;animation:cs-pulse 1.2s ease-in-out infinite;flex:none}.cs-title b{color:#4ae1ae;font-size:9px;letter-spacing:.18em;white-space:nowrap}.cs-title span{color:#8ad6bb;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #csClock{color:#5ab797;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cs-head-right{display:flex;align-items:center;gap:7px;flex:none}
+.cs-video-btn{cursor:pointer;border:1px solid rgba(74,225,174,.28);border-radius:6px;padding:2px 5px;color:#8ad6bb;font-size:8px;letter-spacing:.08em;background:rgba(74,225,174,.06)}
+.cs-video-btn:hover{color:#d7ffed;border-color:rgba(74,225,174,.65);background:rgba(74,225,174,.14)}
 .cs-body{position:relative;height:190px;overflow:hidden;background:linear-gradient(180deg,rgba(1,8,6,.72),rgba(5,20,15,.66))}
-.cs-body pre{margin:0;padding:10px 12px 16px;height:100%;overflow:hidden;font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:10px;line-height:1.55;color:#9bf7cf;text-shadow:0 0 6px rgba(74,225,174,.25);white-space:pre;tab-size:2;scrollbar-width:none}
+.cs-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.44;filter:saturate(1.25) contrast(1.08);z-index:0}
+.cs-idle{position:absolute;inset:-20%;z-index:1;pointer-events:none;background:
+radial-gradient(circle at 20% 30%,rgba(74,225,174,.18),transparent 30%),
+radial-gradient(circle at 78% 68%,rgba(47,142,255,.14),transparent 32%),
+repeating-linear-gradient(115deg,rgba(74,225,174,.045) 0 1px,transparent 1px 9px);
+background-size:140% 140%,150% 150%,100% 100%;animation:cs-idle-drift 14s ease-in-out infinite alternate}
+.cs-idle:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(74,225,174,.09),transparent);transform:translateX(-100%);animation:cs-idle-sweep 7s linear infinite}
+.cs-body pre{position:relative;z-index:2;margin:0;padding:10px 12px 16px;height:100%;overflow:hidden;background:linear-gradient(90deg,rgba(2,12,9,.34),transparent 72%);font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:10px;line-height:1.55;color:#9bf7cf;text-shadow:0 0 6px rgba(74,225,174,.25);white-space:pre;tab-size:2;scrollbar-width:none}
 .cs-body pre::-webkit-scrollbar{display:none}
 .cs-body pre .cs-dim{color:#477f69}.cs-body pre .cs-add{color:#7dffc7}.cs-body pre .cs-del{color:#ff9d8a}.cs-body pre .cs-hunk{color:#66b7ff}
-.cs-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.038) 0 1px,transparent 1px 3px);mix-blend-mode:screen;opacity:.5}
+.cs-scan{position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.038) 0 1px,transparent 1px 3px);mix-blend-mode:screen;opacity:.5}
 .cs-scan:after{content:"";position:absolute;left:0;right:0;height:38%;background:linear-gradient(180deg,transparent,rgba(74,225,174,.1),transparent);animation:cs-scan 4.5s linear infinite}
-.cs-glow{position:absolute;inset:auto 0 0;height:55px;background:linear-gradient(0deg,rgba(74,225,174,.1),transparent);pointer-events:none}
+.cs-glow{position:absolute;inset:auto 0 0;z-index:3;height:55px;background:linear-gradient(0deg,rgba(74,225,174,.1),transparent);pointer-events:none}
+.code-screen.has-video .cs-idle{opacity:.22}
+@keyframes cs-idle-drift{0%{transform:translate3d(-2%,-1%,0) scale(1.03)}50%{transform:translate3d(2%,2%,0) scale(1.08)}100%{transform:translate3d(-1%,3%,0) scale(1.04)}}
+@keyframes cs-idle-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
 .cs-foot{display:flex;justify-content:space-between;gap:6px;padding:7px 13px 9px;border-top:1px solid rgba(74,225,174,.12);font-family:"Cascadia Code",Consolas,monospace;font-size:8px;letter-spacing:.1em;color:#559c82}
 .cs-foot span:last-child{color:#4ae1ae}
 @keyframes cs-scan{0%{transform:translateY(-120%)}100%{transform:translateY(420%)}}
@@ -418,10 +431,10 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
 
   <aside class="inspector" id="inspector" aria-label="项目进展与分工">
     <div class="insp-top"><div class="insp-title"><svg class="ic"><use href="#i-doc"></use></svg>项目进展</div><button class="icon-btn" id="concurrencyBtn" type="button" hidden title="本群任务并发数" aria-label="设置本群任务并发数" style="width:auto;padding:0 7px;font-size:9px;gap:3px">并发 <b id="concurrencyValue">2</b></button><button class="icon-btn" id="inspClose" type="button" aria-label="关闭进展面板"><svg class="ic"><use href="#i-close"></use></svg></button></div>
-    <section id="codeScreen" class="code-screen" hidden aria-label="当前任务实时代码屏">
-      <div class="cs-head"><div class="cs-title"><i></i><b>LIVE CODE</b><span id="csTask">等待任务</span></div><span id="csClock">--:--:--</span></div>
-      <div class="cs-body"><pre id="csCode" aria-live="polite"></pre><div class="cs-scan"></div><div class="cs-glow"></div></div>
-      <div class="cs-foot"><span id="csMeta">STANDBY</span><span>SCROLL · LIVE</span></div>
+    <section id="codeScreen" class="code-screen" aria-label="常驻实时代码屏">
+      <div class="cs-head"><div class="cs-title"><i></i><b>LIVE CODE</b><span id="csTask">系统待机</span></div><div class="cs-head-right"><span id="csClock">--:--:--</span><label class="cs-video-btn" title="选择本地视频作为循环背景">视频<input id="csVideoInput" type="file" accept="video/*" hidden></label></div></div>
+      <div class="cs-body"><video id="csVideo" class="cs-video" muted loop playsinline></video><div id="csIdle" class="cs-idle"></div><pre id="csCode" aria-live="polite"></pre><div class="cs-scan"></div><div class="cs-glow"></div></div>
+      <div class="cs-foot"><span id="csMeta">STANDBY · BACKGROUND</span><span>SCROLL · LIVE</span></div>
     </section>
     <div id="deliverySummary" class="delivery-summary" style="display:none"></div>
     <div class="section" id="planSection" style="display:none">

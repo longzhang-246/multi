@@ -2705,18 +2705,35 @@
     }
   }
 
+  function showCodeIdle(section) {
+    section.hidden = false;
+    const title = document.querySelector('#csTask');
+    if (title) title.textContent = '系统待机';
+    const meta = document.querySelector('#csMeta');
+    if (meta) meta.textContent = 'STANDBY · BACKGROUND';
+    const pre = document.querySelector('#csCode');
+    if (pre) pre.innerHTML = '<span class="cs-dim">// SYSTEM STANDBY\n// 等待下一个任务...\n// 点击右上角“视频”可选择本地循环背景</span>';
+    const clock = document.querySelector('#csClock');
+    if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  }
+
   function renderCodeScreen() {
     const section = document.querySelector('#codeScreen');
     if (!section) return;
     const group = B.groups.find((item) => item.id === B.activeId);
-    const tasks = group ? currentRunTasks(group) : [];
-    const active = tasks.find((task) => ['running', 'testing', 'reviewing', 'repairing'].includes(String(task.status || '').toLowerCase()));
-    if (!active || !group?.projectId) {
+    if (!group?.projectId) {
       section.hidden = true;
       stopCodeScreen();
       return;
     }
     section.hidden = false;
+    const tasks = currentRunTasks(group);
+    const active = tasks.find((task) => ['running', 'testing', 'reviewing', 'repairing'].includes(String(task.status || '').toLowerCase()));
+    if (!active) {
+      stopCodeScreen();
+      showCodeIdle(section);
+      return;
+    }
     const title = document.querySelector('#csTask');
     if (title) title.textContent = active.title || '当前任务';
     if (codeScreenTaskId !== active.id) {
@@ -2730,7 +2747,8 @@
         const currentGroup = B.groups.find((item) => item.id === B.activeId);
         const currentTasks = currentGroup ? currentRunTasks(currentGroup) : [];
         const current = currentTasks.find((task) => ['running', 'testing', 'reviewing', 'repairing'].includes(String(task.status || '').toLowerCase()));
-        if (!currentGroup || !current) { section.hidden = true; stopCodeScreen(); return; }
+        if (!currentGroup) { section.hidden = true; stopCodeScreen(); return; }
+        if (!current) { stopCodeScreen(); showCodeIdle(section); return; }
         if (current.id !== codeScreenTaskId) {
           codeScreenTaskId = current.id;
           const t = document.querySelector('#csTask');
@@ -2750,6 +2768,30 @@
   }
 
   window.__mdcRenderCodeScreen = renderCodeScreen;
+
+  let csVideoObjectUrl = '';
+  const csVideoInput = document.querySelector('#csVideoInput');
+  if (csVideoInput) {
+    csVideoInput.addEventListener('change', () => {
+      const file = csVideoInput.files && csVideoInput.files[0];
+      if (!file) return;
+      if (!String(file.type || '').startsWith('video/')) {
+        B.toast('请选择视频文件');
+        return;
+      }
+      const video = document.querySelector('#csVideo');
+      const section = document.querySelector('#codeScreen');
+      if (!video) return;
+      if (csVideoObjectUrl) URL.revokeObjectURL(csVideoObjectUrl);
+      csVideoObjectUrl = URL.createObjectURL(file);
+      video.src = csVideoObjectUrl;
+      video.muted = true;
+      video.loop = true;
+      video.play().catch(() => null);
+      section?.classList.add('has-video');
+      B.toast('已载入本地视频背景');
+    });
+  }
 
   function confirmStart(planSummary, goal) {
     return new Promise((resolve) => {
