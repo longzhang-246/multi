@@ -1245,6 +1245,14 @@ export class AutonomousOrchestrator {
     return issues;
   }
 
+  private canFastFinalReview(tasks: Task[], diffs: string[], testPassed: boolean, plan: DevelopmentPlan): boolean {
+    if (!testPassed || tasks.length > 4) return false;
+    const lines = diffs.join('\n').split('\n').length;
+    if (lines > 320) return false;
+    if (this.goalFidelityIssues(plan, diffs.join('\n')).length) return false;
+    return tasks.every((task) => this.store.state.reviews.some((review) => review.taskId === task.id && review.approved));
+  }
+
   private async finalReview(projectId: string, state: RunState, plan: DevelopmentPlan, scopeTaskIds?: Set<string>): Promise<boolean> {
     if (!this.options.finalReview) return true;
     const tasks = this.ownTasks(projectId).filter(
@@ -1291,6 +1299,17 @@ export class AutonomousOrchestrator {
       [...this.store.state.testResults].reverse().find((result) => result.taskId === task.id)?.passed === true,
     );
     const provider = reviewer.provider || lastTask.provider;
+    if (this.canFastFinalReview(tasks, diffs, testPassed, plan)) {
+      const fastReview = {
+        id: newId('rv'), taskId: lastTask.id, reviewerAgentId: 'deterministic-fast',
+        reviewerProvider: 'scripted' as ProviderKind, reviewerModel: 'scope+tests',
+        reviewMode: 'single_model' as const, final: true, approved: true, issues: [], findings: [],
+        testPassed, changedFiles: [...changedFiles], createdAt: nowIso(),
+      };
+      this.store.addReview(fastReview); state.reviews.push(fastReview);
+      this.store.appendEvent('final_review_fast', { projectId, taskId: lastTask.id, data: { reason: 'small diff, tests + task reviews + scope gate passed', lines: diffs.join('\n').split('\n').length } });
+      return true;
+    }
     this.budget.preflightCall({ provider, taskId: lastTask.id });
     const finalTask = {
       ...lastTask,
