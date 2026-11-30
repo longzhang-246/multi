@@ -2900,3 +2900,115 @@
   document.querySelector('#mobileGroupSelect')?.addEventListener('change', (event) => { B.activeId = event.target.value; localStorage.setItem('mdcActiveGroup', B.activeId); B.render(); reloadActive(); });
   boot();
 })();
+
+/* PROJECT_BRAIN_SWITCH: per-project lead provider/model switch. */
+(() => {
+  'use strict';
+  const $ = (selector) => document.querySelector(selector);
+  let lastSettings = null;
+  let lastLead = null;
+
+  async function api(path, options = {}) {
+    let token = '';
+    try { token = (await window.mdcAuth?.getToken?.()) || ''; } catch { /* no token */ }
+    const headers = { ...(options.headers || {}) };
+    if (token) headers['x-mdc-token'] = token;
+    if (options.body && !headers['content-type']) headers['content-type'] = 'application/json';
+    let response = await fetch(path, { ...options, cache: 'no-store', headers });
+    if (response.status === 401 && window.mdcAuth?.refreshToken) {
+      const fresh = await window.mdcAuth.refreshToken();
+      if (fresh) { headers['x-mdc-token'] = fresh; response = await fetch(path, { ...options, cache: 'no-store', headers }); }
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.error || body?.message || 'HTTP ' + response.status);
+    return body;
+  }
+
+  function group() {
+    const B = window.__chatBridge;
+    return B?.groups?.find((item) => item.id === B.activeId) || B?.groups?.[0];
+  }
+
+  async function resolveLead() {
+    const current = group();
+    if (!current) throw new Error('没有当前项目群');
+    const response = await api('/api/settings');
+    const settings = response.settings || response;
+    lastSettings = settings;
+    let teamId = current.teamId;
+    if (!teamId) {
+      const projects = await api('/api/projects');
+      teamId = (projects.items || []).find((item) => item.id === current.id)?.teamId;
+    }
+    const team = (settings.teams || []).find((item) => item.id === teamId);
+    if (!team) throw new Error('当前群还没有团队配置');
+    const leadId = team.assignments?.planner?.primaryAgentId || team.members?.find((member) => member.isLead)?.agentId;
+    const lead = (settings.agents || []).find((item) => item.id === leadId);
+    if (!lead) throw new Error('当前群没有可用的大脑 Agent');
+    lastLead = lead;
+    return { lead, team, settings };
+  }
+
+  function providerOptions(settings) {
+    return (settings.providers || []).filter((provider) => provider.enabled && (provider.models || []).some((model) => model.enabled));
+  }
+
+  function fillModels(settings, providerId, selectedModelId) {
+    const provider = providerOptions(settings).find((item) => item.id === providerId);
+    const models = (provider?.models || []).filter((model) => model.enabled);
+    const select = $('#brainModel');
+    if (!select) return;
+    select.innerHTML = models.map((model) => '<option value="' + String(model.id).replace(/"/g, '&quot;') + '">' + String(model.name || model.modelId) + '</option>').join('');
+    if (selectedModelId && models.some((model) => model.id === selectedModelId)) select.value = selectedModelId;
+  }
+
+  async function openDialog() {
+    const dialog = $('#brainDialog');
+    if (!dialog) return;
+    try {
+      const { lead, settings } = await resolveLead();
+      const providers = providerOptions(settings);
+      const providerSelect = $('#brainProvider');
+      providerSelect.innerHTML = providers.map((provider) => '<option value="' + String(provider.id).replace(/"/g, '&quot;') + '">' + String(provider.name || provider.kind) + '</option>').join('');
+      const currentProvider = providers.find((provider) => provider.id === lead.providerId) || providers[0];
+      if (!currentProvider) throw new Error('没有已启用且带可用模型的 Provider');
+      providerSelect.value = currentProvider.id;
+      fillModels(settings, currentProvider.id, lead.modelId);
+      $('#brainHint').textContent = '当前大脑：' + lead.name + ' · ' + (currentProvider.name || currentProvider.kind);
+      providerSelect.onchange = () => fillModels(settings, providerSelect.value, '');
+      dialog.showModal();
+    } catch (error) {
+      window.__chatBridge?.toast?.('切换大脑失败：' + (error.message || error));
+    }
+  }
+
+  async function save() {
+    const dialog = $('#brainDialog');
+    const button = $('#brainSave');
+    if (!lastLead || !lastSettings) return;
+    const providerId = $('#brainProvider')?.value;
+    const modelId = $('#brainModel')?.value;
+    if (!providerId || !modelId) { window.__chatBridge?.toast?.('请选择 Provider 和模型'); return; }
+    button.disabled = true;
+    button.textContent = '切换中...';
+    try {
+      await api('/api/settings/agents/' + encodeURIComponent(lastLead.id), {
+        method: 'PATCH',
+        body: JSON.stringify({ providerId, modelId }),
+      });
+      dialog?.close();
+      window.__chatBridge?.toast?.('本群大脑已切换，下一轮生效');
+      if (window.__mdcRefresh) await window.__mdcRefresh();
+    } catch (error) {
+      window.__chatBridge?.toast?.('切换失败：' + (error.message || error));
+    } finally {
+      button.disabled = false;
+      button.textContent = '切换大脑';
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    if (event.target?.id === 'brainSwitch') openDialog();
+    if (event.target?.id === 'brainSave') save();
+  });
+})();
