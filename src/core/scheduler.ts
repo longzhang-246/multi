@@ -231,6 +231,13 @@ export class Scheduler {
       } else if (task.status === 'Retrying') {
         const at = this.retryAt.get(task.id) || 0;
         if (now >= at) this.store.setTaskStatus(task.id, 'Ready');
+      } else if (task.status === 'Blocked' && /调度停滞/.test(String(task.blockedReason || '')) &&
+        task.dependsOn.every((dependency) => byId.get(dependency)?.status === 'Completed')) {
+        this.store.setTaskStatus(task.id, 'Ready', { blockedReason: undefined, lastError: undefined });
+        this.store.appendEvent('task_dependency_unblocked', {
+          taskId: task.id, projectId: task.projectId,
+          data: { blockedReason: task.blockedReason },
+        });
       }
     }
   }
@@ -411,7 +418,7 @@ export class Scheduler {
         data: { attempt, delay, reason: outcome.summary },
       });
     } else {
-      const malformedOutput = /(不是合法 JSON|语法无效|Invalid or unexpected token|Unexpected token|write_files)/i.test(outcome.summary || '');
+      const malformedOutput = /(不是合法 JSON|语法无效|Invalid or unexpected token|Unexpected token|write_files|任务超时|timeout|API\/执行超时)/i.test(outcome.summary || '');
       const maxRepairCycles = Math.max(1, Number(task.maxRepairCycles || 3));
       if (malformedOutput && Number(task.repairCycles || 0) < maxRepairCycles) {
         const repairCycles = Number(task.repairCycles || 0) + 1;
