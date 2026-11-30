@@ -1003,6 +1003,7 @@ export class AgentRuntime {
       dependencies,
       context,
       ...personality,
+      '需求边界（最高优先级）：只实现用户明确要求和本任务描述；禁止添加未要求的模块、页面、按钮或功能；交付物只能来自当前项目群；缺少核心功能或夹带额外模块，必须判定失败。',
       ...rules,
     ].join('\n');
   }

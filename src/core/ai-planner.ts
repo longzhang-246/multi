@@ -104,6 +104,8 @@ export class DeepSeekPlanner {
 
   async plan(input: { project: Project; goal: string; scan: RepoScan }): Promise<DevelopmentPlan> {
     const prompt = [
+      '强制需求边界：只按用户目标规划，禁止添加用户未要求的模块、页面、按钮或功能；目标是时钟（例如孙悟空主题时钟）就不要规划温度换算、天气等额外模块。',
+      '必须规划独立验收任务；functionalCases 必须直接验证用户目标的核心行为，不能只验证文件存在或页面能打开。',
       `用户目标：${input.goal}`,
       `项目根目录：${input.project.rootPath}`,
       `技术栈/文件：${JSON.stringify(input.scan.languages)}`,
@@ -117,7 +119,7 @@ export class DeepSeekPlanner {
       `执行环境只允许这些本地命令：${allowedCommandNames().join('、')}。禁止假设可以运行 shell、powershell、curl、wget 或未列出的命令；需要打包 exe 时只使用 pyinstaller。若命令被权限拒绝，任务必须标记 blocked 并说明缺少权限，禁止重复尝试同一命令。`,
     ].join('\n');
     const result = await this.client.complete(
-      '你是 Strict JSON 软件开发规划器，只输出 JSON。',
+      '你是 Strict JSON 软件开发规划器，只输出 JSON。严格遵守用户需求边界，不添加未要求的功能。',
       prompt,
     );
     this.lastUsage = {

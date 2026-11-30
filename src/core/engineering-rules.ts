@@ -172,12 +172,28 @@ const SEED_RULES: Array<Pick<EngineeringRule, 'key' | 'name' | 'content' | 'appl
   { key: 'task-run-state', name: '父子任务和总 Run 状态必须正确', content: '父任务、子任务、Run 的 Completed/Failed/Blocked 状态必须一致，不能悬挂。', appliesTo: ['planner', 'worker', 'reviewer', 'integrator'], level: 'high', enforced: true, action: 'block', check: { type: 'manual' } },
   { key: 'no-duplicate-work', name: '不重复开发已经完成的功能', content: '开发前必须核对已有实现和报告，禁止重复开发已有功能。', appliesTo: ['planner', 'worker', 'fixer'], level: 'medium', enforced: true, action: 'warn', check: { type: 'manual' } },
   { key: 'pass-evidence', name: '每个 PASS 必须有真实证据', content: '每个 PASS 必须关联真实运行、测试输出、截图或文件证据，证据缺失不得标记 PASS。', appliesTo: ['worker', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
+  { key: 'scope-fidelity', name: '严格按用户需求交付，禁止夹带', content: '只实现用户明确要求的功能和本任务描述。禁止添加用户未要求的模块、页面、按钮、文案或功能。缺少核心功能、或者多出无关模块，均判为失败。', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
+  { key: 'group-isolation', name: '每个项目群必须独立', content: '每个项目群必须拥有自己的 Agent、方案、消息、任务、工作区和交付文件；新群不得复用旧群 Agent，也不得读取或夹带其他群的产物。', appliesTo: ['planner', 'worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
+  { key: 'functional-acceptance', name: '验收必须验证真实核心功能', content: '验收必须实际执行用户要求的功能并断言结果。只检查文件存在、页面能打开、测试命令退出码为 0，不能算通过。核心功能未实际运行或结果不正确，必须失败。', appliesTo: ['reviewer', 'integrator', 'worker'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
+  { key: 'no-cross-group-artifacts', name: '交付物不得来自其他群或历史项目', content: '交付文件只能来自当前项目群的任务工作区。禁止复制其他群、旧项目或模板中的页面、温度换算、计算器等无关产物。', appliesTo: ['worker', 'fixer', 'reviewer', 'integrator'], level: 'critical', enforced: true, action: 'block', check: { type: 'manual' } },
 ];
 
 export class EngineeringRuleCenter {
   private data: RuleStore;
   constructor(private readonly filePath: string) {
     this.data = this.load();
+    this.ensureSeedRules();
+  }
+
+  private ensureSeedRules(): void {
+    const existing = new Set(this.data.rules.map((rule) => rule.key));
+    let changed = false;
+    SEED_RULES.forEach((seed, index) => {
+      if (existing.has(seed.key)) return;
+      this.data.rules.push(this.makeRule({ ...seed, source: 'user' }, 'system', 'ACTIVE', index));
+      changed = true;
+    });
+    if (changed) this.save();
   }
 
   private empty(): RuleStore { return { version: 1, rules: [], errors: [], hits: [], reads: [], conflicts: [], approvals: [], defects: [] }; }
