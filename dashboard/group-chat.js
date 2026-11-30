@@ -2712,7 +2712,7 @@
     const meta = document.querySelector('#csMeta');
     if (meta) meta.textContent = 'STANDBY · BACKGROUND';
     const pre = document.querySelector('#csCode');
-    if (pre) pre.innerHTML = '<span class="cs-dim">// SYSTEM STANDBY\n// 等待下一个任务...\n// 点击右上角“视频”可选择本地循环背景</span>';
+    if (pre) pre.innerHTML = '<span class="cs-dim">// SYSTEM STANDBY\n// 等待下一个任务...\n// 点击右上角“视频/音乐”载入本地循环背景与声音</span>';
     const clock = document.querySelector('#csClock');
     if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
   }
@@ -2775,8 +2775,9 @@
     csVideoInput.addEventListener('change', () => {
       const file = csVideoInput.files && csVideoInput.files[0];
       if (!file) return;
-      if (!String(file.type || '').startsWith('video/')) {
-        B.toast('请选择视频文件');
+      const kind = String(file.type || '');
+      if (!kind.startsWith('video/') && !kind.startsWith('audio/')) {
+        B.toast('请选择视频或音频文件');
         return;
       }
       const video = document.querySelector('#csVideo');
@@ -2785,11 +2786,12 @@
       if (csVideoObjectUrl) URL.revokeObjectURL(csVideoObjectUrl);
       csVideoObjectUrl = URL.createObjectURL(file);
       video.src = csVideoObjectUrl;
-      video.muted = true;
+      video.muted = false;
+      video.volume = 1;
       video.loop = true;
-      video.play().catch(() => null);
+      video.play().catch(() => B.toast('已载入文件；若没有声音，请再点一次“视频/音乐”并确认播放'));
       section?.classList.add('has-video');
-      B.toast('已载入本地视频背景');
+      B.toast(kind.startsWith('audio/') ? '已载入本地音乐，声音已开启' : '已载入本地视频，声音已开启');
     });
   }
 
