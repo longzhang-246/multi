@@ -230,6 +230,39 @@ export class DynamicPlanner {
   materialize(plan: DevelopmentPlan, store: StateStore, orchestrationId?: string): Task[] {
     const project = store.getProject(plan.projectId);
     if (!project) throw new Error(`项目不存在: ${plan.projectId}`);
+    // Last line of defense: never materialize a cyclic DAG, even if an
+    // upstream planner/repair path reintroduced one after validation.
+    const drafts = plan.tasks.map((task) => ({ ...task, dependsOn: [...(task.dependsOn || [])] }));
+    const byKey = new Map(drafts.map((task) => [task.key, task]));
+    let cycle: { taskKey: string; dependency: string } | undefined;
+    do {
+      const visiting = new Set<string>();
+      const visited = new Set<string>();
+      const visit = (key: string): { taskKey: string; dependency: string } | undefined => {
+        if (visited.has(key)) return undefined;
+        visiting.add(key);
+        const task = byKey.get(key);
+        for (const dependency of task?.dependsOn || []) {
+          if (!byKey.has(dependency)) continue;
+          if (visiting.has(dependency)) return { taskKey: key, dependency };
+          const found = visit(dependency);
+          if (found) return found;
+        }
+        visiting.delete(key);
+        visited.add(key);
+        return undefined;
+      };
+      cycle = undefined;
+      for (const task of drafts) {
+        const found = visit(task.key);
+        if (found) { cycle = found; break; }
+      }
+      if (cycle) {
+        const task = byKey.get(cycle.taskKey);
+        if (task) task.dependsOn = task.dependsOn.filter((key) => key !== cycle!.dependency);
+      }
+    } while (cycle);
+    plan = { ...plan, tasks: drafts };
     const ids = new Map<string, string>();
     for (const draft of plan.tasks) ids.set(draft.key, newId('task'));
     const created: Task[] = [];
