@@ -906,12 +906,7 @@ function renderPlan(){
   const g=active();const section=document.querySelector('#planSection');const body=document.querySelector('#planBody');if(!section||!body)return;
   const plan=g.pendingPlan||g.activePlan;
   if(!plan||!Array.isArray(plan.tasks)||!plan.tasks.length){
-    const showPlaceholder=Boolean(g.projectId);
-    section.style.display=showPlaceholder?'block':'none';
-    if(showPlaceholder){
-      const status=document.querySelector('#planStatus');if(status)status.textContent='待生成';
-      body.innerHTML='<div class="plan-task">还没有结构化方案。点输入框上方“重新生成方案”，大脑会在这里列出总负责人、每项实施人员、交付和验收。</div>';
-    }
+    section.style.display='none';
     return;
   }
   section.style.display='block';
