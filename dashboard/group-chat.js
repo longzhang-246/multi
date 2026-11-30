@@ -542,6 +542,13 @@
     const group = B.groups.find((item) => item.id === B.activeId);
     if (!group?.projectId) throw new Error('还没有项目群');
     const result = await api(`/api/projects/${encodeURIComponent(group.projectId)}/plans/continue`, { method: 'POST', body: '{}' });
+    if (result.completed) {
+      B.toast('已恢复并自动交付：' + (result.delivered || []).map((item) => item.claim).join('、'));
+      await loadAll();
+      B.render();
+      scheduleRefresh();
+      return;
+    }
     const plan = result.plan;
     if (!plan?.id) throw new Error('没有可继续的方案');
     const run = await api('/api/autonomous/run', { method: 'POST', body: JSON.stringify({ projectId: group.projectId, goal: plan.goal, planId: plan.id }) });

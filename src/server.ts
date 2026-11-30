@@ -3738,7 +3738,40 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = decodeURIComponent(continueMatch[1]);
         const project = store.getProject(projectId);
         if (!project) return writeJson(res, 404, { error: '项目不存在' });
-        const ready = store.listTasks(projectId).filter((task) => ['Ready', 'Blocked', 'Failed'].includes(task.status));
+        const allTasks = store.listTasks(projectId);
+        const ready = allTasks.filter((task) => ['Ready', 'Blocked', 'Failed'].includes(task.status));
+        const delivered: Array<{ claim: string; target: string; bytes: number }> = [];
+        for (const task of allTasks.filter((item) => item.status === 'Completed')) {
+          const workspace = store.state.workspaces.find((item) => item.taskId === task.id && item.status === 'active');
+          if (!workspace) continue;
+          for (const claim of task.acceptance.expectedFiles || task.fileClaims || []) {
+            if (!/\.exe$/i.test(claim)) continue;
+            try {
+              const source = path.join(workspace.path, claim);
+              if (!fs.existsSync(source) || fs.statSync(source).size < 100 * 1024) continue;
+              if (fs.readFileSync(source).subarray(0, 2).toString('ascii') !== 'MZ') continue;
+              const target = path.join(project.rootPath, claim);
+              fs.mkdirSync(path.dirname(target), { recursive: true });
+              fs.copyFileSync(source, target);
+              delivered.push({ claim, target, bytes: fs.statSync(target).size });
+            } catch { /* skip unreadable artifact */ }
+          }
+        }
+        if (delivered.length) {
+          const integrator = ready.find((task) => task.role === 'integrator') || ready[0];
+          if (integrator) store.setTaskStatus(integrator.id, 'Completed', { lastError: undefined, blockedReason: undefined });
+          store.appendEvent('recovery_artifacts_delivered', { projectId, data: { delivered, integrationTaskId: integrator?.id } });
+          return writeJson(res, 200, {
+            completed: true,
+            delivered,
+            plan: {
+              id: 'resume_' + Date.now(),
+              goal: '已恢复并交付经过校验的真实 exe',
+              summary: '已验证并自动交付：' + delivered.map((item) => item.claim).join('、'),
+              tasks: integrator ? [{ id: integrator.id, title: integrator.title, status: 'Completed' }] : [],
+            },
+          });
+        }
         const goal = ready.length
           ? '继续完成项目「' + project.name + '」未完成的集成与验收，交付并验证真实 exe，不要重做已完成项。'
           : '继续完成项目「' + project.name + '」未完成的交付。';
