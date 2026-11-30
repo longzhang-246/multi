@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { runProcess } from './exec';
 import { StateStore, newId, nowIso } from './store';
@@ -134,6 +135,31 @@ export async function runAcceptance(
       return fs.readFileSync(full).subarray(0, 2).toString('ascii') !== 'MZ';
     } catch { return true; }
   });
+  const exitedImmediately: string[] = [];
+  if (process.platform === 'win32') {
+    for (const file of taskAcceptance.expectedFiles || []) {
+      if (!/\.exe$/i.test(file) || invalidArtifacts.includes(file)) continue;
+      const full = path.join(workspace.path, normalizeClaimPath(file));
+      if (!fs.existsSync(full)) continue;
+      const stayedAlive = await new Promise<boolean>((resolve) => {
+        let settled = false;
+        let child: ReturnType<typeof spawn>;
+        try {
+          child = spawn(full, [], { cwd: workspace.path, stdio: 'ignore', windowsHide: true });
+        } catch { resolve(false); return; }
+        const finish = (value: boolean) => {
+          if (settled) return;
+          settled = true;
+          try { child.kill(); } catch { /* already gone */ }
+          resolve(value);
+        };
+        child.once('error', () => finish(false));
+        child.once('exit', () => finish(false));
+        setTimeout(() => finish(true), 1800);
+      });
+      if (!stayedAlive) exitedImmediately.push(file);
+    }
+  }
   let evidenceFailure: string | undefined;
   if (taskAcceptance.requiredCases?.length) {
     if (processResult.exitCode === 0) {
@@ -144,7 +170,7 @@ export async function runAcceptance(
       if (unavailable) evidenceFailure = "功能测试引用了不可用的依赖 " + unavailable + "。仅使用 Node 内置模块，直接读取并执行交付页面脚本，不安装依赖。";
     }
   }
-  const passed = processResult.exitCode === 0 && !processResult.timedOut && missing.length === 0 && invalidArtifacts.length === 0 && !evidenceFailure;
+  const passed = processResult.exitCode === 0 && !processResult.timedOut && missing.length === 0 && invalidArtifacts.length === 0 && exitedImmediately.length === 0 && !evidenceFailure;
   const digest = createHash('sha256')
     .update(processResult.stdout)
     .update(processResult.stderr)
@@ -185,6 +211,6 @@ export async function runAcceptance(
     result,
     evidenceFailure: evidenceFailure || (failedFunctionalCases.length ? "页面功能断言失败" : undefined),
     changedFiles: changed.changedFiles,
-    violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : invalidArtifacts.length ? `不是有效可执行文件: ${invalidArtifacts.join(', ')}` : changed.violation || evidenceFailure || (failedFunctionalCases.length ? "页面功能断言失败：" + failedFunctionalCases.join("；") : undefined),
+    violation: missing.length ? `缺少预期文件: ${missing.join(', ')}` : invalidArtifacts.length ? `不是有效可执行文件: ${invalidArtifacts.join(', ')}` : exitedImmediately.length ? `程序启动后立即退出: ${exitedImmediately.join(', ')}` : changed.violation || evidenceFailure || (failedFunctionalCases.length ? "页面功能断言失败：" + failedFunctionalCases.join("；") : undefined),
   };
 }
