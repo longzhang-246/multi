@@ -107,3 +107,22 @@ node scripts/p0-scope-regression.cjs
 5. 快速最终审查路径与任务书“独立验收”原则冲突，需关闭默认使用。
 
 未宣布升级完成。
+
+## 8. 全量回归基线对照
+
+在独立 worktree `5c7094f` 上运行同一批测试，结果：
+
+| 测试 | 基线结果 |
+|---|---|
+| ui05-final-closure | 2 pass / 5 fail |
+| final-closure | 1 pass / 4 fail |
+| handoff-coordinator | 1 pass / 4 fail |
+
+结论：这些失败在升级前基线即存在，不是本轮生命周期门禁或恢复修复引入的回归；但按照任务书“全量回归通过”要求，仍不能宣布完成。当前明确的既有缺陷需单列修复，不得混入新机制验收。
+
+本轮已修复并验证：
+- plan-validator: 13/13 PASS
+- lifecycle: 5/5 PASS
+- orchestration-service: 1/1 PASS
+- engineering-rules + API: 9/9 PASS
+- 失败 Run 不再 promote 产物。
