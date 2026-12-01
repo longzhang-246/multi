@@ -1000,6 +1000,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
       }
 
+      const baselineConfirmMatch = /^\/api\/lifecycle\/([^/]+)\/baselines\/([^/]+)\/confirm$/.exec(pathname);
+      if (baselineConfirmMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(baselineConfirmMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        try {
+          const baseline = new LifecycleManager(baseDir).confirmBaseline(projectId, decodeURIComponent(baselineConfirmMatch[2]), 'BOSS');
+          return writeJson(res, 200, { baseline });
+        } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+      }
+
       const lifecycleMatch = /^\/api\/lifecycle\/([^/]+)(?:\/design)?$/.exec(pathname);
       if (lifecycleMatch) {
         const projectId = decodeURIComponent(lifecycleMatch[1]);

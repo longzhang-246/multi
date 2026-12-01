@@ -104,6 +104,9 @@ export interface AgentMessage {
   taskId?: string;
   senderAgentId?: string;
   receiverAgentId?: string;
+  senderRole?: string;
+  baselineId?: string;
+  baselineVersion?: number;
   messageType: AgentMessageType;
   content: string;
   createdAt: string;

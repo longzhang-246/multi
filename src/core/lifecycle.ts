@@ -24,6 +24,8 @@ export interface RequirementBaseline {
   hash: string;
   frozenAt: string;
   frozenBy: 'BOSS';
+  confirmedAt?: string;
+  confirmedBy?: string;
   runId: string;
 }
 
@@ -189,6 +191,16 @@ export class LifecycleManager {
       runId: input.runId,
     };
     data.baselines.push(baseline);
+    this.save(data);
+    return baseline;
+  }
+
+  confirmBaseline(projectId: string, baselineId: string, actor = 'BOSS'): RequirementBaseline {
+    const data = this.load(projectId);
+    const baseline = data.baselines.find((item) => item.baselineId === baselineId);
+    if (!baseline) throw new Error('需求基线不存在');
+    baseline.confirmedAt = now();
+    baseline.confirmedBy = actor;
     this.save(data);
     return baseline;
   }

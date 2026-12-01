@@ -23,13 +23,17 @@ test('project conversations and messages are append-only, isolated, and redact s
       messageType: 'agent_message', content: '任务已分配',
     });
     assert.equal(agent.senderAgentId, 'agent-planner');
+    assert.throws(() => store.appendMessage('project-a', conversation.id, { messageType: 'requirement_update', content: '改成时钟' }), /baseline/);
+    const update = store.appendMessage('project-a', conversation.id, { messageType: 'requirement_update', senderRole: 'BOSS', baselineId: 'req_x', baselineVersion: 1, content: '批准变更' });
+    assert.equal(update.baselineId, 'req_x');
+    assert.equal(update.baselineVersion, 1);
     const messages = store.listMessages('project-a', conversation.id);
-    assert.equal(messages.length, 2);
+    assert.equal(messages.length, 3);
     assert.equal(messages[0].conversationId, conversation.id);
     assert.equal(store.listMessages('project-b', other.id).length, 0);
     assert.equal(store.listConversations('project-a')[0].id, conversation.id);
     const reopened = new CollaborationStore(dir);
-    assert.equal(reopened.listMessages('project-a', conversation.id).length, 2);
+    assert.equal(reopened.listMessages('project-a', conversation.id).length, 3);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

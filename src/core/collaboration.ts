@@ -86,6 +86,9 @@ export class CollaborationStore {
   appendMessage(projectId: string, conversationId: string, input: {
     senderAgentId?: string;
     receiverAgentId?: string;
+    senderRole?: string;
+    baselineId?: string;
+    baselineVersion?: number;
     runId?: string;
     taskId?: string;
     messageType?: AgentMessageType;
@@ -95,10 +98,14 @@ export class CollaborationStore {
     if (!conversation) throw new Error('会话不存在');
     const content = redactSecrets(String(input.content || '').trim()).slice(0, 20000);
     if (!content) throw new Error('消息内容不能为空');
+    if (input.messageType === 'requirement_update' && (!input.baselineId || !input.baselineVersion)) {
+      throw new Error('需求变更消息必须绑定 baselineId 与 baselineVersion');
+    }
     const message: AgentMessage = {
       id: newId('msg'), projectId, conversationId,
       runId: input.runId, taskId: input.taskId,
       senderAgentId: input.senderAgentId, receiverAgentId: input.receiverAgentId,
+      senderRole: input.senderRole, baselineId: input.baselineId, baselineVersion: input.baselineVersion,
       messageType: input.messageType || (input.senderAgentId ? 'agent_message' : 'user_message'),
       content, createdAt: nowIso(),
     };

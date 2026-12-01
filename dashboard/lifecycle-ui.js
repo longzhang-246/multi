@@ -151,6 +151,22 @@
       }
     });
     dialog.querySelector('#lifecycleSubmit').parentElement.appendChild(changeButton);
+
+    const confirmButton = document.createElement('button');
+    confirmButton.type = 'button';
+    confirmButton.id = 'lifecycleConfirm';
+    confirmButton.className = 'btn';
+    confirmButton.textContent = '确认需求基线';
+    confirmButton.style.cssText = 'margin-left:8px';
+    confirmButton.addEventListener('click', async () => {
+      const status = dialog.querySelector('#lifecycleStatus');
+      if (!baselineId) { status.textContent = '尚无冻结基线，先提交设计或启动一次预检'; return; }
+      try {
+        const result = await request(`/api/lifecycle/${encodeURIComponent(projectId)}/baselines/${encodeURIComponent(baselineId)}/confirm`, { method: 'POST', body: '{}' });
+        status.textContent = `基线已由 ${result.baseline.confirmedBy} 确认`;
+      } catch (error) { status.textContent = error.message || String(error); }
+    });
+    dialog.querySelector('#lifecycleSubmit').parentElement.appendChild(confirmButton);
   }
 
   function createButton() {
