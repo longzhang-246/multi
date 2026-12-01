@@ -30,6 +30,18 @@ export interface RequirementBaseline {
   confirmedAt?: string;
   confirmedBy?: string;
   runId: string;
+  feasibility?: { status: 'PASS' | 'BLOCKED'; checkedAt: string; checks: string[]; source: 'automated' | 'BOSS' };
+}
+
+export interface InterfaceApproval {
+  approvalId: string;
+  projectId: string;
+  interfaceId: string;
+  version: string;
+  compatibility: 'backward-compatible' | 'breaking';
+  reason: string;
+  approvedBy: string;
+  createdAt: string;
 }
 
 export interface TraceLink {
@@ -90,6 +102,8 @@ export interface DeliveryAssessment {
   status: LifecycleStatus;
   issues: string[];
   testedTasks: string[];
+  acceptedAt?: string;
+  acceptedBy?: string;
   trace: TraceLink[];
   createdAt: string;
 }
@@ -101,6 +115,7 @@ interface LifecycleFile {
   designs: DesignAssessment[];
   designSubmissions: DesignSubmission[];
   changeRequests: LifecycleChangeRequest[];
+  interfaceApprovals: InterfaceApproval[];
   deliveries: DeliveryAssessment[];
 }
 
@@ -158,9 +173,9 @@ export class LifecycleManager {
     const file = this.fileFor(projectId);
     try {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as LifecycleFile;
-      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, designs: parsed.designs || [], designSubmissions: parsed.designSubmissions || [], changeRequests: parsed.changeRequests || [], deliveries: parsed.deliveries || [], projectId };
+      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, designs: parsed.designs || [], designSubmissions: parsed.designSubmissions || [], changeRequests: parsed.changeRequests || [], interfaceApprovals: parsed.interfaceApprovals || [], deliveries: parsed.deliveries || [], projectId };
     } catch { /* new project */ }
-    return { version: 1, projectId, baselines: [], designs: [], designSubmissions: [], changeRequests: [], deliveries: [] };
+    return { version: 1, projectId, baselines: [], designs: [], designSubmissions: [], changeRequests: [], interfaceApprovals: [], deliveries: [] };
   }
 
   private save(data: LifecycleFile): void {
@@ -201,6 +216,26 @@ export class LifecycleManager {
     return baseline;
   }
 
+  recordFeasibility(projectId: string, baselineId: string, checks: string[], actor: 'automated' | 'BOSS' = 'automated'): RequirementBaseline {
+    const data = this.load(projectId);
+    const baseline = data.baselines.find((item) => item.baselineId === baselineId);
+    if (!baseline) throw new Error('需求基线不存在');
+    baseline.feasibility = { status: 'PASS', checkedAt: now(), checks, source: actor };
+    this.save(data);
+    return baseline;
+  }
+
+  acceptDelivery(projectId: string, deliveryId: string, actor = 'BOSS'): DeliveryAssessment {
+    const data = this.load(projectId);
+    const delivery = data.deliveries.find((item) => item.deliveryId === deliveryId);
+    if (!delivery) throw new Error('交付记录不存在');
+    if (delivery.status !== 'PASS') throw new Error('未通过交付门禁的记录不能签收');
+    delivery.acceptedAt = now();
+    delivery.acceptedBy = actor;
+    this.save(data);
+    return delivery;
+  }
+
   confirmBaseline(projectId: string, baselineId: string, actor = 'BOSS'): RequirementBaseline {
     const data = this.load(projectId);
     const baseline = data.baselines.find((item) => item.baselineId === baselineId);
@@ -237,6 +272,19 @@ export class LifecycleManager {
     data.designSubmissions.push(submission);
     this.save(data);
     return submission;
+  }
+
+  approveInterface(projectId: string, input: { interfaceId: string; version: string; compatibility: 'backward-compatible' | 'breaking'; reason: string; approvedBy?: string }): InterfaceApproval {
+    const data = this.load(projectId);
+    if (!data.baselines.length) throw new Error('没有需求基线，禁止接口审批');
+    const approval: InterfaceApproval = {
+      approvalId: `iface_${createHash('sha256').update(`${projectId}:${input.interfaceId}:${input.version}:${now()}`).digest('hex').slice(0, 16)}`,
+      projectId, interfaceId: input.interfaceId, version: input.version, compatibility: input.compatibility,
+      reason: String(input.reason || '').trim(), approvedBy: String(input.approvedBy || 'BOSS'), createdAt: now(),
+    };
+    data.interfaceApprovals.push(approval);
+    this.save(data);
+    return approval;
   }
 
   requestChange(input: { projectId: string; baselineId?: string; goal: string; reason: string; requestedBy?: string; impact?: string[]; regressionScope?: string[] }): LifecycleChangeRequest {
@@ -296,7 +344,7 @@ export class LifecycleManager {
 
   snapshot(projectId: string) {
     const data = this.load(projectId);
-    return { baselines: data.baselines, designs: data.designs, designSubmissions: data.designSubmissions, changeRequests: data.changeRequests, deliveries: data.deliveries };
+    return { baselines: data.baselines, designs: data.designs, designSubmissions: data.designSubmissions, changeRequests: data.changeRequests, interfaceApprovals: data.interfaceApprovals, deliveries: data.deliveries };
   }
 
   assessDesign(input: {
