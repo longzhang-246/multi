@@ -666,16 +666,24 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
 
   const disabledProvider = (id: 'codex' | 'deepseek' | 'qwen'): ProviderHealth =>
     ({ id, kind: id, available: false, authenticated: false, reason: 'scripted-only' });
+  const storedProviderKey = (kind: 'deepseek' | 'qwen' | 'openai'): string | undefined => {
+    try {
+      const provider = settingsCenter.listProviders().find((item) => item.kind === kind && item.hasKey);
+      if (!provider) return undefined;
+      const secret = settingsCenter.providerSecret(provider.id);
+      return secret.storage === 'readable' ? secret.apiKey : undefined;
+    } catch { return undefined; }
+  };
   const [codex, deepseek, qwen, scripted] = scriptedOnly ? [
     disabledProvider('codex'), disabledProvider('deepseek'), disabledProvider('qwen'), await new ScriptedProvider().health(),
   ] : await Promise.all([
     new CodexProvider().health(),
-    new DeepSeekProvider().health(),
-    new QwenProvider().health(),
+    new DeepSeekProvider({ apiKey: storedProviderKey('deepseek') }).health(),
+    new QwenProvider({ apiKey: storedProviderKey('qwen') }).health(),
     new ScriptedProvider().health(),
   ]);
   const providers: Record<string, ProviderHealth> = { codex, deepseek, qwen, scripted };
-  const gptProvider = new OpenAiGptProvider();
+  const gptProvider = new OpenAiGptProvider({ apiKey: storedProviderKey('openai') });
   const gptHealth = scriptedOnly
     ? { available: false, authenticated: false, reason: 'scripted-only' }
     : await gptProvider.checkConnection();
