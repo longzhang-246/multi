@@ -1307,7 +1307,7 @@ export class AutonomousOrchestrator {
     const testPassed = tasks.every((task) =>
       [...this.store.state.testResults].reverse().find((result) => result.taskId === task.id)?.passed === true,
     );
-    const provider = reviewer.provider || lastTask.provider;
+    let provider = reviewer.provider || lastTask.provider;
     if (this.options.fastFinalReview === true && this.canFastFinalReview(tasks, diffs, testPassed, plan)) {
       const fastReview = {
         id: newId('rv'), taskId: lastTask.id, reviewerAgentId: 'deterministic-fast',
@@ -1356,7 +1356,24 @@ export class AutonomousOrchestrator {
           repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
         },
       });
-      return false;
+      // Quota/parse failure must not end acceptance when another independent
+      // reviewer is available. Retry once with a different provider.
+      const fallbackEntry = (Object.entries(this.options.aiReviewers || {}) as Array<[ProviderKind, AiReviewer]>)
+        .find(([candidate, candidateReviewer]) => candidate !== provider && candidate !== lastTask.provider && candidate !== 'codex' && Boolean(candidateReviewer));
+      if (!fallbackEntry) return false;
+      try {
+        reviewer = fallbackEntry[1];
+        provider = fallbackEntry[0];
+        result = await reviewer.review({
+          task: finalTask,
+          diff: diffs.join('\n'),
+          testPassed,
+          requirements: plan.requirements || [],
+        });
+      } catch (fallbackError) {
+        this.store.appendEvent('final_review_fallback_failed', { projectId, taskId: lastTask.id, data: { error: (fallbackError as Error).message, provider } });
+        return false;
+      }
     }
     this.budget.record({
       provider,
