@@ -712,9 +712,11 @@ function renderMessages(){
   const lastPlanIndex=planCandidates.length?planCandidates[planCandidates.length-1].index:-1;
   const proposalCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && m.messageType==='proposal_final');
   const proposalIndex=proposalCandidates.length?proposalCandidates[proposalCandidates.length-1].index:-1;
-  const hasActiveTasks=currentRunTasks(g).some((task)=>['running','queued','testing','reviewing','fixing','repairing'].includes(task.status));
+  const activePlanTasks=currentRunTasks(g);
+  const hasActiveTasks=activePlanTasks.some((task)=>['running','queued','testing','reviewing','fixing','repairing'].includes(task.status));
+  const planCompleted=Boolean(g.workStarted && g.planLocked && activePlanTasks.length && !hasActiveTasks && activePlanTasks.every((task)=>['done','completed','merged','integrated'].includes(String(task.status||'').toLowerCase())));
   let planAction='';
-  if(g.projectId && !g.suggestion && !hasActiveTasks && proposalIndex>=0){
+  if(g.projectId && !g.suggestion && !hasActiveTasks && !planCompleted && proposalIndex>=0){
     planAction='<div class="plan-actions proposal-final"><span>大脑已统一方案</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><button type="button" data-reject-plan title="把意见发回大脑，重新讨论">不满意，继续讨论</button><small>只启动这一版最终方案</small></div>';
   }
   const planActionIndex=hasActiveTasks?-1:(proposalIndex>=0?proposalIndex:-1);
@@ -1388,5 +1390,6 @@ $('#input').focus();
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
 <script src="group-chat.js"></script>
+<script src="lifecycle-ui.js"></script>
 </body>
 </html>
