@@ -120,6 +120,37 @@
     document.body.appendChild(dialog);
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
     dialog.querySelector('#lifecycleSubmit').addEventListener('click', () => void submit());
+
+    const changeButton = document.createElement('button');
+    changeButton.type = 'button';
+    changeButton.className = 'btn';
+    changeButton.textContent = '需求变更 / 审批';
+    changeButton.style.cssText = 'margin-left:8px';
+    changeButton.addEventListener('click', async () => {
+      const status = dialog.querySelector('#lifecycleStatus');
+      try {
+        const snapshot = await request(`/api/lifecycle/${encodeURIComponent(projectId)}`);
+        const pending = (snapshot.changeRequests || []).find((item) => item.status === 'PENDING');
+        if (pending && confirm(`批准变更：${pending.requestedGoal}？\n取消则拒绝该变更。`)) {
+          const result = await request(`/api/lifecycle/${encodeURIComponent(projectId)}/change-requests/${encodeURIComponent(pending.requestId)}/approve`, { method: 'POST', body: '{}' });
+          status.textContent = `变更已批准，新基线 v${result.baseline?.version || '?'}`;
+          return;
+        }
+        if (pending) {
+          await request(`/api/lifecycle/${encodeURIComponent(projectId)}/change-requests/${encodeURIComponent(pending.requestId)}/reject`, { method: 'POST', body: '{}' });
+          status.textContent = '变更已拒绝，原基线不变';
+          return;
+        }
+        const goal = prompt('变更后的需求（必须与当前冻结需求不同）');
+        if (!goal || !goal.trim()) return;
+        const reason = prompt('变更原因与影响范围') || '';
+        await request(`/api/lifecycle/${encodeURIComponent(projectId)}/change-requests`, { method: 'POST', body: JSON.stringify({ goal: goal.trim(), reason, baselineId }) });
+        status.textContent = '变更申请已登记，等待 BOSS 审批';
+      } catch (error) {
+        status.textContent = error.message || String(error);
+      }
+    });
+    dialog.querySelector('#lifecycleSubmit').parentElement.appendChild(changeButton);
   }
 
   function createButton() {
