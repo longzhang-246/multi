@@ -126,3 +126,10 @@ node scripts/p0-scope-regression.cjs
 - orchestration-service: 1/1 PASS
 - engineering-rules + API: 9/9 PASS
 - 失败 Run 不再 promote 产物。
+
+## 9. 真实项目验收
+
+- L2 工具箱：真实 Provider 完成，交付门禁最初发现缺少验收记录；修复后干净新项目最终 PASS（Project prj_917969505a8f4649，Run orun_6e44b06d01984a7e）。
+- L3 库存：真实 Provider 完成，设计资料 7 节提交，设计/交付门禁 PASS（Project prj_73382c6dee304a69，Run orun_af0fba6687c54af1）。
+- 两个项目均在复制数据、独立测试服务中运行，未覆盖正式安装。
+- 既有基线测试失败仍需修复；全量回归未通过，不宣布升级完成。
