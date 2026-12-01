@@ -1873,6 +1873,41 @@ export class AutonomousOrchestrator {
     }
   }
 
+  private untrackedProjectFiles(rootPath: string): Set<string> {
+    try {
+      const output = execFileSync('git', ['-C', rootPath, 'ls-files', '--cached', '--others'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+      return new Set(output.split(/\r?\n/).map((file) => file.trim().replace(/\\/g, '/')).filter(Boolean));
+    } catch { return new Set(); }
+  }
+
+  private projectFilesSnapshot(rootPath: string): Set<string> {
+    const files = new Set<string>();
+    const walk = (dir: string, prefix: string) => {
+      let entries: fs.Dirent[];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries) {
+        if (entry.name === '.git' || entry.name === 'node_modules') continue;
+        const relative = prefix ? prefix + '/' + entry.name : entry.name;
+        if (entry.isDirectory()) walk(path.join(dir, entry.name), relative);
+        else files.add(relative);
+      }
+    };
+    walk(rootPath, '');
+    return files;
+  }
+
+  private cleanupFailedRunArtifacts(projectId: string, rootPath: string, before: Set<string>): string[] {
+    const claims = new Set(this.ownTasks(projectId).flatMap((task) => (task.fileClaims || []).map((file) => file.replace(/\\/g, '/'))));
+    const removed: string[] = [];
+    for (const file of claims) {
+      if (before.has(file)) continue;
+      const target = path.join(rootPath, file);
+      if (!fs.existsSync(target)) continue;
+      try { fs.rmSync(target, { force: true }); removed.push(file); } catch { /* keep safe */ }
+    }
+    return removed;
+  }
+
   async run(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
@@ -1911,6 +1946,7 @@ export class AutonomousOrchestrator {
     const lifecycle = new LifecycleManager(this.options.baseDir);
     let lifecycleBaseline: RequirementBaseline | undefined;
     let lifecycleDesign: DesignAssessment | undefined;
+    const projectUntrackedBefore = this.projectFilesSnapshot(project.rootPath);
     const write = (event: unknown) => {
       fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, 'utf8');
     };
@@ -2144,6 +2180,10 @@ export class AutonomousOrchestrator {
         } else {
           stage('delivery_gate', 'completed', '需求追踪与正式交付门禁通过', { deliveryId: delivery.deliveryId, baselineId: delivery.baselineId });
         }
+      }
+      if (!report.ok) {
+        const removedFailedArtifacts = this.cleanupFailedRunArtifacts(projectId, project.rootPath, projectUntrackedBefore);
+        if (removedFailedArtifacts.length) this.store.appendEvent('failed_run_artifacts_removed', { projectId, data: { files: removedFailedArtifacts } });
       }
       report.finishedAt = nowIso();
       const allTasks = this.ownTasks(projectId);
