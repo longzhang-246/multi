@@ -48,6 +48,22 @@ export interface DesignSubmission {
   createdAt: string;
 }
 
+export interface LifecycleChangeRequest {
+  requestId: string;
+  projectId: string;
+  baselineId: string;
+  oldVersion: number;
+  requestedGoal: string;
+  reason: string;
+  requestedBy: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  newBaselineId?: string;
+  newVersion?: number;
+}
+
 export interface DeliveryAssessment {
   deliveryId: string;
   projectId: string;
@@ -65,6 +81,7 @@ interface LifecycleFile {
   baselines: RequirementBaseline[];
   designs: DesignAssessment[];
   designSubmissions: DesignSubmission[];
+  changeRequests: LifecycleChangeRequest[];
   deliveries: DeliveryAssessment[];
 }
 
@@ -117,9 +134,9 @@ export class LifecycleManager {
     const file = this.fileFor(projectId);
     try {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as LifecycleFile;
-      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, designs: parsed.designs || [], designSubmissions: parsed.designSubmissions || [], deliveries: parsed.deliveries || [], projectId };
+      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, designs: parsed.designs || [], designSubmissions: parsed.designSubmissions || [], changeRequests: parsed.changeRequests || [], deliveries: parsed.deliveries || [], projectId };
     } catch { /* new project */ }
-    return { version: 1, projectId, baselines: [], designs: [], designSubmissions: [], deliveries: [] };
+    return { version: 1, projectId, baselines: [], designs: [], designSubmissions: [], changeRequests: [], deliveries: [] };
   }
 
   private save(data: LifecycleFile): void {
@@ -181,9 +198,62 @@ export class LifecycleManager {
     return submission;
   }
 
+  requestChange(input: { projectId: string; baselineId?: string; goal: string; reason: string; requestedBy?: string }): LifecycleChangeRequest {
+    const data = this.load(input.projectId);
+    const current = input.baselineId
+      ? data.baselines.find((item) => item.baselineId === input.baselineId)
+      : data.baselines.at(-1);
+    if (!current) throw new Error('没有可变更的冻结基线');
+    const requestedGoal = String(input.goal || '').trim();
+    if (!requestedGoal || requestedGoal === current.goal) throw new Error('变更目标必须与当前冻结需求不同');
+    const request: LifecycleChangeRequest = {
+      requestId: `chg_${createHash('sha256').update(`${input.projectId}:${requestedGoal}:${now()}`).digest('hex').slice(0, 16)}`,
+      projectId: input.projectId, baselineId: current.baselineId, oldVersion: current.version,
+      requestedGoal, reason: String(input.reason || '').trim(), requestedBy: String(input.requestedBy || 'BOSS'),
+      status: 'PENDING', createdAt: now(),
+    };
+    data.changeRequests.push(request);
+    this.save(data);
+    return request;
+  }
+
+  decideChange(input: { projectId: string; requestId: string; approve: boolean; actor?: string }): { request: LifecycleChangeRequest; baseline?: RequirementBaseline } {
+    const data = this.load(input.projectId);
+    const request = data.changeRequests.find((item) => item.requestId === input.requestId);
+    if (!request) throw new Error('变更申请不存在');
+    if (request.status !== 'PENDING') throw new Error('变更申请已处理');
+    request.status = input.approve ? 'APPROVED' : 'REJECTED';
+    request.decidedAt = now();
+    request.decidedBy = String(input.actor || 'BOSS');
+    let baseline: RequirementBaseline | undefined;
+    if (input.approve) {
+      const plan = {
+        id: `change_${request.requestId}`, projectId: input.projectId, goal: request.requestedGoal, summary: 'BOSS 批准的变更',
+        assumptions: [], risks: [], requirements: [], scan: { rootPath: '', branch: 'main', files: [], languages: [], packageScripts: {}, hasTests: false },
+        tasks: [], createdAt: now(), aiBacked: false, maxRepairCycles: 1,
+      } as unknown as DevelopmentPlan;
+      // freeze() reloads/saves its own lifecycle snapshot; update the request in
+      // a fresh snapshot so the new baseline is not overwritten by stale data.
+      baseline = this.freeze({ projectId: input.projectId, goal: request.requestedGoal, plan, runId: `change:${request.requestId}` });
+      const refreshed = this.load(input.projectId);
+      const refreshedRequest = refreshed.changeRequests.find((item) => item.requestId === input.requestId);
+      if (refreshedRequest) {
+        refreshedRequest.status = 'APPROVED';
+        refreshedRequest.decidedAt = request.decidedAt;
+        refreshedRequest.decidedBy = request.decidedBy;
+        refreshedRequest.newBaselineId = baseline.baselineId;
+        refreshedRequest.newVersion = baseline.version;
+      }
+      this.save(refreshed);
+      return { request: refreshedRequest || request, baseline };
+    }
+    this.save(data);
+    return { request, baseline };
+  }
+
   snapshot(projectId: string) {
     const data = this.load(projectId);
-    return { baselines: data.baselines, designs: data.designs, designSubmissions: data.designSubmissions, deliveries: data.deliveries };
+    return { baselines: data.baselines, designs: data.designs, designSubmissions: data.designSubmissions, changeRequests: data.changeRequests, deliveries: data.deliveries };
   }
 
   assessDesign(input: {

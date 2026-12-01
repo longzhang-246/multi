@@ -102,6 +102,23 @@ test('提交 L3 设计资料后，设计门禁可放行', () => {
   assert.equal(design.status, 'PASS', design.issues.join('; '));
 });
 
+test('变更审批：登记不修改基线，BOSS 批准才生成新版本', () => {
+  const manager = new LifecycleManager(tempDir());
+  const plan = basePlan();
+  const baseline = manager.freeze({ projectId: 'prj_change', goal: plan.goal, plan, runId: 'run_c1' });
+  const request = manager.requestChange({ projectId: 'prj_change', baselineId: baseline.baselineId, goal: '时钟（增加秒表）', reason: 'BOSS 新需求' });
+  assert.equal(request.status, 'PENDING');
+  assert.equal(manager.snapshot('prj_change').baselines.length, 1);
+  const approved = manager.decideChange({ projectId: 'prj_change', requestId: request.requestId, approve: true });
+  assert.equal(approved.request.status, 'APPROVED');
+  assert.equal(approved.baseline?.version, 2);
+  assert.equal(manager.snapshot('prj_change').baselines.length, 2);
+  const request2 = manager.requestChange({ projectId: 'prj_change', goal: '时钟（再改）', reason: '再改' });
+  const rejected = manager.decideChange({ projectId: 'prj_change', requestId: request2.requestId, approve: false });
+  assert.equal(rejected.request.status, 'REJECTED');
+  assert.equal(manager.snapshot('prj_change').baselines.length, 2);
+});
+
 test('交付门禁：需求覆盖、任务完成和集成审查缺一不可', () => {
   const manager = new LifecycleManager(tempDir());
   const plan = basePlan();

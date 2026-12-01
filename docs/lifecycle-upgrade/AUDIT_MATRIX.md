@@ -60,7 +60,7 @@
 | 上下文管理 | VERIFIED | `context-manager`、65/70/75 阈值测试 | 保持 |
 | 代码隔离 | VERIFIED | Git worktree、workspace manager | 保持 |
 | 接口契约 | NOT_STARTED | 无版本化契约数据模型 | 后续批次 |
-| 变更审批 | NOT_STARTED | 无正式 change request | 后续批次 |
+| 变更审批 | PARTIAL | 新增 change request + BOSS approve/reject API；批准才生成新基线，拒绝不改基线 | 缺审批 UI 与影响范围/回归范围字段 |
 | 进度监督 | VERIFIED | heartbeat/watchdog/SSE/run 状态 | 保持 |
 | 自动续接 | VERIFIED | handoff coordinator、上下文续接测试 | 保持 |
 | 缺陷闭环 | VERIFIED | engineering defects/rule hits | 保持 |

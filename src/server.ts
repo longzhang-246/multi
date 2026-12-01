@@ -984,6 +984,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         });
       }
 
+      const changeMatch = /^\/api\/lifecycle\/([^/]+)\/change-requests(?:\/([^/]+)\/(approve|reject))?$/.exec(pathname);
+      if (changeMatch && req.method === 'POST') {
+        const projectId = decodeURIComponent(changeMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        const lifecycle = new LifecycleManager(baseDir);
+        const body = await readBody(req);
+        try {
+          if (!changeMatch[2]) {
+            const request = lifecycle.requestChange({ projectId, baselineId: body.baselineId ? String(body.baselineId) : undefined, goal: String(body.goal || ''), reason: String(body.reason || ''), requestedBy: 'BOSS' });
+            return writeJson(res, 201, { request });
+          }
+          const decided = lifecycle.decideChange({ projectId, requestId: decodeURIComponent(changeMatch[2]), approve: changeMatch[3] === 'approve', actor: 'BOSS' });
+          return writeJson(res, 200, decided);
+        } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+      }
+
       const lifecycleMatch = /^\/api\/lifecycle\/([^/]+)(?:\/design)?$/.exec(pathname);
       if (lifecycleMatch) {
         const projectId = decodeURIComponent(lifecycleMatch[1]);
