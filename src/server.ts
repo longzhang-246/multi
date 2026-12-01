@@ -2052,8 +2052,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (receiverAgentId && !team.members.some((member) => member.agentId === receiverAgentId && member.enabled)) {
           return writeJson(res, 403, { error: '接收方 Agent 不属于当前项目团队' });
         }
+        const latestLifecycle = new LifecycleManager(baseDir).snapshot(projectId).baselines.at(-1);
         const message = collaboration.appendMessage(projectId, conversationId, {
           senderAgentId, receiverAgentId,
+          senderRole: body.senderRole ? String(body.senderRole) : undefined,
+          baselineId: body.baselineId ? String(body.baselineId) : latestLifecycle?.baselineId,
+          baselineVersion: Number.isFinite(Number(body.baselineVersion)) ? Number(body.baselineVersion) : latestLifecycle?.version,
           runId: body.runId ? String(body.runId) : undefined,
           taskId: body.taskId ? String(body.taskId) : undefined,
           content: String(body.content || ''),

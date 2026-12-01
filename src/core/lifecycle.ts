@@ -10,6 +10,9 @@ export type LifecycleStatus = 'PASS' | 'BLOCKED' | 'PARTIAL';
 export interface LifecycleRequirement {
   id: string;
   text: string;
+  behavior?: string;
+  boundary?: string;
+  acceptance?: string;
   verify: string;
 }
 
@@ -131,6 +134,9 @@ function normalizeRequirements(goal: string, plan: DevelopmentPlan): LifecycleRe
   const items = raw.map((item, index) => ({
     id: String(item.id || `R${index + 1}`).trim(),
     text: String(item.text || '').trim(),
+    behavior: String((item as any).behavior || item.text || '').trim(),
+    boundary: String((item as any).boundary || '仅限用户目标与已声明文件范围').trim(),
+    acceptance: String((item as any).acceptance || item.verify || '实际运行并核对交付物').trim(),
     verify: String(item.verify || '实际运行并核对交付物').trim(),
   })).filter((item) => item.text);
   if (items.length) return items;
