@@ -41,3 +41,19 @@
 - 交付文件门禁：已能拦截缺失的验收记录
 - 真实项目尚未最终 PASS：最后一次重跑因测试仓库遗留 `D index.html` 脏状态被工作区保护拒绝；这是测试夹具状态，不是门禁放行。
 - 未打包、未安装、未发布。
+
+## 最终 PASS（干净新项目）
+
+- Project：prj_917969505a8f4649
+- Run：orun_6e44b06d01984a7e
+- 真实 Provider：DeepSeek（worker）/ Qwen（final reviewer）/ Codex（planning）
+- 状态：completed，realAi=true
+- 任务：4，Review 7，Final Review 通过
+- 集成测试：node --test，exit 0
+- 交付门禁：PASS
+- 需求基线：req_aaca0d0063520d54，L2
+- 声明文件：index.html、验收记录.md，均存在
+- 实际 index.html：15,931 bytes，包含 JSON/Base64/UUID/时间戳，无温度/天气/计算器
+- 生命周期：design PASS、delivery PASS
+
+结论：L2 真实项目端到端 PASS；这是首次在复制数据、独立测试服务中完成的真实 L2 验收，未覆盖正式安装。
