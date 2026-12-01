@@ -1,25 +1,25 @@
-# 2.2.77 候选包验证
+# 2.2.78 候选包验证
 
 日期：2026-12-01
 
 ## 构建
 
-- 版本：2.2.77
-- Git HEAD：`08990b2`
-- MSI：`E:\codex\multi-1.0-release\dist-ui-002-298\Multi-AI-Studio-2.2.77-win-x64.msi`
-- SHA256：`8ecc90be03117cf2dd392069f09cafc47f1fa4af57db3229caa15fd2f7bad68b`
+- 版本：2.2.78
+- Git HEAD：`ead3262`
+- MSI：`E:\codex\multi-1.0-release\dist-ui-002-299\Multi-AI-Studio-2.2.78-win-x64.msi`
+- SHA256：`b751a8ea51722be1c76aa943e58336804a3fec28248e981088299160c8816cfe`
 - 大小：223,079,019 bytes
 - 签名：NotSigned
 
 ## 验证
 
 - 全量回归：415/415 PASS
-- 正式安装：exit 0，安装版本 2.2.77
-- 安装版 UI：设计对话框、确认基线按钮、最小主导航
+- 正式安装：exit 0，安装版本 2.2.78
+- 回滚演练：2.2.78 → 卸载 → 2.2.73 → 重装 2.2.78，全部 exit 0
+- 正式数据未覆盖：48 projects / 309 tasks / 275 runs
+- 安装版 UI：10 个设计节、确认基线按钮、最小主导航
 - 安装包代码真实 L2：PASS
-- 正式数据未覆盖
 
 ## 未完成
 
-- 未签名。
-- 未做 2.2.77 → 2.2.73 安装包回滚演练。
+- 安装包未签名。

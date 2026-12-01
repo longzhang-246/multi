@@ -1,45 +1,35 @@
-# 2.2.77 最终安装验收
+# 2.2.78 正式安装验收
 
 日期：2026-12-01
 
-## 安装
+## 安装与回滚演练
 
-- MSI：`E:\codex\multi-1.0-release\dist-ui-002-298\Multi-AI-Studio-2.2.77-win-x64.msi`
-- SHA256：`8ecc90be03117cf2dd392069f09cafc47f1fa4af57db3229caa15fd2f7bad68b`
-- `msiexec /i`：exit 0
-- 正式安装版本：2.2.77（覆盖 2.2.73）
-- 安装目录：`C:\Users\user\AppData\Local\Programs\Multi-AI Studio`
-- 正式数据：`C:\Users\user\AppData\Roaming\Multi-AI Studio\studio\data` 未覆盖
+- MSI：`E:\codex\multi-1.0-release\dist-ui-002-299\Multi-AI-Studio-2.2.78-win-x64.msi`
+- SHA256：`b751a8ea51722be1c76aa943e58336804a3fec28248e981088299160c8816cfe`
+- 安装 2.2.78：exit 0
+- 卸载 2.2.78：exit 0
+- 安装 2.2.73：exit 0
+- 重装 2.2.78：exit 0
+- 数据保留：48 projects / 309 tasks / 275 runs
 
 ## 回归
 
-```text
-npm test
-tests 415
-pass 415
-fail 0
-```
+`npm test`：415/415 PASS
 
 ## 安装版 UI
 
-- Electron 真实启动成功
+- Electron 启动成功
 - 主导航：工作台 / Provider / 设置
-- 设计资料对话框真实打开
+- 设计对话框 10 个设计节：
+  `architecture, data, interfaces, exceptions, security, ui_design, prototype, business_flow, test_plan, acceptance_map`
 - “确认需求基线”按钮存在
-- 截图：`E:\codex\multi-1.0-release\installed-277-ui.png`
+- 截图：`E:\codex\multi-1.0-release\installed-278-ui.png`
 
-## 安装包代码真实 L2
+## 真实项目
 
-- Project：`prj_b8c0b6f261e245e2`
-- Run：`orun_24323622535c49c6`
-- 使用安装目录 `dist/src/server.js` + 安装目录 `runtime/node`
-- 独立复制数据，不触碰正式项目
-- 真实 Provider：Codex / DeepSeek / Qwen
-- 状态：completed，realAi=true
-- 任务 5，Review 9，集成测试 `node --test` exit 0，Final Review 通过
-- 交付：`index.html`、`验收记录.md`
-- 生命周期：baseline `req_f3f45b4fd8dfc858`，L2，design PASS，delivery PASS
-- 功能：JSON/Base64/UUID/时间戳存在；无温度/天气/计算器
+- L2 工具箱：PASS
+- L3 库存管理：PASS（旧设计门禁 7 节；新门禁已扩展为 10 节）
+- 安装包代码真实 L2：PASS
 
 ## 证据
 
