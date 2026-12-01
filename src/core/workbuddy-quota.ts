@@ -23,7 +23,12 @@ function workBuddyRunning(): boolean {
 }
 
 async function ensureDebugPort(): Promise<void> {
-  if (!workBuddyRunning()) {
+  if (workBuddyRunning()) {
+    // 没有调试端口时重启一次，让“查询 WorkBuddy 积分”可以直接读取。
+    try { execFileSync('taskkill', ['/IM', 'WorkBuddy.exe', '/F'], { windowsHide: true, timeout: 5000 }); } catch { /* ignore */ }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  {
     const exe = process.env.MDC_WORKBUDDY_EXE || 'C:\\Program Files\\WorkBuddy\\WorkBuddy.exe';
     if (!fs.existsSync(exe)) throw new Error('WorkBuddy 未安装');
     spawn(exe, ['--remote-debugging-port=9333'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -49,7 +54,7 @@ function getJson(url: string, timeoutMs = 2500): Promise<any> {
 }
 
 export async function readWorkBuddyQuota(): Promise<WorkBuddyQuota> {
-  if (cache && Date.now() - cache.at < 30_000) return cache.value;
+  if (cache && cache.value.ok && Date.now() - cache.at < 30_000) return cache.value;
   try {
     let targets: any;
     try {
