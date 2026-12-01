@@ -18,13 +18,15 @@ test('UI redesign has shared light tokens, shell and component primitives', () =
   assert.match(shell, /mdcApi/);
 });
 
-test('all redesigned centers exist and are reachable from the real shell', () => {
+test('redesigned centers remain available while primary rail stays minimal', () => {
   const pages = ['team-center.html', 'task-center.html', 'quality-center.html', 'context-center.html', 'experience-center.html', 'provider-center.html'];
   const shell = fs.readFileSync(path.join(dashboard, 'ui', 'shell.js'), 'utf8');
-  for (const page of pages) {
-    assert.ok(fs.existsSync(path.join(dashboard, page)), page + ' missing');
-    assert.match(shell, new RegExp(page.replace('.', '\\.')));
-  }
+  for (const page of pages) assert.ok(fs.existsSync(path.join(dashboard, page)), page + ' missing');
+  assert.match(shell, /label: '工作台'/);
+  assert.match(shell, /label: 'Provider'/);
+  assert.match(shell, /label: '设置'/);
+  assert.doesNotMatch(shell, /label: '任务'/);
+  assert.doesNotMatch(shell, /label: '团队'/);
   const files = fs.readdirSync(dashboard).filter((file) => file.endsWith('.html'));
   assert.ok(files.length >= 20, 'expected the existing page inventory to be preserved');
 });

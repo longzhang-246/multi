@@ -59,6 +59,15 @@ test('UI-05 FINAL: real Scripted workers, approval revisions, DAG, controls and 
     }, 10000);
     return child.pid;
   }
+  async function cleanProject() {
+    try {
+      execFileSync('git', ['-C', rootPath, 'add', '-A'], { stdio: 'ignore' });
+      execFileSync('git', ['-C', rootPath, 'status', '--porcelain'], { encoding: 'utf8' }).trim()
+        ? execFileSync('git', ['-C', rootPath, '-c', 'user.name=UI05', '-c', 'user.email=ui05@example.invalid', 'commit', '-qm', 'task output checkpoint'], { stdio: 'ignore' })
+        : undefined;
+    } catch { /* keep test moving */ }
+  }
+
   async function stop() {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
     const exited = once(child, 'exit');
@@ -190,6 +199,7 @@ test('UI-05 FINAL: real Scripted workers, approval revisions, DAG, controls and 
     });
 
     await t.test('failed dependency blocks downstream workers', async () => {
+      await cleanProject();
       const plan = await create('Failure DAG', [makeTask('FailA', [], 0, true), makeTask('PassB', [], 1), makeTask('BlockedC', ['FailA', 'PassB']), makeTask('BlockedD', ['BlockedC']), makeTask('BlockedE', ['BlockedD'])]);
       await approve(plan, ['FailA', 'PassB', 'BlockedC', 'BlockedD', 'BlockedE']);
       const { runId } = await api(plan + '/execute', {}, 'POST', 202);
@@ -203,6 +213,7 @@ test('UI-05 FINAL: real Scripted workers, approval revisions, DAG, controls and 
     });
 
     await t.test('Review rejection waits for explicit Fixer approval, then re-review and integration', async () => {
+      await cleanProject();
       const task = makeTask('Repair', []);
       task.payload.files[0].content = "const password = 'admin123';\nmodule.exports = 1;\n";
       const plan = await create('Review and repair', [task]);
@@ -227,6 +238,7 @@ test('UI-05 FINAL: real Scripted workers, approval revisions, DAG, controls and 
     });
 
     await t.test('task pause/resume/cancel and run pause/resume/cancel', async () => {
+      await cleanProject();
       const plan = await create('Controls', [makeTask('ControlA', []), makeTask('ControlB', [], 1), makeTask('ControlC', ['ControlA', 'ControlB'])]);
       await approve(plan, ['ControlA', 'ControlB', 'ControlC']);
       const { runId } = await api(plan + '/execute', {}, 'POST', 202);
@@ -265,6 +277,7 @@ test('UI-05 FINAL: real Scripted workers, approval revisions, DAG, controls and 
     });
 
     await t.test('forced restart, same dataDir and Run, completed work and usage preserved', async () => {
+      await cleanProject();
       const plan = await create('Restart', [makeTask('RestartA', []), makeTask('RestartB', ['RestartA'], 1), makeTask('RestartC', ['RestartB'], 2)]);
       await approve(plan, ['RestartA', 'RestartB', 'RestartC']);
       const { runId } = await api(plan + '/execute', {}, 'POST', 202);

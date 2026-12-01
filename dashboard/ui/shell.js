@@ -40,10 +40,6 @@
   const NAV = [
     { group: '工作区' },
     { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
-    { href: '/task-center.html', label: '任务', icon: 'tasks' },
-    { group: 'AI 团队' },
-    { href: '/team-center.html', label: '团队', icon: 'team' },
-    { group: '工程中心' },
     { group: '系统' },
     { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
     { href: '/settings.html', label: '设置', icon: 'settings' },
