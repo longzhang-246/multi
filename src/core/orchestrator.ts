@@ -2182,8 +2182,11 @@ export class AutonomousOrchestrator {
         }
       }
       if (!report.ok) {
+        // failed-run quiescence: allow already-scheduled provider/git writes to settle before isolation cleanup
+        await new Promise((resolve) => setTimeout(resolve, 1500));
         const removedFailedArtifacts = this.cleanupFailedRunArtifacts(projectId, project.rootPath, projectUntrackedBefore);
         if (removedFailedArtifacts.length) this.store.appendEvent('failed_run_artifacts_removed', { projectId, data: { files: removedFailedArtifacts } });
+        this.store.appendEvent('failed_run_quiescence', { projectId, data: { files: removedFailedArtifacts } });
       }
       report.finishedAt = nowIso();
       const allTasks = this.ownTasks(projectId);

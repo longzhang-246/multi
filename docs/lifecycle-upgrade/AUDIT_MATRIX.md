@@ -96,7 +96,7 @@ node scripts/p0-scope-regression.cjs
 结果：6/6 PASS
 ```
 
-全量回归：尚未通过。已修复两个真实问题：恢复测试的脏工作区夹具、集成认领键只绑定 plan 导致恢复指纹冲突（现绑定任务指纹）。已修复重启恢复缺陷：`integrate()` 使用 `createTask()` 返回的实际任务对象，并把任务指纹加入 integration inputHash，避免去重返回旧任务后仍用新 ID 更新。`orchestration-service.test.js` 已通过。\n\n当前剩余失败：`plan-validator.test.js` 的 empty/skipped。Run 已正确返回 ok=false、验收测试 passed=false；已加入失败 Run 产物清理，但调试证明清理执行时 `index.html` 尚不存在，文件是在 Run 返回后由异步路径写入项目根目录。下一轮必须定位该异步写入者。已确认清理执行时文件不存在，Run 返回后 0–1 秒内出现；疑点：未 await 的后台 Fixer/续接任务、Scheduler 退出竞态、或测试 Provider 写入与报告返回的顺序竞态。禁止只靠延迟清理掩盖。
+全量回归：尚未通过。已修复两个真实问题：恢复测试的脏工作区夹具、集成认领键只绑定 plan 导致恢复指纹冲突（现绑定任务指纹）。已修复重启恢复缺陷：`integrate()` 使用 `createTask()` 返回的实际任务对象，并把任务指纹加入 integration inputHash，避免去重返回旧任务后仍用新 ID 更新。`orchestration-service.test.js` 已通过。\n\n当前剩余失败：`plan-validator.test.js` 的 empty/skipped。Run 已正确返回 ok=false、验收测试 passed=false；已加入失败 Run 产物清理，但调试证明清理执行时 `index.html` 尚不存在，文件是在 Run 返回后由异步路径写入项目根目录。下一轮必须定位该异步写入者。已确认清理执行时文件不存在，Run 返回后 0–1 秒内出现；疑点：未 await 的后台 Fixer/续接任务、Scheduler 退出竞态、或测试 Provider 写入与报告返回的顺序竞态。禁止只靠延迟清理掩盖。已尝试 120ms/1500ms 静默等待，失败用例仍出现文件，说明不是简单延迟竞态；后台写入发生在 Run 报告返回之后且不受清理等待控制。
 
 ## 7. 当前明确阻塞
 
