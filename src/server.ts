@@ -992,7 +992,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const body = await readBody(req);
         try {
           if (!changeMatch[2]) {
-            const request = lifecycle.requestChange({ projectId, baselineId: body.baselineId ? String(body.baselineId) : undefined, goal: String(body.goal || ''), reason: String(body.reason || ''), requestedBy: 'BOSS' });
+            const request = lifecycle.requestChange({ projectId, baselineId: body.baselineId ? String(body.baselineId) : undefined, goal: String(body.goal || ''), reason: String(body.reason || ''), requestedBy: 'BOSS', impact: Array.isArray(body.impact) ? body.impact.map(String) : [], regressionScope: Array.isArray(body.regressionScope) ? body.regressionScope.map(String) : [] });
             return writeJson(res, 201, { request });
           }
           const decided = lifecycle.decideChange({ projectId, requestId: decodeURIComponent(changeMatch[2]), approve: changeMatch[3] === 'approve', actor: 'BOSS' });

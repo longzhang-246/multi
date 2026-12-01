@@ -107,7 +107,9 @@ test('变更审批：登记不修改基线，BOSS 批准才生成新版本', () 
   const manager = new LifecycleManager(tempDir());
   const plan = basePlan();
   const baseline = manager.freeze({ projectId: 'prj_change', goal: plan.goal, plan, runId: 'run_c1' });
-  const request = manager.requestChange({ projectId: 'prj_change', baselineId: baseline.baselineId, goal: '时钟（增加秒表）', reason: 'BOSS 新需求' });
+  const request = manager.requestChange({ projectId: 'prj_change', baselineId: baseline.baselineId, goal: '时钟（增加秒表）', reason: 'BOSS 新需求', impact: ['时钟 UI'], regressionScope: ['时钟显示'] });
+  assert.deepEqual(request.impact, ['时钟 UI']);
+  assert.deepEqual(request.regressionScope, ['时钟显示']);
   assert.equal(request.status, 'PENDING');
   assert.equal(manager.snapshot('prj_change').baselines.length, 1);
   const approved = manager.decideChange({ projectId: 'prj_change', requestId: request.requestId, approve: true });
@@ -132,6 +134,7 @@ test('交付文件门禁：目标声明的验收记录缺失时阻断', () => {
   const missing = manager.assessDelivery({ projectId: 'prj_files', baseline, tasks: [task], integrationPassed: true, finalReviewPassed: true, deliveredFiles: ['index.html'] });
   assert.equal(missing.status, 'BLOCKED');
   assert.ok(missing.issues.some((issue) => issue.includes('验收记录.md')));
+  assert.ok(missing.trace.length >= 2);
   const passed = manager.assessDelivery({ projectId: 'prj_files', baseline, tasks: [task], integrationPassed: true, finalReviewPassed: true, deliveredFiles: ['index.html', '验收记录.md'] });
   assert.equal(passed.status, 'PASS', passed.issues.join('; '));
 });

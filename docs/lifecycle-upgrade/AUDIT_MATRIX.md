@@ -1,135 +1,97 @@
-# Multi-AI Studio 全生命周期机制升级：首轮审计矩阵
+# Multi-AI Studio 全生命周期机制升级：2.2.76 审计矩阵
 
-日期：2026-12-01
-任务书：`E:\SCADA平台\上位机平台\Multi_Engineering_Upgrade.md`
-工作分支：`feature/lifecycle-upgrade-v1`
-基线源码：`2.2.73`，HEAD `5c7094f`
-安装版：`2.2.73`
+日期：2026-12-01  
+任务书：`E:\SCADA平台\上位机平台\Multi_Engineering_Upgrade.md`  
+工作分支：`feature/lifecycle-upgrade-v1`  
+当前源码 HEAD：`9b75ab9`  
+源码版本：`2.2.76`  
+安装版：`2.2.76`（已覆盖 2.2.73，用户明确授权）
 
-## 1. 版本与仓库核实
+## 1. 验收证据
 
-| 项 | 证据 |
+| 项 | 结果 |
 |---|---|
-| 源码仓库 | `E:\codex\Multi-AI-Studio-recovery` |
-| 分支 | `feature/lifecycle-upgrade-v1` |
-| 基线 HEAD | `5c7094f` |
-| 源码版本 | `2.2.73` |
-| 已安装版本 | `2.2.73` |
-| 基线安装包 | `E:\codex\multi-1.0-release\dist-ui-002-293\Multi-AI-Studio-2.2.73-win-x64.msi` |
-| 正式数据 | `C:\Users\user\AppData\Roaming\Multi-AI Studio\studio\data`，未覆盖 |
+| 全量回归 | `npm test`：415/415 PASS |
+| UI-05 | 7/7 PASS |
+| final-closure | 5/5 PASS |
+| handoff | 5/5 PASS |
+| 生命周期单测 | 8/8 PASS |
+| 真实 L2 | PASS，Project `prj_917969505a8f4649`，Run `orun_6e44b06d01984a7e` |
+| 真实 L3 | PASS，Project `prj_73382c6dee304a69`，Run `orun_af0fba6687c54af1` |
+| 安装包代码真实 L2 | PASS，Project `prj_b8c0b6f261e245e2`，Run `orun_24323622535c49c6` |
+| 安装包 | MSI 2.2.76，SHA256 `b7b39741a44de274b7c47aab32e71fe69975cd73671233c8a569307d41439516` |
+| 安装版 UI | Electron 启动；主导航仅工作台/Provider/设置；设计对话框打开 |
+| 正式数据 | `C:\Users\user\AppData\Roaming\Multi-AI Studio\studio\data` 未被安装覆盖 |
 
-结论：源码、安装包、安装版版本一致。历史恢复仓库没有被当作唯一最新版；以当前 `2.2.73` 为审计基线。
+## 2. 20 项底层机制
 
-## 2. 真实失败复现
+状态：VERIFIED=有生产实现和可复现证据；PARTIAL=有实现但缺关键闭环；NOT_STARTED=尚缺。
 
-### 案例 A：孙悟空时钟被交付成温度转换器
+| # | 机制 | 状态 | 当前实现/证据 | 仍缺 |
+|---|---|---|---|---|
+| 1 | 需求冻结 | PARTIAL | `RequirementBaseline` 冻结 goal/requirements/hash/version；Run 复用同目标基线；变更审批生成新版本 | 没有 BOSS 显式“确认冻结”动作，当前为自动冻结 |
+| 2 | 需求追踪 | PARTIAL | 新增 TraceLink：需求ID、设计ID、任务ID、文件、测试、证据写入交付记录；任务契约带 requirementIds | 需求规格仍无结构化行为/边界；设计未按需求 ID 逐项映射 |
+| 3 | 设计完整性 | VERIFIED | L3 设计提交 API/UI；7 个设计节；缺节 BLOCKED；真实 L3 项目 PASS | 设计节仍是自由文本，无结构化字段校验 |
+| 4 | 技术可行性 | PARTIAL | Provider health、预算 preflight、plan validator、真实 Provider 运行 | 没有独立的可行性记录/结论对象 |
+| 5 | AI考试 | VERIFIED | `ai-exam`、exam tests、Agent lifecycle | 保持 |
+| 6 | 岗位权限 | VERIFIED | `agent-permissions`、越权写/终端/网络测试 | 保持 |
+| 7 | 人员任命 | PARTIAL | 任务绑定 AgentProfile/teamSnapshot；Review 记录 reviewer | 任务书要求“独立审查人字段”未写入任务契约 |
+| 8 | 任务拆分 | PARTIAL | TaskContract 增加独立审查人、接口版本/兼容性、超时/重试/恢复策略；进入 Worker Prompt 与设计门禁 | 独立审查人仍是字段，不是真实人员强制绑定 |
+| 9 | 依赖管理 | VERIFIED | Scheduler DAG、循环检测、依赖测试 | 保持 |
+| 10 | 通讯管理 | PARTIAL | 群聊/Handoff/项目日志 | 消息未强制绑定 `projectId + sender + role + type + task + baselineVersion`；建议/报告不能直接改状态尚未程序化 |
+| 11 | 上下文管理 | VERIFIED | `context-manager`、65/70/75 阈值、checkpoint、续接测试 | 保持 |
+| 12 | 代码隔离 | VERIFIED | Git worktree、workspace manager、受控合并 | 保持 |
+| 13 | 接口契约 | PARTIAL | TaskContract 增加 interfaceVersion/compatibility；Worker Prompt 注入 | 无接口契约测试对象、兼容性审批和版本变更记录 |
+| 14 | 变更审批 | PARTIAL | change request + approve/reject API/UI；批准才生成新基线；新增 impact/regressionScope 字段 | UI 未强制填写影响范围；受影响任务未结构化 |
+| 15 | 进度监督 | VERIFIED | heartbeat/watchdog/SSE/Run 状态/结构化错误 | 保持 |
+| 16 | 自动续接 | VERIFIED | handoff coordinator、checkpoint、无候选 Blocked、真实重启测试 | 保持 |
+| 17 | 缺陷闭环 | VERIFIED | engineering defects、规则命中、审批、修复闭环 | 保持 |
+| 18 | 回归测试 | VERIFIED | 全量 415/415 PASS；安装版代码真实 L2 PASS | 保持 |
+| 19 | 独立验收 | PARTIAL | Final Review 使用独立 Qwen；快路径默认关闭；L2/L3 有真实交付门禁 | 没有“独立审查人”任务字段与人工/独立角色硬绑定；Final Review 仍是 AI 审查 |
+| 20 | 版本恢复 | PARTIAL | StateStore `.bak` 恢复测试；安装包可重新构建；正式安装已完成 | 没有安装包回滚演练（2.2.76 → 2.2.73）和真实数据迁移回滚证据 |
 
-- 项目：`prj_9ac0652145594bf4`（司马懿）
-- 目标：`@大脑 我要做一个孙悟空样式的时钟`
-- 计划任务：HTML结构、JavaScript时间显示、异常处理、集成验收
-- 实际交付：`孙悟空温度转换器`
-- 首个错误点：Worker 的 `ruleContext` 被注入其他项目的温度失败经验。
-- 传播链：旧经验 → Worker Prompt → 生成温度页面 → 旧验收只检查文件/测试存在 → 错误交付。
-- 已修复：经验业务内容剥离、需求指纹、时钟领域门禁。
+## 3. 16 阶段覆盖
 
-### 案例 B：Modbus Poll 被交付成 Multi-AI Dev Console
-
-- 项目：`prj_92a0ee0f59454fab`（Modbus基准-单Agent）
-- 冻结需求：Modbus Poll 客户端调试工具
-- 实际 UI：`<title>Multi-AI Dev Console</title>` 的通用任务控制台
-- 首个错误点：Provider 系统提示固定为“你是 Multi-AI Dev Console 的 Worker Agent”，且 Provider Prompt 只发送 `title + description`，没有发送 `task.requirement`。
-- 传播链：系统身份锚点 + 模糊 UI 任务描述 → 生成开发控制台 → 计划 requirements 为空、需求指纹核心功能为空 → 最终审查没有 Modbus 领域断言 → 错误交付。
-- 已修复：四个 Provider 中立身份、强制注入冻结需求、计划 R1/R2 兜底、Modbus/CRC/控制台模板门禁。
-
-## 3. 20 项底层机制审计
-
-状态：VERIFIED=已有真实实现和测试；PARTIAL=有实现但缺关键闭环；NOT_STARTED=尚缺。
-
-| 机制 | 状态 | 现有实现/证据 | 缺口与首轮动作 |
+| # | 阶段 | 状态 | 证据/缺口 |
 |---|---|---|---|
-| 需求冻结 | PARTIAL | 新增 `RequirementBaseline`，每次 Run 冻结 goal/requirements/hash/version | 尚无 BOSS 独立确认界面与变更审批流 |
-| 需求追踪 | PARTIAL | 任务描述携带需求；新增交付门禁检查 R1…Rn | 尚未形成 需求→设计→任务→代码→测试→验收 全链 ID |
-| 设计完整性 | PARTIAL | 设计门禁 + `POST /api/lifecycle/:projectId/design` 可提交 L3 设计节；单测验证提交后放行 | 尚无 BOSS 设计编辑 UI；变更审批仍缺 |
-| 技术可行性 | VERIFIED | Provider health、budget preflight、plan validator | 保持 |
-| AI考试 | VERIFIED | `ai-exam`、exam tests、Agent lifecycle | 保持 |
-| 岗位权限 | VERIFIED | `agent-permissions`、越权测试 | 保持 |
-| 人员任命 | PARTIAL | 任务绑定 AgentProfile/teamSnapshot | 缺少独立审查人字段 |
-| 任务拆分 | PARTIAL | Planner + 文件声明 + 验收命令；新增 TaskContract（输入/输出/禁止/接口/证据）并进入 Worker Prompt | 缺独立审查人字段；契约 UI 未展示 |
-| 依赖管理 | VERIFIED | Scheduler 依赖、循环检测、测试 | 保持 |
-| 通讯管理 | PARTIAL | 群消息/Handoff | 消息未强制绑定基线版本，群聊不能写权威状态尚未程序化 |
-| 上下文管理 | VERIFIED | `context-manager`、65/70/75 阈值测试 | 保持 |
-| 代码隔离 | VERIFIED | Git worktree、workspace manager | 保持 |
-| 接口契约 | NOT_STARTED | 无版本化契约数据模型 | 后续批次 |
-| 变更审批 | PARTIAL | 新增 change request + BOSS approve/reject API；批准才生成新基线，拒绝不改基线 | 缺审批 UI 与影响范围/回归范围字段 |
-| 进度监督 | VERIFIED | heartbeat/watchdog/SSE/run 状态 | 保持 |
-| 自动续接 | VERIFIED | handoff coordinator、上下文续接测试 | 保持 |
-| 缺陷闭环 | VERIFIED | engineering defects/rule hits | 保持 |
-| 回归测试 | PARTIAL | 单元/集成脚本齐全 | 全量 `npm test` 仍有一个恢复场景失败，待修 |
-| 独立验收 | PARTIAL | Final Review + 需求覆盖门禁 | 2.2.72 快速最终审查会跳过独立 AI；需默认关闭或限制 L1 |
-| 版本恢复 | PARTIAL | installer/backup/rollback 脚本 | 缺正式回滚演练证据 |
+| 1 | 项目立项 | PARTIAL | 项目/目标/团队可创建；范围与限制未结构化为立项书 |
+| 2 | 需求分析 | PARTIAL | 冻结 goal 与 R1/R2；没有独立需求规格（唯一ID/行为/边界/验收） |
+| 3 | 产品设计/原型 | NOT_STARTED | 设计对话框偏架构/接口，没有 UI 设计、交互原型、业务流程图 |
+| 4 | 需求基线冻结 | PARTIAL | 自动冻结 + 设计绑定；没有 BOSS 明确确认动作 |
+| 5 | 技术可行性 | PARTIAL | Provider/预算/环境检查；没有正式可行性结论记录 |
+| 6 | 系统架构 | VERIFIED（L3） | L3 设计节 architecture；真实库存项目 PASS |
+| 7 | 详细设计 | PARTIAL | data/interfaces/exceptions/security 有；状态机/算法/业务规则未结构化 |
+| 8 | 工程计划 | VERIFIED | Planner 任务、依赖、人员、文件声明、契约 |
+| 9 | 工程实施准入 | VERIFIED | 设计门禁 + 任务契约 + 权限 |
+| 10 | 模块开发 | VERIFIED | 独立 worktree、Worker、脚本/真实 Provider |
+| 11 | 模块测试 | VERIFIED | 测试命令、真实 `node --test`、Review/Test |
+| 12 | 系统集成 | VERIFIED | Integrator、合并、冲突/测试门禁 |
+| 13 | 全系统测试 | PARTIAL | 回归和集成测试有；缺每个中型项目的端到端 UI/性能/安全测试矩阵 |
+| 14 | 正式交付验收 | VERIFIED | L2/L3 真实项目、声明文件、需求覆盖、独立 Final Review、安装版 L2 |
+| 15 | 发布 | PARTIAL | MSI 2.2.76 已安装并启动；包未签名；无自动更新/回滚 |
+| 16 | 维护升级 | PARTIAL | 变更审批、缺陷、备份恢复；缺真实回滚演练和迁移审计 |
 
-## 4. 16 阶段覆盖
+## 4. 明确未完成项
 
-已具备实质控制的阶段：需求分析（部分）、需求冻结（新增）、工程设计（新增门禁）、工程计划、实施准入、模块开发、模块测试、集成、全系统测试（部分）、正式交付验收（新增门禁）、发布（部分）、维护（部分）。
+1. BOSS 显式确认需求冻结动作。
+2. 完整双向追踪 ID（需求→设计→任务→代码→测试→验收）。
+3. 独立审查人字段与硬绑定。
+4. 版本化接口契约、兼容性测试、接口变更审批。
+5. 群消息强制绑定项目/发送者/角色/类型/任务/基线版本。
+6. 变更影响范围、受影响任务、回归范围结构化。
+7. 产品设计/交互原型阶段。
+8. 安装包回滚演练（2.2.76 → 2.2.73）及真实数据迁移回滚证据。
+9. 安装包签名。
 
-尚未形成完整闭环：产品设计/原型、技术可行性正式记录、系统架构/详细设计 L3 资料、变更审批、接口版本契约、发布回滚演练。
+## 5. 结论
 
-## 5. 首轮新增代码
+2.2.76 已通过全量回归、真实 L2/L3 和安装版 L2，但任务书 20 项机制中仍有多个 PARTIAL，16 阶段中产品设计、完整追踪、接口契约、回滚演练未闭环。
 
-- `src/core/lifecycle.ts`：复杂度分级、需求基线冻结、设计完整性评估、交付评估、文件持久化。
-- `src/core/orchestrator.ts`：Run 开始冻结基线；materialize 后设计门禁；交付前需求追踪门禁。
-- `src/core/providers/*`：Worker 中立身份；冻结需求进入 DeepSeek/Qwen/Codex/OpenAI Prompt。
-- `src/core/planner.ts`：需求为空时生成 R1/R2，避免空指纹。
-- `src/core/requirement-scope.ts`：Modbus/CRC/控制台模板领域门禁。
-- `tests/lifecycle.test.ts`：5 个门禁单元测试。
-
-## 6. 首轮测试证据
+因此：
 
 ```text
-npm run build
-结果：exit 0
-
-node --test dist/tests/lifecycle.test.js
-结果：5/5 PASS
-
-node scripts/p0-scope-regression.cjs
-结果：6/6 PASS
+工程升级：未完成
+正式发布：候选包已安装验证，但不能宣布任务书全部通过
 ```
 
-全量回归：尚未通过。已修复两个真实问题：恢复测试的脏工作区夹具、集成认领键只绑定 plan 导致恢复指纹冲突（现绑定任务指纹）。已修复重启恢复缺陷：`integrate()` 使用 `createTask()` 返回的实际任务对象，并把任务指纹加入 integration inputHash，避免去重返回旧任务后仍用新 ID 更新。`orchestration-service.test.js` 已通过。\n\n当前剩余失败：`plan-validator.test.js` 的 empty/skipped。Run 已正确返回 ok=false、验收测试 passed=false；已加入失败 Run 产物清理，但调试证明清理执行时 `index.html` 尚不存在，文件是在 Run 返回后由异步路径写入项目根目录。下一轮必须定位该异步写入者。已确认清理执行时文件不存在，Run 返回后 0–1 秒内出现；疑点：未 await 的后台 Fixer/续接任务、Scheduler 退出竞态、或测试 Provider 写入与报告返回的顺序竞态。禁止只靠延迟清理掩盖。已尝试 120ms/1500ms 静默等待，失败用例仍出现文件，说明不是简单延迟竞态；后台写入发生在 Run 报告返回之后且不受清理等待控制。
-
-## 7. 当前明确阻塞
-
-1. L3+ 可提交设计资料，但还没有产品化设计编辑 UI 和审批闭环。
-2. 需求 ID→设计 ID→任务 ID→代码→测试→验收的双向追踪尚未完整落库。
-3. 接口契约、变更审批、消息绑定基线尚未实现。
-4. 全量回归与真实 L2/L3 端到端验收尚未完成。
-5. 快速最终审查路径与任务书“独立验收”原则冲突，需关闭默认使用。
-
-未宣布升级完成。
-
-## 8. 全量回归基线对照
-
-在独立 worktree `5c7094f` 上运行同一批测试，结果：
-
-| 测试 | 基线结果 |
-|---|---|
-| ui05-final-closure | 2 pass / 5 fail |
-| final-closure | 1 pass / 4 fail |
-| handoff-coordinator | 1 pass / 4 fail |
-
-结论：这些失败在升级前基线即存在，不是本轮生命周期门禁或恢复修复引入的回归；但按照任务书“全量回归通过”要求，仍不能宣布完成。当前明确的既有缺陷需单列修复，不得混入新机制验收。
-
-本轮已修复并验证：
-- plan-validator: 13/13 PASS
-- lifecycle: 5/5 PASS
-- orchestration-service: 1/1 PASS
-- engineering-rules + API: 9/9 PASS
-- 失败 Run 不再 promote 产物。
-
-## 9. 真实项目验收
-
-- L2 工具箱：真实 Provider 完成，交付门禁最初发现缺少验收记录；修复后干净新项目最终 PASS（Project prj_917969505a8f4649，Run orun_6e44b06d01984a7e）。
-- L3 库存：真实 Provider 完成，设计资料 7 节提交，设计/交付门禁 PASS（Project prj_73382c6dee304a69，Run orun_af0fba6687c54af1）。
-- 两个项目均在复制数据、独立测试服务中运行，未覆盖正式安装。
-- 既有基线测试失败仍需修复；全量回归未通过，不宣布升级完成。
+不得以测试数量、AI 报告或安装成功替代上述缺口。

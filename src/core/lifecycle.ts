@@ -27,6 +27,15 @@ export interface RequirementBaseline {
   runId: string;
 }
 
+export interface TraceLink {
+  requirementId: string;
+  designId?: string;
+  taskIds: string[];
+  files: string[];
+  tests: string[];
+  evidence: string[];
+}
+
 export interface DesignAssessment {
   designId: string;
   projectId: string;
@@ -58,6 +67,8 @@ export interface LifecycleChangeRequest {
   requestedGoal: string;
   reason: string;
   requestedBy: string;
+  impact: string[];
+  regressionScope: string[];
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   createdAt: string;
   decidedAt?: string;
@@ -74,6 +85,7 @@ export interface DeliveryAssessment {
   status: LifecycleStatus;
   issues: string[];
   testedTasks: string[];
+  trace: TraceLink[];
   createdAt: string;
 }
 
@@ -209,7 +221,7 @@ export class LifecycleManager {
     return submission;
   }
 
-  requestChange(input: { projectId: string; baselineId?: string; goal: string; reason: string; requestedBy?: string }): LifecycleChangeRequest {
+  requestChange(input: { projectId: string; baselineId?: string; goal: string; reason: string; requestedBy?: string; impact?: string[]; regressionScope?: string[] }): LifecycleChangeRequest {
     const data = this.load(input.projectId);
     const current = input.baselineId
       ? data.baselines.find((item) => item.baselineId === input.baselineId)
@@ -221,6 +233,8 @@ export class LifecycleManager {
       requestId: `chg_${createHash('sha256').update(`${input.projectId}:${requestedGoal}:${now()}`).digest('hex').slice(0, 16)}`,
       projectId: input.projectId, baselineId: current.baselineId, oldVersion: current.version,
       requestedGoal, reason: String(input.reason || '').trim(), requestedBy: String(input.requestedBy || 'BOSS'),
+      impact: Array.isArray(input.impact) ? input.impact.map(String).filter(Boolean) : [],
+      regressionScope: Array.isArray(input.regressionScope) ? input.regressionScope.map(String).filter(Boolean) : [],
       status: 'PENDING', createdAt: now(),
     };
     data.changeRequests.push(request);
@@ -282,7 +296,7 @@ export class LifecycleManager {
       if (!task.description?.trim()) taskIssues.push(`${task.id}: 缺少任务说明`);
       if (!task.fileClaims?.length) taskIssues.push(`${task.id}: 缺少允许修改文件范围`);
       if (!task.acceptance?.display) taskIssues.push(`${task.id}: 缺少验收命令`);
-      if (task.contract && (!task.contract.inputs?.length || !task.contract.outputs?.length || !task.contract.forbidden?.length || !task.contract.interface || !task.contract.evidence?.length)) taskIssues.push(`${task.id}: 任务契约不完整`);
+      if (task.contract && (!task.contract.inputs?.length || !task.contract.outputs?.length || !task.contract.forbidden?.length || !task.contract.interface || !task.contract.interfaceVersion || !task.contract.compatibility || !task.contract.reviewer || !task.contract.timeoutPolicy || !task.contract.retryPolicy || !task.contract.recoveryPolicy || !task.contract.evidence?.length)) taskIssues.push(`${task.id}: 任务契约不完整`);
       const ids = new Set(tasks.map((item) => item.id));
       for (const dependency of task.dependsOn || []) if (!ids.has(dependency)) taskIssues.push(`${task.id}: 依赖不存在 ${dependency}`);
     }
@@ -323,6 +337,18 @@ export class LifecycleManager {
     deliveredFiles?: string[];
   }): DeliveryAssessment {
     const issues: string[] = [];
+    const design = this.load(input.projectId).designs.find((item) => item.baselineId === input.baseline.baselineId);
+    const trace: TraceLink[] = input.baseline.requirements.map((requirement) => {
+      const related = input.tasks.filter((task) => task.role !== 'integrator' && (task.contract?.requirementIds?.includes(requirement.id) || `${task.title} ${task.description} ${task.requirement || ''}`.includes(requirement.text)));
+      return {
+        requirementId: requirement.id,
+        designId: design?.designId,
+        taskIds: related.map((task) => task.id),
+        files: [...new Set(related.flatMap((task) => task.fileClaims || []))],
+        tests: [...new Set(related.map((task) => task.acceptance?.display).filter(Boolean) as string[])],
+        evidence: [...new Set(related.flatMap((task) => task.contract?.evidence || []))],
+      };
+    });
     const delivered = new Set((input.deliveredFiles || []).map((file) => file.replace(/\\/g, '/')));
     for (const artifact of input.baseline.requiredArtifacts || []) {
       if (!delivered.has(artifact)) issues.push(`缺少目标声明的交付文件: ${artifact}`);
@@ -345,6 +371,7 @@ export class LifecycleManager {
       status: issues.length ? 'BLOCKED' : 'PASS',
       issues,
       testedTasks: completed.map((task) => task.id),
+      trace,
       createdAt: now(),
     };
     const data = this.load(input.projectId);

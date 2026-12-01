@@ -1000,7 +1000,7 @@ export class AgentRuntime {
       `用户原始冻结需求（不可被成员改写）：${task.requirement || '未记录；以任务描述为唯一范围'}`,
       `需求版本：${task.requirementVersion || 'legacy'}`,
       `需求指纹：${task.requirementFingerprint ? JSON.stringify(task.requirementFingerprint) : 'legacy'}`,
-      task.contract ? `任务契约：输入=${task.contract.inputs.join(',')}；输出=${task.contract.outputs.join(',')}；禁止=${task.contract.forbidden.join('；')}；接口/验收=${task.contract.interface}；证据=${task.contract.evidence.join(',')}` : '',
+      task.contract ? `任务契约：输入=${task.contract.inputs.join(',')}；输出=${task.contract.outputs.join(',')}；禁止=${task.contract.forbidden.join('；')}；接口/验收=${task.contract.interface}；接口版本=${task.contract.interfaceVersion || 'legacy'}；兼容性=${task.contract.compatibility || 'unknown'}；独立审查人=${task.contract.reviewer || 'missing'}；超时=${task.contract.timeoutPolicy || 'legacy'}；重试=${task.contract.retryPolicy || 'legacy'}；恢复=${task.contract.recoveryPolicy || 'legacy'}；证据=${task.contract.evidence.join(',')}` : '',
       clipText(task.description, TOKEN_BUDGET.descriptionChars),
       `允许修改：${task.fileClaims.join(', ')}`,
       `验收：${clipText(task.acceptance.display, 500)}`,

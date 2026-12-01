@@ -151,6 +151,14 @@ export interface TaskContract {
   outputs: string[];
   forbidden: string[];
   interface: string;
+  interfaceVersion: string;
+  compatibility: string;
+  reviewer: string;
+  timeoutPolicy: string;
+  retryPolicy: string;
+  recoveryPolicy: string;
+  /** Requirement IDs frozen for this task (R1...Rn). */
+  requirementIds?: string[];
   evidence: string[];
 }
 
