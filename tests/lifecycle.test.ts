@@ -35,8 +35,11 @@ test('需求基线冻结：版本递增且保留历史', () => {
   const first = manager.freeze({ projectId: 'prj_a', goal: '时钟', plan: basePlan(), runId: 'run_1' });
   const second = manager.freeze({ projectId: 'prj_a', goal: '时钟', plan: basePlan(), runId: 'run_2' });
   assert.equal(first.version, 1);
-  assert.equal(second.version, 2);
-  assert.notEqual(first.baselineId, second.baselineId);
+  assert.equal(second.version, 1);
+  assert.equal(first.baselineId, second.baselineId);
+  const changed = manager.freeze({ projectId: 'prj_a', goal: '时钟（增加秒表）', plan: basePlan({ goal: '时钟（增加秒表）' }), runId: 'run_3' });
+  assert.equal(changed.version, 2);
+  assert.notEqual(first.baselineId, changed.baselineId);
   assert.equal(first.frozenBy, 'BOSS');
   assert.ok(first.requirements.length >= 1);
 });

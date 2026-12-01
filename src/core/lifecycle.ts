@@ -133,6 +133,9 @@ export class LifecycleManager {
   freeze(input: { projectId: string; goal: string; plan: DevelopmentPlan; runId: string }): RequirementBaseline {
     const data = this.load(input.projectId);
     const requirements = normalizeRequirements(input.goal, input.plan);
+    const requirementHash = hash({ goal: input.goal, requirements });
+    const latest = data.baselines.at(-1);
+    if (latest && latest.goal === input.goal && latest.hash === requirementHash) return latest;
     const version = data.baselines.length + 1;
     const baseline: RequirementBaseline = {
       baselineId: `req_${createHash('sha256').update(`${input.projectId}:${version}:${input.goal}`).digest('hex').slice(0, 16)}`,
@@ -140,7 +143,7 @@ export class LifecycleManager {
       version,
       goal: input.goal,
       requirements,
-      hash: hash({ goal: input.goal, version, requirements }),
+      hash: requirementHash,
       frozenAt: now(),
       frozenBy: 'BOSS',
       runId: input.runId,
@@ -148,6 +151,15 @@ export class LifecycleManager {
     data.baselines.push(baseline);
     this.save(data);
     return baseline;
+  }
+
+  ensureBaseline(input: { projectId: string; goal: string; runId?: string }): RequirementBaseline {
+    const plan = {
+      id: `preflight_${input.projectId}`, projectId: input.projectId, goal: input.goal, summary: 'BOSS 设计前置基线',
+      assumptions: [], risks: [], requirements: [], scan: { rootPath: '', branch: 'main', files: [], languages: [], packageScripts: {}, hasTests: false },
+      tasks: [], createdAt: now(), aiBacked: false, maxRepairCycles: 1,
+    } as unknown as DevelopmentPlan;
+    return this.freeze({ projectId: input.projectId, goal: input.goal, plan, runId: input.runId || 'preflight' });
   }
 
   submitDesign(input: { projectId: string; baselineId: string; sections: Record<string, string>; submittedBy?: string }): DesignSubmission {

@@ -993,8 +993,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (req.method === 'POST' && pathname.endsWith('/design')) {
           const body = await readBody(req);
           try {
+            const goal = String(body.goal || '').trim();
+            const baseline = body.baselineId
+              ? { baselineId: String(body.baselineId) }
+              : lifecycle.ensureBaseline({ projectId, goal });
             const submission = lifecycle.submitDesign({
-              projectId, baselineId: String(body.baselineId || ''), sections: (body.sections && typeof body.sections === 'object' ? body.sections : {}) as Record<string, string>, submittedBy: 'BOSS',
+              projectId, baselineId: baseline.baselineId, sections: (body.sections && typeof body.sections === 'object' ? body.sections : {}) as Record<string, string>, submittedBy: 'BOSS',
             });
             return writeJson(res, 201, { submission });
           } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
