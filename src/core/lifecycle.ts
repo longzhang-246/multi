@@ -39,6 +39,15 @@ export interface DesignAssessment {
   createdAt: string;
 }
 
+export interface DesignSubmission {
+  submissionId: string;
+  projectId: string;
+  baselineId: string;
+  sections: Record<string, string>;
+  submittedBy: string;
+  createdAt: string;
+}
+
 export interface DeliveryAssessment {
   deliveryId: string;
   projectId: string;
@@ -55,6 +64,7 @@ interface LifecycleFile {
   projectId: string;
   baselines: RequirementBaseline[];
   designs: DesignAssessment[];
+  designSubmissions: DesignSubmission[];
   deliveries: DeliveryAssessment[];
 }
 
@@ -107,9 +117,9 @@ export class LifecycleManager {
     const file = this.fileFor(projectId);
     try {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as LifecycleFile;
-      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, projectId };
+      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, designs: parsed.designs || [], designSubmissions: parsed.designSubmissions || [], deliveries: parsed.deliveries || [], projectId };
     } catch { /* new project */ }
-    return { version: 1, projectId, baselines: [], designs: [], deliveries: [] };
+    return { version: 1, projectId, baselines: [], designs: [], designSubmissions: [], deliveries: [] };
   }
 
   private save(data: LifecycleFile): void {
@@ -140,6 +150,30 @@ export class LifecycleManager {
     return baseline;
   }
 
+  submitDesign(input: { projectId: string; baselineId: string; sections: Record<string, string>; submittedBy?: string }): DesignSubmission {
+    const data = this.load(input.projectId);
+    const baseline = data.baselines.find((item) => item.baselineId === input.baselineId);
+    if (!baseline) throw new Error('需求基线不存在，禁止提交设计资料');
+    const sections: Record<string, string> = {};
+    for (const [key, value] of Object.entries(input.sections || {})) {
+      const text = String(value || '').trim();
+      if (text) sections[key] = text.slice(0, 20000);
+    }
+    if (!Object.keys(sections).length) throw new Error('设计资料不能为空');
+    const submission: DesignSubmission = {
+      submissionId: `designsub_${createHash('sha256').update(`${input.projectId}:${input.baselineId}:${now()}`).digest('hex').slice(0, 16)}`,
+      projectId: input.projectId, baselineId: input.baselineId, sections, submittedBy: String(input.submittedBy || 'BOSS'), createdAt: now(),
+    };
+    data.designSubmissions.push(submission);
+    this.save(data);
+    return submission;
+  }
+
+  snapshot(projectId: string) {
+    const data = this.load(projectId);
+    return { baselines: data.baselines, designs: data.designs, designSubmissions: data.designSubmissions, deliveries: data.deliveries };
+  }
+
   assessDesign(input: {
     projectId: string;
     baseline: RequirementBaseline;
@@ -162,7 +196,9 @@ export class LifecycleManager {
     const unmapped = input.baseline.requirements.filter((requirement) => !taskText.includes(requirement.id) && !taskText.includes(requirement.text));
     if (unmapped.length) taskIssues.push(`需求未映射到任务: ${unmapped.map((item) => `${item.id} ${item.text}`).join('；')}`);
     const requiredSections = complexity === 'L3' || complexity === 'L4' || complexity === 'L5' ? REQUIRED_L3_SECTIONS : [];
-    const missingSections = requiredSections.filter((section) => !String((input.plan as unknown as Record<string, unknown>)[section] || '').trim());
+    const data = this.load(input.projectId);
+    const submission = [...data.designSubmissions].reverse().find((item) => item.baselineId === input.baseline.baselineId);
+    const missingSections = requiredSections.filter((section) => !String(submission?.sections?.[section] || (input.plan as unknown as Record<string, unknown>)[section] || '').trim());
     const issues = [...taskIssues, ...missingSections.map((section) => `缺少设计资料: ${section}`)];
     const status: LifecycleStatus = issues.length ? 'BLOCKED' : (missingSections.length ? 'PARTIAL' : 'PASS');
     const assessment: DesignAssessment = {
@@ -178,9 +214,9 @@ export class LifecycleManager {
       missingSections,
       createdAt: now(),
     };
-    const data = this.load(input.projectId);
-    data.designs.push(assessment);
-    this.save(data);
+    const designData = this.load(input.projectId);
+    designData.designs.push(assessment);
+    this.save(designData);
     return assessment;
   }
 

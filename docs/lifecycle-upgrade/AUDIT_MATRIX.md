@@ -49,7 +49,7 @@
 |---|---|---|---|
 | 需求冻结 | PARTIAL | 新增 `RequirementBaseline`，每次 Run 冻结 goal/requirements/hash/version | 尚无 BOSS 独立确认界面与变更审批流 |
 | 需求追踪 | PARTIAL | 任务描述携带需求；新增交付门禁检查 R1…Rn | 尚未形成 需求→设计→任务→代码→测试→验收 全链 ID |
-| 设计完整性 | PARTIAL | 新增设计门禁：任务契约、需求映射、L3 必需设计节 | L3+ 设计资料尚无生成/编辑入口，当前显式 BLOCK |
+| 设计完整性 | PARTIAL | 设计门禁 + `POST /api/lifecycle/:projectId/design` 可提交 L3 设计节；单测验证提交后放行 | 尚无 BOSS 设计编辑 UI；变更审批仍缺 |
 | 技术可行性 | VERIFIED | Provider health、budget preflight、plan validator | 保持 |
 | AI考试 | VERIFIED | `ai-exam`、exam tests、Agent lifecycle | 保持 |
 | 岗位权限 | VERIFIED | `agent-permissions`、越权测试 | 保持 |
@@ -100,7 +100,7 @@ node scripts/p0-scope-regression.cjs
 
 ## 7. 当前明确阻塞
 
-1. L3+ 设计资料没有生成/编辑入口，因此当前 L3 项目会被设计门禁 BLOCK；这不是伪装通过。
+1. L3+ 可提交设计资料，但还没有产品化设计编辑 UI 和审批闭环。
 2. 需求 ID→设计 ID→任务 ID→代码→测试→验收的双向追踪尚未完整落库。
 3. 接口契约、变更审批、消息绑定基线尚未实现。
 4. 全量回归与真实 L2/L3 端到端验收尚未完成。

@@ -80,6 +80,25 @@ test('L3 项目缺少架构/数据/接口/异常/安全/测试设计时阻断实
   assert.ok(design.missingSections.includes('architecture'));
 });
 
+test('提交 L3 设计资料后，设计门禁可放行', () => {
+  const manager = new LifecycleManager(tempDir());
+  const goal = '库存管理系统，带数据库、登录、接口和审计';
+  const plan = basePlan({ goal });
+  const baseline = manager.freeze({ projectId: 'prj_l3d', goal, plan, runId: 'run_l3d' });
+  const submission = manager.submitDesign({
+    projectId: 'prj_l3d', baselineId: baseline.baselineId, submittedBy: 'BOSS',
+    sections: { architecture: '模块', data: '数据', interfaces: '接口', exceptions: '异常', security: '安全', test_plan: '测试', acceptance_map: '验收' },
+  });
+  assert.ok(submission.submissionId);
+  const task = makeTask('prj_l3d', {
+    title: '库存入库',
+    description: 'R1 显示当前时间；R2 不得添加天气模块',
+    fileClaims: ['src/inventory.ts'],
+  });
+  const design = manager.assessDesign({ projectId: 'prj_l3d', baseline, plan, tasks: [task] });
+  assert.equal(design.status, 'PASS', design.issues.join('; '));
+});
+
 test('交付门禁：需求覆盖、任务完成和集成审查缺一不可', () => {
   const manager = new LifecycleManager(tempDir());
   const plan = basePlan();

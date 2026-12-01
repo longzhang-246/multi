@@ -32,6 +32,7 @@ import { ContextManager } from './core/context-manager';
 import { WorkspaceManager } from './core/workspace';
 import { ReviewGate } from './core/review';
 import { EngineeringRuleCenter } from './core/engineering-rules';
+import { LifecycleManager } from './core/lifecycle';
 import { AutonomousOrchestrator } from './core/orchestrator';
 import { OrchestrationService } from './core/orchestration-service';
 import { DeepSeekPlanningClient, DeepSeekPlanner, DeepSeekReviewer } from './core/ai-planner';
@@ -981,6 +982,24 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           handoffs: store.state.handoffs,
           reviews: store.state.reviews,
         });
+      }
+
+      const lifecycleMatch = /^\/api\/lifecycle\/([^/]+)(?:\/design)?$/.exec(pathname);
+      if (lifecycleMatch) {
+        const projectId = decodeURIComponent(lifecycleMatch[1]);
+        if (!store.getProject(projectId)) return writeJson(res, 404, { error: '项目不存在' });
+        const lifecycle = new LifecycleManager(baseDir);
+        if (req.method === 'GET') return writeJson(res, 200, lifecycle.snapshot(projectId));
+        if (req.method === 'POST' && pathname.endsWith('/design')) {
+          const body = await readBody(req);
+          try {
+            const submission = lifecycle.submitDesign({
+              projectId, baselineId: String(body.baselineId || ''), sections: (body.sections && typeof body.sections === 'object' ? body.sections : {}) as Record<string, string>, submittedBy: 'BOSS',
+            });
+            return writeJson(res, 201, { submission });
+          } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
+        }
+        return writeJson(res, 405, { error: 'method not allowed' });
       }
 
       if (pathname === '/api/projects' && req.method === 'POST') {
