@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { planFunctionalCases, htmlFunctionalTestFiles, requiresPlanFunctionalTests } from './plan-validator';
 import { requiredNodeTestFailure, verifyChangedFiles } from './test-runner';
 import { execFileSync } from 'node:child_process';
@@ -22,6 +23,7 @@ import { runProcess } from './exec';
 import { createProvider } from './providers';
 import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task, ReviewFinding, SeverityConflict, ExecutionOutcome } from './types';
 import { loadBudgetConfig, BudgetGuard } from './budget';
+import { LifecycleManager, RequirementBaseline, DesignAssessment } from './lifecycle';
 import { validateFingerprint, scopeViolations } from './requirement-scope';
 import { BudgetManager } from './budget-manager';
 import { ModelRegistry } from './model-registry';
@@ -120,6 +122,8 @@ export interface OrchestratorOptions {
   registry?: ModelRegistry;
   routingStrategy?: RoutingStrategy;
   finalReview?: boolean;
+  /** Experimental only; never default-on. Task book requires independent final acceptance. */
+  fastFinalReview?: boolean;
   budget?: BudgetManager;
   /** UI-05: pick an enabled, tested Agent profile. Disabled/unready profiles are never returned by the SettingsCenter. */
   manualReviewRepairApproval?: boolean;
@@ -1304,7 +1308,7 @@ export class AutonomousOrchestrator {
       [...this.store.state.testResults].reverse().find((result) => result.taskId === task.id)?.passed === true,
     );
     const provider = reviewer.provider || lastTask.provider;
-    if (this.canFastFinalReview(tasks, diffs, testPassed, plan)) {
+    if (this.options.fastFinalReview === true && this.canFastFinalReview(tasks, diffs, testPassed, plan)) {
       const fastReview = {
         id: newId('rv'), taskId: lastTask.id, reviewerAgentId: 'deterministic-fast',
         reviewerProvider: 'scripted' as ProviderKind, reviewerModel: 'scope+tests',
@@ -1493,8 +1497,8 @@ export class AutonomousOrchestrator {
     if (!testCommand) {
       return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
     }
-    const integrationKey = `${projectId}:${plan.id}`;
     const fingerprint = JSON.stringify({ projectId, planId: plan.id, tasks: tasks.map((task) => ({ id: task.id, status: task.status, attempts: task.attempts, payload: task.payload })) });
+    const integrationKey = `${projectId}:${plan.id}:${createHash('sha256').update(fingerprint).digest('hex').slice(0, 16)}`;
     const reservation = audit.consistency?.reserveIntegration(integrationKey, fingerprint);
     if (reservation && !reservation.claimed) {
       return { attempted: false, passed: false, taskId: "", commit: reservation.commit, reason: `integration not confirmed: ${reservation.conflict ? 'fingerprint conflict' : reservation.state || 'RESERVED'}` };
@@ -1904,6 +1908,9 @@ export class AutonomousOrchestrator {
       handoffs: [],
       logPath,
     };
+    const lifecycle = new LifecycleManager(this.options.baseDir);
+    let lifecycleBaseline: RequirementBaseline | undefined;
+    let lifecycleDesign: DesignAssessment | undefined;
     const write = (event: unknown) => {
       fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, 'utf8');
     };
@@ -2013,6 +2020,19 @@ export class AutonomousOrchestrator {
       };
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
       const tasks = plannerImpl.materialize(workerPlan, this.store, audit.orchestrationId);
+      lifecycleBaseline = lifecycle.freeze({ projectId, goal, plan, runId: report.id });
+      lifecycleDesign = lifecycle.assessDesign({ projectId, baseline: lifecycleBaseline, plan, tasks });
+      this.store.appendEvent('lifecycle_baseline_frozen', { projectId, data: { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, requirements: lifecycleBaseline.requirements, complexity: lifecycleDesign.complexity } });
+      this.store.appendEvent('lifecycle_design_assessed', { projectId, data: { designId: lifecycleDesign.designId, status: lifecycleDesign.status, complexity: lifecycleDesign.complexity, issues: lifecycleDesign.issues, taskIssues: lifecycleDesign.taskIssues, missingSections: lifecycleDesign.missingSections } });
+      if (lifecycleDesign.status !== 'PASS') {
+        report.ok = false;
+        report.blockedReason = '设计完整性门禁未通过：' + [...new Set(lifecycleDesign.issues)].join('；');
+        stage('design_gate', 'failed', report.blockedReason, lifecycleDesign);
+        report.finishedAt = nowIso();
+        return this.finish(report, logDir, audit);
+      }
+      stage('design_gate', 'completed', '需求基线与设计完整性通过', { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, complexity: lifecycleDesign.complexity });
+
       if (this.engineeringRules) {
         for (const task of tasks) {
           const selected = this.engineeringRules.selectRules({
@@ -2105,7 +2125,25 @@ export class AutonomousOrchestrator {
             stage('integrate', 'completed', '集成测试通过', report.integration);
           }
         }
-      }      report.finishedAt = nowIso();
+      }      if (report.ok && lifecycleBaseline) {
+        const deliveryTasks = this.ownTasks(projectId);
+        const delivery = lifecycle.assessDelivery({
+          projectId,
+          baseline: lifecycleBaseline,
+          tasks: deliveryTasks,
+          integrationPassed: Boolean(report.integration?.passed),
+          finalReviewPassed: this.options.finalReview === false ? true : Boolean(report.finalReview?.passed),
+        });
+        this.store.appendEvent('lifecycle_delivery_assessed', { projectId, data: { deliveryId: delivery.deliveryId, baselineId: delivery.baselineId, version: delivery.baselineVersion, status: delivery.status, issues: delivery.issues } });
+        if (delivery.status !== 'PASS') {
+          report.ok = false;
+          report.blockedReason = '正式交付门禁未通过：' + delivery.issues.join('；');
+          stage('delivery_gate', 'failed', report.blockedReason, delivery);
+        } else {
+          stage('delivery_gate', 'completed', '需求追踪与正式交付门禁通过', { deliveryId: delivery.deliveryId, baselineId: delivery.baselineId });
+        }
+      }
+      report.finishedAt = nowIso();
       const allTasks = this.ownTasks(projectId);
       report.tasks = allTasks.map((task) => ({
         id: task.id,

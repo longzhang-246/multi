@@ -1,0 +1,220 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { DevelopmentPlan, PlannedTask } from './planner';
+import { Task } from './types';
+
+export type ComplexityLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
+export type LifecycleStatus = 'PASS' | 'BLOCKED' | 'PARTIAL';
+
+export interface LifecycleRequirement {
+  id: string;
+  text: string;
+  verify: string;
+}
+
+export interface RequirementBaseline {
+  baselineId: string;
+  projectId: string;
+  version: number;
+  goal: string;
+  requirements: LifecycleRequirement[];
+  hash: string;
+  frozenAt: string;
+  frozenBy: 'BOSS';
+  runId: string;
+}
+
+export interface DesignAssessment {
+  designId: string;
+  projectId: string;
+  baselineId: string;
+  baselineVersion: number;
+  complexity: ComplexityLevel;
+  status: LifecycleStatus;
+  issues: string[];
+  taskIssues: string[];
+  requiredSections: string[];
+  missingSections: string[];
+  createdAt: string;
+}
+
+export interface DeliveryAssessment {
+  deliveryId: string;
+  projectId: string;
+  baselineId: string;
+  baselineVersion: number;
+  status: LifecycleStatus;
+  issues: string[];
+  testedTasks: string[];
+  createdAt: string;
+}
+
+interface LifecycleFile {
+  version: 1;
+  projectId: string;
+  baselines: RequirementBaseline[];
+  designs: DesignAssessment[];
+  deliveries: DeliveryAssessment[];
+}
+
+const L3_TERMS = /(库存|进销存|数据库|持久化|登录|权限|接口|API|SCADA|Modbus|TCP|服务端|多模块|工作流|报表|审计|同步|协议)/i;
+const L4_TERMS = /(SCADA|多协议|实时数据库|多用户|集群|权限体系|审计日志)/i;
+const REQUIRED_L3_SECTIONS = ['architecture', 'data', 'interfaces', 'exceptions', 'security', 'test_plan', 'acceptance_map'];
+
+function now(): string { return new Date().toISOString(); }
+function hash(value: unknown): string { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
+
+export function classifyComplexity(goal: string, taskCount: number, fileClaims: number): ComplexityLevel {
+  const text = String(goal || '');
+  let score = 0;
+  if (L3_TERMS.test(text)) score += 2;
+  if (L4_TERMS.test(text)) score += 2;
+  if (taskCount >= 4) score += 1;
+  if (taskCount >= 7) score += 1;
+  if (fileClaims >= 8) score += 1;
+  if (fileClaims >= 20) score += 1;
+  if (score >= 5) return 'L5';
+  if (score >= 4) return 'L4';
+  if (score >= 2) return 'L3';
+  if (score >= 1) return 'L2';
+  return 'L1';
+}
+
+function normalizeRequirements(goal: string, plan: DevelopmentPlan): LifecycleRequirement[] {
+  const raw = Array.isArray(plan.requirements) ? plan.requirements : [];
+  const items = raw.map((item, index) => ({
+    id: String(item.id || `R${index + 1}`).trim(),
+    text: String(item.text || '').trim(),
+    verify: String(item.verify || '实际运行并核对交付物').trim(),
+  })).filter((item) => item.text);
+  if (items.length) return items;
+  return [
+    { id: 'R1', text: `必须实现用户目标：${goal}`, verify: '实际运行交付物并验证核心行为' },
+    { id: 'R2', text: '不得添加用户未要求的模块、页面或功能', verify: '逐项对照用户目标检查交付物' },
+  ];
+}
+
+export class LifecycleManager {
+  constructor(private readonly baseDir: string) {}
+
+  private fileFor(projectId: string): string {
+    const safe = String(projectId).replace(/[^a-zA-Z0-9_-]/g, '_');
+    return path.join(this.baseDir, 'lifecycle', `${safe}.json`);
+  }
+
+  private load(projectId: string): LifecycleFile {
+    const file = this.fileFor(projectId);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as LifecycleFile;
+      if (parsed && Array.isArray(parsed.baselines)) return { ...parsed, projectId };
+    } catch { /* new project */ }
+    return { version: 1, projectId, baselines: [], designs: [], deliveries: [] };
+  }
+
+  private save(data: LifecycleFile): void {
+    const file = this.fileFor(data.projectId);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(tmp, file);
+  }
+
+  freeze(input: { projectId: string; goal: string; plan: DevelopmentPlan; runId: string }): RequirementBaseline {
+    const data = this.load(input.projectId);
+    const requirements = normalizeRequirements(input.goal, input.plan);
+    const version = data.baselines.length + 1;
+    const baseline: RequirementBaseline = {
+      baselineId: `req_${createHash('sha256').update(`${input.projectId}:${version}:${input.goal}`).digest('hex').slice(0, 16)}`,
+      projectId: input.projectId,
+      version,
+      goal: input.goal,
+      requirements,
+      hash: hash({ goal: input.goal, version, requirements }),
+      frozenAt: now(),
+      frozenBy: 'BOSS',
+      runId: input.runId,
+    };
+    data.baselines.push(baseline);
+    this.save(data);
+    return baseline;
+  }
+
+  assessDesign(input: {
+    projectId: string;
+    baseline: RequirementBaseline;
+    plan: DevelopmentPlan;
+    tasks: Task[];
+  }): DesignAssessment {
+    const tasks = input.tasks.filter((task) => task.role !== 'integrator');
+    const fileClaims = new Set(tasks.flatMap((task) => task.fileClaims));
+    const complexity = classifyComplexity(input.baseline.goal, tasks.length, fileClaims.size);
+    const taskIssues: string[] = [];
+    for (const task of tasks) {
+      if (!task.title?.trim()) taskIssues.push(`${task.id}: 缺少标题`);
+      if (!task.description?.trim()) taskIssues.push(`${task.id}: 缺少任务说明`);
+      if (!task.fileClaims?.length) taskIssues.push(`${task.id}: 缺少允许修改文件范围`);
+      if (!task.acceptance?.display) taskIssues.push(`${task.id}: 缺少验收命令`);
+      const ids = new Set(tasks.map((item) => item.id));
+      for (const dependency of task.dependsOn || []) if (!ids.has(dependency)) taskIssues.push(`${task.id}: 依赖不存在 ${dependency}`);
+    }
+    const taskText = tasks.map((task) => `${task.title} ${task.description} ${task.fileClaims.join(' ')}`).join('\n');
+    const unmapped = input.baseline.requirements.filter((requirement) => !taskText.includes(requirement.id) && !taskText.includes(requirement.text));
+    if (unmapped.length) taskIssues.push(`需求未映射到任务: ${unmapped.map((item) => `${item.id} ${item.text}`).join('；')}`);
+    const requiredSections = complexity === 'L3' || complexity === 'L4' || complexity === 'L5' ? REQUIRED_L3_SECTIONS : [];
+    const missingSections = requiredSections.filter((section) => !String((input.plan as unknown as Record<string, unknown>)[section] || '').trim());
+    const issues = [...taskIssues, ...missingSections.map((section) => `缺少设计资料: ${section}`)];
+    const status: LifecycleStatus = issues.length ? 'BLOCKED' : (missingSections.length ? 'PARTIAL' : 'PASS');
+    const assessment: DesignAssessment = {
+      designId: `design_${createHash('sha256').update(`${input.projectId}:${input.baseline.baselineId}`).digest('hex').slice(0, 16)}`,
+      projectId: input.projectId,
+      baselineId: input.baseline.baselineId,
+      baselineVersion: input.baseline.version,
+      complexity,
+      status,
+      issues,
+      taskIssues,
+      requiredSections,
+      missingSections,
+      createdAt: now(),
+    };
+    const data = this.load(input.projectId);
+    data.designs.push(assessment);
+    this.save(data);
+    return assessment;
+  }
+
+  assessDelivery(input: {
+    projectId: string;
+    baseline: RequirementBaseline;
+    tasks: Task[];
+    integrationPassed: boolean;
+    finalReviewPassed: boolean;
+  }): DeliveryAssessment {
+    const issues: string[] = [];
+    const workers = input.tasks.filter((task) => task.role === 'worker' || task.role === 'fixer');
+    const completed = workers.filter((task) => task.status === 'Completed');
+    if (!workers.length) issues.push('没有可追踪的开发任务');
+    if (completed.length !== workers.length) issues.push(`未完成开发任务 ${workers.length - completed.length} 个`);
+    if (!input.integrationPassed) issues.push('集成测试未通过');
+    if (!input.finalReviewPassed) issues.push('独立最终审查未通过');
+    const taskText = workers.map((task) => `${task.title} ${task.description} ${task.fileClaims.join(' ')}`).join('\n');
+    for (const requirement of input.baseline.requirements) {
+      if (!taskText.includes(requirement.id) && !taskText.includes(requirement.text)) issues.push(`交付未覆盖需求 ${requirement.id}`);
+    }
+    const assessment: DeliveryAssessment = {
+      deliveryId: `delivery_${createHash('sha256').update(`${input.projectId}:${input.baseline.baselineId}:${now()}`).digest('hex').slice(0, 16)}`,
+      projectId: input.projectId,
+      baselineId: input.baseline.baselineId,
+      baselineVersion: input.baseline.version,
+      status: issues.length ? 'BLOCKED' : 'PASS',
+      issues,
+      testedTasks: completed.map((task) => task.id),
+      createdAt: now(),
+    };
+    const data = this.load(input.projectId);
+    data.deliveries.push(assessment);
+    this.save(data);
+    return assessment;
+  }
+}

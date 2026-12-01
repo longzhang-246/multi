@@ -76,6 +76,11 @@ test('后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消
     assert.ok(done.events.some((event: { stage: string }) => event.stage === 'integrate'));
     assert.ok(done.reportSummary?.integration?.passed || done.reportPath);
 
+    git(projectRoot, ['add', '-A']);
+    if (execFileSync('git', ['-C', projectRoot, 'status', '--porcelain'], { encoding: 'utf8' }).trim()) {
+      git(projectRoot, ['commit', '-q', '-m', 'completed task output']);
+    }
+
     // 构造“已完成 run + 一个未完成任务”的恢复场景；必须经过 assessment，不能直接改 running。
     const recoveryTask = {
       id: 'task_recovery_pending',
@@ -160,6 +165,11 @@ test('后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消
     }
     const thirdDone = await waitRun(server.url, thirdBody.runId);
     assert.ok(['completed', 'failed', 'cancelled'].includes(thirdDone.status));
+
+    git(projectRoot, ['add', '-A']);
+    if (execFileSync('git', ['-C', projectRoot, 'status', '--porcelain'], { encoding: 'utf8' }).trim()) {
+      git(projectRoot, ['commit', '-q', '-m', 'timed fixture output']);
+    }
 
     const timed = await fetch(`${server.url}/api/orchestrator/runs`, {
       method: 'POST',
