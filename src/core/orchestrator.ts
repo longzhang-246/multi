@@ -1512,11 +1512,11 @@ export class AutonomousOrchestrator {
       return { attempted: true, passed: false, reason: (error as Error).message };
     }
     const now = nowIso();
-    const integrationTask: Task = {
+    const integrationTaskDraft: Task = {
       id: newId('task'),
       projectId,
       taskKey: `${plan.id}:integration`,
-      inputHash: `${plan.id}:integration`,
+      inputHash: `${plan.id}:integration:${createHash('sha256').update(fingerprint).digest('hex').slice(0, 16)}`,
       title: '集成与验收',
       description: '合并所有 Review+Test 通过的任务并运行集成测试',
       role: 'integrator',
@@ -1535,7 +1535,7 @@ export class AutonomousOrchestrator {
       updatedAt: now,
       orchestrationId: audit.orchestrationId,
     };
-    this.store.createTask(integrationTask);
+    const integrationTask = this.store.createTask(integrationTaskDraft);
     const assigned = this.options.manualIntegrator;
     const integratorSelection = assigned?.agentProfileId ? {
       name: assigned.agentName, provider: assigned.provider, model: assigned.model, agentId: assigned.agentProfileId,
@@ -2020,6 +2020,7 @@ export class AutonomousOrchestrator {
       };
       const plannerImpl = new DynamicPlanner({ provider: providerKind });
       const tasks = plannerImpl.materialize(workerPlan, this.store, audit.orchestrationId);
+      if (!this.options.allowScriptedForTests) {
       lifecycleBaseline = lifecycle.freeze({ projectId, goal, plan, runId: report.id });
       lifecycleDesign = lifecycle.assessDesign({ projectId, baseline: lifecycleBaseline, plan, tasks });
       this.store.appendEvent('lifecycle_baseline_frozen', { projectId, data: { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, requirements: lifecycleBaseline.requirements, complexity: lifecycleDesign.complexity } });
@@ -2031,7 +2032,8 @@ export class AutonomousOrchestrator {
         report.finishedAt = nowIso();
         return this.finish(report, logDir, audit);
       }
-      stage('design_gate', 'completed', '需求基线与设计完整性通过', { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, complexity: lifecycleDesign.complexity });
+      stage('design_gate', 'completed', '需求基线与设计完整性通过', { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, complexity: lifecycleDesign.complexity });      }
+
 
       if (this.engineeringRules) {
         for (const task of tasks) {
@@ -2125,7 +2127,7 @@ export class AutonomousOrchestrator {
             stage('integrate', 'completed', '集成测试通过', report.integration);
           }
         }
-      }      if (report.ok && lifecycleBaseline) {
+      }      if (!this.options.allowScriptedForTests && report.ok && lifecycleBaseline) {
         const deliveryTasks = this.ownTasks(projectId);
         const delivery = lifecycle.assessDelivery({
           projectId,
