@@ -27,7 +27,8 @@ function basePlan(overrides: Partial<DevelopmentPlan> = {}): DevelopmentPlan {
 
 test('复杂度分级：简单工具 L1，库存/数据库 L3', () => {
   assert.equal(classifyComplexity('做一个计算器', 2, 2), 'L1');
-  assert.equal(classifyComplexity('库存管理系统，带数据库和登录接口', 5, 12), 'L4');
+  assert.equal(classifyComplexity('做一个多功能离线工具箱', 3, 1), 'L2');
+  assert.equal(classifyComplexity('库存管理系统，带数据库和登录接口', 5, 12), 'L5');
 });
 
 test('需求基线冻结：版本递增且保留历史', () => {
@@ -117,6 +118,22 @@ test('变更审批：登记不修改基线，BOSS 批准才生成新版本', () 
   const rejected = manager.decideChange({ projectId: 'prj_change', requestId: request2.requestId, approve: false });
   assert.equal(rejected.request.status, 'REJECTED');
   assert.equal(manager.snapshot('prj_change').baselines.length, 2);
+});
+
+test('交付文件门禁：目标声明的验收记录缺失时阻断', () => {
+  const manager = new LifecycleManager(tempDir());
+  const goal = '做一个工具箱，交付 index.html 和 验收记录.md';
+  const plan = basePlan({ goal });
+  const baseline = manager.freeze({ projectId: 'prj_files', goal, plan, runId: 'run_files' });
+  assert.ok(baseline.requiredArtifacts.includes('index.html'));
+  assert.ok(baseline.requiredArtifacts.includes('验收记录.md'));
+  assert.equal(baseline.requiredArtifacts.includes('和验收记录.md'), false);
+  const task = makeTask('prj_files', { title: '工具箱', description: 'R1 显示当前时间；R2 不得添加天气模块', status: 'Completed', fileClaims: ['index.html'] });
+  const missing = manager.assessDelivery({ projectId: 'prj_files', baseline, tasks: [task], integrationPassed: true, finalReviewPassed: true, deliveredFiles: ['index.html'] });
+  assert.equal(missing.status, 'BLOCKED');
+  assert.ok(missing.issues.some((issue) => issue.includes('验收记录.md')));
+  const passed = manager.assessDelivery({ projectId: 'prj_files', baseline, tasks: [task], integrationPassed: true, finalReviewPassed: true, deliveredFiles: ['index.html', '验收记录.md'] });
+  assert.equal(passed.status, 'PASS', passed.issues.join('; '));
 });
 
 test('交付门禁：需求覆盖、任务完成和集成审查缺一不可', () => {

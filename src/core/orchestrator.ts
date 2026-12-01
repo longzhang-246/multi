@@ -1896,18 +1896,6 @@ export class AutonomousOrchestrator {
     return files;
   }
 
-  private cleanupFailedRunArtifacts(projectId: string, rootPath: string, before: Set<string>): string[] {
-    const claims = new Set(this.ownTasks(projectId).flatMap((task) => (task.fileClaims || []).map((file) => file.replace(/\\/g, '/'))));
-    const removed: string[] = [];
-    for (const file of claims) {
-      if (before.has(file)) continue;
-      const target = path.join(rootPath, file);
-      if (!fs.existsSync(target)) continue;
-      try { fs.rmSync(target, { force: true }); removed.push(file); } catch { /* keep safe */ }
-    }
-    return removed;
-  }
-
   async run(projectId: string, goal: string): Promise<OrchestrationReport> {
     const project = this.store.getProject(projectId);
     if (!project) throw new Error(`项目不存在: ${projectId}`);
@@ -1946,7 +1934,6 @@ export class AutonomousOrchestrator {
     const lifecycle = new LifecycleManager(this.options.baseDir);
     let lifecycleBaseline: RequirementBaseline | undefined;
     let lifecycleDesign: DesignAssessment | undefined;
-    const projectUntrackedBefore = this.projectFilesSnapshot(project.rootPath);
     const write = (event: unknown) => {
       fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, 'utf8');
     };
@@ -2171,6 +2158,7 @@ export class AutonomousOrchestrator {
           tasks: deliveryTasks,
           integrationPassed: Boolean(report.integration?.passed),
           finalReviewPassed: this.options.finalReview === false ? true : Boolean(report.finalReview?.passed),
+          deliveredFiles: [...this.projectFilesSnapshot(project.rootPath)],
         });
         this.store.appendEvent('lifecycle_delivery_assessed', { projectId, data: { deliveryId: delivery.deliveryId, baselineId: delivery.baselineId, version: delivery.baselineVersion, status: delivery.status, issues: delivery.issues } });
         if (delivery.status !== 'PASS') {
@@ -2180,10 +2168,6 @@ export class AutonomousOrchestrator {
         } else {
           stage('delivery_gate', 'completed', '需求追踪与正式交付门禁通过', { deliveryId: delivery.deliveryId, baselineId: delivery.baselineId });
         }
-      }
-      if (!report.ok) {
-        const removedFailedArtifacts = this.cleanupFailedRunArtifacts(projectId, project.rootPath, projectUntrackedBefore);
-        if (removedFailedArtifacts.length) this.store.appendEvent('failed_run_artifacts_removed', { projectId, data: { files: removedFailedArtifacts } });
       }
       report.finishedAt = nowIso();
       const allTasks = this.ownTasks(projectId);

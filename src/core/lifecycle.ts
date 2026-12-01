@@ -19,6 +19,8 @@ export interface RequirementBaseline {
   version: number;
   goal: string;
   requirements: LifecycleRequirement[];
+  requiredArtifacts: string[];
+  complexity: ComplexityLevel;
   hash: string;
   frozenAt: string;
   frozenBy: 'BOSS';
@@ -85,6 +87,7 @@ interface LifecycleFile {
   deliveries: DeliveryAssessment[];
 }
 
+const L2_TERMS = /(多功能|工具箱|工具|模块|转换器|格式化|编解码|编辑器|管理)/i;
 const L3_TERMS = /(库存|进销存|数据库|持久化|登录|权限|接口|API|SCADA|Modbus|TCP|服务端|多模块|工作流|报表|审计|同步|协议)/i;
 const L4_TERMS = /(SCADA|多协议|实时数据库|多用户|集群|权限体系|审计日志)/i;
 const REQUIRED_L3_SECTIONS = ['architecture', 'data', 'interfaces', 'exceptions', 'security', 'test_plan', 'acceptance_map'];
@@ -95,6 +98,7 @@ function hash(value: unknown): string { return createHash('sha256').update(JSON.
 export function classifyComplexity(goal: string, taskCount: number, fileClaims: number): ComplexityLevel {
   const text = String(goal || '');
   let score = 0;
+  if (L2_TERMS.test(text)) score += 1;
   if (L3_TERMS.test(text)) score += 2;
   if (L4_TERMS.test(text)) score += 2;
   if (taskCount >= 4) score += 1;
@@ -150,9 +154,14 @@ export class LifecycleManager {
   freeze(input: { projectId: string; goal: string; plan: DevelopmentPlan; runId: string }): RequirementBaseline {
     const data = this.load(input.projectId);
     const requirements = normalizeRequirements(input.goal, input.plan);
+    const requiredArtifacts = [...new Set([...String(input.goal).matchAll(/(?:^|[\s，。；、和])([^\s，。；、和]+\.(?:html?|md|css|js|json|py))/giu)].map((match) => match[1].replace(/^.*[\\/]/, '')))];
+    if (!requiredArtifacts.length) requiredArtifacts.push(...new Set(input.plan.tasks.flatMap((task) => task.fileClaims || [])));
     const requirementHash = hash({ goal: input.goal, requirements });
     const latest = data.baselines.at(-1);
-    if (latest && latest.goal === input.goal && latest.hash === requirementHash) return latest;
+    if (latest && latest.goal === input.goal && latest.hash === requirementHash) {
+      if (!latest.complexity) { latest.complexity = classifyComplexity(latest.goal, 0, 0); this.save(data); }
+      return latest;
+    }
     const version = data.baselines.length + 1;
     const baseline: RequirementBaseline = {
       baselineId: `req_${createHash('sha256').update(`${input.projectId}:${version}:${input.goal}`).digest('hex').slice(0, 16)}`,
@@ -160,6 +169,8 @@ export class LifecycleManager {
       version,
       goal: input.goal,
       requirements,
+      requiredArtifacts,
+      complexity: classifyComplexity(input.goal, 0, 0),
       hash: requirementHash,
       frozenAt: now(),
       frozenBy: 'BOSS',
@@ -264,7 +275,7 @@ export class LifecycleManager {
   }): DesignAssessment {
     const tasks = input.tasks.filter((task) => task.role !== 'integrator');
     const fileClaims = new Set(tasks.flatMap((task) => task.fileClaims));
-    const complexity = classifyComplexity(input.baseline.goal, tasks.length, fileClaims.size);
+    const complexity = input.baseline.complexity || classifyComplexity(input.baseline.goal, tasks.length, fileClaims.size);
     const taskIssues: string[] = [];
     for (const task of tasks) {
       if (!task.title?.trim()) taskIssues.push(`${task.id}: 缺少标题`);
@@ -309,8 +320,13 @@ export class LifecycleManager {
     tasks: Task[];
     integrationPassed: boolean;
     finalReviewPassed: boolean;
+    deliveredFiles?: string[];
   }): DeliveryAssessment {
     const issues: string[] = [];
+    const delivered = new Set((input.deliveredFiles || []).map((file) => file.replace(/\\/g, '/')));
+    for (const artifact of input.baseline.requiredArtifacts || []) {
+      if (!delivered.has(artifact)) issues.push(`缺少目标声明的交付文件: ${artifact}`);
+    }
     const workers = input.tasks.filter((task) => task.role === 'worker' || task.role === 'fixer');
     const completed = workers.filter((task) => task.status === 'Completed');
     if (!workers.length) issues.push('没有可追踪的开发任务');
