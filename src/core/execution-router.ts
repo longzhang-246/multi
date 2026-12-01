@@ -64,7 +64,7 @@ export class ExecutionRouter {
       profile.role === 'executor' &&
       profile.available &&
       profile.authenticated &&
-      profile.quota !== 'exhausted' &&
+      profile.quota === 'ok' &&
       profile.kind !== request.requireDifferentFrom,
     );
     if (!eligible.length) throw new Error('没有可用的执行模型（在线/认证/额度均需满足）');
