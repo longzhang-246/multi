@@ -1,27 +1,31 @@
-# 2.2.74 候选包验证
+# 2.2.75 候选包验证（最终候选）
 
 日期：2026-12-01
 
+## 回归
+
+- npm test：415/415 PASS
+- 覆盖 UI-05 7/7、final-closure 5/5、handoff 5/5
+- 真实 L2/L3：PASS
+
 ## 构建
 
-- 版本：2.2.74
-- Git HEAD：3dd2f92
-- MSI：E:\codex\multi-1.0-release\dist-ui-002-294\Multi-AI-Studio-2.2.74-win-x64.msi
-- SHA256：4b2e43a684cf97989822ad63c6f4e7e8470e3c646619e8f267b9220fcdba5620
+- 版本：2.2.75
+- Git HEAD：ab1c0d4
+- MSI：E:\codex\multi-1.0-release\dist-ui-002-295\Multi-AI-Studio-2.2.75-win-x64.msi
+- SHA256：ea902c7169a6cb12b29f5b9668c92935090dfc3711335cc32adfddb2b9ded222
 - 大小：223,079,019 bytes
 - 签名：NotSigned
 
 ## 管理安装解包验证
 
-- 方式：msiexec /a，解包到临时目录，不安装、不覆盖正式安装
-- 结果：exit 0
-- 包内版本：2.2.74
+- msiexec /a 到临时目录，exit 0
+- 包内版本 2.2.75
 - 包含 dashboard/lifecycle-ui.js
 - 包含 dist/src/core/lifecycle.js
 - group-chat.html 已加载 lifecycle-ui.js
 
 ## 未执行
 
-- 未执行正式安装/升级，因为全量回归仍未通过。
-- 未用候选包跑真实 L2/L3；真实 L2/L3 使用源码独立实例完成。
-- 候选包不作为正式发布。
+- 未正式安装/覆盖 2.2.73；需要 BOSS 明确授权。
+- 候选包未签名，不作为正式发布。
