@@ -303,6 +303,13 @@ export class DynamicPlanner {
         requirement: plan.goal,
         requirementVersion: plan.id,
         requirementFingerprint: createRequirementFingerprint({ goal: plan.goal, projectId: plan.projectId, coreFunctions: (plan.requirements || []).map((item) => item.text), allowedFiles: draft.fileClaims }),
+        contract: {
+          inputs: draft.dependsOn.length ? draft.dependsOn.map((key) => `dependency:${key}`) : ['user_requirement'],
+          outputs: draft.fileClaims,
+          forbidden: ['修改允许范围之外的文件', '修改验收测试或伪造结果'],
+          interface: acceptance.display,
+          evidence: ['test command output', 'git diff', 'review decision'],
+        },
         role: draft.role,
         status: 'Pending' as const,
         dependsOn: draft.dependsOn.map((key) => ids.get(key)).filter((value): value is string => Boolean(value)),

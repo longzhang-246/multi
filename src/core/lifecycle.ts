@@ -271,6 +271,7 @@ export class LifecycleManager {
       if (!task.description?.trim()) taskIssues.push(`${task.id}: 缺少任务说明`);
       if (!task.fileClaims?.length) taskIssues.push(`${task.id}: 缺少允许修改文件范围`);
       if (!task.acceptance?.display) taskIssues.push(`${task.id}: 缺少验收命令`);
+      if (task.contract && (!task.contract.inputs?.length || !task.contract.outputs?.length || !task.contract.forbidden?.length || !task.contract.interface || !task.contract.evidence?.length)) taskIssues.push(`${task.id}: 任务契约不完整`);
       const ids = new Set(tasks.map((item) => item.id));
       for (const dependency of task.dependsOn || []) if (!ids.has(dependency)) taskIssues.push(`${task.id}: 依赖不存在 ${dependency}`);
     }

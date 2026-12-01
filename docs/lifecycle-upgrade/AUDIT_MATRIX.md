@@ -54,7 +54,7 @@
 | AI考试 | VERIFIED | `ai-exam`、exam tests、Agent lifecycle | 保持 |
 | 岗位权限 | VERIFIED | `agent-permissions`、越权测试 | 保持 |
 | 人员任命 | PARTIAL | 任务绑定 AgentProfile/teamSnapshot | 缺少独立审查人字段 |
-| 任务拆分 | PARTIAL | Planner + 文件声明 + 验收命令 | 任务契约缺输入/输出/禁止操作/接口契约字段 |
+| 任务拆分 | PARTIAL | Planner + 文件声明 + 验收命令；新增 TaskContract（输入/输出/禁止/接口/证据）并进入 Worker Prompt | 缺独立审查人字段；契约 UI 未展示 |
 | 依赖管理 | VERIFIED | Scheduler 依赖、循环检测、测试 | 保持 |
 | 通讯管理 | PARTIAL | 群消息/Handoff | 消息未强制绑定基线版本，群聊不能写权威状态尚未程序化 |
 | 上下文管理 | VERIFIED | `context-manager`、65/70/75 阈值测试 | 保持 |

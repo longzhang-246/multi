@@ -146,6 +146,14 @@ export interface TaskPayload {
   notes?: string;
 }
 
+export interface TaskContract {
+  inputs: string[];
+  outputs: string[];
+  forbidden: string[];
+  interface: string;
+  evidence: string[];
+}
+
 export interface Task {
   purpose?: 'capability_retest';
   id: string;
@@ -158,6 +166,8 @@ export interface Task {
   requirement?: string;
   requirementVersion?: string;
   requirementFingerprint?: RequirementFingerprint;
+  /** Standard task-book contract; independent of model/provider. */
+  contract?: TaskContract;
   role: AgentRole;
   status: TaskStatus;
   priority: number;
