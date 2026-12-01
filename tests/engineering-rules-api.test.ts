@@ -4,13 +4,13 @@ import path from 'node:path';
 import { startServer } from '../src/server';
 import { tempDir } from './helpers';
 
-test('工程规则中心 API：18条规则、错误录入、AI DRAFT、用户批准、导入、统计', async () => {
+test('工程规则中心 API：22条规则、错误录入、AI DRAFT、用户批准、导入、统计', async () => {
   const dir = tempDir();
   const server = await startServer({ port: 0, baseDir: dir, dataDir: path.join(dir, 'data') });
   try {
     const snapshot = await (await fetch(`${server.url}/api/rules`)).json() as any;
-    assert.equal(snapshot.rules.length, 18);
-    assert.equal(snapshot.stats.active, 18);
+    assert.equal(snapshot.rules.length, 22);
+    assert.equal(snapshot.stats.active, 22);
     assert.ok(snapshot.stats.errors === 0);
 
     const created = await (await fetch(`${server.url}/api/rules/errors`, {
@@ -37,7 +37,7 @@ test('工程规则中心 API：18条规则、错误录入、AI DRAFT、用户批
 
     const after = await (await fetch(`${server.url}/api/rules`)).json() as any;
     assert.equal(after.errors.length, 2);
-    assert.equal(after.stats.active, 19);
+    assert.equal(after.stats.active, 23);
 
     const conflictRule = after.rules.find((r: any) => r.key === 'main-protection');
     const proposal = await (await fetch(`${server.url}/api/rules/rules`, {

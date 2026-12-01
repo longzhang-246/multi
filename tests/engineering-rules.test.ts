@@ -17,12 +17,12 @@ function git(root: string, args: string[]): string {
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
-test('规则中心：18 条初始规则持久化、重启恢复、状态与版本', () => {
+test('规则中心：22 条初始规则持久化、重启恢复、状态与版本', () => {
   const c = center();
-  assert.equal(c.rules.listRules().length, 18);
-  assert.equal(c.rules.listRules('ACTIVE').length, 18);
+  assert.equal(c.rules.listRules().length, 22);
+  assert.equal(c.rules.listRules('ACTIVE').length, 22);
   const reopened = new EngineeringRuleCenter(c.file);
-  assert.equal(reopened.listRules().length, 18);
+  assert.equal(reopened.listRules().length, 22);
   const rule = reopened.listRules()[0];
   const version = rule.version;
   const approved = reopened.approveRule(rule.ruleId, 'user');
@@ -85,7 +85,7 @@ test('规则读取与命中统计：Planner/Worker/Reviewer/Fixer/Integrator 可
 test('规则中心 API 数据可序列化为 UI 所需结构', () => {
   const c = center();
   const snapshot = { stats: c.rules.stats(), errors: c.rules.listErrors(), rules: c.rules.listRules(), pending: c.rules.listRules('PENDING_REVIEW'), hits: c.rules.listHits(), reads: c.rules.listReads(), conflicts: c.rules.listConflicts() };
-  assert.equal(snapshot.rules.length, 18);
+  assert.equal(snapshot.rules.length, 22);
   assert.equal(typeof snapshot.stats.active, 'number');
   assert.ok(Array.isArray(snapshot.errors));
 });

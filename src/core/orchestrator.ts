@@ -2182,11 +2182,8 @@ export class AutonomousOrchestrator {
         }
       }
       if (!report.ok) {
-        // failed-run quiescence: allow already-scheduled provider/git writes to settle before isolation cleanup
-        await new Promise((resolve) => setTimeout(resolve, 1500));
         const removedFailedArtifacts = this.cleanupFailedRunArtifacts(projectId, project.rootPath, projectUntrackedBefore);
         if (removedFailedArtifacts.length) this.store.appendEvent('failed_run_artifacts_removed', { projectId, data: { files: removedFailedArtifacts } });
-        this.store.appendEvent('failed_run_quiescence', { projectId, data: { files: removedFailedArtifacts } });
       }
       report.finishedAt = nowIso();
       const allTasks = this.ownTasks(projectId);
@@ -2271,7 +2268,7 @@ export class AutonomousOrchestrator {
   private finish(report: OrchestrationReport, logDir: string, audit: RunAuditContext): OrchestrationReport {
     if (this.finishedReportIds.has(report.id)) return report;
     report.finishedAt = report.finishedAt || nowIso();
-    try { this.promoteVerifiedDeliverables(report.projectId); } catch { /* delivery must not hide report */ }
+    try { if (report.ok) this.promoteVerifiedDeliverables(report.projectId); } catch { /* delivery must not hide report */ }
     this.normalizeBudgetBlocked(report.projectId);
     try { this.engineeringRules?.recordRunFailure(report); } catch { /* failure recording must not hide primary error */ }
     try { this.engineeringRules?.recordRunExperience(report); } catch { /* experience recording must not hide primary result */ }
