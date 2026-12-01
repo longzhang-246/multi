@@ -149,6 +149,16 @@ export interface TaskPayload {
   notes?: string;
 }
 
+export interface InterfaceContract {
+  id: string;
+  version: string;
+  compatibility: 'backward-compatible' | 'breaking';
+  request: string;
+  response: string;
+  errors: string[];
+  test: string;
+}
+
 export interface TaskContract {
   inputs: string[];
   outputs: string[];
@@ -156,6 +166,7 @@ export interface TaskContract {
   interface: string;
   interfaceVersion: string;
   compatibility: string;
+  interfaces?: InterfaceContract[];
   reviewer: string;
   timeoutPolicy: string;
   retryPolicy: string;

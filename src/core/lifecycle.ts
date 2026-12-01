@@ -104,7 +104,7 @@ interface LifecycleFile {
 const L2_TERMS = /(多功能|工具箱|工具|模块|转换器|格式化|编解码|编辑器|管理)/i;
 const L3_TERMS = /(库存|进销存|数据库|持久化|登录|权限|接口|API|SCADA|Modbus|TCP|服务端|多模块|工作流|报表|审计|同步|协议)/i;
 const L4_TERMS = /(SCADA|多协议|实时数据库|多用户|集群|权限体系|审计日志)/i;
-const REQUIRED_L3_SECTIONS = ['architecture', 'data', 'interfaces', 'exceptions', 'security', 'test_plan', 'acceptance_map'];
+const REQUIRED_L3_SECTIONS = ['architecture', 'data', 'interfaces', 'exceptions', 'security', 'ui_design', 'prototype', 'business_flow', 'test_plan', 'acceptance_map'];
 
 function now(): string { return new Date().toISOString(); }
 function hash(value: unknown): string { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
@@ -308,7 +308,7 @@ export class LifecycleManager {
       if (!task.description?.trim()) taskIssues.push(`${task.id}: 缺少任务说明`);
       if (!task.fileClaims?.length) taskIssues.push(`${task.id}: 缺少允许修改文件范围`);
       if (!task.acceptance?.display) taskIssues.push(`${task.id}: 缺少验收命令`);
-      if (task.contract && (!task.contract.inputs?.length || !task.contract.outputs?.length || !task.contract.forbidden?.length || !task.contract.interface || !task.contract.interfaceVersion || !task.contract.compatibility || !task.contract.reviewer || !task.contract.timeoutPolicy || !task.contract.retryPolicy || !task.contract.recoveryPolicy || !task.contract.evidence?.length)) taskIssues.push(`${task.id}: 任务契约不完整`);
+      if (task.contract && (!task.contract.inputs?.length || !task.contract.outputs?.length || !task.contract.forbidden?.length || !task.contract.interface || !task.contract.interfaceVersion || !task.contract.compatibility || !task.contract.interfaces?.length || !task.contract.reviewer || !task.contract.timeoutPolicy || !task.contract.retryPolicy || !task.contract.recoveryPolicy || !task.contract.evidence?.length)) taskIssues.push(`${task.id}: 任务契约不完整`);
       const ids = new Set(tasks.map((item) => item.id));
       for (const dependency of task.dependsOn || []) if (!ids.has(dependency)) taskIssues.push(`${task.id}: 依赖不存在 ${dependency}`);
     }

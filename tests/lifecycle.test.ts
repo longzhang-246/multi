@@ -94,7 +94,7 @@ test('提交 L3 设计资料后，设计门禁可放行', () => {
   const baseline = manager.freeze({ projectId: 'prj_l3d', goal, plan, runId: 'run_l3d' });
   const submission = manager.submitDesign({
     projectId: 'prj_l3d', baselineId: baseline.baselineId, submittedBy: 'BOSS',
-    sections: { architecture: '模块', data: '数据', interfaces: '接口', exceptions: '异常', security: '安全', test_plan: '测试', acceptance_map: '验收' },
+    sections: { architecture: '模块', data: '数据', interfaces: '接口', exceptions: '异常', security: '安全', ui_design: 'UI', prototype: '原型', business_flow: '流程', test_plan: '测试', acceptance_map: '验收' },
   });
   assert.ok(submission.submissionId);
   const task = makeTask('prj_l3d', {

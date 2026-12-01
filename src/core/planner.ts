@@ -310,6 +310,7 @@ export class DynamicPlanner {
           interface: acceptance.display,
           interfaceVersion: 'v1',
           compatibility: 'backward-compatible',
+          interfaces: [{ id: 'task-contract', version: 'v1', compatibility: 'backward-compatible', request: 'files + summary + evidence', response: 'validated files and test evidence', errors: ['invalid content', 'undeclared file', 'failed test'], test: acceptance.display }],
           reviewer: 'independent-reviewer',
           timeoutPolicy: 'inherit task timeout; block on expiry',
           retryPolicy: 'max 2 retries, then blocked',

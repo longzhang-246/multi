@@ -2045,6 +2045,13 @@ export class AutonomousOrchestrator {
       const tasks = plannerImpl.materialize(workerPlan, this.store, audit.orchestrationId);
       if (!this.options.allowScriptedForTests) {
       lifecycleBaseline = lifecycle.freeze({ projectId, goal, plan, runId: report.id });
+      if (['L3', 'L4', 'L5'].includes(lifecycleBaseline.complexity || '') && !lifecycleBaseline.confirmedBy) {
+        report.ok = false;
+        report.blockedReason = '需求基线尚未由 BOSS 确认，L3+ 禁止进入设计/实施';
+        stage('baseline_confirmation', 'failed', report.blockedReason, { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, complexity: lifecycleBaseline.complexity });
+        report.finishedAt = nowIso();
+        return this.finish(report, logDir, audit);
+      }
       lifecycleDesign = lifecycle.assessDesign({ projectId, baseline: lifecycleBaseline, plan, tasks });
       this.store.appendEvent('lifecycle_baseline_frozen', { projectId, data: { baselineId: lifecycleBaseline.baselineId, version: lifecycleBaseline.version, requirements: lifecycleBaseline.requirements, complexity: lifecycleDesign.complexity } });
       this.store.appendEvent('lifecycle_design_assessed', { projectId, data: { designId: lifecycleDesign.designId, status: lifecycleDesign.status, complexity: lifecycleDesign.complexity, issues: lifecycleDesign.issues, taskIssues: lifecycleDesign.taskIssues, missingSections: lifecycleDesign.missingSections } });
