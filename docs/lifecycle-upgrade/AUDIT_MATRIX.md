@@ -96,7 +96,7 @@ node scripts/p0-scope-regression.cjs
 结果：6/6 PASS
 ```
 
-全量回归：尚未通过。已修复两个真实问题：恢复测试的脏工作区夹具、集成认领键只绑定 plan 导致恢复指纹冲突（现绑定任务指纹）。已修复重启恢复缺陷：`integrate()` 使用 `createTask()` 返回的实际任务对象，并把任务指纹加入 integration inputHash，避免去重返回旧任务后仍用新 ID 更新。`orchestration-service.test.js` 已通过。\n\n当前剩余失败：`plan-validator.test.js` 的 empty/skipped 两个子用例，实际通过而预期失败，说明“无可执行断言/跳过用例”的验收证据门禁仍可能被绕过，下一轮首个故障点。
+全量回归：尚未通过。已修复两个真实问题：恢复测试的脏工作区夹具、集成认领键只绑定 plan 导致恢复指纹冲突（现绑定任务指纹）。已修复重启恢复缺陷：`integrate()` 使用 `createTask()` 返回的实际任务对象，并把任务指纹加入 integration inputHash，避免去重返回旧任务后仍用新 ID 更新。`orchestration-service.test.js` 已通过。\n\n当前剩余失败：`plan-validator.test.js` 的 empty/skipped。Run 已正确返回 ok=false、验收测试 passed=false，但失败 Run 仍把 `index.html` 留在了项目根目录，说明“失败验收的产物发布隔离”有缺陷；下一轮首个故障点。
 
 ## 7. 当前明确阻塞
 
