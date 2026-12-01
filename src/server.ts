@@ -2890,14 +2890,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             const manualLabel = typeof model.balanceUsd === 'number' ? `${symbol}${model.balanceUsd.toFixed(2)}` : typeof model.quotaUsd === 'number' ? `额度 ${symbol}${model.quotaUsd.toFixed(2)}` : '';
             return {
               id: model.id, modelId: model.modelId, name: model.name || model.modelId,
-              configured, ok: ok || Boolean(manualLabel), label: manualLabel || label, manualRequired: configured && !ok && !manualLabel,
+              configured, ok: manualLabel ? false : ok, label: manualLabel ? `${manualLabel}（手动）` : label, manualRequired: configured && !ok && !manualLabel, manual: Boolean(manualLabel),
               balanceUsd: model.balanceUsd, quotaUsd: model.quotaUsd,
             };
           });
           const manualRow = modelRows.find((model) => typeof model.balanceUsd === 'number' || typeof model.quotaUsd === 'number');
           return {
             id: provider.id, name: provider.name || provider.kind, kind, configured, ok: ok || Boolean(manualRow),
-            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow,
+            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow, manual: Boolean(manualRow),
             models: modelRows,
           };
         });

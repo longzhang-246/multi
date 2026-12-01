@@ -1254,6 +1254,16 @@
     const body = document.querySelector('#infoBody');
     if (body) body.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf4ef"><div class="composite">${infoMembers.slice(0,4).map((m) => m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`).join('')}</div><div><b style="font-size:15px">${esc(group.name)}</b><div style="font-size:9px;color:#8b9e91;margin-top:2px">${esc(group.project)} · ${infoMembers.length} 个模型 · ${esc(group.when)}</div></div></div><div class="model-card-grid">${infoMembers.map((m) => `<div class="model-card"><span class="model-tile">${m.logo ? `<span class="av brand"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="av ${m.color}">${ic(m.icon)}</span>`}</span><b>${esc(m.provider)}</b><small>${esc(m.model)}</small>${!group.suggestion && m.id !== brainMember?.agentId ? `<button type="button" data-remove-member="${esc(m.id)}" style="margin-top:4px;border:1px solid #ecd4ce;border-radius:5px;background:#fff8f6;color:#a05247;font-size:8px;padding:2px 6px;cursor:pointer">移除</button>` : ''}</div>`).join('')}</div><p class="note">${group.suggestion ? '建议群只接收其他群大脑提交的软件改进建议，只讨论方案，不修改软件源码，不派发代码任务。' : group.leadership ? '领导群权限仅限软件本体仓库：规划/开发/审查/测试/集成五个角色不跨项目访问。' : '群设置只影响这个项目；归档只隐藏群聊，彻底删除会清除该项目的任务和历史，请谨慎。'}</p>`;
     if (body) body.insertAdjacentHTML('beforeend', '<p class="note" style="background:#f7faf7;border-color:#dce8df;color:#708779">不再手动分配五个职务；方案确认后由大脑统一分配任务和权限。</p>');
+    if (body && Array.isArray(group.teamMembers)) {
+      const roleNames = { planner: '规划', worker: '开发', reviewer: '审查', fixer: '修复', tester: '测试', integrator: '集成' };
+      const order = ['planner','worker','reviewer','fixer','tester','integrator'];
+      const rows = [...group.teamMembers].sort((a,b)=>order.indexOf(a.projectRole)-order.indexOf(b.projectRole)).map((member)=>{
+        const agent = (group.members||[]).find((item)=>item.id===member.agentId) || {};
+        return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #edf4ef;font-size:10px"><b style="color:#476854">'+esc(roleNames[member.projectRole]||member.projectRole)+'</b><span style="color:#708779">'+esc(agent.name||member.agentId)+' · '+esc(agent.provider||'')+' '+esc(agent.model||'')+'</span></div>';
+      }).join('');
+      body.insertAdjacentHTML('beforeend', '<div class="memory-quick"><div><b>岗位分配依据</b><small>按团队岗位名单分配；未进入本团队的 Agent 不参与。主选不可用时才使用备用成员。</small></div><div style="margin-top:6px">'+rows+'</div></div>');
+    }
+
     if (body) {
       const chatSettings = group.chatSettings || {};
       const concurrencyOptions = [1,2,3,4,5].map(function(n) { return '<option value="' + n + '" ' + (((Number(group.taskConcurrency) || 2) === n) ? 'selected' : '') + '>' + n + ' 个</option>'; }).join('');
@@ -3012,6 +3022,10 @@
       if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi 桌面端打开。');
       await loadAll();
       window.__mdcRefresh = async () => { await loadAll(); B.render(); };
+      setInterval(() => {
+        if (document.hidden || document.querySelector('dialog[open]')) return;
+        window.__mdcRefresh?.().catch(() => {});
+      }, 5000);
       const draftParam = new URLSearchParams(location.search).get('draft');
       const draftInput = document.querySelector('#input');
       if (draftParam && draftInput) {
@@ -3195,7 +3209,7 @@
       body.innerHTML = visibleProviders.length ? visibleProviders.map((provider) => {
         const tone = provider.ok ? '#2b6b4d' : (provider.manualRequired ? '#9a6a2f' : '#a05247');
         const label = provider.label || (provider.ok ? '可用' : '不可用');
-        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e0ece4;border-radius:8px;background:#fbfdfb"><span style="font-size:16px">●</span><div style="min-width:0;flex:1"><b style="display:block;font-size:12px;color:#2f5d46">' + esc(provider.name || '服务商') + '</b><small style="display:block;font-size:10px;color:#7b9182">' + esc(provider.manualRequired ? '积分接口未连接：需调试模式启动 WorkBuddy' : label) + '</small></div><b style="font-size:11px;color:' + tone + '">' + (provider.manualRequired ? '需调试' : (provider.ok ? '在线' : '不可用')) + '</b></div>';
+        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e0ece4;border-radius:8px;background:#fbfdfb"><span style="font-size:16px">●</span><div style="min-width:0;flex:1"><b style="display:block;font-size:12px;color:#2f5d46">' + esc(provider.name || '服务商') + '</b><small style="display:block;font-size:10px;color:#7b9182">' + esc(provider.manualRequired ? '积分接口未连接：需调试模式启动 WorkBuddy' : label) + '</small></div><b style="font-size:11px;color:' + tone + '">' + (provider.manual ? '手动' : (provider.manualRequired ? '需调试' : (provider.ok ? '在线' : '不可用'))) + '</b></div>';
       }).join('') + (visibleProviders.some((provider) => provider.manualRequired) ? '<div class="empty" style="padding:2px 4px;text-align:left;font-size:10px;color:#7b9182">WorkBuddy 需用 --remote-debugging-port=9333 启动才能读取积分；否则只能手动。</div>' : '') : '<div class="empty" style="padding:10px">暂无服务商额度数据</div>';
     } catch (error) {
       body.innerHTML = '<div class="empty" style="padding:10px;color:#a05247">额度读取失败：' + esc(error.message || error) + '</div>';
