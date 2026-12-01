@@ -308,7 +308,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     fs.writeFileSync(path.join(dataDir, '.scripted-only'), '');
   }
   const settingsCenter = new SettingsCenter(dataDir);
-  try { settingsCenter.isolateSharedTeamAgents(); } catch { /* keep settings usable if migration fails */ }
+  // Teams reference shared Agent profiles; do not clone per team on startup.
   const examDecisions = new ExamDecisionStore(dataDir);
   const releaseCenter = new ReleaseCenter(baseDir);
   const artifactPreview = new ArtifactPreview();
@@ -2990,14 +2990,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           if (req.method === 'POST' && pathname === '/api/settings/teams') {
             const body = await readBody(req);
             const team = settingsCenter.createTeam(body as any);
-            settingsCenter.isolateSharedTeamAgents();
             return writeJson(res, 201, { team: settingsCenter.getTeam(team.id) || team });
           }
           const teamMatch = /^\/api\/settings\/teams\/([^/]+)$/.exec(pathname);
           if (teamMatch && req.method === 'PATCH') {
             const body = await readBody(req);
             const team = settingsCenter.updateTeam(decodeURIComponent(teamMatch[1]), body as any);
-            settingsCenter.isolateSharedTeamAgents();
             return writeJson(res, 200, { team: settingsCenter.getTeam(team.id) || team });
           }
           if (teamMatch && req.method === 'DELETE') {
