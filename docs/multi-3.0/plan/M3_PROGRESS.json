@@ -263,20 +263,20 @@
     {
       "id": "M3-044",
       "title": "AI 运行监控",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/monitoring.ts + m3-monitoring-test.log"
     },
     {
       "id": "M3-045",
       "title": "系统健康监控",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/monitoring.ts + m3-monitoring-test.log"
     },
     {
       "id": "M3-046",
       "title": "故障处理",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/monitoring.ts + m3-monitoring-test.log"
     },
     {
       "id": "M3-047",
