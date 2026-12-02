@@ -156,6 +156,7 @@ export class ReviewService {
     const task = this.db.prepare('SELECT * FROM plan_tasks WHERE id=? AND plan_version_id=?').get(taskId, planVersionId) as any;
     if (!task) throw new Error('TASK_NOT_FOUND');
     if (task.owner_agent_id === reviewerAgentId) throw new Error('REVIEWER_IS_DEVELOPER');
+    this.assertReviewerMembership(taskId, reviewerAgentId);
     const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
     if (!agent || agent.exam_status !== 'PASSED') throw new Error('REVIEWER_NOT_QUALIFIED');
     if (!new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_PERMISSION_MISSING');
@@ -169,10 +170,18 @@ export class ReviewService {
     if (run.developer_agent_id === reviewerAgentId) throw new Error('SELF_REVIEW_FORBIDDEN');
     const assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status='ACTIVE'").get(run.task_id, reviewerAgentId) as any;
     if (!assignment) throw new Error('REVIEW_ASSIGNMENT_REQUIRED');
+    this.assertReviewerMembership(run.task_id, reviewerAgentId);
     const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
     if (!agent || agent.exam_status !== 'PASSED' || !new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_NOT_QUALIFIED');
     this.db.prepare('INSERT INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(crypto.randomUUID(), taskRunId, reviewerAgentId, run.developer_agent_id, 1, decision, JSON.stringify(findings), now());
     this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_SUBMITTED', targetType: 'TASK_RUN', targetId: taskRunId, result: 'OK' });
+  }
+
+  private assertReviewerMembership(taskId: string, reviewerAgentId: string): void {
+    const member = this.db.prepare(`SELECT 1 FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id
+      JOIN plans p ON p.id=v.plan_id JOIN project_agents a ON a.project_id=p.project_id
+      WHERE t.id=? AND a.agent_id=?`).get(taskId, reviewerAgentId);
+    if (!member) throw new Error('REVIEWER_NOT_PROJECT_MEMBER');
   }
 }

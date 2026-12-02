@@ -56,7 +56,13 @@ assert.throws(() => scheduler.complete(t2, claim2.runId, claim2.fencingToken, {}
 assert.equal(scheduler.refreshReady(proposed.planVersionId), 0);
 const claim3 = scheduler.claim(t2, 'scheduler', 'idem-t2b');
 assert.throws(() => reviews.assign(proposed.planVersionId, t2, 'dev'), /REVIEWER_IS_DEVELOPER/);
+db.prepare("DELETE FROM project_agents WHERE project_id='p' AND agent_id='rev'").run();
+assert.throws(() => reviews.assign(proposed.planVersionId, t2, 'rev'), /REVIEWER_NOT_PROJECT_MEMBER/);
+db.prepare("INSERT INTO project_agents (project_id,agent_id) VALUES ('p','rev')").run();
 reviews.assign(proposed.planVersionId, t2, 'rev');
+db.prepare("DELETE FROM project_agents WHERE project_id='p' AND agent_id='rev'").run();
+assert.throws(() => reviews.submit(claim3.runId, 'rev', 'APPROVED', {}), /REVIEWER_NOT_PROJECT_MEMBER/);
+db.prepare("INSERT INTO project_agents (project_id,agent_id) VALUES ('p','rev')").run();
 reviews.submit(claim3.runId, 'rev', 'APPROVED', { checked: true });
 assert.throws(() => reviews.submit(claim3.runId, 'dev', 'APPROVED', {}), /SELF_REVIEW_FORBIDDEN/);
 assert.equal((db.prepare('SELECT COUNT(*) AS n FROM reviews').get() as any).n, 1);
