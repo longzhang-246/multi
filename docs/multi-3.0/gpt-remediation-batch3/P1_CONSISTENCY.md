@@ -153,3 +153,12 @@ state_registry_history 增加：
 测试手动插入错误哈希，报告 HISTORY_TAMPERED。仍只报告，不自动修复。
 
 最新测试：Multi3 44/44，旧回归 436/436。
+
+## 审计项目绑定
+
+- 新增 AUDIT_PROJECT_MISMATCH。
+- 比较业务对象 projectId 与最新审计事件 project_id。
+- 测试写入错误项目审计事件，报告 mismatch。
+- 仍只报告，不自动修复。
+
+最新：Multi3 53/53，旧回归 437/437。
