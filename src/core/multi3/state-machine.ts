@@ -5,7 +5,18 @@ import { Multi3Db, now, transaction } from './db';
 export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery';
 export type StateStatus = string;
 
+const TABLE_BY_TYPE: Record<ObjectType, string> = {
+  Requirement: 'requirement_versions', Plan: 'plan_versions', Task: 'plan_tasks',
+  Run: 'task_runs', Review: 'reviews', Delivery: 'deliveries',
+};
+const EXTRA_SET: Record<ObjectType, string[]> = {
+  Requirement: [''], Plan: [''], Task: [''], Run: [''], Review: [''],
+  Delivery: ['accepted_by=?,accepted_at=?,accepted_approval_id=?'],
+};
+
 export function transitionRow(db: Multi3Db, type: ObjectType, table: string, id: string, from: string, to: string, extraSet = '', extraParams: any[] = []): void {
+  if (TABLE_BY_TYPE[type] !== table) throw new Error(`STATE_TABLE_NOT_ALLOWED:${type}:${table}`);
+  if (!EXTRA_SET[type].includes(extraSet)) throw new Error('STATE_EXTRA_SET_NOT_ALLOWED');
   const sql = `UPDATE ${table} SET status=?${extraSet ? ',' + extraSet : ''} WHERE id=? AND status=?`;
   const result = db.prepare(sql).run(to, ...extraParams, id, from);
   if (result.changes !== 1) throw new Error(`STATE_CONFLICT:${type}:${from}->${to}`);

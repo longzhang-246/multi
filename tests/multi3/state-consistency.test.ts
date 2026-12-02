@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { openMulti3Db } from '../../src/core/multi3/db';
+import { recordObjectState } from '../../src/core/multi3/state-machine';
+import { StateConsistencyService } from '../../src/core/multi3/state-consistency';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-consistency-'));
+const db = openMulti3Db(path.join(root, 'db.sqlite'));
+db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
+db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Date.now());
+db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
+db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
+db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
+db.prepare("INSERT INTO agents VALUES ('a','A','developer','PENDING','[]')").run();
+db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','a','[]','[]','PENDING')").run();
+recordObjectState(db, 'Requirement', 'rv', 'DRAFT');
+recordObjectState(db, 'Plan', 'pv', 'ACTIVE');
+recordObjectState(db, 'Run', 'orphan-run', 'RUNNING');
+const report = new StateConsistencyService(db).check();
+assert.equal(report.ok, false);
+assert.ok(report.issues.some(i => i.kind === 'STATUS_MISMATCH' && i.type === 'Requirement'));
+assert.ok(report.issues.some(i => i.kind === 'MISSING_REGISTRY' && i.type === 'Task'));
+assert.ok(report.issues.some(i => i.kind === 'ORPHAN_REGISTRY' && i.type === 'Run'));
+assert.ok(report.issues.every(i => ['MISSING_REGISTRY','ORPHAN_REGISTRY','STATUS_MISMATCH','MISSING_AUDIT'].includes(i.kind)));
+assert.match(new StateConsistencyService(db).repairPlan(report.issues.find(i => i.kind === 'STATUS_MISMATCH')!).action, /MANUAL_RECONCILE/);
+console.log(JSON.stringify({ ok: true, checked: report.checked, issues: report.issues.length, kinds: [...new Set(report.issues.map(i => i.kind))] }, null, 2));

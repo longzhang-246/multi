@@ -106,6 +106,7 @@ export class Multi3Api {
         const id = this.ctx.defects.open(decodeURIComponent(defects[1]), String(req.body.title), String(req.body.severity || 'P2'), String(req.actor?.id || 'unknown'), req.body.taskId ? String(req.body.taskId) : undefined);
         return { status: 201, body: { ok: true, defectId: id, status: 'OPEN' } };
       }
+      if (method === 'GET' && pathname === '/api/v3/state-consistency') return { status: 200, body: this.ctx.stateConsistency.check() };
       const trace = /^\/api\/v3\/deliveries\/([^/]+)\/trace$/.exec(pathname);
       if (method === 'GET' && trace) return { status: 200, body: this.ctx.trace.traceDelivery(decodeURIComponent(trace[1])) };
       const roadmap = /^\/api\/v3\/plans\/([^/]+)\/roadmap$/.exec(pathname);

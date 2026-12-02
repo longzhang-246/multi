@@ -21,6 +21,9 @@ ctx.agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus
 new ExamService(ctx.db, ctx.audit).record('dev','developer',90,{});
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g', tasks: [{ taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] }], expectedArtifacts: [{ path: 'a.txt' }] };
 const proposed = ctx.plans.propose('plan', snap);
+const consistency = api.handle({ method: 'GET', pathname: '/api/v3/state-consistency' });
+assert.equal(consistency.status, 200);
+assert.equal(typeof consistency.body.checked, 'number');
 const health = api.handle({ method: 'GET', pathname: '/api/v3/health' });
 assert.equal(health.status, 200); assert.equal(health.body.ok, true);
 const roadmap = api.handle({ method: 'GET', pathname: `/api/v3/plans/${proposed.planVersionId}/roadmap` });
@@ -37,4 +40,4 @@ assert.equal(approve.status, 200);
 const activate = api.handle({ method: 'POST', pathname: `/api/v3/plans/${proposed.planVersionId}/activate`, actor: { type: 'BOSS', id: 'b', role: 'BOSS' } });
 assert.equal(activate.status, 200); assert.equal(activate.body.status, 'ACTIVE');
 assert.equal(api.handle({ method: 'GET', pathname: '/api/v3/nope' }).status, 404);
-console.log(JSON.stringify({ ok: true, health: health.body.ok, roadmap: roadmap.body.nodes.length, progress: progress.body.total, approve: approve.status, activate: activate.body.status }, null, 2));
+console.log(JSON.stringify({ ok: true, consistencyChecked: consistency.body.checked, health: health.body.ok, roadmap: roadmap.body.nodes.length, progress: progress.body.total, approve: approve.status, activate: activate.body.status }, null, 2));
