@@ -54,6 +54,8 @@
 | M3-055 | IN_PROGRESS | `continuity.ts` ExperienceCenter | 真实结果聚合；未接完整能力档案 |
 | M3-056 | IN_PROGRESS | `continuity.ts` ContextMonitor/ContinuationService | 65/70/75 阈值、续接幂等；未接主循环 |
 | M3-058 | IN_PROGRESS | `continuity.ts` ExperienceCenter | 成功率/耗时排序；未接分配策略 |
+| M3-033 | IN_PROGRESS | `static-quality.ts` | eval/硬编码密钥/TODO/console 扫描 |
+| M3-059 | IN_PROGRESS | `summaries.ts` | 自动汇总任务/测试/审查/交付物并持久化 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -82,6 +84,7 @@ osworker=0
 monitor=0
 quality=0
 continuity=0
+summary=0
 git=0
 ```
 

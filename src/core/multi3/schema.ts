@@ -412,4 +412,11 @@ CREATE TABLE IF NOT EXISTS agent_experiences (
   cost_usd REAL,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS project_summaries (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  summary_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `;

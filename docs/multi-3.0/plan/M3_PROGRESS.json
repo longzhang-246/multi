@@ -197,8 +197,8 @@
     {
       "id": "M3-033",
       "title": "代码质量检查",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/static-quality.ts,summaries.ts + m3-summary-quality-test.log"
     },
     {
       "id": "M3-034",
@@ -353,8 +353,8 @@
     {
       "id": "M3-059",
       "title": "自动项目总结",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/static-quality.ts,summaries.ts + m3-summary-quality-test.log"
     },
     {
       "id": "M3-060",
