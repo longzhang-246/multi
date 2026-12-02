@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
 
-export type TaskState = 'PENDING' | 'READY' | 'RUNNING' | 'REVIEW' | 'TESTING' | 'BLOCKED' | 'FAILED' | 'COMPLETED' | 'CANCELLED';
+export type TaskState = 'PENDING' | 'READY' | 'RUNNING' | 'REVIEW' | 'TESTING' | 'BLOCKED' | 'FAILED' | 'COMPLETED' | 'CANCELLED' | 'PAUSED';
 
 export const TASK_TRANSITIONS: Record<TaskState, TaskState[]> = {
   PENDING: ['READY', 'CANCELLED'],
@@ -14,7 +14,17 @@ export const TASK_TRANSITIONS: Record<TaskState, TaskState[]> = {
   FAILED: ['READY', 'CANCELLED'],
   COMPLETED: [],
   CANCELLED: [],
+  PAUSED: ['READY', 'CANCELLED'],
 };
+
+// Call in the same transaction as the operation-specific checks and audit.
+export function writeTaskState(db: Multi3Db, taskId: string, from: TaskState, to: TaskState): void {
+  const updated = db.prepare('UPDATE plan_tasks SET status=? WHERE id=? AND status=?').run(to, taskId, from);
+  if (updated.changes !== 1) throw new Error('TASK_STATE_CONFLICT');
+  db.prepare(`INSERT INTO state_registry (object_type,object_id,status,version,updated_at)
+    VALUES ('Task',?,?,1,?) ON CONFLICT(object_type,object_id) DO UPDATE
+    SET status=excluded.status,version=state_registry.version+1,updated_at=excluded.updated_at`).run(taskId, to, now());
+}
 
 export class TaskStateMachine {
   constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
@@ -27,7 +37,7 @@ export class TaskStateMachine {
       const from = task.status as TaskState;
       if (!TASK_TRANSITIONS[from]?.includes(to)) throw new Error(`ILLEGAL_TASK_TRANSITION:${from}->${to}`);
       if (to === 'COMPLETED' && !evidence) throw new Error('COMPLETION_EVIDENCE_REQUIRED');
-      this.db.prepare('UPDATE plan_tasks SET status=? WHERE id=?').run(to, taskId);
+      writeTaskState(this.db, taskId, from, to);
       if (evidence) {
         const run = this.db.prepare('SELECT id FROM task_runs WHERE task_id=? ORDER BY started_at DESC LIMIT 1').get(taskId) as any;
         if (run) this.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)')

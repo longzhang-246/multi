@@ -44,6 +44,8 @@ scheduler.complete(t1, claim1.runId, claim1.fencingToken, { files: ['a.txt'] });
 assert.throws(() => scheduler.fail(t1, claim1.runId, claim1.fencingToken, 'LATE_FAILURE'), /RUN_NOT_RUNNING|FENCING_TOKEN_STALE/);
 assert.equal((db.prepare('SELECT status FROM task_runs WHERE id=?').get(claim1.runId) as any).status, 'COMPLETED');
 assert.equal((db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(t1) as any).status, 'COMPLETED');
+assert.deepEqual(db.prepare("SELECT status,version FROM state_registry WHERE object_type='Task' AND object_id=?").get(t1),
+  { status: 'COMPLETED', version: 3 });
 assert.equal(scheduler.refreshReady(proposed.planVersionId), 1);
 assert.throws(() => scheduler.claim(t2, 'scheduler', 'idem-t1'), /IDEMPOTENCY_KEY_ALREADY_USED/);
 const claim2 = scheduler.claim(t2, 'scheduler', 'idem-t2');
@@ -52,6 +54,8 @@ db.prepare('UPDATE task_leases SET lease_expires_at=? WHERE task_id=?').run(Date
 assert.throws(() => scheduler.complete(t2, claim2.runId, claim2.fencingToken, {}), /FENCING_TOKEN_STALE/);
 assert.throws(() => scheduler.fail(t2, claim2.runId, claim2.fencingToken, 'EXPIRED'), /FENCING_TOKEN_STALE/);
 assert.equal(scheduler.recoverExpired(), 1);
+assert.deepEqual(db.prepare("SELECT status,version FROM state_registry WHERE object_type='Task' AND object_id=?").get(t2),
+  { status: 'READY', version: 3 });
 assert.throws(() => scheduler.complete(t2, claim2.runId, claim2.fencingToken, {}), /FENCING_TOKEN_STALE|RUN_NOT_RUNNING/);
 assert.equal(scheduler.refreshReady(proposed.planVersionId), 0);
 const claim3 = scheduler.claim(t2, 'scheduler', 'idem-t2b');
