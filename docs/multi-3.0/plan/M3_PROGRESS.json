@@ -144,19 +144,19 @@
       "id": "M3-024",
       "title": "统一 Agent Runtime",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
+      "evidence": "src/core/multi3/provider-runtime.ts + m3-provider-runtime-test.log"
     },
     {
       "id": "M3-025",
       "title": "Codex 集成",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/provider-runtime.ts + m3-provider-runtime-test.log"
     },
     {
       "id": "M3-026",
       "title": "DeepSeek 集成",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/provider-runtime.ts + m3-provider-runtime-test.log"
     },
     {
       "id": "M3-027",
