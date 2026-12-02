@@ -113,8 +113,8 @@
     {
       "id": "M3-019",
       "title": "AI 能力考试",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/governance.ts + m3-governance-test.log"
     },
     {
       "id": "M3-020",
@@ -221,8 +221,8 @@
     {
       "id": "M3-037",
       "title": "真实进度中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/governance.ts + m3-governance-test.log"
     },
     {
       "id": "M3-038",
