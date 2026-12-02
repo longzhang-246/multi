@@ -80,6 +80,32 @@ export class Multi3Api {
         const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
         return { status: 201, body: { ok: true, projectId: id } };
       }
+      const conversations = /^\/api\/v3\/projects\/([^/]+)\/conversations$/.exec(pathname);
+      if (method === 'GET' && conversations) return { status: 200, body: { conversations: this.ctx.chat.conversations(decodeURIComponent(conversations[1])) } };
+      if (method === 'POST' && conversations) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.name) return { status: 400, body: { error: 'NAME_REQUIRED' } };
+        return { status: 201, body: { ok: true, conversationId: this.ctx.chat.createConversation(decodeURIComponent(conversations[1]), String(req.body.name)) } };
+      }
+      const messages = /^\/api\/v3\/conversations\/([^/]+)\/messages$/.exec(pathname);
+      if (method === 'GET' && messages) return { status: 200, body: { messages: this.ctx.chat.messages(decodeURIComponent(messages[1])) } };
+      if (method === 'POST' && messages) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const result = this.ctx.chat.send({ conversationId: decodeURIComponent(messages[1]), senderType: 'USER', senderId: String(req.actor?.id || 'boss'), content: String(req.body?.content || ''), mentionedAgentIds: Array.isArray(req.body?.mentionedAgentIds) ? req.body.mentionedAgentIds.map(String) : [], requestId: String(req.body?.requestId || '') });
+        return { status: 201, body: { ok: true, ...result } };
+      }
+      const dispatches = /^\/api\/v3\/conversations\/([^/]+)\/dispatches$/.exec(pathname);
+      if (method === 'GET' && dispatches) return { status: 200, body: { dispatches: this.ctx.chat.dispatches(decodeURIComponent(dispatches[1])) } };
+      const dispatchComplete = /^\/api\/v3\/dispatches\/([^/]+)\/complete$/.exec(pathname);
+      if (method === 'POST' && dispatchComplete) {
+        const result = this.ctx.chat.complete(decodeURIComponent(dispatchComplete[1]), String(req.body?.actualAgentId || ''), String(req.body?.provider || ''), String(req.body?.model || ''), String(req.body?.content || ''));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const dispatchFail = /^\/api\/v3\/dispatches\/([^/]+)\/fail$/.exec(pathname);
+      if (method === 'POST' && dispatchFail) {
+        this.ctx.chat.fail(decodeURIComponent(dispatchFail[1]), String(req.body?.error || 'DISPATCH_FAILED'));
+        return { status: 200, body: { ok: true } };
+      }
       const team = /^\/api\/v3\/projects\/([^/]+)\/team$/.exec(pathname);
       if (method === 'GET' && team) return { status: 200, body: { agents: this.ctx.projects.team(decodeURIComponent(team[1])) } };
       const results = /^\/api\/v3\/projects\/([^/]+)\/results$/.exec(pathname);

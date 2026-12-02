@@ -20,6 +20,10 @@ export class ChatService {
     return id;
   }
 
+  conversations(projectId: string): any[] {
+    return this.db.prepare('SELECT id,project_id,name,created_at FROM conversations WHERE project_id=? ORDER BY created_at DESC').all(projectId);
+  }
+
   send(input: SendMessageInput): { messageId: string; dispatchIds: string[]; duplicate: boolean } {
     return transaction(this.db, () => {
       const existing = this.db.prepare('SELECT id FROM chat_messages WHERE request_id=?').get(input.requestId) as any;
@@ -69,6 +73,10 @@ export class ChatService {
     const dispatch = this.db.prepare('SELECT * FROM chat_dispatches WHERE id=?').get(dispatchId) as any;
     if (!dispatch) throw new Error('DISPATCH_NOT_FOUND');
     this.db.prepare("UPDATE chat_dispatches SET status='FAILED',error=? WHERE id=?").run(error, dispatchId);
+  }
+
+  dispatches(conversationId: string): any[] {
+    return this.db.prepare(`SELECT d.* FROM chat_dispatches d JOIN chat_messages m ON m.id=d.message_id WHERE m.conversation_id=? ORDER BY d.created_at ASC`).all(conversationId);
   }
 
   messages(conversationId: string): any[] {
