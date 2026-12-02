@@ -117,7 +117,7 @@ export class Multi3Api {
       if (method === 'GET' && budget) {
         const projectId = decodeURIComponent(budget[1]);
         const service = new BudgetService(this.ctx.db);
-        return { status: 200, body: { projectId, settings: this.ctx.settings3.get(), usage: service.usage(projectId), remainingUsd: service.remaining(projectId) } };
+        return { status: 200, body: { projectId, settings: this.ctx.settings3.get(), usage: service.usage(projectId), remainingUsd: service.remaining(projectId), pause: service.status(projectId) } };
       }
       const team = /^\/api\/v3\/projects\/([^/]+)\/team$/.exec(pathname);
       if (method === 'GET' && team) return { status: 200, body: { agents: this.ctx.projects.team(decodeURIComponent(team[1])) } };

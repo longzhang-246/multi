@@ -27,6 +27,17 @@ assert.throws(() => budgets.settle(first.reservationId, 66), /RESERVATION_ALREAD
   budgets.release(project.reservationId);
 budgets.release(project.reservationId);
   assert.equal(budgets.remaining('p2'), 45);
+  const pauseDb = openMulti3Db(path.join(root, 'pause.sqlite'));
+  const pause = new BudgetService(pauseDb);
+  new RuntimeSettingsService(pauseDb).save({ globalBudgetUsd: 100, autoPause: true });
+  const full = pause.reserve('pause', 'full', 100);
+  pause.settle(full.reservationId, 100);
+  assert.equal(pause.status('pause').paused, true);
+  assert.throws(() => pause.reserve('pause', 'paused', 1), /BUDGET_PAUSED/);
+  new RuntimeSettingsService(pauseDb).save({ globalBudgetUsd: 200, autoPause: true });
+  assert.equal(pause.status('pause').paused, false);
+  assert.ok(pause.reserve('pause', 'recovered', 1).reservationId);
+  pauseDb.close();
   db.close();
   const racePath = path.join(root, 'race.sqlite');
   const raceDb = openMulti3Db(racePath);

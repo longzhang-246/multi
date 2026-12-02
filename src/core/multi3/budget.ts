@@ -30,6 +30,8 @@ export class BudgetService {
       const existing = this.db.prepare('SELECT * FROM budget_reservations WHERE idempotency_key=?').get(idempotencyKey) as any;
       if (existing) return { reservationId: existing.id, remainingUsd: this.remaining(projectId) };
       const settings = new RuntimeSettingsService(this.db).get();
+      const status = this.statusFor(projectId, settings);
+      if (settings.autoPause && status.paused) throw new Error('BUDGET_PAUSED:' + status.reason);
       const projectBudget = Number(settings.projectBudgets[projectId] ?? 0);
       const globalCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE status IN ('RESERVED','SETTLED','UNKNOWN_COST')").get() as any).n);
       const projectCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE project_id=? AND status IN ('RESERVED','SETTLED','UNKNOWN_COST')").get(projectId) as any).n);
@@ -68,6 +70,17 @@ export class BudgetService {
     if (existing?.status === 'SETTLED' || existing?.status === 'UNKNOWN_COST') throw new Error('RESERVATION_NOT_ACTIVE');
     const result = this.db.prepare("UPDATE budget_reservations SET status='RELEASED',settled_at=? WHERE id=? AND status='RESERVED'").run(now(), reservationId);
     if (result.changes !== 1) throw new Error('RESERVATION_NOT_ACTIVE');
+  }
+
+  status(projectId: string): { paused: boolean; reason: string; remainingUsd: number; globalBudgetUsd: number; projectBudgetUsd: number; reservedUsd: number; settledUsd: number } {
+    return this.statusFor(projectId, new RuntimeSettingsService(this.db).get());
+  }
+
+  private statusFor(projectId: string, settings: any): { paused: boolean; reason: string; remainingUsd: number; globalBudgetUsd: number; projectBudgetUsd: number; reservedUsd: number; settledUsd: number } {
+    const usage = this.usage(projectId);
+    const projectBudgetUsd = Number(settings.projectBudgets[projectId] ?? 0);
+    const paused = Boolean(settings.autoPause) && ((settings.globalBudgetUsd > 0 && usage.remainingUsd <= 0) || (projectBudgetUsd > 0 && usage.remainingUsd <= 0));
+    return { paused, reason: paused ? 'BUDGET_EXHAUSTED' : '', remainingUsd: usage.remainingUsd, globalBudgetUsd: Number(settings.globalBudgetUsd || 0), projectBudgetUsd, reservedUsd: usage.reservedUsd, settledUsd: usage.settledUsd };
   }
 
   usage(projectId: string): { reservedUsd: number; settledUsd: number; remainingUsd: number } {

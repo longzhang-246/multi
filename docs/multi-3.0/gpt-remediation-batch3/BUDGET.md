@@ -73,3 +73,13 @@ budget.test.ts PASS
 Multi3：50/50 PASS
 旧回归：436/436 PASS
 ```
+
+## 自动暂停
+
+- BudgetService.status(projectId) 返回 paused/reason/remaining。
+- autoPause=true 且预算耗尽时 reserve 抛 BUDGET_PAUSED:BUDGET_EXHAUSTED。
+- BOSS 调高预算后状态恢复，可继续 reserve。
+- API /api/v3/projects/:id/budget 返回 pause 状态。
+- 测试：预算 100 用尽 → paused，reserve 1 被拒绝；调到 200 → 恢复。
+
+最新：Multi3 53/53，旧回归 437/437。
