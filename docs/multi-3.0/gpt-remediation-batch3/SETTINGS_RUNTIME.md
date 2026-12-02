@@ -69,3 +69,13 @@ RUNNING 始终不超过 3
 预算/上下文：未接入；超时/重试已接入
 不能宣称设置页全部生效
 ```
+
+## OS Worker 超时终止
+
+- spawnWorkerProcess 未显式传 timeout 时读取 settings3.timeoutMs。
+- 超时使用 Windows `taskkill /T /F` 终止进程树，非 Windows 用 SIGKILL。
+- 新增 runtimeMode 参数，真实 hang worker 可测试。
+- 测试：500ms 父进程超时，实际 645ms 完成终止；Lease 恢复 READY；旧 Run 提交被拒绝。
+- 测试日志：TEST_LOGS/wtimeout-m3-*.log。
+
+最新 Multi3 48/48，旧回归 436/436。
