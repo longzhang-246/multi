@@ -27,6 +27,8 @@ import { ApprovalService } from './core/approvals';
 import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
+import { createMulti3Context } from './core/multi3/bootstrap';
+import { Multi3Api } from './core/multi3/api';
 import { DynamicPlanner } from './core/planner';
 import { ContextManager } from './core/context-manager';
 import { WorkspaceManager } from './core/workspace';
@@ -301,6 +303,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   if (scriptedOnly && (!options.baseDir || (fs.existsSync(dataDir) && !fs.existsSync(path.join(dataDir, '.scripted-only'))))) {
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
+  const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'));
+  const multi3Api = new Multi3Api(multi3);
   const store = new StateStore(dataDir, { writerLease: true });
   store.load();
   if (scriptedOnly) {
@@ -829,6 +833,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const pathname = url.pathname;
 
     try {
+      if (pathname.startsWith('/api/v3/')) {
+        const principal = auth.verify(extractToken(req.headers));
+        if (auth.enabled && !principal) return writeJson(res, 401, { error: 'unauthorized' });
+        const body = ['POST', 'PUT', 'PATCH'].includes(req.method || '') ? await readBody(req) : undefined;
+        const actor = principal ? {
+          type: principal.role === 'admin' ? 'BOSS' : principal.role === 'session' ? 'AI' : 'SYSTEM',
+          id: principal.id,
+          role: principal.role === 'admin' ? 'BOSS' : principal.role === 'session' ? 'AGENT' : 'DASHBOARD',
+        } : { type: 'SYSTEM', id: 'anonymous', role: 'DASHBOARD' };
+        const response = multi3Api.handle({ method: req.method || 'GET', pathname, body, actor: actor as any });
+        return writeJson(res, response.status, response.body);
+      }
+
       if (scriptedOnly && pathname.startsWith('/api/')) {
         const allowedPost = req.method === 'POST' && (
           pathname === '/api/orchestrator/runs' || pathname === '/api/autonomous/run' || pathname === '/api/projects' || pathname === '/api/auth/session' ||

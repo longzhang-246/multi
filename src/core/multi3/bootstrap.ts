@@ -34,6 +34,9 @@ export interface Multi3Context {
 export function createMulti3Context(dbPath: string, anchorPath = path.join(path.dirname(dbPath), 'audit.anchor.json')): Multi3Context {
   const db = openMulti3Db(dbPath);
   const audit = new AuditLog(db, anchorPath);
+  if ((db.prepare('SELECT COUNT(*) AS n FROM audit_events').get() as any).n === 0) {
+    audit.append({ correlationId: 'startup', actorType: 'SYSTEM', action: 'SYSTEM_BOOT', targetType: 'SYSTEM', targetId: 'multi3', result: 'OK' });
+  }
   const plans = new PlanService(db, audit);
   const agents = new AgentRegistry(db, audit);
   const approvals = new ApprovalCenter(db, audit);

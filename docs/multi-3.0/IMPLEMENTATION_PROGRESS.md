@@ -9,7 +9,7 @@
 
 | 任务 | 状态 | 证据 | 说明 |
 |---|---|---|---|
-| M3-001 | IN_PROGRESS | `bootstrap.ts` + `src/core/multi3/` | 16 个服务可装配启动；未接主进程/UI |
+| M3-001 | IN_PROGRESS | `bootstrap.ts` + `/api/v3` | 16 个服务可装配；真实 HTTP `/api/v3/health` 已验证；UI 未接 |
 | M3-002 | IN_PROGRESS | `schema.ts`、`db.ts` | 真实 SQLite、WAL、外键、事务、版本 1 |
 | M3-003 | IN_PROGRESS | `plans.ts`、schema triggers | 已批准 Plan 内容不可变；需求/审批哈希 |
 | M3-004 | IN_PROGRESS | `tasks.ts` recoverExpired | 过期 Lease 恢复；未做完整启动自检 |
@@ -59,6 +59,7 @@ git=0
 recoveryAnchor=0
 bootstrap=0
 api=0
+http=0
 git=0
 ```
 
