@@ -59,6 +59,19 @@ export class TaskScheduler {
     });
   }
 
+  fail(taskId: string, runId: string, fencingToken: number, errorCode: string): void {
+    transaction(this.db, () => {
+      const lease = this.db.prepare('SELECT * FROM task_leases WHERE task_id=?').get(taskId) as any;
+      if (!lease || lease.fencing_token !== fencingToken) throw new Error('FENCING_TOKEN_STALE');
+      this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=? AND task_id=?").run(now(), runId, taskId);
+      this.db.prepare("UPDATE plan_tasks SET status='FAILED' WHERE id=?").run(taskId);
+      this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(taskId);
+      this.db.prepare('INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?)')
+        .run(crypto.randomUUID(), 'TASK', taskId, 'TASK_FAILED', JSON.stringify({ errorCode }), now());
+      this.audit.append({ projectId: this.projectOfTask(taskId), correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'TASK_FAILED', targetType: 'TASK', targetId: taskId, result: 'FAILED' });
+    });
+  }
+
   recoverExpired(): number {
     return transaction(this.db, () => {
       const expired = this.db.prepare('SELECT * FROM task_leases WHERE lease_expires_at < ?').all(now()) as any[];
