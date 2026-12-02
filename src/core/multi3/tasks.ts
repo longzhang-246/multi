@@ -1,6 +1,7 @@
 import { writeTaskState } from './state';
 import { recordObjectState, transitionRow } from './state-machine';
 import { AgentProfileService } from './agent-profiles';
+import { RuntimeSettingsService } from './settings3';
 import { ROLE_PERMISSIONS } from './agents';
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
@@ -40,6 +41,9 @@ export class TaskScheduler {
       const credential = new AgentProfileService(this.db, this.audit).activeCredential(task.owner_agent_id);
       if (!credential || !ROLE_PERMISSIONS[credential.role]?.includes('task.execute')) throw new Error('OWNER_PERMISSION_DENIED:task.execute');
       if (!this.db.prepare('SELECT 1 FROM project_agents WHERE project_id=? AND agent_id=?').get(plan.project_id, task.owner_agent_id)) throw new Error('OWNER_NOT_PROJECT_MEMBER');
+      const maxConcurrency = new RuntimeSettingsService(this.db).get().maxConcurrency;
+      const running = Number((this.db.prepare("SELECT COUNT(*) AS n FROM plan_tasks WHERE status='RUNNING'").get() as any).n);
+      if (running >= maxConcurrency) throw new Error(`CONCURRENCY_LIMIT:${maxConcurrency}`);
       const existing = this.db.prepare('SELECT * FROM task_runs WHERE idempotency_key=?').get(idempotencyKey) as any;
       if (existing) throw new Error('IDEMPOTENCY_KEY_ALREADY_USED');
       const fencing = Number((this.db.prepare('SELECT COALESCE(MAX(fencing_token),0)+1 AS n FROM task_runs WHERE task_id=?').get(taskId) as any).n);

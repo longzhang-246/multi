@@ -40,7 +40,7 @@ INVALID_PROJECT_BUDGET
 - Provider/Model/API 凭据管理未迁到新页；旧 `settings.html` 仍保留。
 - Token/费用统计未接新页。
 - 预算尚未在 Provider 调用入口强制阻断；当前只是持久化配置。
-- 并发/超时/重试是否被 Scheduler 实际读取，未验证。
+- 并发已被 Scheduler.claim 实际读取；超时/重试/上下文仍未接入。
 - 密钥加密保存仍依赖旧 SettingsCenter，新页未改。
 - 没有点击级表单保存 E2E（仅 API/页面静态测试）。
 
