@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AuditLog } from './audit';
-import { Multi3Db, now, sha256, transaction } from './db';
+import { Multi3Db, canonicalJson, now, sha256, transaction } from './db';
+import { ApprovalCenter } from './approvals';
 
 export interface ScannedArtifact {
   path: string;
@@ -11,7 +12,7 @@ export interface ScannedArtifact {
 }
 
 export class DeliveryService {
-  constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
+  constructor(private readonly db: Multi3Db, private readonly audit: AuditLog, private readonly approvals: ApprovalCenter) {}
 
   scan(root: string, expected: Array<{ path: string; required: number; min_size: number }>): { files: ScannedArtifact[]; issues: string[] } {
     const rootResolved = fs.realpathSync(root);
@@ -65,5 +66,19 @@ export class DeliveryService {
       this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'DELIVERY_VERIFIED', targetType: 'DELIVERY', targetId: deliveryId, result: status === 'PASSED' ? 'OK' : 'DENIED' });
     });
     return { deliveryId, status, issues: scan.issues };
+  }
+  accept(deliveryId: string, approvalId: string): void {
+    transaction(this.db, () => {
+      const delivery = this.db.prepare('SELECT * FROM deliveries WHERE id=?').get(deliveryId) as any;
+      if (!delivery) throw new Error('DELIVERY_NOT_FOUND');
+      if (delivery.status !== 'PASSED') throw new Error('DELIVERY_NOT_PASSED');
+      const artifacts = this.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all(deliveryId) as any[];
+      if (!artifacts.length) throw new Error('DELIVERY_NO_ARTIFACTS');
+      const manifestHash = sha256(canonicalJson(artifacts));
+      this.approvals.consume(approvalId, { targetType: 'DELIVERY', targetId: deliveryId, targetHash: manifestHash, purpose: 'DELIVERY_ACCEPTANCE' }, (boss) => {
+        this.db.prepare("UPDATE deliveries SET status='DELIVERED',accepted_by=?,accepted_at=? WHERE id=?").run(boss.boss_id, now(), deliveryId);
+        this.audit.append({ projectId: delivery.project_id, correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'DELIVERY_ACCEPTED', targetType: 'DELIVERY', targetId: deliveryId, afterHash: manifestHash, result: 'OK' });
+      });
+    });
   }
 }

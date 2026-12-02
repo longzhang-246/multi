@@ -32,6 +32,9 @@
 | M3-019 | IN_PROGRESS | `exam.ts` ExamRunner | 5 题评分、阈值/状态；非真实 AI 题库 |
 | M3-036 | IN_PROGRESS | `roadmap.ts` RoadmapService | DAG 节点/边/nextReady；未接 UI |
 | M3-043 | IN_PROGRESS | `audit.ts` / ApprovalCenter | 审计链/审批 Outbox；外部锚点未独立服务 |
+| M3-027 | IN_PROGRESS | `git.ts` + reservations | Worktree 隔离基础；未接真实多 Worker |
+| M3-031 | IN_PROGRESS | `git.ts` GitWorktreeService | 创建/提交/diff/移除；无合并冲突解决 |
+| M3-042 | IN_PROGRESS | `delivery.ts` accept | BOSS 签收与 manifest hash/审批消费原子化 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -47,6 +50,7 @@ agents=0
 lifecycle=0
 reservations=0
 approvalExam=0
+git=0
 ```
 
 原始日志：

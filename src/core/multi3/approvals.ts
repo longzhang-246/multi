@@ -29,7 +29,7 @@ export class ApprovalCenter {
     );
   }
 
-  consume(approvalId: string, expected: { targetType: string; targetId: string; targetHash: string; purpose: string }): void {
+  consume(approvalId: string, expected: { targetType: string; targetId: string; targetHash: string; purpose: string }, onConsumed?: (row: any) => void): void {
     transaction(this.db, () => {
       const row = this.db.prepare(`SELECT a.*, b.public_key_pem, b.status AS boss_status,
         s.expires_at AS session_expires, s.revoked_at
@@ -52,6 +52,7 @@ export class ApprovalCenter {
       this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: row.boss_id, action: 'APPROVAL_CONSUMED', targetType: row.target_type, targetId: row.target_id, afterHash: row.target_hash, result: 'OK' });
       this.db.prepare('INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?)')
         .run(crypto.randomUUID(), row.target_type, row.target_id, 'APPROVAL_CONSUMED', '{}', now());
+      onConsumed?.(row);
     });
   }
 }

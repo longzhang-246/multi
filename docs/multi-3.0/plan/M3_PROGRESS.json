@@ -161,8 +161,8 @@
     {
       "id": "M3-027",
       "title": "多 AI 并行开发",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/git.ts,delivery.ts + m3-git-test.log"
     },
     {
       "id": "M3-028",
@@ -185,8 +185,8 @@
     {
       "id": "M3-031",
       "title": "Git 工程管理",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/git.ts,delivery.ts + m3-git-test.log"
     },
     {
       "id": "M3-032",
@@ -252,7 +252,7 @@
       "id": "M3-042",
       "title": "正式交付门禁",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/git.ts,delivery.ts + m3-git-test.log"
     },
     {
       "id": "M3-043",
