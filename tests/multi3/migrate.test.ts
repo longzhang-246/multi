@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { openMulti3Db } from '../../src/core/multi3/db';
+import { LegacyMigrator } from '../../src/core/multi3/migrate';
+
+const sourceRepo = path.resolve(__dirname, '../../..');
+const source = path.join(sourceRepo, 'tests', 'fixtures', 'legacy-state.json');
+assert.equal(fs.existsSync(source), true, 'legacy sample missing');
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-migrate-'));
+const sample = path.join(root, 'state.json');
+fs.copyFileSync(source, sample);
+const before = fs.readFileSync(sample);
+const dbPath = path.join(root, 'multi3.db');
+let db = openMulti3Db(dbPath);
+const migrator = new LegacyMigrator(db, dbPath);
+const dry = migrator.dryRun(sample);
+assert.equal(dry.status, 'DRY_RUN');
+assert.equal(dry.counts.projects, 15);
+assert.equal(dry.counts.tasks, 128);
+const report = migrator.migrate(sample);
+assert.equal(report.status, 'MIGRATED', JSON.stringify(report));
+assert.ok(report.backupPath && fs.existsSync(report.backupPath));
+const counts = {
+  projects: (db.prepare('SELECT COUNT(*) AS n FROM projects').get() as any).n,
+  tasks: (db.prepare('SELECT COUNT(*) AS n FROM plan_tasks').get() as any).n,
+  legacyPlans: (db.prepare("SELECT COUNT(*) AS n FROM plan_versions WHERE status='DRAFT'").get() as any).n,
+  fakeApprovals: (db.prepare('SELECT COUNT(*) AS n FROM plan_approvals').get() as any).n,
+};
+assert.equal(counts.projects, 15);
+assert.ok(counts.tasks > 0);
+assert.equal(counts.fakeApprovals, 0);
+assert.equal(fs.readFileSync(sample).equals(before), true);
+db.close();
+fs.copyFileSync(report.backupPath!, dbPath);
+db = openMulti3Db(dbPath);
+assert.equal((db.prepare('SELECT COUNT(*) AS n FROM projects').get() as any).n, 0);
+console.log(JSON.stringify({ ok: true, dry: dry.counts, migrated: counts, rollbackProjects: 0, sourceUnchanged: true }, null, 2));

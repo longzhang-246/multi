@@ -299,14 +299,14 @@
     {
       "id": "M3-050",
       "title": "旧系统兼容",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/migrate.ts + m3-migrate-test.log"
     },
     {
       "id": "M3-051",
       "title": "迁移工具",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/migrate.ts + m3-migrate-test.log"
     },
     {
       "id": "M3-052",

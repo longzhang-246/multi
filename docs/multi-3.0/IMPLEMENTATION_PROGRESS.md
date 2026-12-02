@@ -42,6 +42,8 @@
 | M3-043 | IN_PROGRESS | `anchor.ts` SignedAnchorStore | 独立 JSONL 锚点、Ed25519 签名、链校验；未接审计写入 |
 | M3-047 | IN_PROGRESS | `dashboard/multi3.html` | 路线图/进度/审批页；未覆盖全部 UI |
 | M3-048 | IN_PROGRESS | `multi3.html` 响应式布局 | 仅该页面 |
+| M3-050 | IN_PROGRESS | `migrate.ts` | 2.2.85 样本迁移；旧任务 PENDING/LEGACY_UNVERIFIED |
+| M3-051 | IN_PROGRESS | `migrate.ts` | dry-run/计数/哈希/备份回滚；无正式数据迁移 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -63,6 +65,7 @@ bootstrap=0
 api=0
 http=0
 ui=0
+migrate=0
 git=0
 ```
 
