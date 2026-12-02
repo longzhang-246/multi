@@ -5,6 +5,13 @@ import { Multi3Db, now, transaction } from './db';
 export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery';
 export type StateStatus = string;
 
+export function transitionRow(db: Multi3Db, type: ObjectType, table: string, id: string, from: string, to: string, extraSet = '', extraParams: any[] = []): void {
+  const sql = `UPDATE ${table} SET status=?${extraSet ? ',' + extraSet : ''} WHERE id=? AND status=?`;
+  const result = db.prepare(sql).run(to, ...extraParams, id, from);
+  if (result.changes !== 1) throw new Error(`STATE_CONFLICT:${type}:${from}->${to}`);
+  recordObjectState(db, type, id, to);
+}
+
 export function recordObjectState(db: Multi3Db, type: ObjectType, id: string, status: StateStatus): void {
   db.prepare(`INSERT INTO state_registry (object_type,object_id,status,version,updated_at)
     VALUES (?,?,?,1,?) ON CONFLICT(object_type,object_id) DO UPDATE

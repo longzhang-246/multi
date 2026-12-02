@@ -4,7 +4,7 @@ import path from 'node:path';
 import { AuditLog } from './audit';
 import { Multi3Db, canonicalJson, now, sha256, transaction } from './db';
 import { ApprovalCenter } from './approvals';
-import { recordObjectState } from './state-machine';
+import { recordObjectState, transitionRow } from './state-machine';
 
 export interface ScannedArtifact {
   path: string;
@@ -85,8 +85,7 @@ export class DeliveryService {
       if (!artifacts.length) throw new Error('DELIVERY_NO_ARTIFACTS');
       const manifestHash = sha256(canonicalJson(artifacts));
       this.approvals.consume(approvalId, { targetType: 'DELIVERY', targetId: deliveryId, targetHash: manifestHash, purpose: 'DELIVERY_ACCEPTANCE' }, (boss) => {
-        this.db.prepare("UPDATE deliveries SET status='DELIVERED',accepted_by=?,accepted_at=?,accepted_approval_id=? WHERE id=?").run(boss.boss_id, now(), approvalId, deliveryId);
-        recordObjectState(this.db, 'Delivery', deliveryId, 'DELIVERED');
+        transitionRow(this.db, 'Delivery', 'deliveries', deliveryId, 'PASSED', 'DELIVERED', 'accepted_by=?,accepted_at=?,accepted_approval_id=?', [boss.boss_id, now(), approvalId]);
         this.audit.append({ projectId: delivery.project_id, correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'DELIVERY_ACCEPTED', targetType: 'DELIVERY', targetId: deliveryId, afterHash: manifestHash, result: 'OK' });
       });
     });

@@ -1,4 +1,4 @@
-import { recordObjectState } from './state-machine';
+import { recordObjectState, transitionRow } from './state-machine';
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
@@ -131,8 +131,7 @@ export class PlanService {
       this.db.prepare('UPDATE boss_approvals SET consumed_at=? WHERE approval_id=? AND consumed_at IS NULL').run(now(), approvalId);
       this.db.prepare('INSERT INTO plan_approvals (id,plan_version_id,approval_id,expected_hash,created_at) VALUES (?,?,?,?,?)')
         .run(crypto.randomUUID(), planVersionId, approvalId, approval.target_hash, now());
-      this.db.prepare("UPDATE plan_versions SET status='APPROVED' WHERE id=?").run(planVersionId);
-      recordObjectState(this.db, 'Plan', planVersionId, 'APPROVED');
+      transitionRow(this.db, 'Plan', 'plan_versions', planVersionId, 'PROPOSED', 'APPROVED');
       this.audit.append({ projectId: this.projectOfPlan(plan.plan_id), correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: approval.boss_id, action: 'PLAN_APPROVED', targetType: 'PLAN_VERSION', targetId: planVersionId, afterHash: plan.content_hash, result: 'OK' });
       this.db.prepare('INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?)')
         .run(crypto.randomUUID(), 'PLAN', planVersionId, 'PLAN_APPROVED', '{}', now());
@@ -145,8 +144,7 @@ export class PlanService {
       if (!plan || plan.status !== 'APPROVED') throw new Error('PLAN_NOT_APPROVED');
       const approval = this.db.prepare('SELECT expected_hash FROM plan_approvals WHERE plan_version_id=?').get(planVersionId) as any;
       if (!approval || approval.expected_hash !== plan.content_hash) throw new Error('PLAN_APPROVAL_HASH_MISMATCH');
-      this.db.prepare("UPDATE plan_versions SET status='ACTIVE' WHERE id=?").run(planVersionId);
-      recordObjectState(this.db, 'Plan', planVersionId, 'ACTIVE');
+      transitionRow(this.db, 'Plan', 'plan_versions', planVersionId, 'APPROVED', 'ACTIVE');
       this.audit.append({ projectId: this.projectOfPlan(plan.plan_id), correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'PLAN_ACTIVATED', targetType: 'PLAN_VERSION', targetId: planVersionId, afterHash: plan.content_hash, result: 'OK' });
     });
   }
