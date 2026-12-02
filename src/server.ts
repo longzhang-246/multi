@@ -407,11 +407,16 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const approvals = new ApprovalService(store);
   const auth = new AuthService(options.authToken);
   let examInProgress = false;
+  const contextSettings = multi3.settings3.get();
+  const contextPercent = Math.max(1, Math.min(99, Math.round(contextSettings.contextThreshold * 100)));
   const contextManager = new ContextManager(store, {
     workspaces: new WorkspaceManager(path.join(baseDir, 'workspaces')),
     contextLimitTokens: process.env.MDC_CONTEXT_LIMIT_TOKENS
       ? Number(process.env.MDC_CONTEXT_LIMIT_TOKENS)
       : undefined,
+    warningThreshold: Math.max(1, contextPercent - 10),
+    continuationThreshold: contextPercent,
+    hardStopThreshold: Math.min(100, contextPercent + 5),
   });
   const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
   const engineeringRules = new EngineeringRuleCenter(path.join(dataDir, 'engineering-rules.json'));
