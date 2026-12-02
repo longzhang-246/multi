@@ -104,3 +104,24 @@ Review：受控
 全库对账：只报告，未完成版本/项目一致性
 P1-01：IN_PROGRESS（剩余非六对象/INSERT 路径）
 ```
+
+## 状态历史与版本对账
+
+新增：
+
+- `state_registry_history`
+- 每次 recordObjectState 写一条历史
+- `VERSION_REGRESSION`
+- `VERSION_MISMATCH`
+- `DUPLICATE_REGISTRY`
+- `AUDIT_BINDING_MISMATCH`
+
+对账仍只报告，不自动修改。
+
+测试：
+
+```text
+state-consistency.test PASS
+Multi3 44/44 PASS
+旧回归 436/436 PASS（第二次全量）
+```

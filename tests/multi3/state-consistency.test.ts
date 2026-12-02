@@ -18,11 +18,13 @@ db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agen
 recordObjectState(db, 'Requirement', 'rv', 'DRAFT');
 recordObjectState(db, 'Plan', 'pv', 'ACTIVE');
 recordObjectState(db, 'Run', 'orphan-run', 'RUNNING');
+db.prepare("INSERT INTO state_registry_history (id,object_type,object_id,status,version,recorded_at) VALUES ('h99','Requirement','rv','FROZEN',99,?)").run(Date.now());
 const report = new StateConsistencyService(db).check();
 assert.equal(report.ok, false);
 assert.ok(report.issues.some(i => i.kind === 'STATUS_MISMATCH' && i.type === 'Requirement'));
 assert.ok(report.issues.some(i => i.kind === 'MISSING_REGISTRY' && i.type === 'Task'));
 assert.ok(report.issues.some(i => i.kind === 'ORPHAN_REGISTRY' && i.type === 'Run'));
-assert.ok(report.issues.every(i => ['MISSING_REGISTRY','ORPHAN_REGISTRY','STATUS_MISMATCH','MISSING_AUDIT'].includes(i.kind)));
+assert.ok(report.issues.some(i => i.kind === 'VERSION_REGRESSION' && i.type === 'Requirement'));
+assert.ok(report.issues.every(i => ['MISSING_REGISTRY','ORPHAN_REGISTRY','STATUS_MISMATCH','MISSING_AUDIT','VERSION_MISMATCH','VERSION_REGRESSION','DUPLICATE_REGISTRY','AUDIT_BINDING_MISMATCH'].includes(i.kind)));
 assert.match(new StateConsistencyService(db).repairPlan(report.issues.find(i => i.kind === 'STATUS_MISMATCH')!).action, /MANUAL_RECONCILE/);
 console.log(JSON.stringify({ ok: true, checked: report.checked, issues: report.issues.length, kinds: [...new Set(report.issues.map(i => i.kind))] }, null, 2));
