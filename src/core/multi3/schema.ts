@@ -1,0 +1,304 @@
+export const M3_SCHEMA_VERSION = 1;
+
+export const M3_SCHEMA = `
+PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
+
+CREATE TABLE IF NOT EXISTS m3_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  root_path TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS requirements (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  original_text TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS requirement_versions (
+  id TEXT PRIMARY KEY,
+  requirement_id TEXT NOT NULL REFERENCES requirements(id),
+  version INTEGER NOT NULL,
+  content_hash TEXT NOT NULL,
+  content_json TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('DRAFT','FROZEN','SUPERSEDED')),
+  created_at INTEGER NOT NULL,
+  UNIQUE(requirement_id, version)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_frozen_requirement
+  ON requirement_versions(requirement_id) WHERE status='FROZEN';
+
+CREATE TABLE IF NOT EXISTS plans (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  requirement_version_id TEXT NOT NULL REFERENCES requirement_versions(id),
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS plan_versions (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL REFERENCES plans(id),
+  version INTEGER NOT NULL,
+  content_hash TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('DRAFT','PROPOSED','APPROVED','ACTIVE','SUPERSEDED','REJECTED')),
+  created_at INTEGER NOT NULL,
+  UNIQUE(plan_id, version)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_plan
+  ON plan_versions(plan_id) WHERE status='ACTIVE';
+
+CREATE TABLE IF NOT EXISTS boss_identities (
+  boss_id TEXT PRIMARY KEY,
+  public_key_pem TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('ACTIVE','REVOKED')),
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS boss_sessions (
+  session_id TEXT PRIMARY KEY,
+  boss_id TEXT NOT NULL REFERENCES boss_identities(boss_id),
+  expires_at INTEGER NOT NULL,
+  revoked_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS boss_approvals (
+  approval_id TEXT PRIMARY KEY,
+  boss_id TEXT NOT NULL REFERENCES boss_identities(boss_id),
+  session_id TEXT NOT NULL REFERENCES boss_sessions(session_id),
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  target_hash TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED')),
+  nonce TEXT NOT NULL UNIQUE,
+  issued_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  signature TEXT NOT NULL,
+  consumed_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS plan_approvals (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  approval_id TEXT NOT NULL UNIQUE REFERENCES boss_approvals(approval_id),
+  expected_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agents (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  exam_status TEXT NOT NULL CHECK(exam_status IN ('PASSED','FAILED','PENDING')),
+  permissions_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS project_agents (
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  PRIMARY KEY(project_id, agent_id)
+);
+
+CREATE TABLE IF NOT EXISTS plan_tasks (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  task_key TEXT NOT NULL,
+  title TEXT NOT NULL,
+  owner_agent_id TEXT NOT NULL REFERENCES agents(id),
+  acceptance_json TEXT NOT NULL,
+  output_artifacts_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING',
+  UNIQUE(plan_version_id, task_key)
+);
+
+CREATE TABLE IF NOT EXISTS task_dependencies (
+  task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  depends_on_task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  PRIMARY KEY(task_id, depends_on_task_id),
+  CHECK(task_id <> depends_on_task_id)
+);
+
+CREATE TABLE IF NOT EXISTS expected_artifacts (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  path TEXT NOT NULL,
+  required INTEGER NOT NULL DEFAULT 1,
+  min_size INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(plan_version_id, path)
+);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+  id TEXT PRIMARY KEY,
+  project_id TEXT,
+  correlation_id TEXT NOT NULL,
+  actor_type TEXT NOT NULL,
+  actor_id TEXT,
+  action TEXT NOT NULL,
+  target_type TEXT,
+  target_id TEXT,
+  before_hash TEXT,
+  after_hash TEXT,
+  result TEXT NOT NULL,
+  prev_hash TEXT NOT NULL,
+  event_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS outbox (
+  id TEXT PRIMARY KEY,
+  aggregate_type TEXT NOT NULL,
+  aggregate_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  published_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+
+-- Approved plan content is immutable. Changes require a new plan version.
+CREATE TRIGGER IF NOT EXISTS plan_task_no_update
+BEFORE UPDATE OF plan_version_id, task_key, title, owner_agent_id, acceptance_json, output_artifacts_json ON plan_tasks
+WHEN (SELECT status FROM plan_versions WHERE id=OLD.plan_version_id) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS plan_task_no_delete
+BEFORE DELETE ON plan_tasks
+WHEN (SELECT status FROM plan_versions WHERE id=OLD.plan_version_id) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS dependency_no_update
+BEFORE UPDATE ON task_dependencies
+WHEN (SELECT status FROM plan_versions WHERE id=(SELECT plan_version_id FROM plan_tasks WHERE id=OLD.task_id)) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS dependency_no_delete
+BEFORE DELETE ON task_dependencies
+WHEN (SELECT status FROM plan_versions WHERE id=(SELECT plan_version_id FROM plan_tasks WHERE id=OLD.task_id)) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS expected_artifact_no_update
+BEFORE UPDATE ON expected_artifacts
+WHEN (SELECT status FROM plan_versions WHERE id=OLD.plan_version_id) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS expected_artifact_no_delete
+BEFORE DELETE ON expected_artifacts
+WHEN (SELECT status FROM plan_versions WHERE id=OLD.plan_version_id) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS audit_no_update
+BEFORE UPDATE ON audit_events
+BEGIN SELECT RAISE(ABORT, 'AUDIT_APPEND_ONLY'); END;
+
+CREATE TRIGGER IF NOT EXISTS audit_no_delete
+BEFORE DELETE ON audit_events
+BEGIN SELECT RAISE(ABORT, 'AUDIT_APPEND_ONLY'); END;
+
+CREATE TRIGGER IF NOT EXISTS plan_approval_required
+BEFORE UPDATE OF status ON plan_versions
+WHEN NEW.status IN ('APPROVED','ACTIVE') AND NOT EXISTS (
+  SELECT 1 FROM plan_approvals pa WHERE pa.plan_version_id=NEW.id AND pa.expected_hash=NEW.content_hash
+)
+BEGIN SELECT RAISE(ABORT, 'PLAN_APPROVAL_REQUIRED'); END;
+
+CREATE TRIGGER IF NOT EXISTS plan_task_no_insert
+BEFORE INSERT ON plan_tasks
+WHEN (SELECT status FROM plan_versions WHERE id=NEW.plan_version_id) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS dependency_no_insert
+BEFORE INSERT ON task_dependencies
+WHEN (SELECT status FROM plan_versions WHERE id=(SELECT plan_version_id FROM plan_tasks WHERE id=NEW.task_id)) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+CREATE TRIGGER IF NOT EXISTS expected_artifact_no_insert
+BEFORE INSERT ON expected_artifacts
+WHEN (SELECT status FROM plan_versions WHERE id=NEW.plan_version_id) IN ('APPROVED','ACTIVE')
+BEGIN SELECT RAISE(ABORT, 'PLAN_CONTENT_IMMUTABLE'); END;
+
+INSERT OR IGNORE INTO m3_meta(key,value) VALUES('schema_version','${M3_SCHEMA_VERSION}');
+
+CREATE TABLE IF NOT EXISTS task_runs (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  attempt INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  developer_agent_id TEXT NOT NULL REFERENCES agents(id),
+  fencing_token INTEGER NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  started_at INTEGER,
+  ended_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS task_leases (
+  task_id TEXT PRIMARY KEY REFERENCES plan_tasks(id),
+  owner TEXT NOT NULL,
+  fencing_token INTEGER NOT NULL,
+  lease_expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS task_evidence (
+  id TEXT PRIMARY KEY,
+  task_run_id TEXT NOT NULL REFERENCES task_runs(id),
+  kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reviewer_assignments (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  reviewer_agent_id TEXT NOT NULL REFERENCES agents(id),
+  status TEXT NOT NULL,
+  UNIQUE(plan_version_id, task_id)
+);
+CREATE TABLE IF NOT EXISTS reviews (
+  id TEXT PRIMARY KEY,
+  task_run_id TEXT NOT NULL REFERENCES task_runs(id),
+  reviewer_agent_id TEXT NOT NULL REFERENCES agents(id),
+  developer_agent_id TEXT NOT NULL REFERENCES agents(id),
+  independent INTEGER NOT NULL,
+  decision TEXT NOT NULL,
+  findings_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS expected_artifacts (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  path TEXT NOT NULL,
+  required INTEGER NOT NULL DEFAULT 1,
+  min_size INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(plan_version_id, path)
+);
+CREATE TABLE IF NOT EXISTS deliveries (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  status TEXT NOT NULL,
+  evidence_json TEXT NOT NULL,
+  accepted_by TEXT,
+  accepted_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS actual_artifacts (
+  id TEXT PRIMARY KEY,
+  delivery_id TEXT NOT NULL REFERENCES deliveries(id),
+  path TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  verified_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS delivery_waivers (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  artifact_path TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  boss_approval_id TEXT NOT NULL REFERENCES boss_approvals(approval_id),
+  created_at INTEGER NOT NULL
+);
+`;

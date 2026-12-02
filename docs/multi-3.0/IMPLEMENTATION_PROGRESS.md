@@ -1,0 +1,74 @@
+# Multi 3.0 实施进度
+
+日期：2026-12-02  
+分支：`feature/multi-3.0`  
+工作区：`E:\codex\Multi-AI-Studio-3.0-dev`  
+状态：**第一批基础闭环已实现，未完成全部 60 项**
+
+## 已完成/进行中
+
+| 任务 | 状态 | 证据 | 说明 |
+|---|---|---|---|
+| M3-001 | IN_PROGRESS | `src/core/multi3/` | 控制面基础模块，未接入 UI |
+| M3-002 | IN_PROGRESS | `schema.ts`、`db.ts` | 真实 SQLite、WAL、外键、事务、版本 1 |
+| M3-003 | IN_PROGRESS | `plans.ts`、schema triggers | 已批准 Plan 内容不可变；需求/审批哈希 |
+| M3-004 | IN_PROGRESS | `tasks.ts` recoverExpired | 过期 Lease 恢复；未做完整启动自检 |
+| M3-005 | IN_PROGRESS | `plans.ts` BOSS/session | 身份、会话、Ed25519 验证；无密钥轮换 UI |
+| M3-006 | IN_PROGRESS | `plans.ts` approve | Plan 审批；未覆盖全部审批类型 |
+| M3-007 | IN_PROGRESS | core.test.ts | 伪造签名/撤销会话/过期测试 |
+| M3-013 | IN_PROGRESS | PlanService | propose/approve/activate；无 compare/archive |
+| M3-014 | IN_PROGRESS | validateSnapshot | 循环/悬空/跨计划拒绝；无关键路径 |
+| M3-015 | IN_PROGRESS | TaskScheduler | PENDING/READY/RUNNING/COMPLETED；未全状态 |
+| M3-028 | IN_PROGRESS | TaskScheduler | claim/complete/lease；无独立 worker 进程 |
+| M3-032 | IN_PROGRESS | ReviewService | 独立审查/考试/权限；无 Git HEAD 绑定 |
+| M3-041 | IN_PROGRESS | DeliveryService | 真实文件扫描/SHA/大小 |
+| M3-042 | IN_PROGRESS | DeliveryService | 空预期默认 BLOCKED；无 BOSS 签收 |
+| M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
+
+其余 45 项：**NOT_STARTED**。
+
+## 测试结果
+
+```text
+core=0
+tasks=0
+delivery=0
+```
+
+原始日志：
+
+- `m3-core-test.log`
+- `m3-tasks-test.log`
+- `m3-delivery-test.log`
+- `m3-build.log`
+
+覆盖：
+
+- SQLite `foreign_keys=ON`、WAL
+- BOSS Ed25519 验签、会话撤销、审批哈希绑定
+- 已批准 Plan 任务 INSERT/UPDATE 拒绝
+- DAG 循环拒绝
+- 审计链重算，anchor 篡改检测
+- Scheduler claim/complete/lease 过期/fencing
+- Reviewer 自审拒绝
+- 交付真实 EXE 文件大小/SHA；缺失与空预期 BLOCKED
+
+## 阻塞
+
+1. 60 项中 45 项未开始；不能宣布完成。
+2. M3-019 能力考试尚未实现，生产成员仍不能获得授权；测试中使用 PASSED 夹具。
+3. UI、API 接入、迁移、安装包尚未开始。
+4. 2.2.85 基线测试未在当前干净环境重跑。
+5. `better-sqlite3` 从 13 降到 11.10.0（Node 20 兼容）；这是新增依赖，需审查。
+6. 没有正式 3.0 生产数据库，当前只在临时目录测试。
+
+## 下一批（按 DAG）
+
+1. M3-004 完整启动自检/Outbox relay
+2. M3-019 能力考试 + M3-018 岗位 + M3-017 成员中心
+3. M3-016 任务分配中心
+4. M3-024 统一 Agent Runtime
+5. M3-027/031 Worktree/Git
+6. M3-036/037 路线图/进度
+7. M3-043 审计锚点外部化
+8. M3-050/051 迁移

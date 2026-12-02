@@ -1,0 +1,1611 @@
+{
+  "project": "Multi-AI Studio 3.0",
+  "taskId": "M3-FULL-001",
+  "version": "3.0-plan-draft-1",
+  "createdAt": "2026-12-02",
+  "status": "WAITING_BOSS_APPROVAL",
+  "taskCount": 60,
+  "criticalPathLength": 16,
+  "sourceWorktree": "feature/lifecycle-upgrade-v1",
+  "baseHead": "0584e5108d38d4bfee6621ba281d9a38d735550d",
+  "developmentBranch": "feature/multi-3.0",
+  "preconditions": [
+    "BOSS approves this Plan hash",
+    "All development/reviewer agents pass 3.0 exam",
+    "Clean worktree or isolated worktree",
+    "2.2.85 database/config backup verified",
+    "Phase 0 blockers closed"
+  ],
+  "tasks": [
+    {
+      "id": "M3-001",
+      "title": "统一系统架构",
+      "group": "底层",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "统一系统架构 的实现/配置已提交且可审查",
+        "统一系统架构 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：统一系统架构",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-002",
+      "title": "生产数据库",
+      "group": "底层",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-001"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "生产数据库 的实现/配置已提交且可审查",
+        "生产数据库 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：生产数据库",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-003",
+      "title": "数据完整性",
+      "group": "底层",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-002"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "数据完整性 的实现/配置已提交且可审查",
+        "数据完整性 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：数据完整性",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-004",
+      "title": "系统恢复机制",
+      "group": "底层",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-002"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "系统恢复机制 的实现/配置已提交且可审查",
+        "系统恢复机制 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：系统恢复机制",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-005",
+      "title": "BOSS 身份管理",
+      "group": "身份",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-001"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "BOSS 身份管理 的实现/配置已提交且可审查",
+        "BOSS 身份管理 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：BOSS 身份管理",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-006",
+      "title": "BOSS 审批中心",
+      "group": "身份",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-005"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "BOSS 审批中心 的实现/配置已提交且可审查",
+        "BOSS 审批中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：BOSS 审批中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-007",
+      "title": "审批安全",
+      "group": "身份",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-005",
+        "M3-006"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "审批安全 的实现/配置已提交且可审查",
+        "审批安全 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：审批安全",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-008",
+      "title": "原始需求管理",
+      "group": "需求",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-001"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "原始需求管理 的实现/配置已提交且可审查",
+        "原始需求管理 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：原始需求管理",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-009",
+      "title": "需求变更机制",
+      "group": "需求",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-008"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "需求变更机制 的实现/配置已提交且可审查",
+        "需求变更机制 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：需求变更机制",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-010",
+      "title": "AI 大脑升级",
+      "group": "需求",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-008"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "AI 大脑升级 的实现/配置已提交且可审查",
+        "AI 大脑升级 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：AI 大脑升级",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-011",
+      "title": "需求理解与确认",
+      "group": "需求",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-010"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "需求理解与确认 的实现/配置已提交且可审查",
+        "需求理解与确认 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：需求理解与确认",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-012",
+      "title": "项目计划生成",
+      "group": "需求",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-009",
+        "M3-010",
+        "M3-011"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "项目计划生成 的实现/配置已提交且可审查",
+        "项目计划生成 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：项目计划生成",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-013",
+      "title": "Plan 版本管理",
+      "group": "计划",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-012",
+        "M3-006"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "Plan 版本管理 的实现/配置已提交且可审查",
+        "Plan 版本管理 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：Plan 版本管理",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-014",
+      "title": "任务 DAG",
+      "group": "计划",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-013"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "任务 DAG 的实现/配置已提交且可审查",
+        "任务 DAG 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：任务 DAG",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-015",
+      "title": "任务状态机",
+      "group": "计划",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-014"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "任务状态机 的实现/配置已提交且可审查",
+        "任务状态机 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：任务状态机",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-016",
+      "title": "任务分配中心",
+      "group": "计划",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-015",
+        "M3-020"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "任务分配中心 的实现/配置已提交且可审查",
+        "任务分配中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：任务分配中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-017",
+      "title": "AI 成员中心",
+      "group": "成员",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-001"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "AI 成员中心 的实现/配置已提交且可审查",
+        "AI 成员中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：AI 成员中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-018",
+      "title": "统一岗位体系",
+      "group": "成员",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-017"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "统一岗位体系 的实现/配置已提交且可审查",
+        "统一岗位体系 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：统一岗位体系",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-019",
+      "title": "AI 能力考试",
+      "group": "成员",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-018"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "AI 能力考试 的实现/配置已提交且可审查",
+        "AI 能力考试 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：AI 能力考试",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-020",
+      "title": "成员权限",
+      "group": "成员",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-019"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "成员权限 的实现/配置已提交且可审查",
+        "成员权限 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：成员权限",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-021",
+      "title": "群聊重构",
+      "group": "协作",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-001"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "群聊重构 的实现/配置已提交且可审查",
+        "群聊重构 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：群聊重构",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-022",
+      "title": "消息调度机制",
+      "group": "协作",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-021"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "消息调度机制 的实现/配置已提交且可审查",
+        "消息调度机制 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：消息调度机制",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-023",
+      "title": "群聊与任务分离",
+      "group": "协作",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-021",
+        "M3-013"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "群聊与任务分离 的实现/配置已提交且可审查",
+        "群聊与任务分离 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：群聊与任务分离",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-024",
+      "title": "统一 Agent Runtime",
+      "group": "执行",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-001"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "统一 Agent Runtime 的实现/配置已提交且可审查",
+        "统一 Agent Runtime 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：统一 Agent Runtime",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-025",
+      "title": "Codex 集成",
+      "group": "执行",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-024"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "Codex 集成 的实现/配置已提交且可审查",
+        "Codex 集成 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：Codex 集成",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-026",
+      "title": "DeepSeek 集成",
+      "group": "执行",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-024"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "DeepSeek 集成 的实现/配置已提交且可审查",
+        "DeepSeek 集成 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：DeepSeek 集成",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-027",
+      "title": "多 AI 并行开发",
+      "group": "执行",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-025",
+        "M3-026",
+        "M3-016"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "多 AI 并行开发 的实现/配置已提交且可审查",
+        "多 AI 并行开发 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：多 AI 并行开发",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-028",
+      "title": "自动执行调度器",
+      "group": "执行",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-027",
+        "M3-015"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "自动执行调度器 的实现/配置已提交且可审查",
+        "自动执行调度器 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：自动执行调度器",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-029",
+      "title": "文件权限中心",
+      "group": "文件",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-002"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "文件权限中心 的实现/配置已提交且可审查",
+        "文件权限中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：文件权限中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-030",
+      "title": "文件 Reservation",
+      "group": "文件",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-029"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "文件 Reservation 的实现/配置已提交且可审查",
+        "文件 Reservation 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：文件 Reservation",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-031",
+      "title": "Git 工程管理",
+      "group": "文件",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-027",
+        "M3-030"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "Git 工程管理 的实现/配置已提交且可审查",
+        "Git 工程管理 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：Git 工程管理",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-032",
+      "title": "独立审查系统",
+      "group": "质量",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-031",
+        "M3-019"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "独立审查系统 的实现/配置已提交且可审查",
+        "独立审查系统 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：独立审查系统",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-033",
+      "title": "代码质量检查",
+      "group": "质量",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-032"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "代码质量检查 的实现/配置已提交且可审查",
+        "代码质量检查 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：代码质量检查",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-034",
+      "title": "自动测试系统",
+      "group": "质量",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-031"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "自动测试系统 的实现/配置已提交且可审查",
+        "自动测试系统 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：自动测试系统",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-035",
+      "title": "缺陷闭环",
+      "group": "质量",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-032",
+        "M3-034"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "缺陷闭环 的实现/配置已提交且可审查",
+        "缺陷闭环 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：缺陷闭环",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-036",
+      "title": "完整项目路线图",
+      "group": "UI",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-013"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "完整项目路线图 的实现/配置已提交且可审查",
+        "完整项目路线图 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：完整项目路线图",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-037",
+      "title": "真实进度中心",
+      "group": "UI",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-036",
+        "M3-015"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "真实进度中心 的实现/配置已提交且可审查",
+        "真实进度中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：真实进度中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-038",
+      "title": "AI 实时工作面板",
+      "group": "UI",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-037"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "AI 实时工作面板 的实现/配置已提交且可审查",
+        "AI 实时工作面板 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：AI 实时工作面板",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-039",
+      "title": "BOSS 控制中心",
+      "group": "UI",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-036",
+        "M3-006"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "BOSS 控制中心 的实现/配置已提交且可审查",
+        "BOSS 控制中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：BOSS 控制中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-040",
+      "title": "成品预览窗口",
+      "group": "UI",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-038"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "成品预览窗口 的实现/配置已提交且可审查",
+        "成品预览窗口 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：成品预览窗口",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-041",
+      "title": "交付物管理",
+      "group": "交付",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-013"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "交付物管理 的实现/配置已提交且可审查",
+        "交付物管理 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：交付物管理",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-042",
+      "title": "正式交付门禁",
+      "group": "交付",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-035",
+        "M3-041",
+        "M3-039"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "正式交付门禁 的实现/配置已提交且可审查",
+        "正式交付门禁 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：正式交付门禁",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-043",
+      "title": "审计中心",
+      "group": "交付",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-003",
+        "M3-006"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "审计中心 的实现/配置已提交且可审查",
+        "审计中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：审计中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-044",
+      "title": "AI 运行监控",
+      "group": "监控",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-024"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "AI 运行监控 的实现/配置已提交且可审查",
+        "AI 运行监控 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：AI 运行监控",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-045",
+      "title": "系统健康监控",
+      "group": "监控",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-002",
+        "M3-028"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "系统健康监控 的实现/配置已提交且可审查",
+        "系统健康监控 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：系统健康监控",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-046",
+      "title": "故障处理",
+      "group": "监控",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-045"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "故障处理 的实现/配置已提交且可审查",
+        "故障处理 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：故障处理",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-047",
+      "title": "统一 UI",
+      "group": "前端",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-036",
+        "M3-038",
+        "M3-039",
+        "M3-040"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "统一 UI 的实现/配置已提交且可审查",
+        "统一 UI 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：统一 UI",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-048",
+      "title": "显示模式",
+      "group": "前端",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-047"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "显示模式 的实现/配置已提交且可审查",
+        "显示模式 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：显示模式",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-049",
+      "title": "操作体验",
+      "group": "前端",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-047"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "操作体验 的实现/配置已提交且可审查",
+        "操作体验 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：操作体验",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-050",
+      "title": "旧系统兼容",
+      "group": "迁移",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-002",
+        "M3-021"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "旧系统兼容 的实现/配置已提交且可审查",
+        "旧系统兼容 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：旧系统兼容",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-051",
+      "title": "迁移工具",
+      "group": "迁移",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-050"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "迁移工具 的实现/配置已提交且可审查",
+        "迁移工具 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：迁移工具",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-052",
+      "title": "全系统联动测试",
+      "group": "迁移",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-042",
+        "M3-043",
+        "M3-046",
+        "M3-049",
+        "M3-051"
+      ],
+      "priority": "P0",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "全系统联动测试 的实现/配置已提交且可审查",
+        "全系统联动测试 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：全系统联动测试",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-053",
+      "title": "正式发布",
+      "group": "迁移",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-052"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "正式发布 的实现/配置已提交且可审查",
+        "正式发布 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：正式发布",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-054",
+      "title": "总指挥与 BOSS 确认桥梁",
+      "group": "专项",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-006",
+        "M3-012"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "总指挥与 BOSS 确认桥梁 的实现/配置已提交且可审查",
+        "总指挥与 BOSS 确认桥梁 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：总指挥与 BOSS 确认桥梁",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-055",
+      "title": "AI 成员能力档案",
+      "group": "专项",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-019"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "AI 成员能力档案 的实现/配置已提交且可审查",
+        "AI 成员能力档案 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：AI 成员能力档案",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-056",
+      "title": "上下文续接",
+      "group": "专项",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-024"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "上下文续接 的实现/配置已提交且可审查",
+        "上下文续接 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：上下文续接",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-057",
+      "title": "任务质量门禁",
+      "group": "专项",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-015"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "任务质量门禁 的实现/配置已提交且可审查",
+        "任务质量门禁 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：任务质量门禁",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-058",
+      "title": "多 AI 协作经验中心",
+      "group": "专项",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-019",
+        "M3-035"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "多 AI 协作经验中心 的实现/配置已提交且可审查",
+        "多 AI 协作经验中心 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：多 AI 协作经验中心",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-059",
+      "title": "自动项目总结",
+      "group": "专项",
+      "owner": "Codex",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-042",
+        "M3-043"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "自动项目总结 的实现/配置已提交且可审查",
+        "自动项目总结 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：自动项目总结",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    },
+    {
+      "id": "M3-060",
+      "title": "系统自检与自恢复",
+      "group": "专项",
+      "owner": "DeepSeek",
+      "reviewer": "PENDING_EXAM",
+      "dependsOn": [
+        "M3-004",
+        "M3-028",
+        "M3-043"
+      ],
+      "priority": "P1",
+      "status": "PROPOSED",
+      "approvalStatus": "WAITING_BOSS",
+      "ownerProvisional": true,
+      "acceptance": [
+        "系统自检与自恢复 的实现/配置已提交且可审查",
+        "系统自检与自恢复 对应单元或集成测试通过并有原始输出",
+        "变更与测试证据已写入审计账本",
+        "独立测试或审查通过（审查人须通过 3.0 考试）",
+        "BOSS 验收该任务交付物"
+      ],
+      "deliverables": [
+        "实现/配置：系统自检与自恢复",
+        "测试证据与命令输出",
+        "变更说明与回滚方案"
+      ]
+    }
+  ],
+  "planHash": "ab6a913a4c709b8c3efbbb93e0ffb7a5c71a57ce429f20763312ce3e6b19597b"
+}
