@@ -59,10 +59,11 @@ export class PlanService {
   }
 
   propose(planId: string, snapshot: PlanSnapshot): ProposedPlan {
-    this.validateSnapshot(snapshot);
     const contentHash = sha256(canonicalJson(snapshot));
     return transaction(this.db, () => {
-      let plan = this.db.prepare('SELECT id FROM plans WHERE id=?').get(planId) as any;
+      this.validateSnapshot(snapshot);
+      const plan = this.db.prepare('SELECT project_id FROM plans WHERE id=?').get(planId);
+      if (plan && plan.project_id !== snapshot.projectId) throw new Error('PLAN_PROJECT_MISMATCH');
       if (!plan) {
         this.db.prepare('INSERT INTO plans (id,project_id,requirement_version_id,created_at) VALUES (?,?,?,?)').run(planId, snapshot.projectId, snapshot.requirementVersionId, now());
       }
@@ -183,8 +184,10 @@ export class PlanService {
   }
 
   private validateSnapshot(snapshot: PlanSnapshot): void {
-    const req = this.db.prepare('SELECT * FROM requirement_versions WHERE id=?').get(snapshot.requirementVersionId) as any;
+    const req = this.db.prepare(`SELECT v.status,r.project_id FROM requirement_versions v
+      JOIN requirements r ON r.id=v.requirement_id WHERE v.id=?`).get(snapshot.requirementVersionId);
     if (!req || req.status !== 'FROZEN') throw new Error('REQUIREMENT_NOT_FROZEN');
+    if (req.project_id !== snapshot.projectId) throw new Error('REQUIREMENT_PROJECT_MISMATCH');
     const keys = new Set<string>();
     for (const task of snapshot.tasks) {
       if (keys.has(task.taskKey)) throw new Error(`DUPLICATE_TASK:${task.taskKey}`);

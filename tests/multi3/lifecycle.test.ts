@@ -31,6 +31,11 @@ const snap = (title: string) => ({ projectId: 'p', requirementVersionId: 'rv', g
   tasks: [{ taskKey: 'T1', title, ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] }],
   expectedArtifacts: [{ path: 'a.txt' }] });
 const v1 = plans.propose('plan', snap('one'));
+plans.createProject('other', 'Other', root);
+plans.createRequirement('other', 'other-r', 'other');
+plans.freezeRequirement('other-r', 'other-rv', { goal: 'other' });
+assert.throws(() => plans.propose('foreign', { ...snap('foreign'), requirementVersionId: 'other-rv' }), /REQUIREMENT_PROJECT_MISMATCH/);
+assert.throws(() => plans.propose('plan', { ...snap('foreign'), projectId: 'other', requirementVersionId: 'other-rv', tasks: [] }), /PLAN_PROJECT_MISMATCH/);
 assert.throws(() => db.prepare("UPDATE requirement_versions SET content_hash='x' WHERE id='rv'").run(), /REQUIREMENT_VERSION_IMMUTABLE/);
 assert.throws(() => db.prepare("DELETE FROM requirement_versions WHERE id='rv'").run(), /REQUIREMENT_VERSION_IMMUTABLE/);
 assert.throws(() => db.prepare("UPDATE requirements SET original_text='changed' WHERE id='r'").run(), /REQUIREMENT_IMMUTABLE/);
