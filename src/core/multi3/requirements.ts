@@ -1,3 +1,4 @@
+import { recordObjectState } from './state-machine';
 import crypto from 'node:crypto';
 import { ApprovalCenter } from './approvals';
 import { AuditLog } from './audit';
@@ -44,6 +45,7 @@ export class RequirementsService {
         const latest = this.db.prepare('SELECT MAX(version) AS v FROM requirement_versions WHERE requirement_id=?').get(requirementId) as any;
         this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
           .run(versionId, requirementId, Number(latest?.v || 0) + 1, contentHash, contentJson, 'FROZEN', now());
+        recordObjectState(this.db, 'Requirement', versionId, 'FROZEN');
         this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'REQUIREMENT_FROZEN', targetType: 'REQUIREMENT_VERSION', targetId: versionId, afterHash: contentHash, result: 'OK' });
       });
     });
@@ -72,9 +74,11 @@ export class RequirementsService {
         if (!current) throw new Error('NO_FROZEN_REQUIREMENT');
         const nextVersion = Number((this.db.prepare('SELECT MAX(version) AS v FROM requirement_versions WHERE requirement_id=?').get(change.requirement_id) as any).v) + 1;
         this.db.prepare("UPDATE requirement_versions SET status='SUPERSEDED' WHERE id=?").run(current.id);
+        recordObjectState(this.db, 'Requirement', current.id, 'SUPERSEDED');
         newVersionId = crypto.randomUUID();
         this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
           .run(newVersionId, change.requirement_id, nextVersion, change.proposed_hash, change.proposed_json, 'FROZEN', now());
+        recordObjectState(this.db, 'Requirement', newVersionId, 'FROZEN');
         this.db.prepare("UPDATE requirement_change_requests SET status='APPROVED',decided_by=?,decided_at=? WHERE id=?").run(boss.boss_id, now(), changeId);
         this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'REQUIREMENT_CHANGE_APPROVED', targetType: 'REQUIREMENT_CHANGE', targetId: changeId, beforeHash: current.content_hash, afterHash: change.proposed_hash, result: 'OK' });
       });

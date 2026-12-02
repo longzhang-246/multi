@@ -5,6 +5,12 @@ import { Multi3Db, now, transaction } from './db';
 export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery';
 export type StateStatus = string;
 
+export function recordObjectState(db: Multi3Db, type: ObjectType, id: string, status: StateStatus): void {
+  db.prepare(`INSERT INTO state_registry (object_type,object_id,status,version,updated_at)
+    VALUES (?,?,?,1,?) ON CONFLICT(object_type,object_id) DO UPDATE
+    SET status=excluded.status,version=state_registry.version+1,updated_at=excluded.updated_at`).run(type, id, status, now());
+}
+
 const INITIAL: Record<ObjectType, StateStatus> = {
   Requirement: 'DRAFT', Plan: 'DRAFT', Task: 'PENDING', Run: 'QUEUED', Review: 'PENDING', Delivery: 'NOT_READY',
 };

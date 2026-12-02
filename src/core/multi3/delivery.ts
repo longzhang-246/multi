@@ -4,6 +4,7 @@ import path from 'node:path';
 import { AuditLog } from './audit';
 import { Multi3Db, canonicalJson, now, sha256, transaction } from './db';
 import { ApprovalCenter } from './approvals';
+import { recordObjectState } from './state-machine';
 
 export interface ScannedArtifact {
   path: string;
@@ -45,22 +46,28 @@ export class DeliveryService {
   }
 
   verify(planVersionId: string, projectId: string, root: string): { deliveryId: string; status: 'PASSED' | 'BLOCKED'; issues: string[] } {
+    const project = this.db.prepare(`SELECT p.id,p.root_path FROM plan_versions v JOIN plans a ON a.id=v.plan_id
+      JOIN projects p ON p.id=a.project_id WHERE v.id=?`).get(planVersionId);
+    if (!project || project.id !== projectId) throw new Error('DELIVERY_PROJECT_MISMATCH');
+    if (path.relative(fs.realpathSync(project.root_path), fs.realpathSync(root)) !== '') throw new Error('DELIVERY_ROOT_MISMATCH');
     const expected = this.db.prepare('SELECT path,required,min_size,sha256 FROM expected_artifacts WHERE plan_version_id=? ORDER BY path').all(planVersionId) as any[];
     const deliveryId = crypto.randomUUID();
     if (expected.length === 0) {
       transaction(this.db, () => {
         this.db.prepare('INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES (?,?,?,?,?)').run(deliveryId, projectId, planVersionId, 'BLOCKED', '[]');
+        recordObjectState(this.db, 'Delivery', deliveryId, 'BLOCKED');
         this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'DELIVERY_VERIFIED', targetType: 'DELIVERY', targetId: deliveryId, result: 'DENIED' });
       });
       return { deliveryId, status: 'BLOCKED', issues: ['EMPTY_EXPECTED_ARTIFACTS'] };
     }
     const missingRequired = expected.filter(e => e.required).length === 0;
-    const scan = this.scan(root, expected);
+    const scan = this.scan(project.root_path, expected);
     if (missingRequired) scan.issues.push('NO_REQUIRED_EXPECTED_ARTIFACTS');
     const status = scan.issues.length ? 'BLOCKED' : 'PASSED';
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES (?,?,?,?,?)')
         .run(deliveryId, projectId, planVersionId, status, JSON.stringify(scan));
+      recordObjectState(this.db, 'Delivery', deliveryId, status);
       for (const file of scan.files) {
         this.db.prepare('INSERT INTO actual_artifacts (id,delivery_id,path,sha256,size,verified_at) VALUES (?,?,?,?,?,?)')
           .run(crypto.randomUUID(), deliveryId, file.path, file.sha256, file.size, now());
@@ -79,6 +86,7 @@ export class DeliveryService {
       const manifestHash = sha256(canonicalJson(artifacts));
       this.approvals.consume(approvalId, { targetType: 'DELIVERY', targetId: deliveryId, targetHash: manifestHash, purpose: 'DELIVERY_ACCEPTANCE' }, (boss) => {
         this.db.prepare("UPDATE deliveries SET status='DELIVERED',accepted_by=?,accepted_at=?,accepted_approval_id=? WHERE id=?").run(boss.boss_id, now(), approvalId, deliveryId);
+        recordObjectState(this.db, 'Delivery', deliveryId, 'DELIVERED');
         this.audit.append({ projectId: delivery.project_id, correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'DELIVERY_ACCEPTED', targetType: 'DELIVERY', targetId: deliveryId, afterHash: manifestHash, result: 'OK' });
       });
     });

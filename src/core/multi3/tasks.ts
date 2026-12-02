@@ -1,4 +1,5 @@
 import { writeTaskState } from './state';
+import { recordObjectState } from './state-machine';
 import { AgentProfileService } from './agent-profiles';
 import { ROLE_PERMISSIONS } from './agents';
 import crypto from 'node:crypto';
@@ -45,6 +46,7 @@ export class TaskScheduler {
       const runId = crypto.randomUUID();
       this.db.prepare('INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(runId, taskId, fencing, 'RUNNING', task.owner_agent_id, fencing, idempotencyKey, now());
+      recordObjectState(this.db, 'Run', runId, 'RUNNING');
       this.db.prepare('INSERT INTO task_run_credentials (task_run_id,credential_id) VALUES (?,?)').run(runId, credential.credentialId);
       this.db.prepare('INSERT INTO task_leases (task_id,owner,fencing_token,lease_expires_at) VALUES (?,?,?,?) ON CONFLICT(task_id) DO UPDATE SET owner=excluded.owner,fencing_token=excluded.fencing_token,lease_expires_at=excluded.lease_expires_at')
         .run(taskId, owner, fencing, now() + leaseMs);
@@ -63,6 +65,7 @@ export class TaskScheduler {
       if (run.status !== 'RUNNING') throw new Error('RUN_NOT_RUNNING');
       this.assertRunCredential(runId, run.developer_agent_id);
       this.db.prepare("UPDATE task_runs SET status='COMPLETED',ended_at=? WHERE id=?").run(now(), runId);
+      recordObjectState(this.db, 'Run', runId, 'COMPLETED');
       writeTaskState(this.db, taskId, 'RUNNING', 'COMPLETED');
       this.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)')
         .run(crypto.randomUUID(), runId, 'COMPLETION', JSON.stringify(evidence), now());
@@ -82,6 +85,7 @@ export class TaskScheduler {
       const updated = this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=? AND task_id=? AND fencing_token=? AND status='RUNNING'")
         .run(now(), runId, taskId, fencingToken);
       if (updated.changes !== 1) throw new Error('RUN_NOT_RUNNING');
+      recordObjectState(this.db, 'Run', runId, 'FAILED');
       writeTaskState(this.db, taskId, 'RUNNING', 'FAILED');
       this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(taskId);
       this.db.prepare('INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?)')
@@ -129,6 +133,7 @@ export class TaskScheduler {
         if (run) {
           this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id);
           this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=?").run(recoveredAt, run.id);
+          recordObjectState(this.db, 'Run', run.id, 'FAILED');
         }
         if (this.db.prepare("SELECT 1 FROM plan_tasks WHERE id=? AND status='RUNNING'").get(lease.task_id)) writeTaskState(this.db, lease.task_id, 'RUNNING', 'READY');
         this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(lease.task_id);
@@ -166,17 +171,21 @@ export class ReviewService {
   }
 
   submit(taskRunId: string, reviewerAgentId: string, decision: 'APPROVED' | 'CHANGES_REQUESTED', findings: unknown): void {
-    const run = this.db.prepare('SELECT * FROM task_runs WHERE id=?').get(taskRunId) as any;
-    if (!run) throw new Error('RUN_NOT_FOUND');
-    if (run.developer_agent_id === reviewerAgentId) throw new Error('SELF_REVIEW_FORBIDDEN');
-    const assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status='ACTIVE'").get(run.task_id, reviewerAgentId) as any;
-    if (!assignment) throw new Error('REVIEW_ASSIGNMENT_REQUIRED');
-    this.assertReviewerMembership(run.task_id, reviewerAgentId);
-    const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
-    if (!agent || agent.exam_status !== 'PASSED' || !new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_NOT_QUALIFIED');
-    this.db.prepare('INSERT INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(crypto.randomUUID(), taskRunId, reviewerAgentId, run.developer_agent_id, 1, decision, JSON.stringify(findings), now());
-    this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_SUBMITTED', targetType: 'TASK_RUN', targetId: taskRunId, result: 'OK' });
+    transaction(this.db, () => {
+      const run = this.db.prepare('SELECT * FROM task_runs WHERE id=?').get(taskRunId) as any;
+      if (!run) throw new Error('RUN_NOT_FOUND');
+      if (run.developer_agent_id === reviewerAgentId) throw new Error('SELF_REVIEW_FORBIDDEN');
+      const assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status='ACTIVE'").get(run.task_id, reviewerAgentId) as any;
+      if (!assignment) throw new Error('REVIEW_ASSIGNMENT_REQUIRED');
+      this.assertReviewerMembership(run.task_id, reviewerAgentId);
+      const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
+      if (!agent || agent.exam_status !== 'PASSED' || !new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_NOT_QUALIFIED');
+      const reviewId = crypto.randomUUID();
+      this.db.prepare('INSERT INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
+        .run(reviewId, taskRunId, reviewerAgentId, run.developer_agent_id, 1, decision, JSON.stringify(findings), now());
+      recordObjectState(this.db, 'Review', reviewId, decision);
+      this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_SUBMITTED', targetType: 'TASK_RUN', targetId: taskRunId, result: 'OK' });
+    });
   }
 
   private assertReviewerMembership(taskId: string, reviewerAgentId: string): void {

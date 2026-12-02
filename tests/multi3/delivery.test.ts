@@ -35,6 +35,8 @@ plans.approve(proposed.planVersionId, 'ap'); plans.activate(proposed.planVersion
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'app.exe'), Buffer.from('MZ\0'));
 const passed = delivery.verify(proposed.planVersionId, 'p', root);
+assert.throws(() => delivery.verify(proposed.planVersionId, 'other', root), /DELIVERY_PROJECT_MISMATCH/);
+assert.throws(() => delivery.verify(proposed.planVersionId, 'p', path.dirname(root)), /DELIVERY_ROOT_MISMATCH/);
 assert.equal(passed.status, 'PASSED');
 const actual = db.prepare('SELECT * FROM actual_artifacts WHERE delivery_id=?').get(passed.deliveryId) as any;
 assert.equal(actual.size, 3);

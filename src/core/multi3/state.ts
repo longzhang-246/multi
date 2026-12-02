@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
+import { recordObjectState } from './state-machine';
 
 export type TaskState = 'PENDING' | 'READY' | 'RUNNING' | 'REVIEW' | 'TESTING' | 'BLOCKED' | 'FAILED' | 'COMPLETED' | 'CANCELLED' | 'PAUSED';
 
@@ -21,9 +22,7 @@ export const TASK_TRANSITIONS: Record<TaskState, TaskState[]> = {
 export function writeTaskState(db: Multi3Db, taskId: string, from: TaskState, to: TaskState): void {
   const updated = db.prepare('UPDATE plan_tasks SET status=? WHERE id=? AND status=?').run(to, taskId, from);
   if (updated.changes !== 1) throw new Error('TASK_STATE_CONFLICT');
-  db.prepare(`INSERT INTO state_registry (object_type,object_id,status,version,updated_at)
-    VALUES ('Task',?,?,1,?) ON CONFLICT(object_type,object_id) DO UPDATE
-    SET status=excluded.status,version=state_registry.version+1,updated_at=excluded.updated_at`).run(taskId, to, now());
+  recordObjectState(db, 'Task', taskId, to);
 }
 
 export class TaskStateMachine {
