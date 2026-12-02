@@ -1,0 +1,58 @@
+import path from 'node:path';
+import { AgentRegistry, AssignmentService } from './agents';
+import { ApprovalCenter } from './approvals';
+import { AuditLog } from './audit';
+import { openMulti3Db } from './db';
+import { DeliveryService } from './delivery';
+import { FileGuard } from './files';
+import { ExamService, ProgressService, SelfCheckService } from './governance';
+import { PlanService } from './plans';
+import { StartupRecoveryService } from './recovery';
+import { FileReservationService } from './reservations';
+import { ReviewService, TaskScheduler } from './tasks';
+import { RoadmapService } from './roadmap';
+
+export interface Multi3Context {
+  db: any;
+  audit: AuditLog;
+  plans: PlanService;
+  agents: AgentRegistry;
+  assignments: AssignmentService;
+  exams: ExamService;
+  scheduler: TaskScheduler;
+  reviews: ReviewService;
+  delivery: DeliveryService;
+  approvals: ApprovalCenter;
+  roadmap: RoadmapService;
+  progress: ProgressService;
+  reservations: FileReservationService;
+  recovery: StartupRecoveryService;
+  selfcheck: SelfCheckService;
+  files: FileGuard;
+}
+
+export function createMulti3Context(dbPath: string, anchorPath = path.join(path.dirname(dbPath), 'audit.anchor.json')): Multi3Context {
+  const db = openMulti3Db(dbPath);
+  const audit = new AuditLog(db, anchorPath);
+  const plans = new PlanService(db, audit);
+  const agents = new AgentRegistry(db, audit);
+  const approvals = new ApprovalCenter(db, audit);
+  const scheduler = new TaskScheduler(db, audit);
+  const reservations = new FileReservationService(db, audit);
+  const selfcheck = new SelfCheckService(db, audit, scheduler);
+  return {
+    db, audit, plans, agents,
+    assignments: new AssignmentService(db, agents, audit),
+    exams: new ExamService(db, audit),
+    scheduler,
+    reviews: new ReviewService(db, audit),
+    delivery: new DeliveryService(db, audit, approvals),
+    approvals,
+    roadmap: new RoadmapService(db),
+    progress: new ProgressService(db),
+    reservations,
+    recovery: new StartupRecoveryService(db, audit, scheduler, reservations),
+    selfcheck,
+    files: new FileGuard(agents),
+  };
+}
