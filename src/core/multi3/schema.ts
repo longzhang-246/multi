@@ -602,4 +602,15 @@ CREATE TABLE IF NOT EXISTS runtime_settings (
   value_json TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS budget_reservations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  estimated_usd REAL NOT NULL,
+  actual_usd REAL,
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  settled_at INTEGER
+);
 `;
