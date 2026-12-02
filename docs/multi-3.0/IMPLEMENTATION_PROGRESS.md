@@ -67,6 +67,8 @@
 | M3-029 | IN_PROGRESS | `operations.ts` FileAccessService | 读写权限/路径检查/访问日志 |
 | M3-035 | IN_PROGRESS | `operations.ts` DefectService | OPEN→FIXING→FIXED→VERIFIED→CLOSED |
 | M3-038 | IN_PROGRESS | `operations.ts` AgentPanelService | 当前任务/最后 Runtime 状态 |
+| M3-052 | IN_PROGRESS | `e2e.test.ts` | 需求→Plan→审批→Worker→审查→交付全链；Scripted Runtime，非真实 AI |
+| M3-054 | IN_PROGRESS | `plans.ts`/`approvals.ts` | Plan 必须 BOSS 审批后激活；无独立 UI 确认页 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -99,6 +101,7 @@ summary=0
 requirements=0
 chat=0
 ops=0
+e2e=0
 git=0
 ```
 

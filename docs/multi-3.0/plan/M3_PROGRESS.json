@@ -311,8 +311,8 @@
     {
       "id": "M3-052",
       "title": "全系统联动测试",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "tests/multi3/e2e.test.ts + m3-e2e-test.log"
     },
     {
       "id": "M3-053",
@@ -323,8 +323,8 @@
     {
       "id": "M3-054",
       "title": "总指挥与 BOSS 确认桥梁",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "tests/multi3/e2e.test.ts + m3-e2e-test.log"
     },
     {
       "id": "M3-055",
