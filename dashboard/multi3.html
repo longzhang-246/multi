@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi 3.0 项目路线图</title>
+<style>
+  :root { --ink:#172033; --muted:#667085; --line:#e6eaf1; --accent:#2f6fed; --ok:#12805c; --warn:#b54708; --bad:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f6f8fb; color:var(--ink); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .m3 { max-width:1180px; margin:0 auto; padding:32px 28px 64px; }
+  .m3-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:24px; }
+  .m3-head h1 { margin:0 0 6px; font-size:26px; letter-spacing:-.02em; }
+  .m3-head p { margin:0; color:var(--muted); }
+  .m3-card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:0 6px 24px rgba(23,32,51,.04); }
+  .m3-grid { display:grid; grid-template-columns:1.35fr .85fr; gap:18px; }
+  .m3-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .m3-input { flex:1; min-width:260px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; }
+  .m3-btn { border:0; border-radius:10px; padding:10px 14px; background:var(--accent); color:#fff; font:700 13px/1 inherit; cursor:pointer; }
+  .m3-btn.secondary { background:#eef3ff; color:var(--accent); }
+  .m3-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .m3-muted { color:var(--muted); }
+  .m3-status { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:999px; background:#eef3ff; color:var(--accent); font-size:12px; font-weight:700; }
+  .m3-status.ok { background:#e9f7f1; color:var(--ok); }
+  .m3-status.warn { background:#fff4e5; color:var(--warn); }
+  .m3-status.bad { background:#fff0ee; color:var(--bad); }
+  .m3-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .m3-kpi { border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .m3-kpi b { display:block; font-size:22px; }
+  .m3-kpi span { color:var(--muted); font-size:12px; }
+  .m3-bar { height:10px; border-radius:999px; background:#edf1f7; overflow:hidden; margin:12px 0 6px; }
+  .m3-bar i { display:block; height:100%; background:linear-gradient(90deg,#2f6fed,#6f9cff); width:0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  th,td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); font-size:13px; }
+  th { color:var(--muted); font-weight:600; }
+  code { background:#f2f5fa; padding:2px 6px; border-radius:6px; }
+  .m3-error { color:var(--bad); white-space:pre-wrap; margin-top:10px; }
+  @media (max-width:900px) { .m3-grid { grid-template-columns:1fr; } .m3-kpis { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<main class="m3">
+  <header class="m3-head">
+    <div>
+      <h1>Multi 3.0 项目路线图</h1>
+      <p>真实 Plan 版本、DAG、关键路径与 BOSS 审批。不是固定五步。</p>
+    </div>
+    <span id="health" class="m3-status">检查系统…</span>
+  </header>
+
+  <section class="m3-card">
+    <div class="m3-row">
+      <input id="planId" class="m3-input" placeholder="输入 Plan Version ID，例如 plan-1:v1">
+      <button id="load" class="m3-btn">加载路线图</button>
+      <button id="activate" class="m3-btn secondary" disabled>激活已批准 Plan</button>
+    </div>
+    <div id="error" class="m3-error"></div>
+  </section>
+
+  <section class="m3-grid" style="margin-top:18px">
+    <div class="m3-card">
+      <div class="m3-row" style="justify-content:space-between">
+        <div><b>任务 DAG</b><div class="m3-muted" id="planMeta">尚未加载 Plan</div></div>
+        <span id="planStatus" class="m3-status">NO PLAN</span>
+      </div>
+      <div class="m3-bar"><i id="progressBar"></i></div>
+      <div class="m3-muted" id="progressText">0%</div>
+      <table>
+        <thead><tr><th>任务</th><th>负责人</th><th>状态</th><th>依赖</th></tr></thead>
+        <tbody id="tasks"><tr><td colspan="4" class="m3-muted">加载后显示</td></tr></tbody>
+      </table>
+    </div>
+    <div class="m3-card">
+      <b>关键路径</b>
+      <div class="m3-kpis">
+        <div class="m3-kpi"><b id="kTotal">0</b><span>总任务</span></div>
+        <div class="m3-kpi"><b id="kDone">0</b><span>已完成</span></div>
+        <div class="m3-kpi"><b id="kBlocked">0</b><span>阻塞</span></div>
+        <div class="m3-kpi"><b id="kPercent">0%</b><span>关键路径</span></div>
+      </div>
+      <p style="margin-top:16px"><b>下一步</b></p>
+      <div id="nextReady" class="m3-muted">—</div>
+      <p style="margin-top:16px"><b>审计</b></p>
+      <div id="audit" class="m3-muted">—</div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { plan: null, roadmap: null, progress: null };
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function api(path, options = {}) {
+    const response = await fetch(path, { ...options, cache: 'no-store', headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    return body;
+  }
+  function showError(error) { $('error').textContent = error ? String(error.message || error) : ''; }
+  function statusClass(status) {
+    if (status === 'ACTIVE' || status === 'COMPLETED') return 'ok';
+    if (status === 'BLOCKED' || status === 'FAILED') return 'bad';
+    if (status === 'PROPOSED' || status === 'PENDING' || status === 'READY') return 'warn';
+    return '';
+  }
+  async function health() {
+    try { const body = await api('/api/v3/health'); $('health').textContent = body.ok ? '系统正常' : '审计异常'; $('health').className = 'm3-status ' + (body.ok ? 'ok' : 'bad'); }
+    catch (error) { $('health').textContent = '不可用'; $('health').className = 'm3-status bad'; }
+  }
+  async function load() {
+    const id = $('planId').value.trim();
+    if (!id) return showError('请输入 Plan Version ID');
+    showError('');
+    try {
+      const [plan, roadmap, progress] = await Promise.all([
+        api('/api/v3/plans/' + encodeURIComponent(id)),
+        api('/api/v3/plans/' + encodeURIComponent(id) + '/roadmap'),
+        api('/api/v3/plans/' + encodeURIComponent(id) + '/progress'),
+      ]);
+      state.plan = plan; state.roadmap = roadmap; state.progress = progress;
+      render();
+    } catch (error) { showError(error); }
+  }
+  function render() {
+    const p = state.plan, r = state.roadmap, g = state.progress;
+    $('planMeta').textContent = `${p.id} · v${p.version} · ${p.content_hash.slice(0,12)}…`;
+    $('planStatus').textContent = p.status; $('planStatus').className = 'm3-status ' + statusClass(p.status);
+    $('activate').disabled = p.status !== 'APPROVED';
+    $('progressBar').style.width = `${g.percent || 0}%`;
+    $('progressText').textContent = `${g.percent || 0}% 关键路径完成 · ${g.completed}/${g.total} 任务完成`;
+    $('kTotal').textContent = g.total; $('kDone').textContent = g.completed;
+    $('kBlocked').textContent = g.blocked; $('kPercent').textContent = `${g.percent || 0}%`;
+    $('nextReady').textContent = g.nextReady.length ? g.nextReady.join('、') : '暂无 READY 任务';
+    $('audit').textContent = `Plan hash ${p.content_hash.slice(0,16)}… · 版本 v${p.version}`;
+    $('tasks').innerHTML = r.nodes.map(n => `<tr><td><b>${esc(n.key)}</b><div class="m3-muted">${esc(n.title)}</div></td><td>${esc(n.owner)}</td><td><span class="m3-status ${statusClass(n.status)}">${esc(n.status)}</span></td><td>${n.dependsOn.length ? esc(n.dependsOn.join(', ')) : '—'}</td></tr>`).join('') || '<tr><td colspan="4" class="m3-muted">无任务</td></tr>';
+  }
+  async function activate() {
+    if (!state.plan) return;
+    showError('');
+    try { await api('/api/v3/plans/' + encodeURIComponent(state.plan.id) + '/activate', { method: 'POST', body: '{}' }); await load(); }
+    catch (error) { showError(error); }
+  }
+  $('load').addEventListener('click', load);
+  $('activate').addEventListener('click', activate);
+  $('planId').addEventListener('keydown', (event) => { if (event.key === 'Enter') load(); });
+  const fromUrl = new URLSearchParams(location.search).get('plan');
+  if (fromUrl) { $('planId').value = fromUrl; load(); }
+  health();
+})();
+</script>
+</body>
+</html>

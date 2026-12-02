@@ -40,6 +40,8 @@
 | M3-042 | IN_PROGRESS | `delivery.ts` accept | BOSS 签收 + manifest hash + 审批消费原子化 |
 | M3-004 | IN_PROGRESS | `recovery.ts` StartupRecoveryService | DB/Plan/Lease/Reservation 启动恢复；未接主进程启动 |
 | M3-043 | IN_PROGRESS | `anchor.ts` SignedAnchorStore | 独立 JSONL 锚点、Ed25519 签名、链校验；未接审计写入 |
+| M3-047 | IN_PROGRESS | `dashboard/multi3.html` | 路线图/进度/审批页；未覆盖全部 UI |
+| M3-048 | IN_PROGRESS | `multi3.html` 响应式布局 | 仅该页面 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -60,6 +62,7 @@ recoveryAnchor=0
 bootstrap=0
 api=0
 http=0
+ui=0
 git=0
 ```
 

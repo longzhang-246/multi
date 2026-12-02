@@ -41,6 +41,7 @@
     { group: '工作区' },
     { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
     { group: '系统' },
+    { href: '/multi3.html', label: '3.0 项目', icon: 'home' },
     { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
     { href: '/settings.html', label: '设置', icon: 'settings' },
   ];

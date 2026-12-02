@@ -281,14 +281,14 @@
     {
       "id": "M3-047",
       "title": "统一 UI",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "dashboard/multi3.html + m3-ui-test.log"
     },
     {
       "id": "M3-048",
       "title": "显示模式",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "dashboard/multi3.html + m3-ui-test.log"
     },
     {
       "id": "M3-049",
