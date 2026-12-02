@@ -22,6 +22,8 @@ assert.equal(dry.counts.tasks, 128);
 const report = migrator.migrate(sample);
 assert.equal(report.status, 'MIGRATED', JSON.stringify(report));
 assert.ok(report.backupPath && fs.existsSync(report.backupPath));
+const history = { runs: (db.prepare('SELECT COUNT(*) AS n FROM task_runs').get() as any).n, tests: (db.prepare('SELECT COUNT(*) AS n FROM test_results').get() as any).n, reviews: (db.prepare('SELECT COUNT(*) AS n FROM reviews').get() as any).n };
+assert.ok(history.runs > 0); assert.ok(history.tests > 0); assert.ok(history.reviews > 0);
 const counts = {
   projects: (db.prepare('SELECT COUNT(*) AS n FROM projects').get() as any).n,
   tasks: (db.prepare('SELECT COUNT(*) AS n FROM plan_tasks').get() as any).n,
@@ -36,4 +38,4 @@ db.close();
 fs.copyFileSync(report.backupPath!, dbPath);
 db = openMulti3Db(dbPath);
 assert.equal((db.prepare('SELECT COUNT(*) AS n FROM projects').get() as any).n, 0);
-console.log(JSON.stringify({ ok: true, dry: dry.counts, migrated: counts, rollbackProjects: 0, sourceUnchanged: true }, null, 2));
+console.log(JSON.stringify({ ok: true, dry: dry.counts, migrated: { ...counts, ...history }, rollbackProjects: 0, sourceUnchanged: true }, null, 2));

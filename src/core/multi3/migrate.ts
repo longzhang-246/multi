@@ -30,7 +30,7 @@ export class LegacyMigrator {
     return {
       sourceHash: sha256(raw),
       state,
-      counts: { projects: state.projects?.length || 0, agents: state.agents?.length || 0, tasks: state.tasks?.length || 0, dependencies: state.dependencies?.length || 0 },
+      counts: { projects: state.projects?.length || 0, agents: state.agents?.length || 0, tasks: state.tasks?.length || 0, dependencies: state.dependencies?.length || 0, runs: state.runs?.length || 0, testResults: state.testResults?.length || 0, reviews: state.reviews?.length || 0 },
     };
   }
 
@@ -40,7 +40,7 @@ export class LegacyMigrator {
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO migration_batches (id,source_path,source_hash,status,dry_run,counts_json,started_at,finished_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(batchId, path.resolve(statePath), inspected.sourceHash, 'DRY_RUN', 1, JSON.stringify(inspected.counts), now(), now());
-      for (const [type, rows] of [['project', inspected.state.projects || []], ['agent', inspected.state.agents || []], ['task', inspected.state.tasks || []]] as Array<[string, any[]]>) {
+      for (const [type, rows] of [['project', inspected.state.projects || []], ['agent', inspected.state.agents || []], ['task', inspected.state.tasks || []], ['run', inspected.state.runs || []], ['testResult', inspected.state.testResults || []], ['review', inspected.state.reviews || []]] as Array<[string, any[]]>) {
         for (const row of rows) {
           const hash = sha256(canonicalJson(row));
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,NULL)').run(batchId, type, String(row.id), hash);
@@ -68,6 +68,7 @@ export class LegacyMigrator {
           this.db.prepare('INSERT OR IGNORE INTO agents (id,name,role,exam_status,permissions_json) VALUES (?,?,?,?,?)').run(agent.id, agent.name || agent.id, agent.role === 'reviewer' ? 'reviewer' : 'developer', 'PENDING', JSON.stringify(['file.read']));
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'agent', agent.id, sha256(canonicalJson(agent)), agent.id);
         }
+        const taskIdMap = new Map<string, string>();
         const projectIds = new Set((inspected.state.projects || []).map(p => p.id));
         const tasks = inspected.state.tasks || [];
         const byProject = new Map<string, any[]>();
@@ -99,11 +100,50 @@ export class LegacyMigrator {
             const artifacts = JSON.stringify(task.fileClaims || []);
             this.db.prepare('INSERT OR IGNORE INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)')
               .run(taskId, versionId, task.taskKey || task.id, task.title || task.id, owner, acceptance, artifacts, 'PENDING');
+            taskIdMap.set(task.id, taskId);
             for (const file of task.fileClaims || []) {
               this.db.prepare('INSERT OR IGNORE INTO expected_artifacts (id,plan_version_id,path,required,min_size) VALUES (?,?,?,?,?)').run(`${versionId}:${file}`, versionId, file, 0, 1);
             }
             this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'task', task.id, sha256(canonicalJson(task)), taskId);
           }
+        }
+
+        const runIdMap = new Map<string, string>();
+        for (const run of inspected.state.runs || []) {
+          const mappedTask = taskIdMap.get(run.taskId);
+          if (!mappedTask) { issues.push(`SKIPPED_RUN:${run.id}`); continue; }
+          const agent = run.agentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(run.agentId) ? run.agentId : (this.db.prepare('SELECT owner_agent_id AS id FROM plan_tasks WHERE id=?').get(mappedTask) as any)?.id;
+          if (!agent) { issues.push(`SKIPPED_RUN_NO_AGENT:${run.id}`); continue; }
+          const runId = `legacy-run:${run.id}`;
+          const status = run.status === 'completed' ? 'COMPLETED' : run.status === 'running' ? 'RUNNING' : run.status === 'failed' ? 'FAILED' : 'FAILED';
+          const started = run.startedAt ? Date.parse(run.startedAt) : now();
+          const ended = run.endedAt ? Date.parse(run.endedAt) : null;
+          this.db.prepare('INSERT OR IGNORE INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at,ended_at) VALUES (?,?,?,?,?,?,?,?,?)')
+            .run(runId, mappedTask, 1, status, agent, 1, `legacy:${run.id}`, Number.isFinite(started) ? started : now(), ended && Number.isFinite(ended) ? ended : null);
+          runIdMap.set(run.id, runId);
+          this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'run', run.id, sha256(canonicalJson(run)), runId);
+        }
+        for (const test of inspected.state.testResults || []) {
+          const mappedRun = runIdMap.get(test.runId);
+          const mappedTask = taskIdMap.get(test.taskId);
+          if (!mappedTask) { issues.push(`SKIPPED_TEST:${test.id}`); continue; }
+          const testId = `legacy-test:${test.id}`;
+          this.db.prepare('INSERT OR IGNORE INTO test_results (id,task_run_id,command,cwd,exit_code,passed,stdout,stderr,duration_ms,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            .run(testId, mappedRun || null, test.command || 'legacy', test.cwd || '', Number(test.exitCode ?? 1), test.passed ? 1 : 0, 'LEGACY_STDOUT_NOT_MIGRATED', 'LEGACY_STDERR_NOT_MIGRATED', Number(test.durationMs || 0), test.createdAt ? Date.parse(test.createdAt) || now() : now());
+          this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'testResult', test.id, sha256(canonicalJson(test)), testId);
+        }
+        for (const review of inspected.state.reviews || []) {
+          const mappedTask = taskIdMap.get(review.taskId);
+          if (!mappedTask) { issues.push(`SKIPPED_REVIEW:${review.id}`); continue; }
+          const latestRun = this.db.prepare('SELECT id FROM task_runs WHERE task_id=? ORDER BY started_at DESC LIMIT 1').get(mappedTask) as any;
+          if (!latestRun) { issues.push(`SKIPPED_REVIEW_NO_RUN:${review.id}`); continue; }
+          const reviewer = review.reviewerAgentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(review.reviewerAgentId) ? review.reviewerAgentId : (this.db.prepare('SELECT owner_agent_id AS id FROM plan_tasks WHERE id=?').get(mappedTask) as any)?.id;
+          const developer = review.developerAgentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(review.developerAgentId) ? review.developerAgentId : reviewer;
+          if (!reviewer || !developer) { issues.push(`SKIPPED_REVIEW_NO_AGENT:${review.id}`); continue; }
+          const reviewId = `legacy-review:${review.id}`;
+          this.db.prepare('INSERT OR IGNORE INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
+            .run(reviewId, latestRun.id, reviewer, developer, 1, review.approved ? 'APPROVED' : 'CHANGES_REQUESTED', JSON.stringify({ findings: review.findings || [], issues: review.issues || [], legacy: true }), review.createdAt ? Date.parse(review.createdAt) || now() : now());
+          this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'review', review.id, sha256(canonicalJson(review)), reviewId);
         }
         for (const dep of inspected.state.dependencies || []) {
           const task = tasks.find(t => t.id === dep.taskId);
