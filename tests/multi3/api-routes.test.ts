@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createMulti3Context } from '../../src/core/multi3/bootstrap';
+import { Multi3Api } from '../../src/core/multi3/api';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-api2-'));
+const ctx = createMulti3Context(path.join(root, 'db.sqlite'));
+const api = new Multi3Api(ctx);
+ctx.plans.createProject('p', 'P', root);
+ctx.plans.createRequirement('p', 'r', 'goal');
+const changed = api.handle({ method: 'POST', pathname: '/api/v3/requirements/r/changes', body: { reason: 'need x', proposed: { goal: 'x' }, requestedBy: 'brain' }, actor: { type: 'AI', id: 'brain', role: 'AGENT' } });
+assert.equal(changed.status, 201); assert.equal(changed.body.status, 'PENDING');
+const agents = api.handle({ method: 'GET', pathname: '/api/v3/projects/p/agents' });
+assert.equal(agents.status, 200); assert.ok(Array.isArray(agents.body.agents));
+const defect = api.handle({ method: 'POST', pathname: '/api/v3/projects/p/defects', body: { title: 'bug', severity: 'P1' }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
+assert.equal(defect.status, 201); assert.equal(defect.body.status, 'OPEN');
+assert.equal(api.handle({ method: 'POST', pathname: '/api/v3/changes/nope/approve', body: { approvalId: 'x' }, actor: { type: 'AI', id: 'a', role: 'AGENT' } }).status, 403);
+console.log(JSON.stringify({ ok: true, changed: changed.body, agents: agents.body.agents, defect: defect.body }, null, 2));

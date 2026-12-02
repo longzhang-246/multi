@@ -7,6 +7,9 @@ import { DeliveryService } from './delivery';
 import { FileGuard } from './files';
 import { ExamService, ProgressService, SelfCheckService } from './governance';
 import { PlanService } from './plans';
+import { RequirementsService } from './requirements';
+import { AgentPanelService, DefectService } from './operations';
+import { PreviewService } from './preview';
 import { StartupRecoveryService } from './recovery';
 import { FileReservationService } from './reservations';
 import { ReviewService, TaskScheduler } from './tasks';
@@ -24,6 +27,10 @@ export interface Multi3Context {
   delivery: DeliveryService;
   approvals: ApprovalCenter;
   roadmap: RoadmapService;
+  requirements: RequirementsService;
+  defects: DefectService;
+  panel: AgentPanelService;
+  preview: PreviewService;
   progress: ProgressService;
   reservations: FileReservationService;
   recovery: StartupRecoveryService;
@@ -38,8 +45,9 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     audit.append({ correlationId: 'startup', actorType: 'SYSTEM', action: 'SYSTEM_BOOT', targetType: 'SYSTEM', targetId: 'multi3', result: 'OK' });
   }
   const plans = new PlanService(db, audit);
-  const agents = new AgentRegistry(db, audit);
   const approvals = new ApprovalCenter(db, audit);
+  const requirements = new RequirementsService(db, audit, approvals);
+  const agents = new AgentRegistry(db, audit);
   const scheduler = new TaskScheduler(db, audit);
   const reservations = new FileReservationService(db, audit);
   const selfcheck = new SelfCheckService(db, audit, scheduler);
@@ -52,6 +60,10 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     delivery: new DeliveryService(db, audit, approvals),
     approvals,
     roadmap: new RoadmapService(db),
+    requirements,
+    defects: new DefectService(db, audit),
+    panel: new AgentPanelService(db),
+    preview: new PreviewService(db),
     progress: new ProgressService(db),
     reservations,
     recovery: new StartupRecoveryService(db, audit, scheduler, reservations),

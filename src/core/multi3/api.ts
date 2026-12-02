@@ -34,6 +34,39 @@ export class Multi3Api {
         };
         return { status: audit.ok ? 200 : 503, body: { ok: audit.ok, audit, counts } };
       }
+      const freeze = /^\/api\/v3\/requirements\/([^/]+)\/freeze$/.exec(pathname);
+      if (method === 'POST' && freeze) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.versionId || !req.body?.content || !req.body?.approvalId) return { status: 400, body: { error: 'VERSION_ID_CONTENT_APPROVAL_REQUIRED' } };
+        const result = this.ctx.requirements.freeze(decodeURIComponent(freeze[1]), String(req.body.versionId), req.body.content, String(req.body.approvalId));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const change = /^\/api\/v3\/requirements\/([^/]+)\/changes$/.exec(pathname);
+      if (method === 'POST' && change) {
+        if (!req.body?.reason || !req.body?.proposed) return { status: 400, body: { error: 'REASON_AND_PROPOSED_REQUIRED' } };
+        const result = this.ctx.requirements.createChange(decodeURIComponent(change[1]), String(req.body.requestedBy || req.actor?.id || 'unknown'), String(req.body.reason), req.body.proposed);
+        return { status: 201, body: { ok: true, ...result, status: 'PENDING' } };
+      }
+      const changeApprove = /^\/api\/v3\/changes\/([^/]+)\/approve$/.exec(pathname);
+      if (method === 'POST' && changeApprove) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        const result = this.ctx.requirements.approve(decodeURIComponent(changeApprove[1]), String(req.body.approvalId));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const changeReject = /^\/api\/v3\/changes\/([^/]+)\/reject$/.exec(pathname);
+      if (method === 'POST' && changeReject) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.requirements.reject(decodeURIComponent(changeReject[1]), String(req.actor.id), String(req.body?.reason || 'rejected'));
+        return { status: 200, body: { ok: true, status: 'REJECTED' } };
+      }
+      const agents = /^\/api\/v3\/projects\/([^/]+)\/agents$/.exec(pathname);
+      if (method === 'GET' && agents) return { status: 200, body: { agents: this.ctx.panel.snapshot() } };
+      const defects = /^\/api\/v3\/projects\/([^/]+)\/defects$/.exec(pathname);
+      if (method === 'POST' && defects && req.body?.title) {
+        const id = this.ctx.defects.open(decodeURIComponent(defects[1]), String(req.body.title), String(req.body.severity || 'P2'), String(req.actor?.id || 'unknown'), req.body.taskId ? String(req.body.taskId) : undefined);
+        return { status: 201, body: { ok: true, defectId: id, status: 'OPEN' } };
+      }
       const roadmap = /^\/api\/v3\/plans\/([^/]+)\/roadmap$/.exec(pathname);
       if (method === 'GET' && roadmap) return { status: 200, body: this.ctx.roadmap.get(decodeURIComponent(roadmap[1])) };
       const progress = /^\/api\/v3\/plans\/([^/]+)\/progress$/.exec(pathname);
