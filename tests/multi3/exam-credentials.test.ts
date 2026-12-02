@@ -15,6 +15,9 @@ const issued = exams.record('a', 'developer', 90, { test: 'v1' }, { provider: 'd
 assert.equal(issued.passed, true);
 assert.ok(issued.credentialId);
 assert.equal(exams.verify(issued.credentialId!, { agentId: 'a', role: 'developer', provider: 'deepseek', model: 'chat', modelVersion: 'v1' }).agent_id, 'a');
+exams.consume(issued.credentialId!, 'a', { role: 'developer', provider: 'deepseek', model: 'chat', modelVersion: 'v1' });
+assert.throws(() => exams.consume(issued.credentialId!, 'a'), /CREDENTIAL_ALREADY_CONSUMED/);
+assert.equal((db.prepare('SELECT consumed_by FROM exam_credentials WHERE credential_id=?').get(issued.credentialId) as any).consumed_by, 'a');
 assert.throws(() => exams.verify(issued.credentialId!, { modelVersion: 'v2' }), /CREDENTIAL_BINDING_MISMATCH/);
 db.prepare("UPDATE exam_credentials SET model_version='v2' WHERE credential_id=?").run(issued.credentialId);
 assert.throws(() => exams.verify(issued.credentialId!), /CREDENTIAL_SIGNATURE_INVALID/);

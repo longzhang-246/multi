@@ -576,7 +576,9 @@ CREATE TABLE IF NOT EXISTS exam_credentials (
   issued_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
   signature TEXT NOT NULL,
-  revoked INTEGER NOT NULL DEFAULT 0
+  revoked INTEGER NOT NULL DEFAULT 0,
+  consumed_at INTEGER,
+  consumed_by TEXT
 );
 
 CREATE TABLE IF NOT EXISTS task_run_credentials (

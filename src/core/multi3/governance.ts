@@ -45,6 +45,16 @@ export class ExamService {
     return row;
   }
 
+  consume(credentialId: string, agentId: string, binding: { role?: string; provider?: string; model?: string; modelVersion?: string } = {}): any {
+    return transaction(this.db, () => {
+      const credential = this.verify(credentialId, { agentId, ...binding });
+      const result = this.db.prepare('UPDATE exam_credentials SET consumed_at=?,consumed_by=? WHERE credential_id=? AND consumed_at IS NULL').run(now(), agentId, credentialId);
+      if (result.changes !== 1) throw new Error('CREDENTIAL_ALREADY_CONSUMED');
+      this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'EXAM_CREDENTIAL_CONSUMED', targetType: 'EXAM_CREDENTIAL', targetId: credentialId, result: 'OK' });
+      return credential;
+    });
+  }
+
   revoke(credentialId: string): void {
     this.db.prepare('UPDATE exam_credentials SET revoked=1 WHERE credential_id=?').run(credentialId);
     this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'EXAM_CREDENTIAL_REVOKED', targetType: 'EXAM_CREDENTIAL', targetId: credentialId, result: 'OK' });

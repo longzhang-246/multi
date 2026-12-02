@@ -21,8 +21,7 @@ export class AgentProfileService {
     capabilities[role] = score;
     const permissions = ROLE_PERMISSIONS[role];
     transaction(this.db, () => {
-      const consumed = this.db.prepare("SELECT 1 FROM agent_profile_history WHERE agent_id=? AND json_extract(snapshot_json,'$.credentialId')=?").get(input.agentId, input.credentialId);
-      if (consumed) throw new Error('CREDENTIAL_ALREADY_CONSUMED');
+      exams.consume(input.credentialId, input.agentId, { role, provider: credential.provider, model: credential.model, modelVersion: credential.model_version });
       this.db.prepare(`INSERT INTO agent_profiles (agent_id,provider,model,model_version,developer_score,tester_score,reviewer_score,documenter_score,role,permissions_json,exam_status,updated_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,model_version=excluded.model_version,developer_score=excluded.developer_score,tester_score=excluded.tester_score,reviewer_score=excluded.reviewer_score,documenter_score=excluded.documenter_score,role=excluded.role,permissions_json=excluded.permissions_json,exam_status=excluded.exam_status,updated_at=excluded.updated_at`)
         .run(input.agentId, credential.provider, credential.model, credential.model_version, capabilities.developer, capabilities.tester, capabilities.reviewer, capabilities.documenter, role, JSON.stringify(permissions), 'PASSED', now());
