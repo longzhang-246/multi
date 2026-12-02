@@ -534,6 +534,15 @@ CREATE TABLE IF NOT EXISTS project_meta (
 
 CREATE UNIQUE INDEX IF NOT EXISTS one_dispatch_per_plan_task ON chat_dispatches(plan_task_id) WHERE plan_task_id IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS brain_proposals (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL REFERENCES plans(id),
+  requirement_version_id TEXT NOT NULL REFERENCES requirement_versions(id),
+  engine TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
