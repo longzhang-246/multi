@@ -62,13 +62,13 @@ export class RuntimeExecutor {
         if (updated.changes !== 1) throw new Error('RUNTIME_NOT_RUNNING');
       });
       if (reservation && result.costUsd !== undefined) budget.settle(reservation.reservationId, result.costUsd);
-      else if (reservation) budget.release(reservation.reservationId);
+      else if (reservation) budget.markUnknown(reservation.reservationId);
       return result;
     } catch (error) {
       transaction(this.db, () => {
         this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=? AND status='RUNNING'").run((error as Error).message, now(), runId);
       });
-      if (reservation) budget.release(reservation.reservationId);
+      if (reservation) budget.markUnknown(reservation.reservationId);
       throw error;
     } finally {
       clearTimeout(timer);

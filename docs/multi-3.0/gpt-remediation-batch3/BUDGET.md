@@ -49,6 +49,13 @@ reserve(projectId, idempotencyKey, estimatedUsd)
 - 失败/超时 → release。
 - 测试 runtime-budget.test PASS。
 
+## 未知费用
+
+- 成功但没有 costUsd → UNKNOWN_COST，不再释放或清零。
+- 失败/超时 → UNKNOWN_COST，预估费用继续占用预算。
+- settle 幂等；release 幂等。
+- 测试：成功无成本、失败、超时共 3 条 UNKNOWN_COST。
+
 ## 未接入
 
 - 真实 Provider 返回 usage→费用换算未实现，只有 costUsd 显式返回时结算。

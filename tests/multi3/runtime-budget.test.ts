@@ -15,6 +15,10 @@ class CostRuntime implements AgentRuntime {
   constructor(private readonly costUsd = 40) {}
   async run(): Promise<RuntimeResult> { this.calls++; return { text: 'done', costUsd: this.costUsd }; }
 }
+class NoCostRuntime implements AgentRuntime {
+  readonly id = 'nocost'; readonly provider = 'scripted'; readonly model = 'nocost';
+  async run(): Promise<RuntimeResult> { return { text: 'no cost' }; }
+}
 class FailRuntime implements AgentRuntime {
   readonly id = 'fail'; readonly provider = 'scripted'; readonly model = 'fail';
   async run(): Promise<RuntimeResult> { throw new Error('PROVIDER_FAILED'); }
@@ -37,7 +41,7 @@ async function main() {
   db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
   db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PASSED','[]')").run();
   db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','dev','[]','[]','READY')").run();
-  for (const id of ['r1', 'r2', 'r3', 'r4']) db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES (?,?,?,'RUNNING','dev',1,?,?)").run(id, 't', 1, id, Date.now());
+  for (const id of ['r1', 'r2', 'r3', 'r4', 'r5']) db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES (?,?,?,'RUNNING','dev',1,?,?)").run(id, 't', 1, id, Date.now());
   new RuntimeSettingsService(db).save({ globalBudgetUsd: 100 });
   const executor = new RuntimeExecutor(db);
   const ok = new CostRuntime(40);
@@ -51,12 +55,15 @@ async function main() {
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM runtime_runs WHERE task_run_id='r2'").get() as any).n, 0);
 
   await assert.rejects(() => executor.execute('r3', new FailRuntime(), { taskId: 't', prompt: 'fail', estimatedUsd: 10 }), /PROVIDER_FAILED/);
-  assert.equal(new BudgetService(db).remaining('p'), 60);
+  assert.equal(new BudgetService(db).remaining('p'), 50);
 
   await assert.rejects(() => executor.execute('r4', new HangRuntime(), { taskId: 't', prompt: 'hang', estimatedUsd: 10, timeoutMs: 1000 }), /RUNTIME_TIMEOUT/);
-  assert.equal(new BudgetService(db).remaining('p'), 60);
+  assert.equal(new BudgetService(db).remaining('p'), 40);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM budget_reservations WHERE status='RESERVED'").get() as any).n, 0);
-  console.log(JSON.stringify({ ok: true, settledCost: 40, remaining: 60, overBudgetBlocked: true, runtimeNotCalled: true, failureReleased: true, timeoutReleased: true }, null, 2));
+  await executor.execute('r5', new NoCostRuntime(), { taskId: 't', prompt: 'no cost', estimatedUsd: 10 });
+  assert.equal(new BudgetService(db).remaining('p'), 30);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM budget_reservations WHERE status='UNKNOWN_COST'").get() as any).n, 3);
+  console.log(JSON.stringify({ ok: true, settledCost: 40, remaining: 60, overBudgetBlocked: true, runtimeNotCalled: true, failureUnknown: true, timeoutUnknown: true, unknownCount: 3, successWithoutCostUnknown: true }, null, 2));
   db.close();
 }
 main().catch(error => { console.error(error); process.exit(1); });

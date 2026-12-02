@@ -18,11 +18,14 @@ async function main() {
   assert.throws(() => budgets.reserve('p1', 'r2', 60), /GLOBAL_BUDGET_EXCEEDED/);
   assert.equal(budgets.reserve('p1', 'r1', 60).reservationId, first.reservationId);
   budgets.settle(first.reservationId, 55);
+budgets.settle(first.reservationId, 55);
+assert.throws(() => budgets.settle(first.reservationId, 66), /RESERVATION_ALREADY_SETTLED/);
   assert.equal(budgets.remaining('p1'), 45);
   assert.throws(() => budgets.reserve('p1', 'r3', 50), /GLOBAL_BUDGET_EXCEEDED/);
   const project = budgets.reserve('p2', 'r4', 40);
   assert.ok(project.reservationId);
   budgets.release(project.reservationId);
+budgets.release(project.reservationId);
   assert.equal(budgets.remaining('p2'), 45);
   db.close();
   const racePath = path.join(root, 'race.sqlite');

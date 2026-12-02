@@ -31,8 +31,8 @@ export class BudgetService {
       if (existing) return { reservationId: existing.id, remainingUsd: this.remaining(projectId) };
       const settings = new RuntimeSettingsService(this.db).get();
       const projectBudget = Number(settings.projectBudgets[projectId] ?? 0);
-      const globalCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE status IN ('RESERVED','SETTLED')").get() as any).n);
-      const projectCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE project_id=? AND status IN ('RESERVED','SETTLED')").get(projectId) as any).n);
+      const globalCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE status IN ('RESERVED','SETTLED','UNKNOWN_COST')").get() as any).n);
+      const projectCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE project_id=? AND status IN ('RESERVED','SETTLED','UNKNOWN_COST')").get(projectId) as any).n);
       if (settings.globalBudgetUsd > 0 && globalCommitted + estimatedUsd > settings.globalBudgetUsd) throw new Error('GLOBAL_BUDGET_EXCEEDED');
       if (projectBudget > 0 && projectCommitted + estimatedUsd > projectBudget) throw new Error('PROJECT_BUDGET_EXCEEDED');
       const reservationId = crypto.randomUUID();
@@ -44,11 +44,28 @@ export class BudgetService {
 
   settle(reservationId: string, actualUsd: number): void {
     if (!Number.isFinite(actualUsd) || actualUsd < 0) throw new Error('INVALID_ACTUAL_COST');
-    const result = this.db.prepare("UPDATE budget_reservations SET status='SETTLED',actual_usd=?,settled_at=? WHERE id=? AND status='RESERVED'").run(actualUsd, now(), reservationId);
+    const existing = this.db.prepare('SELECT status,actual_usd FROM budget_reservations WHERE id=?').get(reservationId) as any;
+    if (existing?.status === 'SETTLED') {
+      if (Number(existing.actual_usd) === actualUsd) return;
+      throw new Error('RESERVATION_ALREADY_SETTLED');
+    }
+    const result = this.db.prepare("UPDATE budget_reservations SET status='SETTLED',actual_usd=?,settled_at=? WHERE id=? AND status IN ('RESERVED','UNKNOWN_COST')").run(actualUsd, now(), reservationId);
     if (result.changes !== 1) throw new Error('RESERVATION_NOT_ACTIVE');
   }
 
+  markUnknown(reservationId: string): void {
+    const result = this.db.prepare("UPDATE budget_reservations SET status='UNKNOWN_COST' WHERE id=? AND status='RESERVED'").run(reservationId);
+    if (result.changes !== 1) {
+      const existing = this.db.prepare('SELECT status FROM budget_reservations WHERE id=?').get(reservationId) as any;
+      if (existing?.status === 'UNKNOWN_COST') return;
+      throw new Error('RESERVATION_NOT_ACTIVE');
+    }
+  }
+
   release(reservationId: string): void {
+    const existing = this.db.prepare('SELECT status FROM budget_reservations WHERE id=?').get(reservationId) as any;
+    if (existing?.status === 'RELEASED') return;
+    if (existing?.status === 'SETTLED' || existing?.status === 'UNKNOWN_COST') throw new Error('RESERVATION_NOT_ACTIVE');
     const result = this.db.prepare("UPDATE budget_reservations SET status='RELEASED',settled_at=? WHERE id=? AND status='RESERVED'").run(now(), reservationId);
     if (result.changes !== 1) throw new Error('RESERVATION_NOT_ACTIVE');
   }
@@ -61,8 +78,8 @@ export class BudgetService {
 
   remaining(projectId: string): number {
     const settings = new RuntimeSettingsService(this.db).get();
-    const committed = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE status IN ('RESERVED','SETTLED')").get() as any).n);
-    const projectCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE project_id=? AND status IN ('RESERVED','SETTLED')").get(projectId) as any).n);
+    const committed = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE status IN ('RESERVED','SETTLED','UNKNOWN_COST')").get() as any).n);
+    const projectCommitted = Number((this.db.prepare("SELECT COALESCE(SUM(CASE WHEN status='SETTLED' THEN actual_usd ELSE estimated_usd END),0) AS n FROM budget_reservations WHERE project_id=? AND status IN ('RESERVED','SETTLED','UNKNOWN_COST')").get(projectId) as any).n);
     const globalLeft = settings.globalBudgetUsd > 0 ? settings.globalBudgetUsd - committed : Infinity;
     const projectBudget = Number(settings.projectBudgets[projectId] ?? 0);
     const projectLeft = projectBudget > 0 ? projectBudget - projectCommitted : Infinity;
