@@ -613,4 +613,17 @@ CREATE TABLE IF NOT EXISTS budget_reservations (
   created_at INTEGER NOT NULL,
   settled_at INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS model_prices (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  input_per_1k_usd REAL NOT NULL,
+  output_per_1k_usd REAL NOT NULL,
+  cached_per_1k_usd REAL NOT NULL DEFAULT 0,
+  effective_at INTEGER NOT NULL,
+  version INTEGER NOT NULL,
+  UNIQUE(provider, model, model_version, version)
+);
 `;

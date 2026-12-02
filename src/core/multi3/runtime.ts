@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Multi3Db, now, transaction } from './db';
 import { RuntimeSettingsService } from './settings3';
 import { BudgetService } from './budget';
+import { ModelPricingService } from './pricing';
 
 export interface RuntimeRequest {
   taskId: string;
@@ -9,12 +10,13 @@ export interface RuntimeRequest {
   contextFiles?: string[];
   timeoutMs?: number;
   estimatedUsd?: number;
+  modelVersion?: string;
 }
 
 export interface RuntimeResult {
   text: string;
   files?: string[];
-  usage?: { inputTokens?: number; outputTokens?: number };
+  usage?: { inputTokens?: number; outputTokens?: number; cachedTokens?: number };
   costUsd?: number;
 }
 
@@ -61,7 +63,8 @@ export class RuntimeExecutor {
         const updated = this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=? AND status='RUNNING'").run(JSON.stringify(result), now(), runId);
         if (updated.changes !== 1) throw new Error('RUNTIME_NOT_RUNNING');
       });
-      if (reservation && result.costUsd !== undefined) budget.settle(reservation.reservationId, result.costUsd);
+      const computedCost = result.costUsd ?? new ModelPricingService(this.db).cost(runtime.provider || 'unknown', runtime.model || 'unknown', result.usage || {}, request.modelVersion || 'unspecified');
+      if (reservation && computedCost !== undefined) budget.settle(reservation.reservationId, computedCost);
       else if (reservation) budget.markUnknown(reservation.reservationId);
       return result;
     } catch (error) {
