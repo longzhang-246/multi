@@ -1,0 +1,760 @@
+TypeScript 5.6.3: tsc -p tsconfig.json --typeRoots <existing dependencies>/@types
+exit=0
+node dist\tests\multi3\agent-profiles.test.js
+{
+  "ok": true,
+  "role": "reviewer",
+  "history": 2,
+  "execute": false,
+  "review": true
+}
+exit=0
+node dist\tests\multi3\agents.test.js
+{
+  "ok": true,
+  "chosen": "dev2",
+  "outboxSeen": 1,
+  "runtimeRows": [
+    {
+      "status": "COMPLETED"
+    },
+    {
+      "status": "FAILED"
+    },
+    {
+      "status": "FAILED"
+    }
+  ]
+}
+exit=0
+node dist\tests\multi3\api.test.js
+{
+  "ok": true,
+  "health": true,
+  "roadmap": 1,
+  "progress": 1,
+  "approve": 200,
+  "activate": "ACTIVE"
+}
+exit=0
+node dist\tests\multi3\api-routes.test.js
+{
+  "ok": true,
+  "changed": {
+    "ok": true,
+    "id": "38eb4d61-2c6f-4cc9-a4ef-b0c053aa87db",
+    "proposedHash": "730d9c05d6f15631600481ef3c49ceed5eebc332fa7ce4f22720d0c5b3d040ff",
+    "status": "PENDING"
+  },
+  "agents": [],
+  "defect": {
+    "ok": true,
+    "defectId": "e821d5c1-7874-479e-b471-bfe9077b63ac",
+    "status": "OPEN"
+  }
+}
+exit=0
+node dist\tests\multi3\approval_exam.test.js
+{
+  "ok": true,
+  "approvalConsumed": true,
+  "exam": 100,
+  "roadmap": {
+    "nodes": [
+      {
+        "id": "t1",
+        "key": "t1",
+        "title": "t1",
+        "owner": "a",
+        "status": "READY",
+        "dependsOn": []
+      },
+      {
+        "id": "t2",
+        "key": "t2",
+        "title": "t2",
+        "owner": "a",
+        "status": "PENDING",
+        "dependsOn": [
+          "t1"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "t1",
+        "to": "t2"
+      }
+    ],
+    "nextReady": [
+      "t1"
+    ],
+    "blocked": []
+  }
+}
+exit=0
+node dist\tests\multi3\auto-recovery.test.js
+{
+  "ok": true,
+  "recovered": 1,
+  "taskIds": [
+    "t"
+  ],
+  "status": "READY"
+}
+exit=0
+node dist\tests\multi3\batch2-crash.test.js
+{
+  "ok": true,
+  "killedPid": 30412,
+  "recovered": "READY",
+  "staleRun": "a7c96746-29e4-4f1f-9669-a471b9c0e548",
+  "staleFencing": 1
+}
+exit=0
+node dist\tests\multi3\batch2-delivery.test.js
+{
+  "ok": true,
+  "first": "PASSED",
+  "second": "BLOCKED",
+  "issues": [
+    "HASH_MISMATCH:dist/app.exe"
+  ]
+}
+exit=0
+node dist\tests\multi3\batch2-projects.test.js
+{
+  "ok": true,
+  "projectId": "f4525e79-4a09-4e86-b3c1-146b826b90fc",
+  "workbench": 200,
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\batch2-requirements.test.js
+{
+  "ok": true,
+  "project": "86b4d8da-beb2-4bc8-991d-81e75ccddea3",
+  "requirement": "668c7e2a-36b0-405b-bc2c-a7bf2e464b3b",
+  "original": "原始需求全文",
+  "versions": 0,
+  "changes": 0
+}
+exit=0
+node dist\tests\multi3\batch2-ui.test.js
+{
+  "ok": true,
+  "pages": [
+    "workbench",
+    "projects",
+    "requirements"
+  ],
+  "nav": "six"
+}
+exit=0
+node dist\tests\multi3\bootstrap.test.js
+{
+  "ok": true,
+  "services": 22,
+  "recovery": {
+    "ok": true,
+    "issues": [],
+    "recoveredLeases": 0,
+    "recoveredReservations": 0,
+    "pendingOutbox": 0
+  },
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\chat.test.js
+{
+  "ok": true,
+  "dispatchIds": [
+    "dab5fee1-ab8c-45be-bd1d-4909410350aa",
+    "2385818a-becb-4e34-be4b-214100ad3199"
+  ],
+  "duplicate": true,
+  "messages": 3,
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\closeout-boundary.test.js
+{
+  "ok": true,
+  "unfrozenRejected": true,
+  "unapprovedActivateRejected": true,
+  "duplicateRejected": true,
+  "wrongHashRejected": true,
+  "newVersionNeedsApproval": true
+}
+exit=0
+node dist\tests\multi3\closeout-isolation.test.js
+{
+  "ok": true,
+  "aPlan": "pv3cc08e3c-6eea-4b2a-b1f6-753f9bb65734",
+  "bPlan": "pv36f4b43f-aafa-43af-836b-defd3327f793",
+  "aTasks": 1,
+  "bTasks": 1,
+  "chatSeparated": true
+}
+exit=0
+node dist\tests\multi3\continuity.test.js
+{
+  "ok": true,
+  "thresholds": {
+    "normal": 64,
+    "reminder": 65,
+    "warning": 70,
+    "ready": 75
+  },
+  "continuation": {
+    "created": true,
+    "recordId": "11535f9e-6869-4aa3-b0c2-801ffb13caa5",
+    "usage": {
+      "percent": 80,
+      "state": "continuation_ready"
+    }
+  },
+  "rank": [
+    {
+      "agentId": "b",
+      "success": 1,
+      "failed": 0,
+      "successRate": 1,
+      "avgDurationMs": 500
+    },
+    {
+      "agentId": "a",
+      "success": 1,
+      "failed": 1,
+      "successRate": 0.5,
+      "avgDurationMs": 2000
+    }
+  ]
+}
+exit=0
+node dist\tests\multi3\core.test.js
+{
+  "ok": true,
+  "planVersionId": "plan-1:v1",
+  "planHash": "1b1f48bb5d5900ae53046c84979c1f024515726be50537df7aa3ee5307bf7dc1",
+  "approval": "approval-1",
+  "auditEvents": 8,
+  "anchorTamperDetected": true,
+  "dbPath": "E:\\codex\\Codex-Auto-Runner\\multi3-session\\20261202-192049-7b400bc5\\agent\\.scratch\\m3-core-test-oPbU0d\\multi3.db"
+}
+exit=0
+node dist\tests\multi3\delivery.test.js
+{
+  "ok": true,
+  "passed": "PASSED",
+  "blocked": "BLOCKED",
+  "empty": "BLOCKED",
+  "actualSha256": "0def7c7eb38d4010bcb671e24a566daec14890690bf06af36620487ed74d284c",
+  "issues": [
+    "MISSING:dist/app.exe"
+  ]
+}
+exit=0
+node dist\tests\multi3\e2e.test.js
+{
+  "ok": true,
+  "traceArtifacts": 1,
+  "traceTasks": 2,
+  "plan": "plan:v1",
+  "tasks": [
+    "COMPLETED",
+    "COMPLETED"
+  ],
+  "review": "APPROVED",
+  "delivery": "DELIVERED",
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\exam-credentials.test.js
+{
+  "ok": true,
+  "credential": "c5504ca8-76de-436b-a97b-423b9ab674b8",
+  "tamperRejected": true,
+  "revokedRejected": true,
+  "expiredRejected": true
+}
+exit=0
+node dist\tests\multi3\git.test.js
+Preparing worktree (new branch 'm3/T-1')
+{
+  "ok": true,
+  "branch": "m3/T-1",
+  "head": "f16afedddf6df69a5d92d571818c5189e16c91c7",
+  "diff": [
+    {
+      "status": "M",
+      "path": "base.txt"
+    },
+    {
+      "status": "A",
+      "path": "src/new.txt"
+    }
+  ]
+}
+exit=0
+node dist\tests\multi3\governance.test.js
+{
+  "ok": true,
+  "examPassed": true,
+  "progress": {
+    "planVersionId": "pv",
+    "total": 2,
+    "completed": 1,
+    "running": 0,
+    "blocked": 0,
+    "criticalPath": [
+      "T1",
+      "T2"
+    ],
+    "criticalCompleted": 1,
+    "percent": 50,
+    "nextReady": [
+      "T2"
+    ],
+    "atRisk": false,
+    "deliveryReady": false,
+    "remainingEffort": 1,
+    "criticalEffort": 2,
+    "riskLevel": "LOW"
+  },
+  "selfcheck": {
+    "ok": false,
+    "issues": [
+      "UNPUBLISHED_OUTBOX:1"
+    ],
+    "recoveredLeases": 1
+  },
+  "clean": {
+    "ok": true,
+    "issues": [],
+    "recoveredLeases": 0
+  },
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\http.test.js
+{
+  "ok": true,
+  "status": 200,
+  "body": {
+    "ok": true,
+    "audit": {
+      "ok": true,
+      "checked": 1,
+      "lastHash": "30c4672ef375a912cdb9d0adeee150ac3ef2db7669761b61d88d1fbb74c4bcd0"
+    },
+    "counts": {
+      "projects": 0,
+      "plans": 0,
+      "tasks": 0
+    }
+  }
+}
+exit=0
+node dist\tests\multi3\lifecycle.test.js
+{
+  "ok": true,
+  "diff": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      "T1"
+    ],
+    "artifactAdded": [],
+    "artifactRemoved": []
+  },
+  "restoredVersion": 3,
+  "finalTask": "COMPLETED"
+}
+exit=0
+node dist\tests\multi3\migrate.test.js
+{
+  "ok": true,
+  "dry": {
+    "projects": 15,
+    "agents": 256,
+    "tasks": 128,
+    "dependencies": 133
+  },
+  "migrated": {
+    "projects": 15,
+    "tasks": 128,
+    "legacyPlans": 11,
+    "fakeApprovals": 0
+  },
+  "rollbackProjects": 0,
+  "sourceUnchanged": true
+}
+exit=0
+node dist\tests\multi3\monitoring.test.js
+{
+  "ok": true,
+  "health": {
+    "ok": true,
+    "database": {
+      "ok": true,
+      "integrity": "ok"
+    },
+    "audit": {
+      "ok": true
+    },
+    "leases": {
+      "active": 0,
+      "expired": 0
+    },
+    "outbox": {
+      "pending": 0
+    },
+    "runs": {
+      "running": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "processes": {
+      "memoryMb": 49,
+      "uptimeSec": 0
+    }
+  },
+  "providers": {
+    "ok": false,
+    "providers": [
+      {
+        "id": "ok",
+        "available": true,
+        "authenticated": true
+      },
+      {
+        "id": "down",
+        "available": false,
+        "authenticated": false,
+        "reason": "no-key"
+      }
+    ]
+  },
+  "fault": {
+    "action": "RETRY",
+    "reason": "transient failure attempts=1/3"
+  }
+}
+exit=0
+node dist\tests\multi3\operations.test.js
+{
+  "ok": true,
+  "read": {
+    "allowed": true,
+    "fullPath": "E:\\codex\\Codex-Auto-Runner\\multi3-session\\20261202-192049-7b400bc5\\agent\\.scratch\\m3-ops-ksIYel\\a.txt"
+  },
+  "denied": {
+    "allowed": false,
+    "reason": "PERMISSION_DENIED:file.write"
+  },
+  "defect": "CLOSED",
+  "panel": [
+    {
+      "agentId": "dev",
+      "status": "PASSED",
+      "activeTasks": 1,
+      "lastRunStatus": "COMPLETED",
+      "lastActivityAt": 1796210612862
+    },
+    {
+      "agentId": "rev",
+      "status": "PASSED",
+      "activeTasks": 0,
+      "lastRunStatus": null,
+      "lastActivityAt": null
+    }
+  ],
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\os-worker.test.js
+{
+  "ok": true,
+  "codes": [
+    0,
+    1
+  ],
+  "stdoutA": "{\"ok\":true,\"taskId\":\"t\",\"owner\":\"A\",\"result\":\"completed:t\"}",
+  "stderrB": "{\"ok\":false,\"taskId\":\"t\",\"owner\":\"B\",\"error\":\"TASK_NOT_READY:RUNNING\"}",
+  "runs": 1,
+  "task": "COMPLETED"
+}
+exit=0
+node dist\tests\multi3\p0-gates.test.js
+{
+  "ok": true,
+  "proposedDenied": true,
+  "approvedDenied": true,
+  "noPermissionDenied": true,
+  "revokedCompleteDenied": true,
+  "activeAllowed": true
+}
+exit=0
+node dist\tests\multi3\phase3-core.test.js
+{
+  "ok": true,
+  "outboxCalls": 3,
+  "handoff": "65322cd1-8438-4ab8-b7c8-7a3460f96296",
+  "owner": "b",
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\preview.test.js
+{
+  "ok": true,
+  "path": "index.html",
+  "mime": "text/html; charset=utf-8",
+  "size": 14,
+  "escapeRejected": true
+}
+exit=0
+node dist\tests\multi3\provider-runtime.test.js
+{
+  "ok": true,
+  "text": "scripted 已写入 src/a.txt",
+  "checkpoint": "provider_done",
+  "logs": [
+    "scripted.started",
+    "scripted.file_written"
+  ],
+  "unavailableRejected": true
+}
+exit=0
+node dist\tests\multi3\quality.test.js
+{
+  "ok": true,
+  "pass": {
+    "command": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe -e console.log('ok')",
+    "cwd": "E:\\codex\\Codex-Auto-Runner\\multi3-session\\20261202-192049-7b400bc5\\agent\\.scratch\\m3-quality-ekuwIa",
+    "exitCode": 0,
+    "passed": true,
+    "stdout": "ok\n",
+    "stderr": "",
+    "durationMs": 37
+  },
+  "fail": {
+    "command": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe -e process.exit(3)",
+    "cwd": "E:\\codex\\Codex-Auto-Runner\\multi3-session\\20261202-192049-7b400bc5\\agent\\.scratch\\m3-quality-ekuwIa",
+    "exitCode": 3,
+    "passed": false,
+    "stdout": "",
+    "stderr": "",
+    "durationMs": 35
+  },
+  "testId": "8259d8a1-71fa-4027-9d66-431bf82cfddb",
+  "gatePass": {
+    "ok": true,
+    "reasons": []
+  }
+}
+exit=0
+node dist\tests\multi3\recovery_anchor.test.js
+{
+  "ok": true,
+  "anchorValid": true,
+  "anchorTamper": "ANCHOR_SIGNATURE_INVALID",
+  "recovery": {
+    "ok": true,
+    "issues": [],
+    "recoveredLeases": 0,
+    "recoveredReservations": 1,
+    "pendingOutbox": 0
+  }
+}
+exit=0
+node dist\tests\multi3\release-manifest.test.js
+{
+  "ok": true,
+  "signedManifest": "aceb0f864a3de86cba64be6b7c3be2583dce170ec85f1bed447b8c07f456bc8b",
+  "blocked": {
+    "ok": false,
+    "reasons": [
+      "MSI_NOT_SIGNED",
+      "RELEASE_BLOCKED"
+    ]
+  },
+  "tampered": {
+    "ok": false,
+    "reasons": [
+      "MSI_HASH_MISMATCH",
+      "MSI_NOT_SIGNED",
+      "RELEASE_BLOCKED"
+    ]
+  }
+}
+exit=0
+node dist\tests\multi3\requirements.test.js
+{
+  "ok": true,
+  "versions": [
+    {
+      "id": "rv1",
+      "status": "SUPERSEDED",
+      "version": 1
+    },
+    {
+      "id": "9cc7e0b3-7a07-4bc7-bd91-209504112aa6",
+      "status": "FROZEN",
+      "version": 2
+    }
+  ],
+  "diff": true,
+  "rejected": true,
+  "brainMismatch": true
+}
+exit=0
+node dist\tests\multi3\reservations.test.js
+{
+  "ok": true,
+  "first": "e:/codex/codex-auto-runner/multi3-session/20261202-192049-7b400bc5/agent/.scratch/m3-lock-geuisx/proj/src",
+  "second": "e:/codex/codex-auto-runner/multi3-session/20261202-192049-7b400bc5/agent/.scratch/m3-lock-geuisx/proj/src/a.txt",
+  "expiredRecovered": 1,
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\state-machine.test.js
+{
+  "ok": true,
+  "requirement": {
+    "status": "FROZEN",
+    "version": 1
+  },
+  "plan": {
+    "status": "ACTIVE",
+    "version": 3
+  },
+  "task": {
+    "status": "RUNNING",
+    "version": 2
+  },
+  "delivery": {
+    "status": "PASSED",
+    "version": 2
+  },
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\summary-quality.test.js
+{
+  "ok": true,
+  "summary": {
+    "projectId": "p",
+    "plans": 1,
+    "tasks": {
+      "total": 1,
+      "completed": 1,
+      "running": 0,
+      "blocked": 0,
+      "failed": 0
+    },
+    "tests": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    "reviews": {
+      "total": 1,
+      "approved": 1,
+      "changesRequested": 0
+    },
+    "artifacts": {
+      "count": 1,
+      "bytes": 100
+    },
+    "agents": [
+      "a"
+    ]
+  },
+  "generated": "f78f4f38-e883-4885-b8cb-a2a5124b3eb3",
+  "findings": [
+    {
+      "file": "src/bad.js",
+      "line": 1,
+      "rule": "dynamic-eval",
+      "severity": "Critical",
+      "snippet": "eval(input)"
+    },
+    {
+      "file": "src/bad.js",
+      "line": 2,
+      "rule": "hardcoded-secret",
+      "severity": "High",
+      "snippet": "const apiKey = 'abcdefghijklmnop';"
+    },
+    {
+      "file": "src/bad.js",
+      "line": 3,
+      "rule": "todo",
+      "severity": "Low",
+      "snippet": "// TODO fix"
+    },
+    {
+      "file": "src/bad.js",
+      "line": 4,
+      "rule": "console-log",
+      "severity": "Low",
+      "snippet": "console.log('x')"
+    }
+  ]
+}
+exit=0
+node dist\tests\multi3\tasks.test.js
+{
+  "ok": true,
+  "claim1": {
+    "runId": "fd6580ec-3baa-4a41-8dbe-1ecc4dabc9c3",
+    "fencingToken": 1
+  },
+  "claim2": {
+    "runId": "ccbb10a9-6a4b-4f6d-bb08-ce782fdf4aa4",
+    "fencingToken": 1
+  },
+  "claim3": {
+    "runId": "f8f25eca-9121-4d47-8a21-72209c6e26b8",
+    "fencingToken": 2
+  },
+  "reviews": 1,
+  "audit": true
+}
+exit=0
+node dist\tests\multi3\ui.test.js
+{
+  "ok": true,
+  "status": 200,
+  "hasRoadmap": true,
+  "length": 9188
+}
+exit=0
+node dist\tests\multi3\update.test.js
+{
+  "ok": true,
+  "update": {
+    "ok": true
+  },
+  "upgradedFiles": 1,
+  "rollbackRestored": true
+}
+exit=0
+node dist\tests\multi3\worker.test.js
+{
+  "ok": true,
+  "runs": [
+    {
+      "status": "COMPLETED",
+      "n": 1
+    },
+    {
+      "status": "FAILED",
+      "n": 1
+    }
+  ],
+  "audit": true
+}
+exit=0
+passed=43 failed=0

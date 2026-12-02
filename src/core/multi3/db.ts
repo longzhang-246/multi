@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { M3_SCHEMA } from './schema';
+import { M3_SCHEMA, M3_SCHEMA_VERSION } from './schema';
 
 // better-sqlite3 does not currently ship @types in this repo; keep the boundary typed as Database.
 const Database = require('better-sqlite3');
@@ -11,13 +11,25 @@ export type Multi3Db = any;
 export function openMulti3Db(file: string): Multi3Db {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
-  db.pragma('foreign_keys = ON');
-  db.pragma('journal_mode = WAL');
-  db.pragma('busy_timeout = 5000');
-  db.exec(M3_SCHEMA);
-  const current = Number(db.prepare("SELECT value FROM m3_meta WHERE key='schema_version'").get()?.value || 0);
-  if (current !== 1) throw new Error(`M3 schema version mismatch: ${current}`);
-  return db;
+  try {
+    db.pragma('busy_timeout = 5000');
+    db.pragma('foreign_keys = ON');
+    db.transaction(() => {
+      const metadata = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='m3_meta'").get();
+      if (metadata) {
+        const version = db.prepare("SELECT value FROM m3_meta WHERE key='schema_version'").get();
+        if (version && Number(version.value) !== M3_SCHEMA_VERSION) {
+          throw new Error(`M3 schema version mismatch: ${Number(version.value)}`);
+        }
+      }
+      db.exec(M3_SCHEMA);
+    }).immediate();
+    db.pragma('journal_mode = WAL');
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
 }
 
 export function canonicalJson(value: unknown): string {
