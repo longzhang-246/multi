@@ -301,4 +301,14 @@ CREATE TABLE IF NOT EXISTS delivery_waivers (
   boss_approval_id TEXT NOT NULL REFERENCES boss_approvals(approval_id),
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS agent_exams (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  role TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  passed INTEGER NOT NULL,
+  evidence_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `;
