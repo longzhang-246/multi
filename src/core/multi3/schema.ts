@@ -590,6 +590,8 @@ CREATE TABLE IF NOT EXISTS state_registry_history (
   from_status TEXT,
   version INTEGER NOT NULL,
   project_id TEXT,
+  prev_hash TEXT,
+  entry_hash TEXT,
   recorded_at INTEGER NOT NULL
 );
 `;

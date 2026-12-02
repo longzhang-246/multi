@@ -135,3 +135,21 @@ Multi3 44/44 PASS
 - 历史版本与当前登记比较，报告 VERSION_REGRESSION/VERSION_MISMATCH
 
 测试：state-consistency.test PASS，Multi3 44/44，旧回归 436/436。
+
+## 历史哈希链
+
+state_registry_history 增加：
+
+- prev_hash
+- entry_hash
+
+每个条目对 object/type/status/from_status/version/project/recordedAt/prevHash 计算 SHA-256 链。
+
+对账新增：
+
+- HISTORY_TAMPERED
+- MISSING_HISTORY
+
+测试手动插入错误哈希，报告 HISTORY_TAMPERED。仍只报告，不自动修复。
+
+最新测试：Multi3 44/44，旧回归 436/436。

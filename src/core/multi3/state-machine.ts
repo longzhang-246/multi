@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
-import { Multi3Db, now, transaction } from './db';
+import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 
 export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery';
 export type StateStatus = string;
@@ -42,8 +42,12 @@ export function recordObjectState(db: Multi3Db, type: ObjectType, id: string, st
     VALUES (?,?,?,1,?,?) ON CONFLICT(object_type,object_id) DO UPDATE
     SET status=excluded.status,version=state_registry.version+1,project_id=excluded.project_id,updated_at=excluded.updated_at`).run(type, id, status, projectId, now());
   const version = (db.prepare('SELECT version FROM state_registry WHERE object_type=? AND object_id=?').get(type, id) as any).version;
-  db.prepare('INSERT INTO state_registry_history (id,object_type,object_id,status,from_status,version,project_id,recorded_at) VALUES (?,?,?,?,?,?,?,?)')
-    .run(crypto.randomUUID(), type, id, status, before?.status ?? null, version, projectId, now());
+  const prev = db.prepare('SELECT entry_hash FROM state_registry_history WHERE object_type=? AND object_id=? ORDER BY version DESC,rowid DESC LIMIT 1').get(type, id) as any;
+  const recordedAt = now();
+  const payload = { objectType: type, objectId: id, status, fromStatus: before?.status ?? null, version, projectId, prevHash: prev?.entry_hash ?? null, recordedAt };
+  const entryHash = sha256(canonicalJson(payload));
+  db.prepare('INSERT INTO state_registry_history (id,object_type,object_id,status,from_status,version,project_id,prev_hash,entry_hash,recorded_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(crypto.randomUUID(), type, id, status, before?.status ?? null, version, projectId, prev?.entry_hash ?? null, entryHash, recordedAt);
 }
 
 const INITIAL: Record<ObjectType, StateStatus> = {
