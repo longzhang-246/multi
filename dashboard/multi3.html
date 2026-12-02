@@ -53,6 +53,7 @@
       <input id="planId" class="m3-input" placeholder="输入 Plan Version ID，例如 plan-1:v1">
       <button id="load" class="m3-btn">加载路线图</button>
       <button id="activate" class="m3-btn secondary" disabled>激活已批准 Plan</button>
+      <a class="m3-btn secondary" href="/preview.html" target="_blank" rel="noopener">打开成品预览</a>
     </div>
     <div id="error" class="m3-error"></div>
   </section>
@@ -136,6 +137,7 @@
   }
   async function activate() {
     if (!state.plan) return;
+    if (!confirm(`确认激活 ${state.plan.id}？激活后旧 Plan 任务不能修改。`)) return;
     showError('');
     try { await api('/api/v3/plans/' + encodeURIComponent(state.plan.id) + '/activate', { method: 'POST', body: '{}' }); await load(); }
     catch (error) { showError(error); }

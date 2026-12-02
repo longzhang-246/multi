@@ -69,6 +69,8 @@
 | M3-038 | IN_PROGRESS | `operations.ts` AgentPanelService | 当前任务/最后 Runtime 状态 |
 | M3-052 | IN_PROGRESS | `e2e.test.ts` | 需求→Plan→审批→Worker→审查→交付全链；Scripted Runtime，非真实 AI |
 | M3-054 | IN_PROGRESS | `plans.ts`/`approvals.ts` | Plan 必须 BOSS 审批后激活；无独立 UI 确认页 |
+| M3-040 | IN_PROGRESS | `preview.ts` | 安全预览路径/大小/MIME；未接 HTTP 预览路由 |
+| M3-049 | IN_PROGRESS | `multi3.html` | 激活确认/预览入口；未覆盖全部操作 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -102,6 +104,7 @@ requirements=0
 chat=0
 ops=0
 e2e=0
+preview=0
 git=0
 ```
 

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { openMulti3Db } from '../../src/core/multi3/db';
+import { PreviewService } from '../../src/core/multi3/preview';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-preview-'));
+fs.writeFileSync(path.join(root, 'index.html'), '<h1>hello</h1>');
+fs.mkdirSync(path.join(root, 'node_modules'));
+fs.writeFileSync(path.join(root, 'node_modules', 'x.js'), 'x');
+const db = openMulti3Db(path.join(root, 'db.sqlite'));
+db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
+const preview = new PreviewService(db);
+const file = preview.resolve('p', 'index.html');
+assert.equal(file.mime, 'text/html; charset=utf-8');
+assert.match(file.content.toString(), /hello/);
+assert.throws(() => preview.resolve('p', '../outside.html'), /UNSAFE_PREVIEW_PATH/);
+assert.throws(() => preview.resolve('p', 'node_modules/x.js'), /PREVIEW_PATH_DENIED/);
+console.log(JSON.stringify({ ok: true, path: file.path, mime: file.mime, size: file.size, escapeRejected: true }, null, 2));

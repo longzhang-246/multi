@@ -239,8 +239,8 @@
     {
       "id": "M3-040",
       "title": "成品预览窗口",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/preview.ts,dashboard/multi3.html + tests"
     },
     {
       "id": "M3-041",
@@ -293,8 +293,8 @@
     {
       "id": "M3-049",
       "title": "操作体验",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/preview.ts,dashboard/multi3.html + tests"
     },
     {
       "id": "M3-050",
