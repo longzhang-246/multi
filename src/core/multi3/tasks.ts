@@ -133,7 +133,8 @@ export class TaskScheduler {
       for (const lease of expired) {
         const run = this.db.prepare("SELECT id FROM task_runs WHERE task_id=? AND fencing_token=? AND status='RUNNING'").get(lease.task_id, lease.fencing_token);
         if (run) {
-          this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id);
+          const runtimeRun = this.db.prepare("SELECT id FROM runtime_runs WHERE task_run_id=? AND status='RUNNING'").get(run.id) as any;
+          if (runtimeRun) transitionRow(this.db, 'RuntimeRun', 'runtime_runs', runtimeRun.id, 'RUNNING', 'FAILED', 'ended_at=?,error_code=?', [recoveredAt, 'LEASE_EXPIRED']);
           transitionRow(this.db, 'Run', 'task_runs', run.id, 'RUNNING', 'FAILED', 'ended_at=?', [recoveredAt]);
         }
         if (this.db.prepare("SELECT 1 FROM plan_tasks WHERE id=? AND status='RUNNING'").get(lease.task_id)) writeTaskState(this.db, lease.task_id, 'RUNNING', 'READY');

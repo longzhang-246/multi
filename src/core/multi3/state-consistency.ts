@@ -10,6 +10,7 @@ const QUERIES: Record<ObjectType, string> = {
   Run: `SELECT r.id,r.status,p.project_id AS projectId FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id`,
   Review: `SELECT ra.id,ra.status,p.project_id AS projectId FROM reviewer_assignments ra JOIN plan_versions v ON v.id=ra.plan_version_id JOIN plans p ON p.id=v.plan_id`,
   Delivery: `SELECT d.id,d.status,d.project_id AS projectId FROM deliveries d`,
+  RuntimeRun: `SELECT r.id,r.status,p.project_id AS projectId FROM runtime_runs r JOIN task_runs tr ON tr.id=r.task_run_id JOIN plan_tasks t ON t.id=tr.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id`,
 };
 
 export interface ConsistencyIssue {

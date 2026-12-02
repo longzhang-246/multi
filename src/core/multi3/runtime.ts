@@ -4,6 +4,7 @@ import { RuntimeSettingsService } from './settings3';
 import { BudgetService } from './budget';
 import { ModelPricingService } from './pricing';
 import { ExamService } from './governance';
+import { recordObjectState, transitionRow } from './state-machine';
 
 export interface RuntimeRequest {
   taskId: string;
@@ -53,6 +54,7 @@ export class RuntimeExecutor {
     const controller = new AbortController();
     this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')
       .run(runId, taskRunId, runtime.id, runtime.provider ?? null, runtime.model ?? null, 'RUNNING', now());
+    recordObjectState(this.db, 'RuntimeRun', runId, 'RUNNING');
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const result = await Promise.race([
@@ -62,8 +64,7 @@ export class RuntimeExecutor {
         }),
       ]);
       transaction(this.db, () => {
-        const updated = this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=? AND status='RUNNING'").run(JSON.stringify(result), now(), runId);
-        if (updated.changes !== 1) throw new Error('RUNTIME_NOT_RUNNING');
+        transitionRow(this.db, 'RuntimeRun', 'runtime_runs', runId, 'RUNNING', 'COMPLETED', 'ended_at=?,result_json=?', [now(), JSON.stringify(result)]);
       });
       const computedCost = result.costUsd ?? new ModelPricingService(this.db).cost(runtime.provider || 'unknown', runtime.model || 'unknown', result.usage || {}, request.modelVersion || 'unspecified');
       if (reservation && computedCost !== undefined) budget.settle(reservation.reservationId, computedCost);
@@ -71,7 +72,7 @@ export class RuntimeExecutor {
       return result;
     } catch (error) {
       transaction(this.db, () => {
-        this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=? AND status='RUNNING'").run((error as Error).message, now(), runId);
+        transitionRow(this.db, 'RuntimeRun', 'runtime_runs', runId, 'RUNNING', 'FAILED', 'ended_at=?,error_code=?', [now(), (error as Error).message]);
       });
       if (reservation) budget.markUnknown(reservation.reservationId);
       throw error;

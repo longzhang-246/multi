@@ -2,16 +2,17 @@ import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 
-export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery';
+export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery' | 'RuntimeRun';
 export type StateStatus = string;
 
 const TABLE_BY_TYPE: Record<ObjectType, string> = {
   Requirement: 'requirement_versions', Plan: 'plan_versions', Task: 'plan_tasks',
-  Run: 'task_runs', Review: 'reviewer_assignments', Delivery: 'deliveries',
+  Run: 'task_runs', Review: 'reviewer_assignments', Delivery: 'deliveries', RuntimeRun: 'runtime_runs',
 };
 const EXTRA_SET: Record<ObjectType, string[]> = {
   Requirement: [''], Plan: [''], Task: [''], Run: ['ended_at=?'], Review: [''],
   Delivery: ['accepted_by=?,accepted_at=?,accepted_approval_id=?'],
+  RuntimeRun: ['ended_at=?,result_json=?', 'ended_at=?,error_code=?'],
 };
 
 export function transitionRow(db: Multi3Db, type: ObjectType, table: string, id: string, from: string, to: string, extraSet = '', extraParams: any[] = []): void {
@@ -31,6 +32,7 @@ function projectOf(db: Multi3Db, type: ObjectType, id: string): string | null {
     Run: `SELECT p.project_id AS p FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE r.id=?`,
     Review: `SELECT p.project_id AS p FROM reviewer_assignments a JOIN plan_versions v ON v.id=a.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE a.id=?`,
     Delivery: `SELECT project_id AS p FROM deliveries WHERE id=?`,
+    RuntimeRun: `SELECT p.project_id AS p FROM runtime_runs r JOIN task_runs tr ON tr.id=r.task_run_id JOIN plan_tasks t ON t.id=tr.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE r.id=?`,
   };
   return (db.prepare(queries[type]).get(id) as any)?.p ?? null;
 }
@@ -51,7 +53,7 @@ export function recordObjectState(db: Multi3Db, type: ObjectType, id: string, st
 }
 
 const INITIAL: Record<ObjectType, StateStatus> = {
-  Requirement: 'DRAFT', Plan: 'DRAFT', Task: 'PENDING', Run: 'QUEUED', Review: 'PENDING', Delivery: 'NOT_READY',
+  Requirement: 'DRAFT', Plan: 'DRAFT', Task: 'PENDING', Run: 'QUEUED', Review: 'PENDING', Delivery: 'NOT_READY', RuntimeRun: 'QUEUED',
 };
 
 export const STATE_TRANSITIONS: Record<ObjectType, Record<string, string[]>> = {
@@ -61,6 +63,7 @@ export const STATE_TRANSITIONS: Record<ObjectType, Record<string, string[]>> = {
   Run: { QUEUED: ['RUNNING', 'CANCELLED'], RUNNING: ['PAUSED', 'COMPLETED', 'FAILED', 'CANCELLED'], PAUSED: ['RUNNING', 'CANCELLED'], COMPLETED: [], FAILED: [], CANCELLED: [] },
   Review: { PENDING: ['ASSIGNED'], ASSIGNED: ['IN_PROGRESS', 'CANCELLED'], IN_PROGRESS: ['APPROVED', 'CHANGES_REQUESTED', 'CANCELLED'], APPROVED: [], CHANGES_REQUESTED: [], FAILED: [], CANCELLED: [] },
   Delivery: { NOT_READY: ['VERIFYING'], VERIFYING: ['PASSED', 'BLOCKED'], PASSED: ['DELIVERED'], BLOCKED: ['VERIFYING'], DELIVERED: [] },
+  RuntimeRun: { QUEUED: ['RUNNING', 'CANCELLED'], RUNNING: ['COMPLETED', 'FAILED', 'CANCELLED'], COMPLETED: [], FAILED: [], CANCELLED: [] },
 };
 
 export class UnifiedStateMachine {
