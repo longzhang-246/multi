@@ -143,6 +143,31 @@ export class PlanService {
     });
   }
 
+  compare(versionA: string, versionB: string): { added: string[]; removed: string[]; changed: string[]; artifactAdded: string[]; artifactRemoved: string[] } {
+    const a = this.db.prepare('SELECT snapshot_json FROM plan_versions WHERE id=?').get(versionA) as any;
+    const b = this.db.prepare('SELECT snapshot_json FROM plan_versions WHERE id=?').get(versionB) as any;
+    if (!a || !b) throw new Error('PLAN_VERSION_NOT_FOUND');
+    const sa = JSON.parse(a.snapshot_json) as PlanSnapshot;
+    const sb = JSON.parse(b.snapshot_json) as PlanSnapshot;
+    const ma = new Map(sa.tasks.map(t => [t.taskKey, t]));
+    const mb = new Map(sb.tasks.map(t => [t.taskKey, t]));
+    const added = [...mb.keys()].filter(k => !ma.has(k));
+    const removed = [...ma.keys()].filter(k => !mb.has(k));
+    const changed = [...ma.keys()].filter(k => mb.has(k) && canonicalJson(ma.get(k)) !== canonicalJson(mb.get(k)));
+    const aa = new Set(sa.expectedArtifacts.map(x => x.path));
+    const ab = new Set(sb.expectedArtifacts.map(x => x.path));
+    return { added, removed, changed, artifactAdded: [...ab].filter(x => !aa.has(x)), artifactRemoved: [...aa].filter(x => !ab.has(x)) };
+  }
+
+  restoreAsProposal(planId: string, sourceVersionId: string): ProposedPlan {
+    const source = this.db.prepare('SELECT * FROM plan_versions WHERE id=? AND plan_id=?').get(sourceVersionId, planId) as any;
+    if (!source) throw new Error('PLAN_VERSION_NOT_FOUND');
+    const snapshot = JSON.parse(source.snapshot_json) as PlanSnapshot;
+    const proposed = this.propose(planId, snapshot);
+    this.audit.append({ projectId: snapshot.projectId, correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'PLAN_RESTORED_AS_PROPOSAL', targetType: 'PLAN_VERSION', targetId: proposed.planVersionId, beforeHash: source.content_hash, afterHash: proposed.contentHash, result: 'OK' });
+    return proposed;
+  }
+
   createBoss(bossId: string, publicKeyPem: string): void {
     this.db.prepare('INSERT INTO boss_identities (boss_id,public_key_pem,status,created_at) VALUES (?,?,?,?)').run(bossId, publicKeyPem, 'ACTIVE', now());
   }

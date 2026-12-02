@@ -23,6 +23,10 @@
 | M3-032 | IN_PROGRESS | ReviewService | 独立审查/考试/权限；无 Git HEAD 绑定 |
 | M3-041 | IN_PROGRESS | DeliveryService | 真实文件扫描/SHA/大小 |
 | M3-042 | IN_PROGRESS | DeliveryService | 空预期默认 BLOCKED；无 BOSS 签收 |
+| M3-003 | IN_PROGRESS | `schema.ts` + `lifecycle.test.ts` | 需求原文/版本 UPDATE/DELETE 拒绝；Plan 内容不可变 |
+| M3-013 | IN_PROGRESS | `plans.ts` compare/restore | 版本比较、回滚为新提案；无归档 UI |
+| M3-015 | IN_PROGRESS | `state.ts` TaskStateMachine | 状态转移校验、完成需证据；Scheduler 尚未全接线 |
+| M3-030 | IN_PROGRESS | `reservations.ts` FileReservationService | 目录/子文件重叠、大小写/斜杠、Lease、释放审计 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -35,6 +39,8 @@ tasks=0
 delivery=0
 governance=0
 agents=0
+lifecycle=0
+reservations=0
 ```
 
 原始日志：

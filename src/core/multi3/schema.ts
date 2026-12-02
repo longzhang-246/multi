@@ -337,4 +337,24 @@ CREATE TABLE IF NOT EXISTS runtime_runs (
   started_at INTEGER,
   ended_at INTEGER
 );
+
+CREATE TRIGGER IF NOT EXISTS requirement_no_update BEFORE UPDATE ON requirements
+BEGIN SELECT RAISE(ABORT,'REQUIREMENT_IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS requirement_no_delete BEFORE DELETE ON requirements
+BEGIN SELECT RAISE(ABORT,'REQUIREMENT_IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS requirement_version_no_update BEFORE UPDATE ON requirement_versions
+BEGIN SELECT RAISE(ABORT,'REQUIREMENT_VERSION_IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS requirement_version_no_delete BEFORE DELETE ON requirement_versions
+BEGIN SELECT RAISE(ABORT,'REQUIREMENT_VERSION_IMMUTABLE'); END;
+
+CREATE TABLE IF NOT EXISTS file_reservations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  path_norm TEXT NOT NULL,
+  owner_task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  status TEXT NOT NULL CHECK(status IN ('HELD','RELEASED')),
+  lease_expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_reservations_held ON file_reservations(project_id,status,path_norm);
 `;

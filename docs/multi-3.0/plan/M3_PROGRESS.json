@@ -18,7 +18,7 @@
       "id": "M3-003",
       "title": "数据完整性",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
     },
     {
       "id": "M3-004",
@@ -78,7 +78,7 @@
       "id": "M3-013",
       "title": "Plan 版本管理",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
     },
     {
       "id": "M3-014",
@@ -90,7 +90,7 @@
       "id": "M3-015",
       "title": "任务状态机",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
     },
     {
       "id": "M3-016",
@@ -179,8 +179,8 @@
     {
       "id": "M3-030",
       "title": "文件 Reservation",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
     },
     {
       "id": "M3-031",
