@@ -50,7 +50,7 @@ export function sha256(value: string | Buffer): string {
 }
 
 export function transaction<T>(db: Multi3Db, fn: () => T): T {
-  return db.transaction(fn)();
+  return db.transaction(fn).immediate();
 }
 
 export function now(): number {
