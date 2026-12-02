@@ -38,6 +38,8 @@
 | M3-027 | IN_PROGRESS | `git.ts` + reservations | Worktree 隔离基础；无 Worker 接入 |
 | M3-031 | IN_PROGRESS | `git.ts` GitWorktreeService | 创建/提交/diff/移除；无冲突解决 |
 | M3-042 | IN_PROGRESS | `delivery.ts` accept | BOSS 签收 + manifest hash + 审批消费原子化 |
+| M3-004 | IN_PROGRESS | `recovery.ts` StartupRecoveryService | DB/Plan/Lease/Reservation 启动恢复；未接主进程启动 |
+| M3-043 | IN_PROGRESS | `anchor.ts` SignedAnchorStore | 独立 JSONL 锚点、Ed25519 签名、链校验；未接审计写入 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -54,6 +56,7 @@ lifecycle=0
 reservations=0
 approvalExam=0
 git=0
+recoveryAnchor=0
 git=0
 ```
 

@@ -24,7 +24,7 @@
       "id": "M3-004",
       "title": "系统恢复机制",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/recovery.ts,anchor.ts + m3-recovery_anchor-test.log"
     },
     {
       "id": "M3-005",
@@ -258,7 +258,7 @@
       "id": "M3-043",
       "title": "审计中心",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
+      "evidence": "src/core/multi3/recovery.ts,anchor.ts + m3-recovery_anchor-test.log"
     },
     {
       "id": "M3-044",
