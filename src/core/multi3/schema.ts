@@ -357,4 +357,23 @@ CREATE TABLE IF NOT EXISTS file_reservations (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_reservations_held ON file_reservations(project_id,status,path_norm);
+
+CREATE TABLE IF NOT EXISTS migration_batches (
+  id TEXT PRIMARY KEY,
+  source_path TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  status TEXT NOT NULL,
+  dry_run INTEGER NOT NULL,
+  counts_json TEXT NOT NULL,
+  started_at INTEGER NOT NULL,
+  finished_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS migration_records (
+  batch_id TEXT NOT NULL REFERENCES migration_batches(id),
+  entity_type TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  mapped_id TEXT,
+  PRIMARY KEY(batch_id, entity_type, source_id)
+);
 `;
