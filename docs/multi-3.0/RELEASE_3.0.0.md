@@ -3,6 +3,14 @@
 日期：2026-12-02  
 状态：**RC，不可发布**
 
+## Release manifest
+
+`docs/multi-3.0/release/Multi-3.0.0.manifest.json`
+
+manifest hash：`7bf34b2c611719e3b23a8befc3c8bb68b892b14e63b0615c990867dc3a3c91c6`
+
+校验结果：`MSI_NOT_SIGNED`、`RELEASE_BLOCKED`，符合当前未签名状态。
+
 ## 构建
 
 ```text
