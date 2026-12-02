@@ -311,4 +311,30 @@ CREATE TABLE IF NOT EXISTS agent_exams (
   evidence_json TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS agent_availability (
+  agent_id TEXT PRIMARY KEY REFERENCES agents(id),
+  available INTEGER NOT NULL DEFAULT 1,
+  max_load INTEGER NOT NULL DEFAULT 2
+);
+CREATE TABLE IF NOT EXISTS assignment_decisions (
+  id TEXT PRIMARY KEY,
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  reason_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS runtime_runs (
+  id TEXT PRIMARY KEY,
+  task_run_id TEXT NOT NULL REFERENCES task_runs(id),
+  runtime_id TEXT NOT NULL,
+  provider TEXT,
+  model TEXT,
+  status TEXT NOT NULL,
+  result_json TEXT,
+  error_code TEXT,
+  started_at INTEGER,
+  ended_at INTEGER
+);
 `;

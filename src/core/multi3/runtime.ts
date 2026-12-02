@@ -1,0 +1,81 @@
+import crypto from 'node:crypto';
+import { Multi3Db, now, transaction } from './db';
+
+export interface RuntimeRequest {
+  taskId: string;
+  prompt: string;
+  contextFiles?: string[];
+  timeoutMs?: number;
+}
+
+export interface RuntimeResult {
+  text: string;
+  files?: string[];
+  usage?: { inputTokens?: number; outputTokens?: number };
+}
+
+export interface AgentRuntime {
+  readonly id: string;
+  readonly provider?: string;
+  readonly model?: string;
+  run(request: RuntimeRequest, signal: AbortSignal): Promise<RuntimeResult>;
+}
+
+export class ScriptedRuntime implements AgentRuntime {
+  readonly id = 'scripted';
+  readonly provider = 'scripted';
+  readonly model = 'deterministic';
+  constructor(private readonly behavior: 'ok' | 'hang' | 'fail' = 'ok') {}
+  async run(request: RuntimeRequest, signal: AbortSignal): Promise<RuntimeResult> {
+    if (this.behavior === 'fail') throw new Error('SCRIPTED_FAILURE');
+    if (this.behavior === 'hang') await new Promise((_, reject) => { signal.addEventListener('abort', () => reject(new Error('RUNTIME_TIMEOUT')), { once: true }); });
+    return { text: `completed:${request.taskId}` };
+  }
+}
+
+export class RuntimeExecutor {
+  constructor(private readonly db: Multi3Db) {}
+
+  async execute(taskRunId: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> {
+    const timeoutMs = request.timeoutMs ?? 30000;
+    const runId = crypto.randomUUID();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')
+      .run(runId, taskRunId, runtime.id, runtime.provider ?? null, runtime.model ?? null, 'RUNNING', now());
+    try {
+      const result = await Promise.race([
+        runtime.run(request, controller.signal),
+        new Promise<RuntimeResult>((_, reject) => {
+          controller.signal.addEventListener('abort', () => reject(new Error('RUNTIME_TIMEOUT')), { once: true });
+        }),
+      ]);
+      transaction(this.db, () => {
+        this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=?").run(JSON.stringify(result), now(), runId);
+      });
+      return result;
+    } catch (error) {
+      transaction(this.db, () => {
+        this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=?").run((error as Error).message, now(), runId);
+      });
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export class OutboxPublisher {
+  constructor(private readonly db: Multi3Db) {}
+
+  publish(handler: (row: any) => void): number {
+    return transaction(this.db, () => {
+      const rows = this.db.prepare('SELECT * FROM outbox WHERE published_at IS NULL ORDER BY created_at ASC LIMIT 100').all() as any[];
+      for (const row of rows) {
+        handler(row);
+        this.db.prepare('UPDATE outbox SET published_at=? WHERE id=? AND published_at IS NULL').run(now(), row.id);
+      }
+      return rows.length;
+    });
+  }
+}

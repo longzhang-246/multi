@@ -35,6 +35,7 @@ export class ProgressService {
 
   compute(planVersionId: string): ProgressView {
     const tasks = this.db.prepare('SELECT id,task_key,status FROM plan_tasks WHERE plan_version_id=? ORDER BY task_key').all(planVersionId) as any[];
+    if (!tasks.length) return { planVersionId, total: 0, completed: 0, running: 0, blocked: 0, criticalPath: [], criticalCompleted: 0, percent: 0, nextReady: [] };
     const byId = new Map(tasks.map(t => [t.id, t]));
     const deps = new Map<string, string[]>();
     for (const t of tasks) deps.set(t.id, []);
