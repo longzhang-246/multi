@@ -73,7 +73,7 @@ export class Multi3Api {
       if (method === 'GET' && progress) return { status: 200, body: this.ctx.progress.compute(decodeURIComponent(progress[1])) };
       const plan = /^\/api\/v3\/plans\/([^/]+)$/.exec(pathname);
       if (method === 'GET' && plan) {
-        const row = this.ctx.db.prepare('SELECT id,plan_id,version,content_hash,snapshot_json,status,created_at FROM plan_versions WHERE id=?').get(decodeURIComponent(plan[1])) as any;
+        const row = this.ctx.db.prepare('SELECT v.id,v.plan_id,p.project_id,v.version,v.content_hash,v.snapshot_json,v.status,v.created_at FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(decodeURIComponent(plan[1])) as any;
         if (!row) return { status: 404, body: { error: 'PLAN_NOT_FOUND' } };
         return { status: 200, body: { ...row, snapshot: JSON.parse(row.snapshot_json) } };
       }

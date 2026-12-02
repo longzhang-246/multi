@@ -69,7 +69,7 @@
 | M3-038 | IN_PROGRESS | `operations.ts` AgentPanelService | 当前任务/最后 Runtime 状态 |
 | M3-052 | IN_PROGRESS | `e2e.test.ts` | 需求→Plan→审批→Worker→审查→交付全链；Scripted Runtime，非真实 AI |
 | M3-054 | IN_PROGRESS | `requirements.ts`/`plans.ts`/`api.ts` | 需求冻结、Plan 激活、变更审批 API；无独立确认 UI |
-| M3-040 | IN_PROGRESS | `preview.ts` | 安全预览路径/大小/MIME；未接 HTTP 预览路由 |
+| M3-040 | IN_PROGRESS | `preview.ts` + `/api/v3/.../preview` | 安全预览路径/大小/MIME + HTTP 路由；未接 iframe UI |
 | M3-049 | IN_PROGRESS | `multi3.html` | 激活确认/预览入口；未覆盖全部操作 |
 | M3-053 | IN_PROGRESS | `RELEASE_3.0.0.md` + release manifest + `update.ts` | MSI/回归/manifest；签名更新、文件级升级回滚模拟；未做 MSI per-user 安装 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |

@@ -833,6 +833,18 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     const pathname = url.pathname;
 
     try {
+      const m3Preview = /^\/api\/v3\/projects\/([^/]+)\/preview\/(.+)$/.exec(pathname);
+      if (req.method === 'GET' && m3Preview) {
+        const principal = auth.verify(extractToken(req.headers));
+        if (auth.enabled && !principal) return writeJson(res, 401, { error: 'unauthorized' });
+        try {
+          const preview = multi3.preview.resolve(decodeURIComponent(m3Preview[1]), decodeURIComponent(m3Preview[2]));
+          res.writeHead(200, { 'content-type': preview.mime, 'content-length': preview.size, 'cache-control': 'no-store' });
+          return res.end(preview.content);
+        } catch (error) {
+          return writeJson(res, 404, { error: (error as Error).message });
+        }
+      }
       if (pathname.startsWith('/api/v3/')) {
         const principal = auth.verify(extractToken(req.headers));
         if (auth.enabled && !principal) return writeJson(res, 401, { error: 'unauthorized' });
