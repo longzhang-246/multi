@@ -80,6 +80,10 @@ export class Multi3Api {
         const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
         return { status: 201, body: { ok: true, projectId: id } };
       }
+      const team = /^\/api\/v3\/projects\/([^/]+)\/team$/.exec(pathname);
+      if (method === 'GET' && team) return { status: 200, body: { agents: this.ctx.projects.team(decodeURIComponent(team[1])) } };
+      const results = /^\/api\/v3\/projects\/([^/]+)\/results$/.exec(pathname);
+      if (method === 'GET' && results) return { status: 200, body: { results: this.ctx.projects.results(decodeURIComponent(results[1])) } };
       const workbench = /^\/api\/v3\/projects\/([^/]+)\/workbench$/.exec(pathname);
       if (method === 'GET' && workbench) return { status: 200, body: { ok: true, ...this.ctx.projects.workbench(decodeURIComponent(workbench[1])) } };
       const projectAction = /^\/api\/v3\/projects\/([^/]+)\/actions\/(pause|resume|close)$/.exec(pathname);

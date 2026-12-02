@@ -53,6 +53,23 @@ export class ProjectService {
     });
   }
 
+  team(projectId: string): any[] {
+    return this.db.prepare(`SELECT a.id,a.name,a.role,a.exam_status AS examStatus,a.permissions_json AS permissions,
+      p.provider,p.model,p.model_version AS modelVersion,p.role AS profileRole,p.exam_status AS profileExamStatus,
+      (SELECT COUNT(*) FROM task_runs r WHERE r.developer_agent_id=a.id) AS runs,
+      (SELECT status FROM task_runs r WHERE r.developer_agent_id=a.id ORDER BY started_at DESC LIMIT 1) AS lastRunStatus
+      FROM project_agents pa JOIN agents a ON a.id=pa.agent_id
+      LEFT JOIN agent_profiles p ON p.agent_id=a.id
+      WHERE pa.project_id=? ORDER BY a.id`).all(projectId).map((r: any) => ({ ...r, permissions: JSON.parse(r.permissions || '[]') }));
+  }
+
+  results(projectId: string): any[] {
+    const rows = this.db.prepare(`SELECT d.id,d.plan_version_id AS planVersionId,d.status,d.accepted_by AS acceptedBy,d.accepted_at AS acceptedAt,
+      (SELECT COUNT(*) FROM actual_artifacts a WHERE a.delivery_id=d.id) AS artifactCount
+      FROM deliveries d WHERE d.project_id=? ORDER BY d.id DESC`).all(projectId) as any[];
+    return rows.map(r => ({ ...r, artifacts: this.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all(r.id) }));
+  }
+
   workbench(projectId: string): any {
     const project = this.get(projectId);
     if (!project) throw new Error('PROJECT_NOT_FOUND');

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我的成果 · Multi 3.0</title>
+<style>
+:root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--bad:#b42318;--warn:#b54708}
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1180px;margin:0 auto;padding:28px}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
+select,button{font:inherit}select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:320px}.btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.btn.secondary{background:#eef3ff;color:var(--accent)}
+.delivery{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.files{margin-top:10px;display:grid;gap:8px}.file{border-top:1px solid var(--line);padding-top:8px;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.bad{background:#fff0ee;color:var(--bad)}.pill.warn{background:#fff4e5;color:var(--warn)}
+code{background:#f4f6fa;border-radius:6px;padding:2px 6px}.error{color:var(--bad);white-space:pre-wrap;margin-top:8px}
+</style></head><body><main class="wrap">
+<header class="head"><div><h1>我的成果</h1><p class="muted">真实交付记录、文件、SHA-256 和验收状态；不展示演示数据。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
+<section class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted">项目</label><select id="project"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button><span id="status" class="muted"></span></div><div id="error" class="error"></div></section>
+<section class="card"><b>交付记录</b><div id="list" class="muted" style="margin-top:10px">加载中…</div></section>
+</main><script>
+(() => {const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p){const r=await fetch(p,{cache:'no-store'});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
+function pill(s){return s==='DELIVERED'?'ok':s==='BLOCKED'||s==='FAILED'?'bad':'warn';}
+async function projects(){const b=await api('/api/v3/projects');$('project').innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">没有项目</option>';if($('project').value)await load();}
+async function load(){try{$('error').textContent='';const pid=$('project').value;if(!pid)return;const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/results`);$('status').textContent=`${b.results.length} 条交付记录`;if(!b.results.length){$('list').innerHTML='<div class="ui-empty">还没有交付记录。完成 Worker、测试、审查和交付扫描后才会出现。</div>';return;}
+$('list').innerHTML=b.results.map(d=>`<div class="delivery"><div class="row"><div><b>交付 ${esc(d.id)}</b><div class="muted">Plan ${esc(d.planVersionId)} · ${d.artifactCount} 个文件</div></div><span class="pill ${pill(d.status)}">${esc(d.status)}</span></div><div class="files">${(d.artifacts||[]).map(f=>`<div class="file"><span>${esc(f.path)} <span class="muted">(${f.size} bytes)</span><br><code>${esc(f.sha256)}</code></span><a class="btn secondary" href="/api/v3/projects/${encodeURIComponent(pid)}/preview/${encodeURIComponent(f.path)}">下载/预览</a></div>`).join('')||'<div class="muted">没有实际文件</div>'}</div></div>`).join('');}catch(e){$('error').textContent=e.message;}}
+$('project').addEventListener('change',load);$('refresh').addEventListener('click',projects);projects().catch(e=>$('error').textContent=e.message);})();
+</script></body></html>
