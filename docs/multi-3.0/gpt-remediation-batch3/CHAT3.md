@@ -37,6 +37,13 @@ chat_dispatches
 
 消息 API 直接读 SQLite，不是前端假数据。
 
+## Plan/Task 绑定
+
+- 新增 `POST /api/v3/dispatches/:id/bind`。
+- 校验 Plan Version ACTIVE、Task 属于同一项目、Task 负责人等于 requested Agent。
+- `complete` 前再次检查绑定 Plan 仍 ACTIVE。
+- `chat-routes.test` 验证绑定 taskId 落库。
+
 ## 未完成
 
 - 真实 Provider 发言：未授权，未调用。

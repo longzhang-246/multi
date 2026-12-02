@@ -53,12 +53,33 @@ export class ChatService {
     });
   }
 
+  bindToTask(dispatchId: string, planVersionId: string, taskId: string, projectId: string): void {
+    transaction(this.db, () => {
+      const dispatch = this.db.prepare('SELECT * FROM chat_dispatches WHERE id=?').get(dispatchId) as any;
+      if (!dispatch) throw new Error('DISPATCH_NOT_FOUND');
+      if (dispatch.plan_task_id) throw new Error('DISPATCH_ALREADY_BOUND');
+      const task = this.db.prepare(`SELECT t.id,t.plan_version_id,t.owner_agent_id,p.project_id,v.status
+        FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id
+        WHERE t.id=? AND t.plan_version_id=?`).get(taskId, planVersionId) as any;
+      if (!task) throw new Error('PLAN_TASK_NOT_FOUND');
+      if (task.project_id !== projectId) throw new Error('DISPATCH_PROJECT_MISMATCH');
+      if (task.status !== 'ACTIVE') throw new Error('PLAN_NOT_ACTIVE');
+      if (task.owner_agent_id !== dispatch.requested_agent_id) throw new Error('DISPATCH_OWNER_MISMATCH');
+      this.db.prepare('UPDATE chat_dispatches SET plan_version_id=?,plan_task_id=? WHERE id=?').run(planVersionId, taskId, dispatchId);
+      this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'DISPATCH_BOUND_TO_TASK', targetType: 'DISPATCH', targetId: dispatchId, afterHash: taskId, result: 'OK' });
+    });
+  }
+
   complete(dispatchId: string, actualAgentId: string, provider: string, model: string, content: string): { replyId: string } {
     return transaction(this.db, () => {
       const dispatch = this.db.prepare('SELECT * FROM chat_dispatches WHERE id=?').get(dispatchId) as any;
       if (!dispatch) throw new Error('DISPATCH_NOT_FOUND');
       if (dispatch.status !== 'PENDING') throw new Error('DISPATCH_NOT_PENDING');
       if (actualAgentId !== dispatch.requested_agent_id) throw new Error('SILENT_FALLBACK_FORBIDDEN');
+      if (dispatch.plan_task_id) {
+        const task = this.db.prepare(`SELECT t.status,v.status AS planStatus,t.owner_agent_id FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id WHERE t.id=?`).get(dispatch.plan_task_id) as any;
+        if (!task || task.planStatus !== 'ACTIVE' || task.owner_agent_id !== dispatch.requested_agent_id) throw new Error('DISPATCH_BINDING_INVALID');
+      }
       const message = this.db.prepare('SELECT * FROM chat_messages WHERE id=?').get(dispatch.message_id) as any;
       const replyId = crypto.randomUUID();
       this.db.prepare('INSERT INTO chat_messages (id,conversation_id,sender_type,sender_id,content,mentioned_agent_ids_json,request_id,created_at) VALUES (?,?,?,?,?,?,?,?)')

@@ -78,9 +78,8 @@ export class UnifiedStateMachine {
       if (current.status === to) throw new Error('STATE_UNCHANGED');
       const allowed = STATE_TRANSITIONS[objectType]?.[current.status] || [];
       if (!allowed.includes(to)) throw new Error(`ILLEGAL_STATE_TRANSITION:${objectType}:${current.status}->${to}`);
-      const version = current.version + 1;
-      this.db.prepare('INSERT INTO state_registry (object_type,object_id,status,version,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(object_type,object_id) DO UPDATE SET status=excluded.status,version=excluded.version,updated_at=excluded.updated_at')
-        .run(objectType, objectId, to, version, now());
+      recordObjectState(this.db, objectType, objectId, to);
+      const version = (this.db.prepare('SELECT version FROM state_registry WHERE object_type=? AND object_id=?').get(objectType, objectId) as any).version;
       this.audit.append({ correlationId: crypto.randomUUID(), actorType: options.actorId ? 'AI' : 'SYSTEM', actorId: options.actorId, action: 'STATE_TRANSITION', targetType: objectType, targetId: objectId, beforeHash: current.status, afterHash: to, result: 'OK' });
       return { status: to, version };
     });

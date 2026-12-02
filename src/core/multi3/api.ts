@@ -94,6 +94,12 @@ export class Multi3Api {
         const result = this.ctx.chat.send({ conversationId: decodeURIComponent(messages[1]), senderType: 'USER', senderId: String(req.actor?.id || 'boss'), content: String(req.body?.content || ''), mentionedAgentIds: Array.isArray(req.body?.mentionedAgentIds) ? req.body.mentionedAgentIds.map(String) : [], requestId: String(req.body?.requestId || '') });
         return { status: 201, body: { ok: true, ...result } };
       }
+      const dispatchBind = /^\/api\/v3\/dispatches\/([^/]+)\/bind$/.exec(pathname);
+      if (method === 'POST' && dispatchBind) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.chat.bindToTask(decodeURIComponent(dispatchBind[1]), String(req.body?.planVersionId || ''), String(req.body?.taskId || ''), String(req.body?.projectId || ''));
+        return { status: 200, body: { ok: true } };
+      }
       const dispatches = /^\/api\/v3\/conversations\/([^/]+)\/dispatches$/.exec(pathname);
       if (method === 'GET' && dispatches) return { status: 200, body: { dispatches: this.ctx.chat.dispatches(decodeURIComponent(dispatches[1])) } };
       const dispatchComplete = /^\/api\/v3\/dispatches\/([^/]+)\/complete$/.exec(pathname);

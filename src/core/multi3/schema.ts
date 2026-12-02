@@ -453,6 +453,8 @@ CREATE TABLE IF NOT EXISTS chat_dispatches (
   id TEXT PRIMARY KEY,
   message_id TEXT NOT NULL REFERENCES chat_messages(id),
   requested_agent_id TEXT NOT NULL,
+  plan_version_id TEXT REFERENCES plan_versions(id),
+  plan_task_id TEXT REFERENCES plan_tasks(id),
   actual_agent_id TEXT,
   provider TEXT,
   model TEXT,
