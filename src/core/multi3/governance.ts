@@ -55,6 +55,15 @@ export class ExamService {
     });
   }
 
+  assertRuntimeIdentity(taskRunId: string, identity: { provider?: string; model?: string; modelVersion?: string }): void {
+    const row = this.db.prepare('SELECT r.developer_agent_id AS agentId,c.credential_id AS credentialId FROM task_runs r JOIN task_run_credentials c ON c.task_run_id=r.id WHERE r.id=?').get(taskRunId) as any;
+    if (!row) return;
+    const credential = this.verify(row.credentialId, { agentId: row.agentId });
+    if (credential.provider !== 'unspecified' && identity.provider && credential.provider !== identity.provider) throw new Error('MODEL_IDENTITY_MISMATCH:provider');
+    if (credential.model !== 'unspecified' && identity.model && credential.model !== identity.model) throw new Error('MODEL_IDENTITY_MISMATCH:model');
+    if (credential.model_version !== 'unspecified' && identity.modelVersion && credential.model_version !== identity.modelVersion) throw new Error('MODEL_IDENTITY_MISMATCH:version');
+  }
+
   revoke(credentialId: string): void {
     this.db.prepare('UPDATE exam_credentials SET revoked=1 WHERE credential_id=?').run(credentialId);
     this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'EXAM_CREDENTIAL_REVOKED', targetType: 'EXAM_CREDENTIAL', targetId: credentialId, result: 'OK' });

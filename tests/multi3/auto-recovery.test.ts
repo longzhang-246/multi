@@ -23,7 +23,7 @@ async function main() {
   db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PENDING','[]')").run();
   db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
   const profileAudit = new AuditLog(db, path.join(root, 'profile-anchor.json'));
-  const credentialId = new ExamService(db, profileAudit).record('dev', 'developer', 90, {}, { provider: 'scripted', model: 'auto', modelVersion: 'v1' }).credentialId!;
+  const credentialId = new ExamService(db, profileAudit).record('dev', 'developer', 90, {}, { provider: 'scripted', model: 'deterministic', modelVersion: 'v1' }).credentialId!;
   new AgentProfileService(db, profileAudit).save({ agentId: 'dev', credentialId });
   db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','dev','[]','[]','RUNNING')").run();
   db.prepare("INSERT INTO task_leases VALUES ('t','dead-worker',1,?)").run(Date.now() - 500);

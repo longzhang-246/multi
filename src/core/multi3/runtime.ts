@@ -3,6 +3,7 @@ import { Multi3Db, now, transaction } from './db';
 import { RuntimeSettingsService } from './settings3';
 import { BudgetService } from './budget';
 import { ModelPricingService } from './pricing';
+import { ExamService } from './governance';
 
 export interface RuntimeRequest {
   taskId: string;
@@ -45,6 +46,7 @@ export class RuntimeExecutor {
   async execute(taskRunId: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> {
     const timeoutMs = request.timeoutMs ?? new RuntimeSettingsService(this.db).get().timeoutMs;
     const runId = crypto.randomUUID();
+    new ExamService(this.db, { append: () => {} } as any).assertRuntimeIdentity(taskRunId, { provider: runtime.provider, model: runtime.model, modelVersion: request.modelVersion });
     const budget = new BudgetService(this.db);
     let reservation: { reservationId: string; projectId: string } | undefined;
     if (request.estimatedUsd && request.estimatedUsd > 0) reservation = budget.reserveForTask(taskRunId, request.estimatedUsd);
