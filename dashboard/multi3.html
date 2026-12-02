@@ -52,6 +52,8 @@
     <div class="m3-row">
       <input id="planId" class="m3-input" placeholder="输入 Plan Version ID，例如 plan-1:v1">
       <button id="load" class="m3-btn">加载路线图</button>
+      <input id="approvalId" class="m3-input" placeholder="BOSS 审批 ID" style="max-width:220px">
+      <button id="approve" class="m3-btn secondary" disabled>审批 Plan</button>
       <button id="activate" class="m3-btn secondary" disabled>激活已批准 Plan</button>
       <a class="m3-btn secondary" href="/preview.html" target="_blank" rel="noopener">打开成品预览</a>
     </div>
@@ -127,6 +129,7 @@
     $('planMeta').textContent = `${p.id} · v${p.version} · ${p.content_hash.slice(0,12)}…`;
     $('planStatus').textContent = p.status; $('planStatus').className = 'm3-status ' + statusClass(p.status);
     $('activate').disabled = p.status !== 'APPROVED';
+    $('approve').disabled = p.status !== 'PROPOSED';
     $('progressBar').style.width = `${g.percent || 0}%`;
     $('progressText').textContent = `${g.percent || 0}% 关键路径完成 · ${g.completed}/${g.total} 任务完成`;
     $('kTotal').textContent = g.total; $('kDone').textContent = g.completed;
@@ -143,6 +146,14 @@
     catch (error) { showError(error); }
   }
   $('load').addEventListener('click', load);
+  $('approve').addEventListener('click', async () => {
+    if (!state.plan) return;
+    const approvalId = $('approvalId').value.trim();
+    if (!approvalId) return showError('请输入 BOSS 审批 ID');
+    if (!confirm('确认提交该审批 ID 批准这个 Plan？')) return;
+    try { await api('/api/v3/plans/' + encodeURIComponent(state.plan.id) + '/approve', { method: 'POST', body: JSON.stringify({ approvalId }) }); await load(); }
+    catch (error) { showError(error); }
+  });
   $('activate').addEventListener('click', activate);
   $('planId').addEventListener('keydown', (event) => { if (event.key === 'Enter') load(); });
   const fromUrl = new URLSearchParams(location.search).get('plan');

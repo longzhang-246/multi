@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的项目 · Multi 3.0</title>
+<style>
+  :root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--warn:#b54708;--bad:#b42318}
+  *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
+  input,textarea,button{font:inherit}input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}textarea{min-height:80px;resize:vertical}
+  .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form .wide{grid-column:1/-1}.btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.btn.secondary{background:#eef3ff;color:var(--accent)}.btn.danger{background:#fff0ee;color:var(--bad)}
+  .project{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.project:last-child{border-bottom:0}.name{font-size:16px;font-weight:700}.actions{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.warn{background:#fff4e5;color:var(--warn)}.pill.bad{background:#fff0ee;color:var(--bad)}
+  .error{color:var(--bad);white-space:pre-wrap;margin-top:8px}@media(max-width:800px){.form{grid-template-columns:1fr}.project{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head"><div><h1>我的项目</h1><p class="muted">创建项目、编辑、暂停、恢复和关闭。所有操作写入真实数据库。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
+  <section class="card">
+    <b>新建项目</b>
+    <div class="form" style="margin-top:12px">
+      <input id="name" placeholder="项目名称">
+      <input id="root" placeholder="项目目录，例如 E:\projects\demo">
+      <textarea id="desc" class="wide" placeholder="项目说明"></textarea>
+      <div class="wide"><button id="create" class="btn">创建项目</button></div>
+    </div>
+    <div id="error" class="error"></div>
+  </section>
+  <section class="card"><div style="display:flex;justify-content:space-between"><b>项目列表</b><button id="refresh" class="btn secondary">刷新</button></div><div id="list" class="muted" style="margin-top:8px">加载中…</div></section>
+</main>
+<script>
+(() => {
+  const $=id=>document.getElementById(id); const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function api(path,options={}){const r=await fetch(path,{cache:'no-store',...options,headers:{'content-type':'application/json',...(options.headers||{})}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
+  const pill=s=>s==='ACTIVE'?'ok':s==='CLOSED'?'bad':'warn';
+  async function list(){try{const b=await api('/api/v3/projects');$('list').innerHTML=b.projects.length?b.projects.map(p=>`<div class="project"><div><div class="name">${esc(p.name)} <span class="pill ${pill(p.status)}">${esc(p.status||'ACTIVE')}</span></div><div class="muted">${esc(p.description||'—')} · ${esc(p.root_path)} · ${p.tasks} 任务</div></div><div class="actions"><a class="btn secondary" href="/workbench.html">工作台</a><button class="btn secondary" data-edit="${esc(p.id)}">编辑</button><button class="btn secondary" data-pause="${esc(p.id)}">暂停</button><button class="btn secondary" data-resume="${esc(p.id)}">恢复</button><button class="btn danger" data-close="${esc(p.id)}">关闭</button></div></div>`).join(''):'<div class="muted">还没有项目。</div>';}catch(e){$('error').textContent=e.message;}}
+  async function create(){try{$('error').textContent='';const b=await api('/api/v3/projects',{method:'POST',body:JSON.stringify({name:$('name').value,rootPath:$('root').value,description:$('desc').value})});$('name').value='';$('root').value='';$('desc').value='';await list();}catch(e){$('error').textContent=e.message;}}
+  async function action(id,act){if(act==='close'&&!confirm('确认关闭项目？关闭后不再出现在活动项目。'))return;try{await api(`/api/v3/projects/${encodeURIComponent(id)}/actions/${act}`,{method:'POST',body:'{}'});await list();}catch(e){$('error').textContent=e.message;}}
+  async function edit(id){const name=prompt('新项目名称');if(!name)return;const desc=prompt('新项目说明')||'';try{await api(`/api/v3/projects/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({name,description:desc})});await list();}catch(e){$('error').textContent=e.message;}}
+  document.addEventListener('click',e=>{const t=e.target;if(t.dataset.edit)edit(t.dataset.edit);else if(t.dataset.pause)action(t.dataset.pause,'pause');else if(t.dataset.resume)action(t.dataset.resume,'resume');else if(t.dataset.close)action(t.dataset.close,'close');});
+  $('create').addEventListener('click',create);$('refresh').addEventListener('click',list);list();
+})();
+</script>
+</body>
+</html>

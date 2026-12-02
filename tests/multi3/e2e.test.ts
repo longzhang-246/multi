@@ -62,6 +62,11 @@ async function main() {
   ctx.delivery.accept(delivery.deliveryId, 'ap-delivery');
   const final = ctx.db.prepare('SELECT status FROM deliveries WHERE id=?').get(delivery.deliveryId) as any;
   assert.equal(final.status, 'DELIVERED');
-  console.log(JSON.stringify({ ok: true, plan: proposed.planVersionId, tasks: ['COMPLETED', 'COMPLETED'], review: 'APPROVED', delivery: final.status, audit: ctx.audit.verify().ok }, null, 2));
+  const trace = ctx.trace.traceDelivery(delivery.deliveryId);
+  assert.equal(trace.delivery.status, 'DELIVERED');
+  assert.equal(trace.artifacts.length, 1);
+  assert.equal(trace.tasks.length, 2);
+  assert.equal(trace.reviews.some((r: any) => r.decision === 'APPROVED'), true);
+  console.log(JSON.stringify({ ok: true, traceArtifacts: trace.artifacts.length, traceTasks: trace.tasks.length, plan: proposed.planVersionId, tasks: ['COMPLETED', 'COMPLETED'], review: 'APPROVED', delivery: final.status, audit: ctx.audit.verify().ok }, null, 2));
 }
 main().catch(error => { console.error(error); process.exit(1); });

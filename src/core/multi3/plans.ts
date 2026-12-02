@@ -16,7 +16,7 @@ export interface PlanSnapshot {
   requirementVersionId: string;
   goal: string;
   tasks: PlanTaskInput[];
-  expectedArtifacts: Array<{ path: string; required?: boolean; minSize?: number }>;
+  expectedArtifacts: Array<{ path: string; required?: boolean; minSize?: number; sha256?: string }>;
 }
 
 export interface ProposedPlan {
@@ -80,8 +80,8 @@ export class PlanService {
         }
       }
       for (const artifact of snapshot.expectedArtifacts) {
-        this.db.prepare('INSERT INTO expected_artifacts (id,plan_version_id,path,required,min_size) VALUES (?,?,?,?,?)')
-          .run(`${planVersionId}:${artifact.path}`, planVersionId, artifact.path, artifact.required === false ? 0 : 1, artifact.minSize ?? 1);
+        this.db.prepare('INSERT INTO expected_artifacts (id,plan_version_id,path,required,min_size,sha256) VALUES (?,?,?,?,?,?)')
+          .run(`${planVersionId}:${artifact.path}`, planVersionId, artifact.path, artifact.required === false ? 0 : 1, artifact.minSize ?? 1, artifact.sha256 ?? null);
       }
       this.audit.append({ projectId: snapshot.projectId, correlationId: crypto.randomUUID(), actorType: 'AI', action: 'PLAN_PROPOSED', targetType: 'PLAN_VERSION', targetId: planVersionId, afterHash: contentHash, result: 'OK' });
       return { planId, planVersionId, version, contentHash, snapshot };

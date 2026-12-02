@@ -39,8 +39,8 @@
 
   const NAV = [
     { group: '主导航' },
-    { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
-    { href: '/task-center.html', label: '我的项目', icon: 'provider' },
+    { href: '/workbench.html', label: '工作台', icon: 'home', match: ['/workbench.html', '/'] },
+    { href: '/projects.html', label: '我的项目', icon: 'provider' },
     { href: '/group-chat.html?mode=chat', label: 'AI 群聊', icon: 'provider' },
     { href: '/team-center.html', label: 'AI 团队', icon: 'provider' },
     { href: '/release-center.html', label: '我的成果', icon: 'preview' },

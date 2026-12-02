@@ -60,6 +60,32 @@ export class Multi3Api {
         this.ctx.requirements.reject(decodeURIComponent(changeReject[1]), String(req.actor.id), String(req.body?.reason || 'rejected'));
         return { status: 200, body: { ok: true, status: 'REJECTED' } };
       }
+      if (method === 'GET' && pathname === '/api/v3/projects') return { status: 200, body: { projects: this.ctx.projects.list() } };
+      if (method === 'POST' && pathname === '/api/v3/projects') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.name || !req.body?.rootPath) return { status: 400, body: { error: 'NAME_AND_ROOT_REQUIRED' } };
+        const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
+        return { status: 201, body: { ok: true, projectId: id } };
+      }
+      const workbench = /^\/api\/v3\/projects\/([^/]+)\/workbench$/.exec(pathname);
+      if (method === 'GET' && workbench) return { status: 200, body: { ok: true, ...this.ctx.projects.workbench(decodeURIComponent(workbench[1])) } };
+      const projectAction = /^\/api\/v3\/projects\/([^/]+)\/actions\/(pause|resume|close)$/.exec(pathname);
+      if (method === 'POST' && projectAction) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const status = projectAction[2] === 'pause' ? 'PAUSED' : projectAction[2] === 'resume' ? 'ACTIVE' : 'CLOSED';
+        this.ctx.projects.setStatus(decodeURIComponent(projectAction[1]), status as any);
+        return { status: 200, body: { ok: true, status } };
+      }
+      const projectOne = /^\/api\/v3\/projects\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && projectOne) {
+        const project = this.ctx.projects.get(decodeURIComponent(projectOne[1]));
+        return project ? { status: 200, body: project } : { status: 404, body: { error: 'PROJECT_NOT_FOUND' } };
+      }
+      if (method === 'PATCH' && projectOne) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.projects.update(decodeURIComponent(projectOne[1]), { name: req.body?.name, description: req.body?.description });
+        return { status: 200, body: { ok: true } };
+      }
       const agents = /^\/api\/v3\/projects\/([^/]+)\/agents$/.exec(pathname);
       if (method === 'GET' && agents) return { status: 200, body: { agents: this.ctx.panel.snapshot() } };
       const defects = /^\/api\/v3\/projects\/([^/]+)\/defects$/.exec(pathname);
@@ -67,6 +93,8 @@ export class Multi3Api {
         const id = this.ctx.defects.open(decodeURIComponent(defects[1]), String(req.body.title), String(req.body.severity || 'P2'), String(req.actor?.id || 'unknown'), req.body.taskId ? String(req.body.taskId) : undefined);
         return { status: 201, body: { ok: true, defectId: id, status: 'OPEN' } };
       }
+      const trace = /^\/api\/v3\/deliveries\/([^/]+)\/trace$/.exec(pathname);
+      if (method === 'GET' && trace) return { status: 200, body: this.ctx.trace.traceDelivery(decodeURIComponent(trace[1])) };
       const roadmap = /^\/api\/v3\/plans\/([^/]+)\/roadmap$/.exec(pathname);
       if (method === 'GET' && roadmap) return { status: 200, body: this.ctx.roadmap.get(decodeURIComponent(roadmap[1])) };
       const progress = /^\/api\/v3\/plans\/([^/]+)\/progress$/.exec(pathname);

@@ -14,7 +14,7 @@ export interface ScannedArtifact {
 export class DeliveryService {
   constructor(private readonly db: Multi3Db, private readonly audit: AuditLog, private readonly approvals: ApprovalCenter) {}
 
-  scan(root: string, expected: Array<{ path: string; required: number; min_size: number }>): { files: ScannedArtifact[]; issues: string[] } {
+  scan(root: string, expected: Array<{ path: string; required: number; min_size: number; sha256?: string | null }>): { files: ScannedArtifact[]; issues: string[] } {
     const rootResolved = fs.realpathSync(root);
     const files: ScannedArtifact[] = [];
     const issues: string[] = [];
@@ -37,13 +37,15 @@ export class DeliveryService {
       const stat = fs.statSync(real);
       if (!stat.isFile()) { issues.push(`NOT_FILE:${item.path}`); continue; }
       if (stat.size < item.min_size) issues.push(`TOO_SMALL:${item.path}`);
-      files.push({ path: item.path, size: stat.size, sha256: sha256(fs.readFileSync(real)) });
+      const digest = sha256(fs.readFileSync(real));
+      if (item.sha256 && item.sha256 !== digest) issues.push(`HASH_MISMATCH:${item.path}`);
+      files.push({ path: item.path, size: stat.size, sha256: digest });
     }
     return { files, issues };
   }
 
   verify(planVersionId: string, projectId: string, root: string): { deliveryId: string; status: 'PASSED' | 'BLOCKED'; issues: string[] } {
-    const expected = this.db.prepare('SELECT path,required,min_size FROM expected_artifacts WHERE plan_version_id=? ORDER BY path').all(planVersionId) as any[];
+    const expected = this.db.prepare('SELECT path,required,min_size,sha256 FROM expected_artifacts WHERE plan_version_id=? ORDER BY path').all(planVersionId) as any[];
     const deliveryId = crypto.randomUUID();
     if (expected.length === 0) {
       transaction(this.db, () => {
@@ -76,7 +78,7 @@ export class DeliveryService {
       if (!artifacts.length) throw new Error('DELIVERY_NO_ARTIFACTS');
       const manifestHash = sha256(canonicalJson(artifacts));
       this.approvals.consume(approvalId, { targetType: 'DELIVERY', targetId: deliveryId, targetHash: manifestHash, purpose: 'DELIVERY_ACCEPTANCE' }, (boss) => {
-        this.db.prepare("UPDATE deliveries SET status='DELIVERED',accepted_by=?,accepted_at=? WHERE id=?").run(boss.boss_id, now(), deliveryId);
+        this.db.prepare("UPDATE deliveries SET status='DELIVERED',accepted_by=?,accepted_at=?,accepted_approval_id=? WHERE id=?").run(boss.boss_id, now(), approvalId, deliveryId);
         this.audit.append({ projectId: delivery.project_id, correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'DELIVERY_ACCEPTED', targetType: 'DELIVERY', targetId: deliveryId, afterHash: manifestHash, result: 'OK' });
       });
     });

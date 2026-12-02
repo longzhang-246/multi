@@ -1,0 +1,71 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { AuditLog } from './audit';
+import { Multi3Db, now, transaction } from './db';
+import { ProgressService } from './governance';
+import { AgentPanelService } from './operations';
+import { RoadmapService } from './roadmap';
+
+export class ProjectService {
+  constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
+
+  create(name: string, rootPath: string, description = ''): string {
+    if (!name.trim()) throw new Error('PROJECT_NAME_REQUIRED');
+    if (!fs.existsSync(rootPath)) throw new Error('PROJECT_ROOT_NOT_FOUND');
+    const id = crypto.randomUUID();
+    transaction(this.db, () => {
+      this.db.prepare('INSERT INTO projects (id,name,root_path,created_at) VALUES (?,?,?,?)').run(id, name.trim(), rootPath, now());
+      this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?)').run(id, description, 'ACTIVE', now());
+      this.audit.append({ projectId: id, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PROJECT_CREATED', targetType: 'PROJECT', targetId: id, result: 'OK' });
+    });
+    return id;
+  }
+
+  list(): any[] {
+    return this.db.prepare(`SELECT p.id,p.name,p.root_path,p.created_at,m.description,m.status,m.updated_at,
+      (SELECT COUNT(*) FROM plans pl WHERE pl.project_id=p.id) AS plans,
+      (SELECT COUNT(*) FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans pl ON pl.id=v.plan_id WHERE pl.project_id=p.id) AS tasks
+      FROM projects p LEFT JOIN project_meta m ON m.project_id=p.id ORDER BY p.created_at DESC`).all();
+  }
+
+  get(projectId: string): any {
+    return this.db.prepare(`SELECT p.*,m.description,m.status,m.updated_at FROM projects p LEFT JOIN project_meta m ON m.project_id=p.id WHERE p.id=?`).get(projectId);
+  }
+
+  update(projectId: string, patch: { name?: string; description?: string }): void {
+    transaction(this.db, () => {
+      if (!this.get(projectId)) throw new Error('PROJECT_NOT_FOUND');
+      if (patch.name !== undefined) {
+        if (!patch.name.trim()) throw new Error('PROJECT_NAME_REQUIRED');
+        this.db.prepare('UPDATE projects SET name=? WHERE id=?').run(patch.name.trim(), projectId);
+      }
+      if (patch.description !== undefined) this.db.prepare('UPDATE project_meta SET description=?,updated_at=? WHERE project_id=?').run(patch.description, now(), projectId);
+      this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PROJECT_UPDATED', targetType: 'PROJECT', targetId: projectId, result: 'OK' });
+    });
+  }
+
+  setStatus(projectId: string, status: 'ACTIVE' | 'PAUSED' | 'CLOSED'): void {
+    transaction(this.db, () => {
+      if (!this.get(projectId)) throw new Error('PROJECT_NOT_FOUND');
+      this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at')
+        .run(projectId, this.get(projectId).description || '', status, now());
+      this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: `PROJECT_${status}`, targetType: 'PROJECT', targetId: projectId, result: 'OK' });
+    });
+  }
+
+  workbench(projectId: string): any {
+    const project = this.get(projectId);
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const plan = this.db.prepare(`SELECT v.id,v.version,v.status,v.content_hash FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.version DESC LIMIT 1`).get(projectId) as any;
+    const progress = plan ? new ProgressService(this.db).compute(plan.id) : null;
+    const roadmap = plan ? new RoadmapService(this.db).get(plan.id) : { nodes: [], edges: [], nextReady: [], blocked: [] };
+    const pendingApprovals = Number((this.db.prepare('SELECT COUNT(*) AS n FROM boss_approvals WHERE consumed_at IS NULL').get() as any).n);
+    return {
+      project: { id: project.id, name: project.name, description: project.description || '', status: project.status || 'ACTIVE', rootPath: project.root_path },
+      plan, progress, roadmap,
+      agents: new AgentPanelService(this.db).snapshot(),
+      pendingApprovals,
+      costs: { currency: 'USD', spent: null, budget: null, note: 'NO_REAL_BILLING_DATA' },
+    };
+  }
+}

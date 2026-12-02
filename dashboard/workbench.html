@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作台 · Multi 3.0</title>
+<style>
+  :root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--warn:#b54708;--bad:#b42318}
+  *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px}
+  .head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04)}
+  .grid{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}.stack{display:grid;gap:16px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.kpi{border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--muted)}
+  .bar{height:10px;background:#edf1f7;border-radius:999px;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f6fed,#6f9cff)}
+  select,input,button{font:inherit}select,input{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:220px}
+  button,.btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.secondary{background:#eef3ff;color:var(--accent)}.list{display:grid;gap:8px;margin-top:10px}.row{border-bottom:1px solid var(--line);padding:9px 0;display:flex;justify-content:space-between;gap:10px}.pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.warn{background:#fff4e5;color:var(--warn)}.pill.bad{background:#fff0ee;color:var(--bad)}
+  .danger{color:var(--bad);font-weight:700}.blocked{border-left:4px solid var(--bad);padding-left:10px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <div><h1>工作台</h1><p class="muted">当前项目、真实进度、阻塞、下一步和待审批。</p></div>
+    <div><a class="btn secondary" href="/projects.html">我的项目</a> <a class="btn" href="/multi3.html">3.0 路线图</a></div>
+  </header>
+  <div class="card">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <label class="muted">当前项目</label>
+      <select id="project"><option value="">加载中…</option></select>
+      <button id="refresh" class="btn secondary">刷新</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div id="error" class="danger" style="white-space:pre-wrap;margin-top:8px"></div>
+  </div>
+  <section class="grid" style="margin-top:16px">
+    <div class="stack">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px"><div><b id="projectName">未选择项目</b><div id="projectDesc" class="muted">从“我的项目”创建或选择项目。</div></div><span id="projectStatus" class="pill">—</span></div>
+        <div class="bar"><i id="bar"></i></div>
+        <div id="progressText" class="muted">—</div>
+        <div class="kpis">
+          <div class="kpi"><b id="kDone">0</b><span>已完成</span></div>
+          <div class="kpi"><b id="kRunning">0</b><span>执行中</span></div>
+          <div class="kpi"><b id="kBlocked">0</b><span>阻塞</span></div>
+          <div class="kpi"><b id="kPercent">0%</b><span>关键路径</span></div>
+        </div>
+      </div>
+      <div class="card"><b>当前任务路线</b><div id="tasks" class="list muted">暂无任务</div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><b>下一步</b><div id="next" class="muted">—</div><b style="display:block;margin-top:14px">阻塞</b><div id="blocked" class="muted">—</div></div>
+      <div class="card"><b>AI 成员</b><div id="agents" class="list muted">—</div></div>
+      <div class="card"><b>待 BOSS 审批</b><div id="approvals" class="muted">—</div><a class="btn secondary" href="/multi3.html" style="margin-top:10px">打开路线图/审批</a></div>
+      <div class="card"><b>成品预览</b><div class="muted" id="previewNote">完成交付后可查看成品。</div><a class="btn secondary" href="/preview.html" style="margin-top:10px">打开预览</a></div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function api(path, options={}) { const r=await fetch(path,{cache:'no-store',...options,headers:{'content-type':'application/json',...(options.headers||{})}}); const b=await r.json().catch(()=>({})); if(!r.ok) throw new Error(b.error||`HTTP ${r.status}`); return b; }
+  function pill(status){ if(status==='COMPLETED'||status==='ACTIVE'||status==='DELIVERED')return 'ok'; if(status==='BLOCKED'||status==='FAILED'||status==='CLOSED')return 'bad'; if(status==='RUNNING'||status==='READY'||status==='PAUSED')return 'warn'; return ''; }
+  async function loadProjects(){ const b=await api('/api/v3/projects'); const sel=$('project'); sel.innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.status||'ACTIVE')}</option>`).join(''):'<option value="">没有项目</option>'; const saved=localStorage.getItem('m3.project'); if(saved&&b.projects.some(p=>p.id===saved))sel.value=saved; if(sel.value) await load(sel.value); }
+  async function load(projectId){ $('error').textContent=''; localStorage.setItem('m3.project',projectId); const b=await api(`/api/v3/projects/${encodeURIComponent(projectId)}/workbench`); const p=b.project,g=b.progress,r=b.roadmap; $('projectName').textContent=p.name; $('projectDesc').textContent=p.description||'—'; $('projectStatus').textContent=p.status; $('projectStatus').className='pill '+pill(p.status); const pct=g?g.percent:0; $('bar').style.width=`${pct}%`; $('progressText').textContent=g?`${pct}% · ${g.completed}/${g.total} 完成${g.atRisk?' · AT_RISK':''}`:'尚无 Plan'; $('kDone').textContent=g?g.completed:0; $('kRunning').textContent=g?g.running:0; $('kBlocked').textContent=g?g.blocked:0; $('kPercent').textContent=`${pct}%`; $('next').textContent=g&&g.nextReady.length?g.nextReady.join('、'):'暂无 READY 任务'; $('blocked').innerHTML=r.blocked.length?`<div class="blocked danger">${esc(r.blocked.join('、'))}</div>`:'无'; $('approvals').textContent=`${b.pendingApprovals} 条待审批`; $('agents').innerHTML=b.agents.length?b.agents.map(a=>`<div class="row"><span>${esc(a.agentId)}</span><span class="pill ${a.lastRunStatus==='FAILED'?'bad':''}">${esc(a.status)} · ${a.activeTasks} 任务</span></div>`).join(''):'暂无成员'; $('tasks').innerHTML=r.nodes.length?r.nodes.map(n=>`<div class="row"><div><b>${esc(n.key)}</b> ${esc(n.title)}<div class="muted">依赖：${n.dependsOn.length?esc(n.dependsOn.join('、')):'无'}</div></div><span class="pill ${pill(n.status)}">${esc(n.status)}</span></div>`).join(''):'暂无任务'; $('previewNote').textContent=g&&g.deliveryReady?'交付已完成，可打开预览。':'交付尚未完成。'; }
+  $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value)}); $('refresh').addEventListener('click',()=>{if($('project').value)load($('project').value)});
+  loadProjects().catch(e=>$('error').textContent=e.message);
+})();
+</script>
+</body>
+</html>

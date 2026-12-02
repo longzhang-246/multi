@@ -16,6 +16,8 @@ async function main() {
     assert.match(html, /Multi 3\.0 项目路线图/);
     assert.match(html, /\/api\/v3\/health/);
     assert.match(html, /\/api\/v3\/plans\//);
+    assert.match(html, /\/approve/);
+    assert.match(html, /BOSS 审批 ID/);
     const shellResponse = await fetch(`${server.url}/ui/shell.js`, { headers: { authorization: `Bearer ${token}` } });
     const shell = await shellResponse.text();
     for (const label of ['工作台', '我的项目', 'AI 群聊', 'AI 团队', '我的成果', '设置']) assert.ok(shell.includes(label), `missing nav ${label}`);

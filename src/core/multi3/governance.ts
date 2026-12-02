@@ -28,6 +28,8 @@ export interface ProgressView {
   criticalCompleted: number;
   percent: number;
   nextReady: string[];
+  atRisk: boolean;
+  deliveryReady: boolean;
 }
 
 export class ProgressService {
@@ -35,7 +37,7 @@ export class ProgressService {
 
   compute(planVersionId: string): ProgressView {
     const tasks = this.db.prepare('SELECT id,task_key,status FROM plan_tasks WHERE plan_version_id=? ORDER BY task_key').all(planVersionId) as any[];
-    if (!tasks.length) return { planVersionId, total: 0, completed: 0, running: 0, blocked: 0, criticalPath: [], criticalCompleted: 0, percent: 0, nextReady: [] };
+    if (!tasks.length) return { planVersionId, total: 0, completed: 0, running: 0, blocked: 0, criticalPath: [], criticalCompleted: 0, percent: 0, nextReady: [], atRisk: false, deliveryReady: false };
     const byId = new Map(tasks.map(t => [t.id, t]));
     const deps = new Map<string, string[]>();
     for (const t of tasks) deps.set(t.id, []);
@@ -62,14 +64,16 @@ export class ProgressService {
     const critical = tasks.filter(t => criticalIds.has(t.id)).map(t => t.task_key);
     const completed = tasks.filter(t => t.status === 'COMPLETED').length;
     const criticalCompleted = tasks.filter(t => criticalIds.has(t.id) && t.status === 'COMPLETED').length;
+    const atRisk = tasks.some(t => criticalIds.has(t.id) && (t.status === 'BLOCKED' || t.status === 'FAILED'));
+    const deliveryReady = tasks.length > 0 && completed === tasks.length && criticalCompleted === criticalIds.size && !atRisk;
     const nextReady = tasks.filter(t => t.status === 'READY').map(t => t.task_key);
     return {
       planVersionId, total: tasks.length, completed,
       running: tasks.filter(t => t.status === 'RUNNING').length,
       blocked: tasks.filter(t => t.status === 'BLOCKED').length,
       criticalPath: critical, criticalCompleted,
-      percent: critical.length ? Math.round((criticalCompleted / critical.length) * 100) : 0,
-      nextReady,
+      percent: critical.length && !atRisk ? Math.round((criticalCompleted / critical.length) * 100) : 0,
+      nextReady, atRisk, deliveryReady,
     };
   }
 }

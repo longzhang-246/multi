@@ -26,7 +26,7 @@
       "group": "A",
       "owner": "DeepSeek",
       "mapsToOld": "M3-036",
-      "status": "NOT_STARTED",
+      "status": "TESTED",
       "dependencies": [
         "UI-01"
       ],
@@ -40,7 +40,7 @@
       "group": "A",
       "owner": "DeepSeek",
       "mapsToOld": "M3-050",
-      "status": "NOT_STARTED",
+      "status": "TESTED",
       "dependencies": [
         "UI-01"
       ],
@@ -68,7 +68,7 @@
       "group": "A",
       "owner": "DeepSeek",
       "mapsToOld": "M3-013",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "UI-04"
       ],
@@ -168,7 +168,7 @@
       "group": "B",
       "owner": "DeepSeek",
       "mapsToOld": "M3-004",
-      "status": "NOT_STARTED",
+      "status": "TESTED",
       "dependencies": [
         "CORE-01"
       ],
@@ -216,7 +216,7 @@
       "group": "B",
       "owner": "DeepSeek",
       "mapsToOld": "M3-037",
-      "status": "NOT_STARTED",
+      "status": "TESTED",
       "dependencies": [
         "UI-06"
       ],
@@ -244,7 +244,7 @@
       "group": "B",
       "owner": "DeepSeek",
       "mapsToOld": "M3-023",
-      "status": "NOT_STARTED",
+      "status": "TESTED",
       "dependencies": [
         "CORE-04"
       ],
@@ -258,7 +258,7 @@
       "group": "B",
       "owner": "DeepSeek",
       "mapsToOld": "M3-042",
-      "status": "NOT_STARTED",
+      "status": "TESTED",
       "dependencies": [
         "CORE-05"
       ],
@@ -272,7 +272,7 @@
       "group": "C",
       "owner": "DeepSeek",
       "mapsToOld": "M3-010",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "CORE-06"
       ],
@@ -286,7 +286,7 @@
       "group": "C",
       "owner": "DeepSeek",
       "mapsToOld": "M3-019",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "AI-01"
       ],
@@ -300,7 +300,7 @@
       "group": "C",
       "owner": "DeepSeek",
       "mapsToOld": "M3-026",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "dependencies": [
         "AI-01"
       ],

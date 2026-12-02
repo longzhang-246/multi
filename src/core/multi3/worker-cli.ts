@@ -7,7 +7,7 @@ import { TaskScheduler } from './tasks';
 import { WorkerEngine } from './worker';
 
 async function main() {
-  const [dbPath, anchorPath, taskId, owner, idempotency] = process.argv.slice(2);
+  const [dbPath, anchorPath, taskId, owner, idempotency, runtimeMode] = process.argv.slice(2);
   if (!dbPath || !anchorPath || !taskId || !owner || !idempotency) {
     console.error('usage: worker-cli <db> <anchor> <taskId> <owner> <idempotency>');
     process.exit(2);
@@ -18,7 +18,7 @@ async function main() {
   const scheduler = new TaskScheduler(db, audit);
   const engine = new WorkerEngine(scheduler, new RuntimeExecutor(db));
   try {
-    const result = await engine.runOnce(taskId, owner, idempotency, new ScriptedRuntime('ok'), { taskId, prompt: 'os-worker' });
+    const result = await engine.runOnce(taskId, owner, idempotency, new ScriptedRuntime(runtimeMode === 'hang' ? 'hang' : 'ok'), { taskId, prompt: 'os-worker' });
     console.log(JSON.stringify({ ok: true, taskId, owner, result: result.text }));
     db.close();
     process.exit(0);

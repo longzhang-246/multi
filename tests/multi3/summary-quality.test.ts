@@ -19,7 +19,7 @@ db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agen
 db.prepare("INSERT INTO task_runs VALUES ('run','t',1,'COMPLETED','a',1,'i',?,?)").run(Date.now(), Date.now());
 db.prepare("INSERT INTO test_results VALUES ('tr','run','node --test',?,0,1,'ok','',10,?)").run(root, Date.now());
 db.prepare("INSERT INTO reviews VALUES ('rvw','run','a','a',1,'APPROVED','[]',?)").run(Date.now());
-db.prepare("INSERT INTO deliveries VALUES ('d','p','pv','DELIVERED','{}','b',?)").run(Date.now());
+db.prepare("INSERT INTO deliveries VALUES ('d','p','pv','DELIVERED','{}','b',?,NULL)").run(Date.now());
 db.prepare("INSERT INTO actual_artifacts VALUES ('aa','d','dist/app.exe','abc',100,?)").run(Date.now());
 const summary = new ProjectSummaryService(db);
 const s = summary.summarize('p');

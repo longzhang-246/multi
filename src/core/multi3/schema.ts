@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS expected_artifacts (
   path TEXT NOT NULL,
   required INTEGER NOT NULL DEFAULT 1,
   min_size INTEGER NOT NULL DEFAULT 1,
+  sha256 TEXT,
   UNIQUE(plan_version_id, path)
 );
 
@@ -283,7 +284,8 @@ CREATE TABLE IF NOT EXISTS deliveries (
   status TEXT NOT NULL,
   evidence_json TEXT NOT NULL,
   accepted_by TEXT,
-  accepted_at INTEGER
+  accepted_at INTEGER,
+  accepted_approval_id TEXT
 );
 CREATE TABLE IF NOT EXISTS actual_artifacts (
   id TEXT PRIMARY KEY,
@@ -521,5 +523,12 @@ CREATE TABLE IF NOT EXISTS handoff_records (
   approval_id TEXT NOT NULL REFERENCES boss_approvals(approval_id),
   status TEXT NOT NULL,
   created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS project_meta (
+  project_id TEXT PRIMARY KEY REFERENCES projects(id),
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'ACTIVE',
+  updated_at INTEGER NOT NULL
 );
 `;
