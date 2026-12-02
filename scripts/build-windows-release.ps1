@@ -2,12 +2,13 @@ param(
   [Parameter(Mandatory)][string]$Wix,
   [Parameter(Mandatory)][string]$Stage,
   [Parameter(Mandatory)][string]$Output,
-  [string]$GitRoot = 'C:\Program Files\Git'
+  [string]$GitRoot = 'C:\Program Files\Git',
+  [switch]$AllowRecoverySource
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-if (Test-Path -LiteralPath (Join-Path $repo 'recovery/release-files.json')) {
-  throw 'Recovery branch: use build-recovery-candidate.js. The legacy release entry cannot package this branch.'
+if ((Test-Path -LiteralPath (Join-Path $repo 'recovery/release-files.json')) -and -not $AllowRecoverySource) {
+  throw 'Recovery branch: use build-recovery-candidate.js or pass -AllowRecoverySource for an approved 3.0 release.'
 }
 $stageRoot = [IO.Path]::GetFullPath($Stage)
 $outRoot = [IO.Path]::GetFullPath($Output)
@@ -36,7 +37,7 @@ New-Item -ItemType Directory -Path $tools | Out-Null
 foreach ($name in @('ConPtyHost.exe','JobKeeper.exe','SuspendedLauncher.exe')) {
   Copy-Item -LiteralPath (Join-Path $repo "tools/$name") -Destination $tools
 }
-foreach ($name in @('@xterm/addon-fit','@xterm/xterm','node-pty','node-addon-api','ws')) {
+foreach ($name in @('@xterm/addon-fit','@xterm/xterm','node-pty','node-addon-api','ws','better-sqlite3','bindings','file-uri-to-path')) {
   $source = Join-Path $repo "node_modules/$name"
   if (Test-Path -LiteralPath $source) { Copy-Tree $source (Join-Path $application "node_modules/$name") }
 }

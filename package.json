@@ -1,9 +1,9 @@
 {
     "name": "multi-ai-dev-console",
-    "version": "2.2.85",
+    "version": "3.0.0",
     "productName": "Multi-AI Studio",
     "private": true,
-    "description": "Multi-AI Dev Console 鈥?鍙仮澶嶃€佸彲瀹¤銆佸苟琛岄殧绂荤殑澶?Agent 鑷姩寮€鍙戞帶鍒跺彴",
+    "description": "Multi-AI Studio 3.0",
     "main": "desktop/main.js",
     "engines": {
         "node": ">=20 <21"

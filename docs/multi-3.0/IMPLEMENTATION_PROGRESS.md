@@ -71,6 +71,7 @@
 | M3-054 | IN_PROGRESS | `plans.ts`/`approvals.ts` | Plan 必须 BOSS 审批后激活；无独立 UI 确认页 |
 | M3-040 | IN_PROGRESS | `preview.ts` | 安全预览路径/大小/MIME；未接 HTTP 预览路由 |
 | M3-049 | IN_PROGRESS | `multi3.html` | 激活确认/预览入口；未覆盖全部操作 |
+| M3-053 | IN_PROGRESS | `RELEASE_3.0.0.md` | MSI 构建/解包/smoke/415 回归；未签名、无安装升级回滚 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -105,6 +106,7 @@ chat=0
 ops=0
 e2e=0
 preview=0
+release=0
 git=0
 ```
 

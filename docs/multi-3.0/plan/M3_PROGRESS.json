@@ -317,8 +317,8 @@
     {
       "id": "M3-053",
       "title": "正式发布",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "docs/multi-3.0/RELEASE_3.0.0.md + evidence logs"
     },
     {
       "id": "M3-054",
