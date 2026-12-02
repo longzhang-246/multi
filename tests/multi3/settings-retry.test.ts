@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
+import { AuditLog } from '../../src/core/multi3/audit';
+import { openMulti3Db } from '../../src/core/multi3/db';
+import { ExamService } from '../../src/core/multi3/governance';
+import { RuntimeExecutor, ScriptedRuntime } from '../../src/core/multi3/runtime';
+import { RuntimeSettingsService } from '../../src/core/multi3/settings3';
+import { TaskScheduler } from '../../src/core/multi3/tasks';
+import { WorkerEngine } from '../../src/core/multi3/worker';
+
+async function main() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-retry-'));
+  const db = openMulti3Db(path.join(root, 'db.sqlite'));
+  const audit = new AuditLog(db, path.join(root, 'anchor.json'));
+  db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
+  db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Date.now());
+  db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
+  db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
+  db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
+  db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PENDING','[]')").run();
+  db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
+  const cred = new ExamService(db, audit).record('dev', 'developer', 90, {}, { provider: 'scripted', model: 'retry', modelVersion: 'v1' }).credentialId!;
+  new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: cred });
+  for (const id of ['t1', 't2']) db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)").run(id, 'pv', id, id, 'dev', '[]', '[]', 'READY');
+  db.prepare("INSERT INTO boss_identities VALUES ('b','pem','ACTIVE',?)").run(Date.now());
+  db.prepare("INSERT INTO boss_sessions VALUES ('s','b',?,NULL)").run(Date.now() + 60000);
+  db.prepare("INSERT INTO boss_approvals VALUES ('ap','b','s','PLAN','pv','h','PLAN_APPROVAL','APPROVED','n',?,?, 'sig',NULL)").run(Date.now(), Date.now() + 60000);
+  db.prepare("INSERT INTO plan_approvals VALUES ('pa','pv','ap','h',?)").run(Date.now());
+  db.prepare("UPDATE plan_versions SET status='ACTIVE' WHERE id='pv'").run();
+  new RuntimeSettingsService(db).save({ timeoutMs: 1000, retries: 1 });
+  const scheduler = new TaskScheduler(db, audit);
+  const engine = new WorkerEngine(scheduler, new RuntimeExecutor(db));
+  await assert.rejects(() => engine.runOnce('t1', 'w', 'r1', new ScriptedRuntime('hang'), { taskId: 't1', prompt: 'hang' }), /RUNTIME_TIMEOUT/);
+  assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t1'").get() as any).status, 'READY');
+  await assert.rejects(() => engine.runOnce('t1', 'w', 'r2', new ScriptedRuntime('hang'), { taskId: 't1', prompt: 'hang' }), /RUNTIME_TIMEOUT/);
+  assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t1'").get() as any).status, 'FAILED');
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM task_runs WHERE task_id='t1'").get() as any).n, 2);
+  await engine.runOnce('t2', 'w', 'r3', new ScriptedRuntime('ok'), { taskId: 't2', prompt: 'ok' });
+  assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t2'").get() as any).status, 'COMPLETED');
+  console.log(JSON.stringify({ ok: true, firstFailureRetried: true, secondFailureFinal: true, runs: 2, normalTask: 'COMPLETED', timeoutMs: 1000, retries: 1 }, null, 2));
+  db.close();
+}
+main().catch(error => { console.error(error); process.exit(1); });

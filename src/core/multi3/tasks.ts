@@ -10,6 +10,8 @@ import { Multi3Db, now, transaction } from './db';
 export class TaskScheduler {
   constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
 
+  get database(): Multi3Db { return this.db; }
+
   refreshReady(planVersionId: string): number {
     return transaction(this.db, () => {
       const plan = this.db.prepare('SELECT status FROM plan_versions WHERE id=?').get(planVersionId) as any;

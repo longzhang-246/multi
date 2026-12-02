@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Multi3Db, now, transaction } from './db';
+import { RuntimeSettingsService } from './settings3';
 
 export interface RuntimeRequest {
   taskId: string;
@@ -37,7 +38,7 @@ export class RuntimeExecutor {
   constructor(private readonly db: Multi3Db) {}
 
   async execute(taskRunId: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> {
-    const timeoutMs = request.timeoutMs ?? 30000;
+    const timeoutMs = request.timeoutMs ?? new RuntimeSettingsService(this.db).get().timeoutMs;
     const runId = crypto.randomUUID();
     const controller = new AbortController();
     this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')

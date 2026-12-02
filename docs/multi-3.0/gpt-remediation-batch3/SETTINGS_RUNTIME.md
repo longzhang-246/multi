@@ -49,10 +49,15 @@ RUNNING 始终不超过 3
 - 最大并发
 - 配置修改后下一次 claim 立即读取新值
 
+## 已生效的更多项
+
+- timeoutMs：真实执行超时测试 1000ms PASS
+- retries：第一次失败 READY，第二次最终 FAILED，正常任务 COMPLETED
+
 ## 未生效
 
-- 超时：Worker/RuntimeExecutor 尚未从设置读取。
-- 重试：RuntimeExecutor/Worker 尚未从设置读取。
+- 超时：RuntimeExecutor 已从 Settings3 读取 timeoutMs。
+- 重试：WorkerEngine 已读取 retries，只对 RUNTIME_TIMEOUT/PROVIDER_TRANSIENT 重试，失败 Run 保留。
 - 上下文阈值：ContextManager 尚未接入。
 - 预算：无统一预算预留/结算入口，未阻断 Provider 调用。
 - 自动暂停：未接入预算状态。
@@ -61,6 +66,6 @@ RUNNING 始终不超过 3
 
 ```text
 并发设置：TESTED
-预算/超时/重试/上下文：未接入
+预算/上下文：未接入；超时/重试已接入
 不能宣称设置页全部生效
 ```
