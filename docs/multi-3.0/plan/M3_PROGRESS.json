@@ -95,20 +95,20 @@
     {
       "id": "M3-016",
       "title": "任务分配中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
     },
     {
       "id": "M3-017",
       "title": "AI 成员中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
     },
     {
       "id": "M3-018",
       "title": "统一岗位体系",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
     },
     {
       "id": "M3-019",
@@ -119,8 +119,8 @@
     {
       "id": "M3-020",
       "title": "成员权限",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
     },
     {
       "id": "M3-021",
@@ -143,8 +143,8 @@
     {
       "id": "M3-024",
       "title": "统一 Agent Runtime",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
     },
     {
       "id": "M3-025",
