@@ -5,6 +5,25 @@ import { RuntimeSettingsService } from './settings3';
 export class BudgetService {
   constructor(private readonly db: Multi3Db) {}
 
+  reserveForTask(taskRunId: string, estimatedUsd: number): { reservationId: string; projectId: string } {
+    const projectId = this.projectOfRun(taskRunId);
+    const result = this.reserve(projectId, `task-run:${taskRunId}`, estimatedUsd);
+    return { reservationId: result.reservationId, projectId };
+  }
+
+  projectOfRun(taskRunId: string): string {
+    const row = this.db.prepare(`SELECT p.project_id AS projectId FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE r.id=?`).get(taskRunId) as any;
+    if (!row?.projectId) throw new Error('TASK_RUN_PROJECT_NOT_FOUND');
+    return row.projectId;
+  }
+
+  releaseStale(maxAgeMs: number): number {
+    const cutoff = now() - maxAgeMs;
+    const rows = this.db.prepare("SELECT id FROM budget_reservations WHERE status='RESERVED' AND created_at < ?").all(cutoff) as any[];
+    for (const r of rows) this.release(r.id);
+    return rows.length;
+  }
+
   reserve(projectId: string, idempotencyKey: string, estimatedUsd: number): { reservationId: string; remainingUsd: number } {
     if (!Number.isFinite(estimatedUsd) || estimatedUsd < 0) throw new Error('INVALID_ESTIMATE');
     return transaction(this.db, () => {

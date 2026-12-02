@@ -1,18 +1,21 @@
 import crypto from 'node:crypto';
 import { Multi3Db, now, transaction } from './db';
 import { RuntimeSettingsService } from './settings3';
+import { BudgetService } from './budget';
 
 export interface RuntimeRequest {
   taskId: string;
   prompt: string;
   contextFiles?: string[];
   timeoutMs?: number;
+  estimatedUsd?: number;
 }
 
 export interface RuntimeResult {
   text: string;
   files?: string[];
   usage?: { inputTokens?: number; outputTokens?: number };
+  costUsd?: number;
 }
 
 export interface AgentRuntime {
@@ -40,6 +43,9 @@ export class RuntimeExecutor {
   async execute(taskRunId: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> {
     const timeoutMs = request.timeoutMs ?? new RuntimeSettingsService(this.db).get().timeoutMs;
     const runId = crypto.randomUUID();
+    const budget = new BudgetService(this.db);
+    let reservation: { reservationId: string; projectId: string } | undefined;
+    if (request.estimatedUsd && request.estimatedUsd > 0) reservation = budget.reserveForTask(taskRunId, request.estimatedUsd);
     const controller = new AbortController();
     this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')
       .run(runId, taskRunId, runtime.id, runtime.provider ?? null, runtime.model ?? null, 'RUNNING', now());
@@ -55,11 +61,14 @@ export class RuntimeExecutor {
         const updated = this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=? AND status='RUNNING'").run(JSON.stringify(result), now(), runId);
         if (updated.changes !== 1) throw new Error('RUNTIME_NOT_RUNNING');
       });
+      if (reservation && result.costUsd !== undefined) budget.settle(reservation.reservationId, result.costUsd);
+      else if (reservation) budget.release(reservation.reservationId);
       return result;
     } catch (error) {
       transaction(this.db, () => {
         this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=? AND status='RUNNING'").run((error as Error).message, now(), runId);
       });
+      if (reservation) budget.release(reservation.reservationId);
       throw error;
     } finally {
       clearTimeout(timer);

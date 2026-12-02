@@ -39,11 +39,21 @@ reserve(projectId, idempotencyKey, estimatedUsd)
 
 没有把估算费用写成实际账单。
 
+## RuntimeExecutor 接入
+
+- RuntimeRequest 增加 estimatedUsd。
+- RuntimeResult 增加 costUsd。
+- 请求前按 taskRun 解析项目并原子 reserve。
+- 预留失败时不插入 runtime_runs、不调用 Provider。
+- 成功有 costUsd → settle；无 costUsd → release。
+- 失败/超时 → release。
+- 测试 runtime-budget.test PASS。
+
 ## 未接入
 
-- Provider 请求前尚未调用 BudgetService.reserve。
-- Provider 返回 usage 后尚未 settle。
-- 超时/失败/取消尚未 release。
+- 真实 Provider 返回 usage→费用换算未实现，只有 costUsd 显式返回时结算。
+- 取消路径未测。
+- 遗留预留的自动清理未接服务启动。
 - 自动暂停未读预算。
 - BOSS 调整预算后恢复未接。
 - UI 未显示预留/结算。
