@@ -5,11 +5,15 @@ import path from 'node:path';
 import { AuditLog } from '../../src/core/multi3/audit';
 import { openMulti3Db } from '../../src/core/multi3/db';
 import { TaskScheduler } from '../../src/core/multi3/tasks';
+import { AgentRegistry } from '../../src/core/multi3/agents';
+import { PlanService } from '../../src/core/multi3/plans';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-p0-gates-'));
 const db = openMulti3Db(path.join(root, 'db.sqlite'));
 const audit = new AuditLog(db, path.join(root, 'anchor.json'));
 const scheduler = new TaskScheduler(db, audit);
+const agents = new AgentRegistry(db, audit);
+const plans = new PlanService(db, audit);
 db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
 db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Date.now());
 db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
@@ -19,6 +23,8 @@ db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PASSED','[\"task
 db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
 db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','dev','[]','[]','READY')").run();
 assert.throws(() => scheduler.claim('t', 'w', 'proposed'), /PLAN_NOT_ACTIVE/);
+assert.throws(() => agents.register('p', { id: 'fake', name: 'Fake', role: 'developer', examStatus: 'PASSED' }), /DIRECT_PASSED_FORBIDDEN/);
+assert.throws(() => plans.addAgent({ id: 'fake2', name: 'Fake2', role: 'developer', examStatus: 'PASSED', permissions: ['task.execute'] }, 'p'), /DIRECT_PASSED_FORBIDDEN/);
 db.prepare("INSERT INTO boss_identities VALUES ('b','pem','ACTIVE',?)").run(Date.now());
 db.prepare("INSERT INTO boss_sessions VALUES ('s','b',?,NULL)").run(Date.now() + 60000);
 db.prepare("INSERT INTO boss_approvals VALUES ('ap','b','s','PLAN','pv','h','PLAN_APPROVAL','APPROVED','n1',?,?, 'sig',NULL)").run(Date.now(), Date.now() + 60000);

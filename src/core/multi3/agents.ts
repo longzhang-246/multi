@@ -27,6 +27,7 @@ export class AgentRegistry {
   constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
 
   register(projectId: string, input: AgentInput): void {
+    if (input.examStatus === 'PASSED') throw new Error('DIRECT_PASSED_FORBIDDEN:USE_EXAM_SERVICE');
     if (!ROLE_PERMISSIONS[input.role]) throw new Error(`UNKNOWN_ROLE:${input.role}`);
     const permissions = input.permissions ?? ROLE_PERMISSIONS[input.role];
     transaction(this.db, () => {

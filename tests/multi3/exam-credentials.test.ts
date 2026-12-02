@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { AuditLog } from '../../src/core/multi3/audit';
+import { openMulti3Db } from '../../src/core/multi3/db';
+import { ExamService } from '../../src/core/multi3/governance';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-cred-'));
+const db = openMulti3Db(path.join(root, 'db.sqlite'));
+const audit = new AuditLog(db, path.join(root, 'anchor.json'));
+const exams = new ExamService(db, audit);
+db.prepare("INSERT INTO agents VALUES ('a','A','developer','PENDING','[]')").run();
+const issued = exams.record('a', 'developer', 90, { test: 'v1' }, { provider: 'deepseek', model: 'chat', modelVersion: 'v1' });
+assert.equal(issued.passed, true);
+assert.ok(issued.credentialId);
+assert.equal(exams.verify(issued.credentialId!, { agentId: 'a', role: 'developer', provider: 'deepseek', model: 'chat', modelVersion: 'v1' }).agent_id, 'a');
+assert.throws(() => exams.verify(issued.credentialId!, { modelVersion: 'v2' }), /CREDENTIAL_BINDING_MISMATCH/);
+db.prepare("UPDATE exam_credentials SET model_version='v2' WHERE credential_id=?").run(issued.credentialId);
+assert.throws(() => exams.verify(issued.credentialId!), /CREDENTIAL_SIGNATURE_INVALID/);
+db.prepare("UPDATE exam_credentials SET model_version='v1' WHERE credential_id=?").run(issued.credentialId);
+exams.revoke(issued.credentialId!);
+assert.throws(() => exams.verify(issued.credentialId!), /CREDENTIAL_REVOKED/);
+const expired = exams.record('a', 'developer', 90, {}, { expiresAt: Date.now() - 1 });
+assert.throws(() => exams.verify(expired.credentialId!), /CREDENTIAL_EXPIRED/);
+console.log(JSON.stringify({ ok: true, credential: issued.credentialId, tamperRejected: true, revokedRejected: true, expiredRejected: true }, null, 2));

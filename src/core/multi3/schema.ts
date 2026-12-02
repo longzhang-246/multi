@@ -563,4 +563,19 @@ CREATE TABLE IF NOT EXISTS agent_profile_history (
   reason TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS exam_credentials (
+  credential_id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  role TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  issued_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  signature TEXT NOT NULL,
+  revoked INTEGER NOT NULL DEFAULT 0
+);
 `;

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from '../../src/core/multi3/audit';
+import { ExamService } from '../../src/core/multi3/governance';
 import { canonicalJson, openMulti3Db } from '../../src/core/multi3/db';
 import { PlanService } from '../../src/core/multi3/plans';
 
@@ -22,8 +23,10 @@ plans.createSession('sess-1', 'boss-1', Date.now() + 60000);
 plans.createProject('proj-1', 'Test', root);
 plans.createRequirement('proj-1', 'req-1', 'Build a calculator');
 const frozen = plans.freezeRequirement('req-1', 'reqv-1', { behavior: 'add/subtract' });
-plans.addAgent({ id: 'agent-1', name: 'Dev', role: 'developer', examStatus: 'PASSED', permissions: ['file.write'] }, 'proj-1');
-plans.addAgent({ id: 'agent-2', name: 'Reviewer', role: 'reviewer', examStatus: 'PASSED', permissions: ['review.execute'] }, 'proj-1');
+plans.addAgent({ id: 'agent-1', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['file.write'] }, 'proj-1');
+plans.addAgent({ id: 'agent-2', name: 'Reviewer', role: 'reviewer', examStatus: 'PENDING', permissions: ['review.execute'] }, 'proj-1');
+new ExamService(db, audit).record('agent-1','developer',90,{});
+new ExamService(db, audit).record('agent-2','reviewer',90,{});
 
 function snapshot(goal: string, withCycle = false) {
   return {

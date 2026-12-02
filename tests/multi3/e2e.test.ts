@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createMulti3Context } from '../../src/core/multi3/bootstrap';
+import { ExamService } from '../../src/core/multi3/governance';
 import { canonicalJson, sha256 } from '../../src/core/multi3/db';
 import { AgentRuntime, RuntimeExecutor } from '../../src/core/multi3/runtime';
 import { WorkerEngine } from '../../src/core/multi3/worker';
@@ -23,13 +24,16 @@ class FileWritingRuntime implements AgentRuntime {
 async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-e2e-'));
   const ctx = createMulti3Context(path.join(root, 'db.sqlite'), path.join(root, 'anchor.json'));
+  const exams = new ExamService(ctx.db, ctx.audit);
   const keys = crypto.generateKeyPairSync('ed25519');
   const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
   ctx.plans.createBoss('boss', pub); ctx.plans.createSession('session', 'boss', Date.now() + 120000);
   ctx.plans.createProject('p', 'P', root); ctx.plans.createRequirement('p', 'r', 'build exe');
   ctx.plans.freezeRequirement('r', 'rv', { goal: 'build exe' });
-  ctx.agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PASSED' });
-  ctx.agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PASSED' });
+  ctx.agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
+  ctx.agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING' });
+new ExamService(ctx.db, ctx.audit).record('dev','developer',90,{});
+new ExamService(ctx.db, ctx.audit).record('rev','reviewer',90,{});
   const snapshot = {
     projectId: 'p', requirementVersionId: 'rv', goal: 'build exe',
     tasks: [

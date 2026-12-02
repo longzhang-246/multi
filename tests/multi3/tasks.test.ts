@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from '../../src/core/multi3/audit';
+import { ExamService } from '../../src/core/multi3/governance';
 import { canonicalJson, openMulti3Db } from '../../src/core/multi3/db';
 import { PlanService } from '../../src/core/multi3/plans';
 import { ReviewService, TaskScheduler } from '../../src/core/multi3/tasks';
@@ -19,8 +20,10 @@ const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 plans.createBoss('b', pub); plans.createSession('s', 'b', Date.now() + 60000);
 plans.createProject('p', 'P', root); plans.createRequirement('p', 'r', 'goal');
 plans.freezeRequirement('r', 'rv', { goal: 'g' });
-plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PASSED', permissions: ['file.write', 'task.execute'] }, 'p');
-plans.addAgent({ id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PASSED', permissions: ['review.execute'] }, 'p');
+plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['file.write', 'task.execute'] }, 'p');
+plans.addAgent({ id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING', permissions: ['review.execute'] }, 'p');
+new ExamService(db, audit).record('dev','developer',90,{});
+new ExamService(db, audit).record('rev','reviewer',90,{});
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g',
   tasks: [
     { taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] },

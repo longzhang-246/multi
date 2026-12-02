@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from '../../src/core/multi3/audit';
+import { ExamService } from '../../src/core/multi3/governance';
 import { openMulti3Db } from '../../src/core/multi3/db';
 import { AgentRegistry, AssignmentService, ROLE_PERMISSIONS } from '../../src/core/multi3/agents';
 import { OutboxPublisher, RuntimeExecutor, ScriptedRuntime } from '../../src/core/multi3/runtime';
@@ -11,6 +12,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-agents-'));
 const db = openMulti3Db(path.join(root, 'db.sqlite'));
 const audit = new AuditLog(db, path.join(root, 'anchor.json'));
 const agents = new AgentRegistry(db, audit);
+const exams = new ExamService(db, audit);
 const assignments = new AssignmentService(db, agents, audit);
 const runtime = new RuntimeExecutor(db);
 const outbox = new OutboxPublisher(db);
@@ -19,8 +21,10 @@ db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Da
 db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
 db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
 db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
-for (const id of ['dev1', 'dev2']) agents.register('p', { id, name: id, role: 'developer', examStatus: 'PASSED' });
+for (const id of ['dev1', 'dev2']) agents.register('p', { id, name: id, role: 'developer', examStatus: 'PENDING' });
 agents.register('p', { id: 'pending', name: 'pending', role: 'developer', examStatus: 'PENDING' });
+new ExamService(db, audit).record('dev1','developer',90,{});
+new ExamService(db, audit).record('dev2','developer',90,{});
 for (const [id, key] of [['t1', 'T1'], ['t2', 'T2']]) {
   db.prepare('INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)').run(id, 'pv', key, key, 'dev1', '[]', '[]', 'PENDING');
 }

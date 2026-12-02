@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from '../../src/core/multi3/audit';
+import { ExamService } from '../../src/core/multi3/governance';
 import { openMulti3Db } from '../../src/core/multi3/db';
 import { AgentRegistry } from '../../src/core/multi3/agents';
 import { PlanService } from '../../src/core/multi3/plans';
@@ -13,6 +14,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-life-'));
 const db = openMulti3Db(path.join(root, 'db.sqlite'));
 const audit = new AuditLog(db, path.join(root, 'anchor.json'));
 const agents = new AgentRegistry(db, audit);
+const exams = new ExamService(db, audit);
 const plans = new PlanService(db, audit);
 const state = new TaskStateMachine(db, audit);
 const files = new FileGuard(agents);
@@ -20,8 +22,10 @@ plans.createProject('p', 'P', root);
 plans.createRequirement('p', 'r', 'build');
 const frozen = plans.freezeRequirement('r', 'rv', { goal: 'build' });
 assert.equal(frozen.contentHash.length, 64);
-agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PASSED' });
-agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PASSED' });
+agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
+agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING' });
+new ExamService(db, audit).record('dev','developer',90,{});
+new ExamService(db, audit).record('rev','reviewer',90,{});
 const snap = (title: string) => ({ projectId: 'p', requirementVersionId: 'rv', goal: 'g',
   tasks: [{ taskKey: 'T1', title, ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] }],
   expectedArtifacts: [{ path: 'a.txt' }] });

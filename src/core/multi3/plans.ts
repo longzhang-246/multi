@@ -52,6 +52,7 @@ export class PlanService {
   }
 
   addAgent(agent: { id: string; name: string; role: string; examStatus: 'PASSED' | 'FAILED' | 'PENDING'; permissions: string[] }, projectId?: string): void {
+    if (agent.examStatus === 'PASSED') throw new Error('DIRECT_PASSED_FORBIDDEN:USE_EXAM_SERVICE');
     this.db.prepare('INSERT INTO agents (id,name,role,exam_status,permissions_json) VALUES (?,?,?,?,?)')
       .run(agent.id, agent.name, agent.role, agent.examStatus, JSON.stringify(agent.permissions));
     if (projectId) this.db.prepare('INSERT INTO project_agents (project_id,agent_id) VALUES (?,?)').run(projectId, agent.id);
