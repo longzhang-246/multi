@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:53527",
+  "projectId": "4c1d9e3f-e214-4e46-a3ca-162686310253",
+  "verify": {
+    "projectCreated": true,
+    "agents": 2,
+    "profiles": 2,
+    "deliveries": 1,
+    "artifacts": 1,
+    "workbenchShowsProject": true,
+    "teamShowsMembers": true,
+    "resultsShowsFile": true
+  },
+  "screenshots": [
+    "static screenshots are in SCREENSHOTS; CDP click screenshots unavailable"
+  ]
+}
