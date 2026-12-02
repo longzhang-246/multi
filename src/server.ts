@@ -860,6 +860,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           role: principal.role === 'admin' ? 'BOSS' : principal.role === 'session' ? 'AGENT' : 'DASHBOARD',
         } : { type: 'SYSTEM', id: 'anonymous', role: 'DASHBOARD' };
         const response = multi3Api.handle({ method: req.method || 'GET', pathname, body, actor: actor as any });
+        if (req.method === 'PATCH' && pathname === '/api/v3/settings' && response.status === 200) {
+          const percent = Number((response.body as any)?.settings?.contextThreshold) * 100;
+          if (Number.isFinite(percent)) { try { contextManager.updateContinuationPercent(percent); } catch { /* setting validation already rejected bad values */ } }
+        }
         return writeJson(res, response.status, response.body);
       }
 

@@ -42,3 +42,16 @@ test('续接幂等并在重启后保留父子关系和 Checkpoint 版本', () =>
   assert.equal((reloaded.state.checkpoints[1].version || 0), 2);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('threshold hot update applies to existing ContextManager', () => {
+  const { dir, store, task } = setup(500);
+  const manager = new ContextManager(store, { contextLimitTokens: 1000 });
+  manager.updateContinuationPercent(50);
+  assert.equal(manager.currentUsage(task.id).thresholdState, 'continuation_ready');
+  assert.equal(manager.canContinue(task.id), true);
+  manager.updateContinuationPercent(40);
+  assert.equal(manager.currentUsage(task.id).thresholdState, 'blocked');
+  assert.equal(manager.canContinue(task.id), false);
+  assert.throws(() => manager.updateContinuationPercent(0), /INVALID_CONTEXT_PERCENT/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

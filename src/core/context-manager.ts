@@ -45,6 +45,13 @@ export class ContextManager {
   private warningThreshold(): number { return this.options.warningThreshold ?? CONTEXT_THRESHOLDS.warning; }
   private continuationThreshold(): number { return this.options.continuationThreshold ?? CONTEXT_THRESHOLDS.continuation; }
   private hardStopThreshold(): number { return this.options.hardStopThreshold ?? CONTEXT_THRESHOLDS.hardStop; }
+  updateContinuationPercent(percent: number): void {
+    if (!Number.isFinite(percent) || percent <= 0 || percent >= 100) throw new Error('INVALID_CONTEXT_PERCENT');
+    this.options.warningThreshold = Math.max(1, percent - 10);
+    this.options.continuationThreshold = percent;
+    this.options.hardStopThreshold = Math.min(100, percent + 5);
+  }
+
   canContinue(taskId: string): boolean { const usage = this.actualUsage(taskId); return usage.percent === null || usage.percent < this.hardStopThreshold(); }
   currentUsage(taskId: string): ContextUsage { return this.actualUsage(taskId); }
 

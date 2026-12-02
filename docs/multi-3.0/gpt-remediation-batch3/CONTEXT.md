@@ -1,7 +1,7 @@
 # 上下文阈值接入 ContextManager
 
 日期：2026-12-02  
-状态：**启动时接线；动态热更新未实现**
+状态：**启动时接线 + PATCH 热更新；真实续接连续性未测**
 
 ## 代码
 
@@ -28,8 +28,8 @@ ContextManager 已有真实 usage、检查点、Handoff、续接任务逻辑；�
 
 ## 未完成
 
-- 修改 settings3 后不热更新 ContextManager；需要重启服务。
-- 没有新增针对该接线的测试；依赖现有 context-thresholds/context-continuation 测试。
+- 修改 settings3 后服务端调用 updateContinuationPercent 热更新；测试通过。
+- 新增 context-thresholds 热更新测试。
 - 没有端到端证明“达到阈值→自动续接→继续开发”；现有测试只覆盖 ContextManager 本身。
 - 原始需求/Plan 冻结保护依赖上层任务模型，尚未与新的 settings 接线联合测试。
 
