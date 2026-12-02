@@ -27,6 +27,10 @@ assert.equal(api.handle({ method: 'POST', pathname: `/api/v3/projects/${projectI
 assert.equal(api.handle({ method: 'POST', pathname: `/api/v3/projects/${projectId}/actions/resume`, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } }).body.status, 'ACTIVE');
 assert.equal(api.handle({ method: 'PATCH', pathname: `/api/v3/projects/${projectId}`, body: { name: 'Renamed' }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } }).status, 200);
 assert.equal(api.handle({ method: 'PATCH', pathname: `/api/v3/projects/${projectId}`, body: { name: 'X' }, actor: { type: 'AI', id: 'x', role: 'AGENT' } }).status, 403);
+const saved = api.handle({ method: 'PATCH', pathname: '/api/v3/settings', body: { timeoutMs: 5000, maxConcurrency: 3 }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
+assert.equal(saved.status, 200);
+assert.equal(saved.body.settings.timeoutMs, 5000);
+assert.equal(api.handle({ method: 'GET', pathname: '/api/v3/settings' }).body.maxConcurrency, 3);
 
 // CORE-05: critical blocked must set atRisk and hold progress at 0.
 dbPrepare(ctx, projectId);

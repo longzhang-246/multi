@@ -44,7 +44,7 @@
     { href: '/chat.html', label: 'AI 群聊', icon: 'provider' },
     { href: '/team.html', label: 'AI 团队', icon: 'provider' },
     { href: '/results.html', label: '我的成果', icon: 'preview' },
-    { href: '/settings.html', label: '设置', icon: 'settings' },
+    { href: '/settings3.html', label: '设置', icon: 'settings' },
   ];
 
   const PROVIDER_LINK = { href: '/provider-center.html', label: 'Provider', icon: 'provider' };

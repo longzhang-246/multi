@@ -142,6 +142,11 @@ export class Multi3Api {
         const id = this.ctx.defects.open(decodeURIComponent(defects[1]), String(req.body.title), String(req.body.severity || 'P2'), String(req.actor?.id || 'unknown'), req.body.taskId ? String(req.body.taskId) : undefined);
         return { status: 201, body: { ok: true, defectId: id, status: 'OPEN' } };
       }
+      if (method === 'GET' && pathname === '/api/v3/settings') return { status: 200, body: this.ctx.settings3.get() };
+      if (method === 'PATCH' && pathname === '/api/v3/settings') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: { ok: true, settings: this.ctx.settings3.save(req.body || {}) } };
+      }
       if (method === 'GET' && pathname === '/api/v3/state-consistency') return { status: 200, body: this.ctx.stateConsistency.check() };
       const trace = /^\/api\/v3\/deliveries\/([^/]+)\/trace$/.exec(pathname);
       if (method === 'GET' && trace) return { status: 200, body: this.ctx.trace.traceDelivery(decodeURIComponent(trace[1])) };

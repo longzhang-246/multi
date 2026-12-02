@@ -12,6 +12,7 @@ import { AgentPanelService, DefectService } from './operations';
 import { PreviewService } from './preview';
 import { ProjectService } from './projects';
 import { ChatService } from './chat';
+import { RuntimeSettingsService } from './settings3';
 import { TraceService } from './trace';
 import { StateConsistencyService } from './state-consistency';
 import { StartupRecoveryService } from './recovery';
@@ -37,6 +38,7 @@ export interface Multi3Context {
   preview: PreviewService;
   projects: ProjectService;
   chat: ChatService;
+  settings3: RuntimeSettingsService;
   trace: TraceService;
   stateConsistency: StateConsistencyService;
   progress: ProgressService;
@@ -74,6 +76,7 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     preview: new PreviewService(db),
     projects: new ProjectService(db, audit),
     chat: new ChatService(db, audit),
+    settings3: new RuntimeSettingsService(db),
     trace: new TraceService(db),
     stateConsistency: new StateConsistencyService(db),
     progress: new ProgressService(db),

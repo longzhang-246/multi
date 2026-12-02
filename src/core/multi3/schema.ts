@@ -596,4 +596,10 @@ CREATE TABLE IF NOT EXISTS state_registry_history (
   entry_hash TEXT,
   recorded_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS runtime_settings (
+  key TEXT PRIMARY KEY,
+  value_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 `;
