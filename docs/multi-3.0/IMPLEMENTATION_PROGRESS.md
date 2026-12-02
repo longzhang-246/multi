@@ -61,6 +61,9 @@
 | M3-010 | IN_PROGRESS | `requirements.ts` BrainService | 大脑只能 propose，不能冻结/审批 |
 | M3-011 | IN_PROGRESS | `requirements.ts` diff | 版本差异；自动需求理解未接模型 |
 | M3-012 | IN_PROGRESS | PlanService propose | 完整计划生成边界；无 AI Planner 实现 |
+| M3-021 | IN_PROGRESS | `chat.ts` | 显式 @、消息不可变、会话 |
+| M3-022 | IN_PROGRESS | `chat.ts` | 分别派发/幂等/禁静默换人 |
+| M3-023 | IN_PROGRESS | `chat.ts` | 聊天不创建 Plan/任务 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -91,6 +94,7 @@ quality=0
 continuity=0
 summary=0
 requirements=0
+chat=0
 git=0
 ```
 

@@ -125,20 +125,20 @@
     {
       "id": "M3-021",
       "title": "群聊重构",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/chat.ts + m3-chat-test.log"
     },
     {
       "id": "M3-022",
       "title": "消息调度机制",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/chat.ts + m3-chat-test.log"
     },
     {
       "id": "M3-023",
       "title": "群聊与任务分离",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/chat.ts + m3-chat-test.log"
     },
     {
       "id": "M3-024",

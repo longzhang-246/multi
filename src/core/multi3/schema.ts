@@ -432,4 +432,37 @@ CREATE TABLE IF NOT EXISTS requirement_change_requests (
   created_at INTEGER NOT NULL,
   decided_at INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS conversations (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id),
+  sender_type TEXT NOT NULL,
+  sender_id TEXT,
+  content TEXT NOT NULL,
+  mentioned_agent_ids_json TEXT NOT NULL,
+  request_id TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS chat_dispatches (
+  id TEXT PRIMARY KEY,
+  message_id TEXT NOT NULL REFERENCES chat_messages(id),
+  requested_agent_id TEXT NOT NULL,
+  actual_agent_id TEXT,
+  provider TEXT,
+  model TEXT,
+  status TEXT NOT NULL,
+  error TEXT,
+  created_at INTEGER NOT NULL,
+  UNIQUE(message_id, requested_agent_id)
+);
+CREATE TRIGGER IF NOT EXISTS chat_message_no_update BEFORE UPDATE ON chat_messages
+BEGIN SELECT RAISE(ABORT,'CHAT_MESSAGE_IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS chat_message_no_delete BEFORE DELETE ON chat_messages
+BEGIN SELECT RAISE(ABORT,'CHAT_MESSAGE_IMMUTABLE'); END;
 `;
