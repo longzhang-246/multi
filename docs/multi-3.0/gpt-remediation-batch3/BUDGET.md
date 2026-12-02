@@ -83,3 +83,12 @@ Multi3：50/50 PASS
 - 测试：预算 100 用尽 → paused，reserve 1 被拒绝；调到 200 → 恢复。
 
 最新：Multi3 53/53，旧回归 437/437。
+
+## 启动清理遗留预留
+
+- BudgetService.releaseStale(maxAgeMs)。
+- StartupRecoveryService 启动时清理超过 24h 的 RESERVED。
+- 每次释放写审计 BUDGET_RESERVATION_STALE_RELEASED。
+- 测试：旧 10s 预留，releaseStale(1000) 释放，剩余恢复 100。
+
+最新 Multi3 53/53，旧回归 437/437。

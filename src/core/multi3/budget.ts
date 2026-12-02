@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
+import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
 import { RuntimeSettingsService } from './settings3';
 
 export class BudgetService {
-  constructor(private readonly db: Multi3Db) {}
+  constructor(private readonly db: Multi3Db, private readonly audit?: AuditLog) {}
 
   reserveForTask(taskRunId: string, estimatedUsd: number): { reservationId: string; projectId: string } {
     const projectId = this.projectOfRun(taskRunId);
@@ -20,7 +21,10 @@ export class BudgetService {
   releaseStale(maxAgeMs: number): number {
     const cutoff = now() - maxAgeMs;
     const rows = this.db.prepare("SELECT id FROM budget_reservations WHERE status='RESERVED' AND created_at < ?").all(cutoff) as any[];
-    for (const r of rows) this.release(r.id);
+    for (const r of rows) {
+      this.release(r.id);
+      this.audit?.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'BUDGET_RESERVATION_STALE_RELEASED', targetType: 'BUDGET_RESERVATION', targetId: r.id, result: 'OK' });
+    }
     return rows.length;
   }
 
