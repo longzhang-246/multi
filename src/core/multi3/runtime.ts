@@ -40,9 +40,9 @@ export class RuntimeExecutor {
     const timeoutMs = request.timeoutMs ?? 30000;
     const runId = crypto.randomUUID();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')
       .run(runId, taskRunId, runtime.id, runtime.provider ?? null, runtime.model ?? null, 'RUNNING', now());
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const result = await Promise.race([
         runtime.run(request, controller.signal),
@@ -51,12 +51,13 @@ export class RuntimeExecutor {
         }),
       ]);
       transaction(this.db, () => {
-        this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=?").run(JSON.stringify(result), now(), runId);
+        const updated = this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=? AND status='RUNNING'").run(JSON.stringify(result), now(), runId);
+        if (updated.changes !== 1) throw new Error('RUNTIME_NOT_RUNNING');
       });
       return result;
     } catch (error) {
       transaction(this.db, () => {
-        this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=?").run((error as Error).message, now(), runId);
+        this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=? AND status='RUNNING'").run((error as Error).message, now(), runId);
       });
       throw error;
     } finally {

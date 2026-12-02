@@ -121,8 +121,14 @@ export class TaskScheduler {
 
   recoverExpired(): number {
     return transaction(this.db, () => {
-      const expired = this.db.prepare('SELECT * FROM task_leases WHERE lease_expires_at < ?').all(now()) as any[];
+      const recoveredAt = now();
+      const expired = this.db.prepare('SELECT * FROM task_leases WHERE lease_expires_at <= ?').all(recoveredAt) as any[];
       for (const lease of expired) {
+        const run = this.db.prepare("SELECT id FROM task_runs WHERE task_id=? AND fencing_token=? AND status='RUNNING'").get(lease.task_id, lease.fencing_token);
+        if (run) {
+          this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id);
+          this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=?").run(recoveredAt, run.id);
+        }
         this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=? AND status='RUNNING'").run(lease.task_id);
         this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(lease.task_id);
         this.audit.append({ projectId: this.projectOfTask(lease.task_id), correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'LEASE_EXPIRED_RECOVERED', targetType: 'TASK', targetId: lease.task_id, result: 'OK' });

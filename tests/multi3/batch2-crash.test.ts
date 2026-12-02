@@ -38,7 +38,7 @@ async function main() {
   for (let i = 0; i < 100; i++) {
     await new Promise(r => setTimeout(r, 50));
     db = openMulti3Db(dbPath);
-    state = (db.prepare("SELECT status FROM plan_tasks WHERE id='t'").get() as any)?.status || '';
+    state = db.prepare("SELECT status FROM runtime_runs WHERE status='RUNNING'").get()?.status || '';
     db.close();
     if (state === 'RUNNING') break;
   }
@@ -51,6 +51,9 @@ async function main() {
   const scheduler = new TaskScheduler(db, new AuditLog(db, anchor));
   assert.equal(scheduler.recoverExpired(), 1);
   assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t'").get() as any).status, 'READY');
+  assert.equal(db.prepare('SELECT status FROM task_runs WHERE id=?').get(run.id).status, 'FAILED');
+  assert.deepEqual(db.prepare('SELECT status,error_code FROM runtime_runs WHERE task_run_id=?').get(run.id),
+    { status: 'FAILED', error_code: 'LEASE_EXPIRED' });
   assert.throws(() => scheduler.complete('t', run.id, run.fencing_token, {}), /FENCING_TOKEN_STALE|RUN_NOT_RUNNING/);
   db.close();
   console.log(JSON.stringify({ ok: true, killedPid: child.pid, recovered: 'READY', staleRun: run.id, staleFencing: run.fencing_token }, null, 2));
