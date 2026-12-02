@@ -7,6 +7,8 @@ export class TaskScheduler {
 
   refreshReady(planVersionId: string): number {
     return transaction(this.db, () => {
+      const plan = this.db.prepare('SELECT status FROM plan_versions WHERE id=?').get(planVersionId) as any;
+      if (!plan || plan.status !== 'ACTIVE') return 0;
       const tasks = this.db.prepare('SELECT id FROM plan_tasks WHERE plan_version_id=? AND status=?').all(planVersionId, 'PENDING') as Array<{ id: string }>;
       let changed = 0;
       for (const task of tasks) {
@@ -26,8 +28,16 @@ export class TaskScheduler {
       const task = this.db.prepare('SELECT * FROM plan_tasks WHERE id=?').get(taskId) as any;
       if (!task) throw new Error('TASK_NOT_FOUND');
       if (task.status !== 'READY') throw new Error(`TASK_NOT_READY:${task.status}`);
+      const plan = this.db.prepare('SELECT v.status,v.plan_id,p.project_id FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(task.plan_version_id) as any;
+      if (!plan) throw new Error('PLAN_NOT_FOUND');
+      if (plan.status !== 'ACTIVE') throw new Error(`PLAN_NOT_ACTIVE:${plan.status}`);
       const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(task.owner_agent_id) as any;
       if (!agent || agent.exam_status !== 'PASSED') throw new Error('OWNER_NOT_QUALIFIED');
+      const profile = this.db.prepare('SELECT permissions_json,exam_status FROM agent_profiles WHERE agent_id=?').get(task.owner_agent_id) as any;
+      const permissions = JSON.parse(profile?.permissions_json || agent.permissions_json || '[]') as string[];
+      if (profile && profile.exam_status !== 'PASSED') throw new Error('OWNER_PROFILE_NOT_EXAMINED');
+      if (!permissions.includes('task.execute')) throw new Error('OWNER_PERMISSION_DENIED:task.execute');
+      if (!this.db.prepare('SELECT 1 FROM project_agents WHERE project_id=? AND agent_id=?').get(plan.project_id, task.owner_agent_id)) throw new Error('OWNER_NOT_PROJECT_MEMBER');
       const existing = this.db.prepare('SELECT * FROM task_runs WHERE idempotency_key=?').get(idempotencyKey) as any;
       if (existing) return { runId: existing.id, fencingToken: existing.fencing_token };
       const fencing = Number((this.db.prepare('SELECT COALESCE(MAX(fencing_token),0)+1 AS n FROM task_runs WHERE task_id=?').get(taskId) as any).n);
@@ -49,6 +59,10 @@ export class TaskScheduler {
       const run = this.db.prepare('SELECT * FROM task_runs WHERE id=? AND task_id=?').get(runId, taskId) as any;
       if (!run || run.fencing_token !== fencingToken) throw new Error('RUN_FENCING_MISMATCH');
       if (run.status !== 'RUNNING') throw new Error('RUN_NOT_RUNNING');
+      const owner = this.db.prepare('SELECT * FROM agents WHERE id=?').get(run.developer_agent_id) as any;
+      const profile = this.db.prepare('SELECT permissions_json,exam_status FROM agent_profiles WHERE agent_id=?').get(run.developer_agent_id) as any;
+      const permissions = JSON.parse(profile?.permissions_json || owner?.permissions_json || '[]') as string[];
+      if (!owner || owner.exam_status !== 'PASSED' || (profile && profile.exam_status !== 'PASSED') || !permissions.includes('task.execute')) throw new Error('OWNER_PERMISSION_REVOKED');
       this.db.prepare("UPDATE task_runs SET status='COMPLETED',ended_at=? WHERE id=?").run(now(), runId);
       this.db.prepare("UPDATE plan_tasks SET status='COMPLETED' WHERE id=?").run(taskId);
       this.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)')

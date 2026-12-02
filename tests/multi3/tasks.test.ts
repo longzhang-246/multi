@@ -19,7 +19,7 @@ const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 plans.createBoss('b', pub); plans.createSession('s', 'b', Date.now() + 60000);
 plans.createProject('p', 'P', root); plans.createRequirement('p', 'r', 'goal');
 plans.freezeRequirement('r', 'rv', { goal: 'g' });
-plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PASSED', permissions: ['file.write'] }, 'p');
+plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PASSED', permissions: ['file.write', 'task.execute'] }, 'p');
 plans.addAgent({ id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PASSED', permissions: ['review.execute'] }, 'p');
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g',
   tasks: [

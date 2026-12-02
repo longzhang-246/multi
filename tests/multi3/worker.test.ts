@@ -18,9 +18,15 @@ db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Da
 db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
 db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
 db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
-db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PASSED','[]')").run();
+db.prepare(`INSERT INTO agents VALUES ('dev','Dev','developer','PASSED','["task.execute"]')`).run();
 db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
 for (const id of ['t1', 't2']) db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)").run(id, 'pv', id, id, 'dev', '[]', '[]', 'READY');
+db.prepare("INSERT INTO boss_identities VALUES ('b','pem','ACTIVE',?)").run(Date.now());
+db.prepare("INSERT INTO boss_sessions VALUES ('s','b',?,NULL)").run(Date.now()+60000);
+db.prepare("INSERT INTO boss_approvals VALUES ('ap','b','s','PLAN','pv',?,'PLAN_APPROVAL','APPROVED','n1',?,?, 'sig',NULL)").run('h', Date.now(), Date.now()+60000);
+db.prepare("INSERT INTO plan_approvals VALUES ('pa','pv','ap',?,?)").run('h', Date.now());
+db.prepare("UPDATE plan_versions SET status='ACTIVE' WHERE id='pv'").run();
+
 async function main() {
   const ok = await engine.runOnce('t1', 'worker', 'idem-1', new ScriptedRuntime('ok'), { taskId: 't1', prompt: 'do' });
   assert.equal(ok.text, 'completed:t1');

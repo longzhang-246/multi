@@ -23,6 +23,7 @@ db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PENDING','[\"fil
 db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
 assert.equal(exams.record('dev', 'developer', 50, { test: 'v1' }).passed, false);
 assert.equal(exams.record('dev', 'developer', 85, { test: 'v1' }).passed, true);
+db.prepare("UPDATE agents SET permissions_json='[\"task.execute\"]' WHERE id='dev'").run();
 const snapshot = { projectId: 'p', requirementVersionId: 'rv', goal: 'g', tasks: [
   { taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a'] },
   { taskKey: 'T2', title: 'two', ownerAgentId: 'dev', dependsOn: ['T1'], acceptance: ['b'], outputArtifacts: ['b'] },
@@ -33,6 +34,12 @@ for (const [key, title] of [['T1', 'one'], ['T2', 'two']]) {
   db.prepare('INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)').run(`pv:${key}`, 'pv', key, title, 'dev', '[]', '[]', 'PENDING');
 }
 db.prepare("INSERT INTO task_dependencies VALUES ('pv:T2','pv:T1')").run();
+db.prepare("INSERT INTO boss_identities VALUES ('b','pem','ACTIVE',?)").run(Date.now());
+db.prepare("INSERT INTO boss_sessions VALUES ('s','b',?,NULL)").run(Date.now()+60000);
+db.prepare("INSERT INTO boss_approvals VALUES ('ap','b','s','PLAN','pv',?,'PLAN_APPROVAL','APPROVED','n1',?,?, 'sig',NULL)").run(hash, Date.now(), Date.now()+60000);
+db.prepare("INSERT INTO plan_approvals VALUES ('pa','pv','ap',?,?)").run(hash, Date.now());
+db.prepare("UPDATE plan_versions SET status='ACTIVE' WHERE id='pv'").run();
+
 assert.equal(scheduler.refreshReady('pv'), 1);
 let p = progress.compute('pv');
 assert.equal(p.total, 2); assert.equal(p.percent, 0); assert.deepEqual(p.nextReady, ['T1']);
