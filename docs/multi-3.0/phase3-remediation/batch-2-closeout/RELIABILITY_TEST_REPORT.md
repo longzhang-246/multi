@@ -15,9 +15,11 @@
 脚本：`tests/multi3/batch2-crash.test.ts`  
 结果：PASS
 
+已新增 AutoRecoveryService.runOnce()，可自动发现过期 Lease 并回收；单测通过。
+
 未完成：
 
-- Scheduler 自动发现并启动新 Worker
+- 自动启动新 Worker
 - 从 checkpoint 恢复
 - 重试上限/失败状态自动流转
 
@@ -63,6 +65,6 @@
 ## 全量
 
 ```text
-Multi3：39/39 PASS
+Multi3：41/41 PASS
 旧回归：415/415 PASS
 ```

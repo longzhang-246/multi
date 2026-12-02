@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
+import { AuditLog } from '../../src/core/multi3/audit';
+import { openMulti3Db } from '../../src/core/multi3/db';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-profiles-'));
+const db = openMulti3Db(path.join(root, 'db.sqlite'));
+const audit = new AuditLog(db, path.join(root, 'anchor.json'));
+db.prepare("INSERT INTO agents VALUES ('a','A','developer','PASSED','[]')").run();
+const svc = new AgentProfileService(db, audit);
+svc.save({ agentId: 'a', provider: 'deepseek', model: 'deepseek-chat', modelVersion: 'v1', developer: 90, tester: 70, reviewer: 40, documenter: 60, role: 'developer' });
+assert.equal(svc.get('a').role, 'developer');
+assert.equal(svc.can('a', 'task.execute'), true);
+assert.equal(svc.can('a', 'review.execute'), false);
+assert.throws(() => svc.save({ agentId: 'a', provider: 'deepseek', model: 'm', modelVersion: 'v2', developer: 50, tester: 50, reviewer: 95, documenter: 50, role: 'developer' }), /CAPABILITY_NOT_QUALIFIED/);
+svc.save({ agentId: 'a', provider: 'deepseek', model: 'deepseek-chat', modelVersion: 'v2', developer: 85, tester: 80, reviewer: 80, documenter: 75, role: 'developer', reason: 'MODEL_UPGRADE' });
+assert.equal(svc.history('a').length, 2);
+assert.equal(audit.verify().ok, true);
+console.log(JSON.stringify({ ok: true, role: svc.get('a').role, history: 2, execute: svc.can('a', 'task.execute'), review: svc.can('a', 'review.execute') }, null, 2));

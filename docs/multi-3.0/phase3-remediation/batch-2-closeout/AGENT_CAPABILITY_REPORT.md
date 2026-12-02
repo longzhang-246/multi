@@ -22,10 +22,16 @@
 - 成员退出后的历史保留 UI
 - 不同能力等级测试成员矩阵
 
+## 新增
+
+- `agent_profiles`/`agent_profile_history`
+- 分项成绩、岗位准入、权限派生、历史版本
+- `agent-profiles.test.ts` PASS
+
 ## 结论
 
 ```text
 服务层基础：PASS
 正式能力档案：未完成
-AI-02：IN_PROGRESS
+AI-02：IN_PROGRESS（档案机制已有，未接真实 AI）
 ```

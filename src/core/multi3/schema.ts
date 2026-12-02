@@ -541,4 +541,26 @@ CREATE TABLE IF NOT EXISTS state_registry (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY(object_type, object_id)
 );
+
+CREATE TABLE IF NOT EXISTS agent_profiles (
+  agent_id TEXT PRIMARY KEY REFERENCES agents(id),
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  developer_score INTEGER NOT NULL,
+  tester_score INTEGER NOT NULL,
+  reviewer_score INTEGER NOT NULL,
+  documenter_score INTEGER NOT NULL,
+  role TEXT NOT NULL,
+  permissions_json TEXT NOT NULL,
+  exam_status TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_profile_history (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `;

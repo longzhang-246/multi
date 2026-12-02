@@ -19,8 +19,8 @@ COMPLETED：0
 ## 测试
 
 ```text
-Multi3：39/39 PASS
-旧回归：415/415 PASS
+Multi3：41/41 PASS
+旧回归：415/415 PASS（首次 JobKeeper 时序失败，单项复现通过，第二次全量通过）
 ```
 
 日志：`TEST_LOGS/`。
