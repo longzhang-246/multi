@@ -329,14 +329,14 @@
     {
       "id": "M3-055",
       "title": "AI 成员能力档案",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/continuity.ts + m3-continuity-test.log"
     },
     {
       "id": "M3-056",
       "title": "上下文续接",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/continuity.ts + m3-continuity-test.log"
     },
     {
       "id": "M3-057",
@@ -347,8 +347,8 @@
     {
       "id": "M3-058",
       "title": "多 AI 协作经验中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/continuity.ts + m3-continuity-test.log"
     },
     {
       "id": "M3-059",

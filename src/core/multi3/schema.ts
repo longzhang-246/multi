@@ -389,4 +389,27 @@ CREATE TABLE IF NOT EXISTS test_results (
   duration_ms INTEGER NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS continuation_records (
+  id TEXT PRIMARY KEY,
+  source_task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  used_tokens INTEGER,
+  limit_tokens INTEGER,
+  percent REAL,
+  status TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE(source_task_id)
+);
+CREATE TABLE IF NOT EXISTS agent_experiences (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  role TEXT NOT NULL,
+  task_type TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  duration_ms INTEGER,
+  cost_usd REAL,
+  created_at INTEGER NOT NULL
+);
 `;

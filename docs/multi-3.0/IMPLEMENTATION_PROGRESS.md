@@ -51,6 +51,9 @@
 | M3-046 | IN_PROGRESS | `monitoring.ts` FaultPolicy | 固定故障决策；未接自动恢复执行 |
 | M3-034 | IN_PROGRESS | `quality.ts` TestRunner | 真实命令/exit/stdout/stderr/超时；未接全部测试类型 |
 | M3-057 | IN_PROGRESS | `quality.ts` QualityGate | 报告-only/无测试/测试失败拒绝；未接 Scheduler 完成路径 |
+| M3-055 | IN_PROGRESS | `continuity.ts` ExperienceCenter | 真实结果聚合；未接完整能力档案 |
+| M3-056 | IN_PROGRESS | `continuity.ts` ContextMonitor/ContinuationService | 65/70/75 阈值、续接幂等；未接主循环 |
+| M3-058 | IN_PROGRESS | `continuity.ts` ExperienceCenter | 成功率/耗时排序；未接分配策略 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -78,6 +81,7 @@ worker=0
 osworker=0
 monitor=0
 quality=0
+continuity=0
 git=0
 ```
 
