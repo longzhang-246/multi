@@ -15,6 +15,7 @@ async function main() {
       assert.equal(res.status, 200);
       const html = await res.text();
       assert.ok(html.includes(marker), `${page} missing ${marker}`);
+      if (page === '/settings3.html') { assert.ok(html.includes('/api/settings')); assert.ok(html.includes('Provider / Model')); }
     }
     const shellRes = await fetch(`${server.url}/ui/shell.js`, { headers: { authorization: `Bearer ${token}` } });
     const shell = await shellRes.text();

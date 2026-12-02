@@ -21,7 +21,8 @@ export class HandoffService {
       this.approvals.consume(approvalId, { targetType: 'HANDOFF', targetId: taskId, targetHash: contentHash, purpose: 'HANDOFF' }, (boss) => {
         this.db.prepare('INSERT INTO handoff_records (id,task_id,plan_version_id,from_agent_id,to_agent_id,content_hash,approval_id,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
           .run(handoffId, taskId, plan.id, task.owner_agent_id, toAgentId, contentHash, approvalId, 'APPROVED', now());
-        this.db.prepare('UPDATE plan_tasks SET owner_agent_id=? WHERE id=?').run(toAgentId, taskId);
+        const ownerUpdate = this.db.prepare('UPDATE plan_tasks SET owner_agent_id=? WHERE id=? AND plan_version_id=? AND owner_agent_id=?').run(toAgentId, taskId, plan.id, task.owner_agent_id);
+        if (ownerUpdate.changes !== 1) throw new Error('TASK_OWNER_CONFLICT');
         this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'HANDOFF_APPROVED', targetType: 'TASK', targetId: taskId, afterHash: contentHash, result: 'OK' });
       });
       return { handoffId, contentHash };

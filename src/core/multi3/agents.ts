@@ -87,7 +87,8 @@ export class AssignmentService {
       if (!valid.length) throw new Error('NO_QUALIFIED_AGENT');
       valid.sort((a, b) => a.load - b.load || a.id.localeCompare(b.id));
       const chosen = valid[0];
-      this.db.prepare('UPDATE plan_tasks SET owner_agent_id=? WHERE id=?').run(chosen.id, task.id);
+      const ownerUpdate = this.db.prepare("UPDATE plan_tasks SET owner_agent_id=? WHERE id=? AND status='PENDING' AND owner_agent_id=?").run(chosen.id, task.id, task.owner_agent_id);
+      if (ownerUpdate.changes !== 1) throw new Error('TASK_OWNER_CONFLICT');
       this.db.prepare('INSERT INTO assignment_decisions (id,plan_version_id,task_id,agent_id,reason_json,created_at) VALUES (?,?,?,?,?,?)')
         .run(crypto.randomUUID(), planVersionId, task.id, chosen.id, JSON.stringify({ candidateLoads: valid }), now());
       this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'TASK_ASSIGNED', targetType: 'TASK', targetId: task.id, result: 'OK' });

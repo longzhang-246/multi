@@ -19,11 +19,11 @@
 |---|---|---|---|---|---|
 | S1 | agent-profiles.ts:27 | Agent Profile | 非六对象，正常状态 upsert | 保留，受考试凭证约束 | agent-profiles.test |
 | S2 | agents.ts:36 | Agent | 非六对象，正常注册 upsert | 保留；PASSED 已禁止直接注册 | p0-gates |
-| S3 | agents.ts:90 | Task.owner | 任务负责人变更，不是 status | 待接入 Handoff/审批；当前属遗留写 | 未完成 |
+| S3 | agents.ts:90 | Task.owner | 任务负责人变更 | 已改 CAS：仅 PENDING 且旧 owner 匹配才更新 | agents.test |
 | S4 | chat.ts:87 | Chat Dispatch | 非六对象 | 保留；dispatch 状态机未统一 | chat-routes |
 | S5 | chat.ts:96 | Chat Dispatch | 非六对象 | 保留；失败原因保留 | chat-routes |
 | S6 | governance.ts:16 | Agent.exam_status | 非六对象，安全关键 | 保留；来源 ExamService | exam-credentials |
-| S7 | handoff.ts:24 | Task.owner | 任务负责人变更 | 已审批 Handoff，但仍直接 UPDATE owner | phase3-core |
+| S7 | handoff.ts:24 | Task.owner | 任务负责人变更 | 已改 CAS：Plan/旧 owner 匹配才更新 | phase3-core |
 | S8 | operations.ts:56 | Defect | 非六对象 | 保留；独立缺陷状态 | operations |
 | S9 | projects.ts:50 | Project meta | 非六对象 | 保留；项目状态，不是六对象 | batch2-projects |
 | S10 | requirements.ts:81 | Change Request | 非六对象 | 保留；审批结果 | requirements |
@@ -39,7 +39,7 @@
 
 ## 真正需要继续处理的
 
-- S3/S7：Task.owner 直接 UPDATE，虽然有 Handoff 审批，但未统一到受控迁移入口。
+- S3/S7：已改 CAS，不再是无条件 UPDATE；仍不是 transitionRow 状态迁移。
 - S14/S15/S19：runtime_runs 生命周期未统一。
 - S18：已修复；UnifiedStateMachine.transition 复用 recordObjectState。
 
