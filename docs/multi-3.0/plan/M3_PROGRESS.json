@@ -36,13 +36,13 @@
       "id": "M3-006",
       "title": "BOSS 审批中心",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
     },
     {
       "id": "M3-007",
       "title": "审批安全",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
     },
     {
       "id": "M3-008",
@@ -114,7 +114,7 @@
       "id": "M3-019",
       "title": "AI 能力考试",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/governance.ts + m3-governance-test.log"
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
     },
     {
       "id": "M3-020",
@@ -215,8 +215,8 @@
     {
       "id": "M3-036",
       "title": "完整项目路线图",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
     },
     {
       "id": "M3-037",
@@ -257,8 +257,8 @@
     {
       "id": "M3-043",
       "title": "审计中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
     },
     {
       "id": "M3-044",

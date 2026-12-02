@@ -27,6 +27,11 @@
 | M3-013 | IN_PROGRESS | `plans.ts` compare/restore | 版本比较、回滚为新提案；无归档 UI |
 | M3-015 | IN_PROGRESS | `state.ts` TaskStateMachine | 状态转移校验、完成需证据；Scheduler 尚未全接线 |
 | M3-030 | IN_PROGRESS | `reservations.ts` FileReservationService | 目录/子文件重叠、大小写/斜杠、Lease、释放审计 |
+| M3-006 | IN_PROGRESS | `approvals.ts` ApprovalCenter | 通用审批消费/hash/签名/一次性；未接全部 UI |
+| M3-007 | IN_PROGRESS | `approval_exam.test.ts` | 伪造签名/绑定不匹配/重放拒绝 |
+| M3-019 | IN_PROGRESS | `exam.ts` ExamRunner | 5 题评分、阈值/状态；非真实 AI 题库 |
+| M3-036 | IN_PROGRESS | `roadmap.ts` RoadmapService | DAG 节点/边/nextReady；未接 UI |
+| M3-043 | IN_PROGRESS | `audit.ts` / ApprovalCenter | 审计链/审批 Outbox；外部锚点未独立服务 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -41,6 +46,7 @@ governance=0
 agents=0
 lifecycle=0
 reservations=0
+approvalExam=0
 ```
 
 原始日志：
