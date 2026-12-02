@@ -1,4 +1,5 @@
 import { Multi3Context } from './bootstrap';
+import { BudgetService } from './budget';
 
 export interface ApiActor {
   type: 'BOSS' | 'AI' | 'SYSTEM';
@@ -111,6 +112,12 @@ export class Multi3Api {
       if (method === 'POST' && dispatchFail) {
         this.ctx.chat.fail(decodeURIComponent(dispatchFail[1]), String(req.body?.error || 'DISPATCH_FAILED'));
         return { status: 200, body: { ok: true } };
+      }
+      const budget = /^\/api\/v3\/projects\/([^/]+)\/budget$/.exec(pathname);
+      if (method === 'GET' && budget) {
+        const projectId = decodeURIComponent(budget[1]);
+        const service = new BudgetService(this.ctx.db);
+        return { status: 200, body: { projectId, settings: this.ctx.settings3.get(), usage: service.usage(projectId), remainingUsd: service.remaining(projectId) } };
       }
       const team = /^\/api\/v3\/projects\/([^/]+)\/team$/.exec(pathname);
       if (method === 'GET' && team) return { status: 200, body: { agents: this.ctx.projects.team(decodeURIComponent(team[1])) } };
