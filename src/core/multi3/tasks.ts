@@ -1,6 +1,5 @@
 import { writeTaskState } from './state';
-import { transitionRow } from './state-machine';
-import { recordObjectState } from './state-machine';
+import { recordObjectState, transitionRow } from './state-machine';
 import { AgentProfileService } from './agent-profiles';
 import { ROLE_PERMISSIONS } from './agents';
 import crypto from 'node:crypto';
@@ -162,8 +161,28 @@ export class ReviewService {
     const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
     if (!agent || agent.exam_status !== 'PASSED') throw new Error('REVIEWER_NOT_QUALIFIED');
     if (!new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_PERMISSION_MISSING');
+    const assignmentId = crypto.randomUUID();
     this.db.prepare('INSERT INTO reviewer_assignments (id,plan_version_id,task_id,reviewer_agent_id,status) VALUES (?,?,?,?,?)')
-      .run(crypto.randomUUID(), planVersionId, taskId, reviewerAgentId, 'ACTIVE');
+      .run(assignmentId, planVersionId, taskId, reviewerAgentId, 'ASSIGNED');
+    recordObjectState(this.db, 'Review', assignmentId, 'ASSIGNED');
+  }
+
+  start(assignmentId: string, reviewerAgentId: string): void {
+    transaction(this.db, () => {
+      const assignment = this.db.prepare('SELECT * FROM reviewer_assignments WHERE id=?').get(assignmentId) as any;
+      if (!assignment || assignment.reviewer_agent_id !== reviewerAgentId) throw new Error('REVIEW_ASSIGNMENT_NOT_FOUND');
+      transitionRow(this.db, 'Review', 'reviewer_assignments', assignmentId, 'ASSIGNED', 'IN_PROGRESS');
+      this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_STARTED', targetType: 'REVIEW', targetId: assignmentId, result: 'OK' });
+    });
+  }
+
+  cancel(assignmentId: string): void {
+    transaction(this.db, () => {
+      const assignment = this.db.prepare('SELECT * FROM reviewer_assignments WHERE id=?').get(assignmentId) as any;
+      if (!assignment) throw new Error('REVIEW_ASSIGNMENT_NOT_FOUND');
+      transitionRow(this.db, 'Review', 'reviewer_assignments', assignmentId, assignment.status, 'CANCELLED');
+      this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'REVIEW_CANCELLED', targetType: 'REVIEW', targetId: assignmentId, result: 'OK' });
+    });
   }
 
   submit(taskRunId: string, reviewerAgentId: string, decision: 'APPROVED' | 'CHANGES_REQUESTED', findings: unknown): void {
@@ -171,15 +190,19 @@ export class ReviewService {
       const run = this.db.prepare('SELECT * FROM task_runs WHERE id=?').get(taskRunId) as any;
       if (!run) throw new Error('RUN_NOT_FOUND');
       if (run.developer_agent_id === reviewerAgentId) throw new Error('SELF_REVIEW_FORBIDDEN');
-      const assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status='ACTIVE'").get(run.task_id, reviewerAgentId) as any;
+      let assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status IN ('ASSIGNED','IN_PROGRESS') ORDER BY rowid DESC LIMIT 1").get(run.task_id, reviewerAgentId) as any;
       if (!assignment) throw new Error('REVIEW_ASSIGNMENT_REQUIRED');
+      if (assignment.status === 'ASSIGNED') {
+        transitionRow(this.db, 'Review', 'reviewer_assignments', assignment.id, 'ASSIGNED', 'IN_PROGRESS');
+        assignment = { ...assignment, status: 'IN_PROGRESS' };
+      }
       this.assertReviewerMembership(run.task_id, reviewerAgentId);
       const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
       if (!agent || agent.exam_status !== 'PASSED' || !new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_NOT_QUALIFIED');
       const reviewId = crypto.randomUUID();
       this.db.prepare('INSERT INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(reviewId, taskRunId, reviewerAgentId, run.developer_agent_id, 1, decision, JSON.stringify(findings), now());
-      recordObjectState(this.db, 'Review', reviewId, decision);
+      transitionRow(this.db, 'Review', 'reviewer_assignments', assignment.id, 'IN_PROGRESS', decision);
       this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_SUBMITTED', targetType: 'TASK_RUN', targetId: taskRunId, result: 'OK' });
     });
   }

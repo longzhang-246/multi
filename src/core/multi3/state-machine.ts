@@ -7,7 +7,7 @@ export type StateStatus = string;
 
 const TABLE_BY_TYPE: Record<ObjectType, string> = {
   Requirement: 'requirement_versions', Plan: 'plan_versions', Task: 'plan_tasks',
-  Run: 'task_runs', Review: 'reviews', Delivery: 'deliveries',
+  Run: 'task_runs', Review: 'reviewer_assignments', Delivery: 'deliveries',
 };
 const EXTRA_SET: Record<ObjectType, string[]> = {
   Requirement: [''], Plan: [''], Task: [''], Run: ['ended_at=?'], Review: [''],
@@ -38,7 +38,7 @@ export const STATE_TRANSITIONS: Record<ObjectType, Record<string, string[]>> = {
   Plan: { DRAFT: ['PROPOSED'], PROPOSED: ['APPROVED', 'REJECTED'], APPROVED: ['ACTIVE'], ACTIVE: ['COMPLETED', 'SUPERSEDED'], COMPLETED: [], REJECTED: [], SUPERSEDED: [] },
   Task: { PENDING: ['READY', 'CANCELLED'], READY: ['RUNNING', 'BLOCKED', 'CANCELLED'], RUNNING: ['REVIEW', 'FAILED', 'BLOCKED', 'CANCELLED', 'PAUSED'], REVIEW: ['TESTING', 'FAILED'], TESTING: ['COMPLETED', 'FAILED'], BLOCKED: ['READY', 'CANCELLED'], FAILED: ['READY', 'CANCELLED'], PAUSED: ['READY', 'CANCELLED'], COMPLETED: [], CANCELLED: [] },
   Run: { QUEUED: ['RUNNING', 'CANCELLED'], RUNNING: ['PAUSED', 'COMPLETED', 'FAILED', 'CANCELLED'], PAUSED: ['RUNNING', 'CANCELLED'], COMPLETED: [], FAILED: [], CANCELLED: [] },
-  Review: { PENDING: ['APPROVED', 'CHANGES_REQUESTED', 'FAILED'], APPROVED: [], CHANGES_REQUESTED: [], FAILED: [] },
+  Review: { PENDING: ['ASSIGNED'], ASSIGNED: ['IN_PROGRESS', 'CANCELLED'], IN_PROGRESS: ['APPROVED', 'CHANGES_REQUESTED', 'CANCELLED'], APPROVED: [], CHANGES_REQUESTED: [], FAILED: [], CANCELLED: [] },
   Delivery: { NOT_READY: ['VERIFYING'], VERIFYING: ['PASSED', 'BLOCKED'], PASSED: ['DELIVERED'], BLOCKED: ['VERIFYING'], DELIVERED: [] },
 };
 

@@ -16,4 +16,4 @@ src\core\multi3\runtime.ts:60: this.db.prepare("UPDATE runtime_runs SET status='
 src\core\multi3\state-machine.ts:20: const sql = `UPDATE ${table} SET status=?${extraSet ? ',' + extraSet : ''} WHERE id=? AND status=?`;
 src\core\multi3\state-machine.ts:29: SET status=excluded.status,version=state_registry.version+1,updated_at=excluded.updated_at`).run(type, id, status, now());
 src\core\multi3\state-machine.ts:61: this.db.prepare('INSERT INTO state_registry (object_type,object_id,status,version,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(object_type,object_id) DO UPDATE SET status=excluded.status,version=excluded.version,updated_at=excluded.updated_at')
-src\core\multi3\tasks.ts:131: this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id);
+src\core\multi3\tasks.ts:130: this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id);

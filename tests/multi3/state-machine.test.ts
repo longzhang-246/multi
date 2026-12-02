@@ -23,6 +23,9 @@ assert.throws(() => sm.transition('Plan', 'p', 'COMPLETED', { expectedVersion: 2
 assert.equal(sm.transition('Task', 't', 'READY').status, 'READY');
 assert.equal(sm.transition('Task', 't', 'RUNNING').status, 'RUNNING');
 assert.throws(() => sm.transition('Delivery', 'd', 'DELIVERED'), /ILLEGAL_STATE_TRANSITION/);
+assert.throws(() => sm.transition('Review', 'rv', 'APPROVED'), /ILLEGAL_STATE_TRANSITION/);
+assert.equal(sm.transition('Review', 'rv', 'ASSIGNED').status, 'ASSIGNED');
+assert.equal(sm.transition('Review', 'rv', 'IN_PROGRESS').status, 'IN_PROGRESS');
 assert.equal(sm.transition('Review', 'rv', 'APPROVED').status, 'APPROVED');
 assert.equal(sm.transition('Delivery', 'd', 'VERIFYING').status, 'VERIFYING');
 assert.equal(sm.transition('Delivery', 'd', 'PASSED').status, 'PASSED');

@@ -8,7 +8,7 @@ const QUERIES: Record<ObjectType, string> = {
   Plan: `SELECT v.id,v.status,p.project_id AS projectId FROM plan_versions v JOIN plans p ON p.id=v.plan_id`,
   Task: `SELECT t.id,t.status,p.project_id AS projectId FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id`,
   Run: `SELECT r.id,r.status,p.project_id AS projectId FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id`,
-  Review: `SELECT rv.id,rv.decision AS status,p.project_id AS projectId FROM reviews rv JOIN task_runs r ON r.id=rv.task_run_id JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id`,
+  Review: `SELECT ra.id,ra.status,p.project_id AS projectId FROM reviewer_assignments ra JOIN plan_versions v ON v.id=ra.plan_version_id JOIN plans p ON p.id=v.plan_id`,
   Delivery: `SELECT d.id,d.status,d.project_id AS projectId FROM deliveries d`,
 };
 

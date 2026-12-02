@@ -45,7 +45,15 @@ transitionRow(Run, task_runs, ..., 'ended_at=?')
 
 ### Review
 
-创建时 `INSERT reviews` 后 `recordObjectState`，但 reviews 表没有 status 列；还不是 `transitionRow` 迁移。仍标记未完成。
+`reviewer_assignments` 作为 Review 生命周期对象：
+
+- 创建：ASSIGNED + recordObjectState
+- start：ASSIGNED→IN_PROGRESS
+- submit：IN_PROGRESS→APPROVED/CHANGES_REQUESTED
+- cancel：→CANCELLED
+- `reviews` 继续保存审查结果与 findings
+
+Review 生命周期已接入受控迁移。
 
 ## 对账
 
@@ -68,13 +76,12 @@ GET /api/v3/state-consistency
 
 ## 扫描
 
-从 23 条降至 **19 条命中**：
+从 23 条降至 **19 条命中**（Review 已从扫描移除）：
 
 `STATE_WRITE_SCAN_AFTER.txt`
 
 剩余包括：
 
-- Review INSERT + record
 - Requirement 冻结/新版本 INSERT + record
 - runtime_runs 更新（非六对象）
 - 非状态对象（agents/chat/defects/reservations）
@@ -93,7 +100,7 @@ Multi3：44/44 PASS
 Plan/Requirement/Delivery：受控
 Task：受控
 Run：受控
-Review：未完成
+Review：受控
 全库对账：只报告，未完成版本/项目一致性
-P1-01：IN_PROGRESS
+P1-01：IN_PROGRESS（剩余非六对象/INSERT 路径）
 ```
