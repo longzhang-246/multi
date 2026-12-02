@@ -173,8 +173,8 @@
     {
       "id": "M3-029",
       "title": "文件权限中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/operations.ts + m3-operations-test.log"
     },
     {
       "id": "M3-030",
@@ -209,8 +209,8 @@
     {
       "id": "M3-035",
       "title": "缺陷闭环",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/operations.ts + m3-operations-test.log"
     },
     {
       "id": "M3-036",
@@ -227,8 +227,8 @@
     {
       "id": "M3-038",
       "title": "AI 实时工作面板",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/operations.ts + m3-operations-test.log"
     },
     {
       "id": "M3-039",

@@ -64,6 +64,9 @@
 | M3-021 | IN_PROGRESS | `chat.ts` | 显式 @、消息不可变、会话 |
 | M3-022 | IN_PROGRESS | `chat.ts` | 分别派发/幂等/禁静默换人 |
 | M3-023 | IN_PROGRESS | `chat.ts` | 聊天不创建 Plan/任务 |
+| M3-029 | IN_PROGRESS | `operations.ts` FileAccessService | 读写权限/路径检查/访问日志 |
+| M3-035 | IN_PROGRESS | `operations.ts` DefectService | OPEN→FIXING→FIXED→VERIFIED→CLOSED |
+| M3-038 | IN_PROGRESS | `operations.ts` AgentPanelService | 当前任务/最后 Runtime 状态 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -95,6 +98,7 @@ continuity=0
 summary=0
 requirements=0
 chat=0
+ops=0
 git=0
 ```
 

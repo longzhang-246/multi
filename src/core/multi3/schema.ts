@@ -465,4 +465,36 @@ CREATE TRIGGER IF NOT EXISTS chat_message_no_update BEFORE UPDATE ON chat_messag
 BEGIN SELECT RAISE(ABORT,'CHAT_MESSAGE_IMMUTABLE'); END;
 CREATE TRIGGER IF NOT EXISTS chat_message_no_delete BEFORE DELETE ON chat_messages
 BEGIN SELECT RAISE(ABORT,'CHAT_MESSAGE_IMMUTABLE'); END;
+
+CREATE TABLE IF NOT EXISTS file_access_log (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  agent_id TEXT NOT NULL REFERENCES agents(id),
+  operation TEXT NOT NULL,
+  path TEXT NOT NULL,
+  allowed INTEGER NOT NULL,
+  reason TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS defects (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  task_id TEXT REFERENCES plan_tasks(id),
+  title TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  status TEXT NOT NULL,
+  found_by TEXT NOT NULL,
+  assigned_to TEXT,
+  created_at INTEGER NOT NULL,
+  closed_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS defect_events (
+  id TEXT PRIMARY KEY,
+  defect_id TEXT NOT NULL REFERENCES defects(id),
+  from_status TEXT,
+  to_status TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  note TEXT,
+  created_at INTEGER NOT NULL
+);
 `;
