@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from '../../src/core/multi3/audit';
 import { openMulti3Db } from '../../src/core/multi3/db';
-import { UnifiedStateMachine } from '../../src/core/multi3/state-machine';
+import { transitionRow, UnifiedStateMachine } from '../../src/core/multi3/state-machine';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-state-'));
 const db = openMulti3Db(path.join(root, 'db.sqlite'));
@@ -26,5 +26,7 @@ assert.throws(() => sm.transition('Delivery', 'd', 'DELIVERED'), /ILLEGAL_STATE_
 assert.equal(sm.transition('Review', 'rv', 'APPROVED').status, 'APPROVED');
 assert.equal(sm.transition('Delivery', 'd', 'VERIFYING').status, 'VERIFYING');
 assert.equal(sm.transition('Delivery', 'd', 'PASSED').status, 'PASSED');
+assert.throws(() => transitionRow(db, 'Task', 'reviews', 'x', 'PENDING', 'READY'), /STATE_TABLE_NOT_ALLOWED/);
+assert.throws(() => transitionRow(db, 'Task', 'plan_tasks', 'x', 'PENDING', 'READY', 'evil=?', [1]), /STATE_EXTRA_SET_NOT_ALLOWED/);
 assert.equal(audit.verify().ok, true);
 console.log(JSON.stringify({ ok: true, requirement: sm.get('Requirement', 'r'), plan: sm.get('Plan', 'p'), task: sm.get('Task', 't'), delivery: sm.get('Delivery', 'd'), audit: true }, null, 2));

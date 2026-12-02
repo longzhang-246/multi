@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
-import { recordObjectState } from './state-machine';
+import { transitionRow } from './state-machine';
 
 export type TaskState = 'PENDING' | 'READY' | 'RUNNING' | 'REVIEW' | 'TESTING' | 'BLOCKED' | 'FAILED' | 'COMPLETED' | 'CANCELLED' | 'PAUSED';
 
 export const TASK_TRANSITIONS: Record<TaskState, TaskState[]> = {
   PENDING: ['READY', 'CANCELLED'],
-  READY: ['RUNNING', 'BLOCKED', 'CANCELLED'],
-  RUNNING: ['REVIEW', 'FAILED', 'BLOCKED', 'CANCELLED'],
+  READY: ['RUNNING', 'PAUSED', 'BLOCKED', 'CANCELLED'],
+  RUNNING: ['REVIEW', 'COMPLETED', 'READY', 'FAILED', 'BLOCKED', 'CANCELLED', 'PAUSED'],
   REVIEW: ['TESTING', 'FAILED'],
   TESTING: ['COMPLETED', 'FAILED'],
   BLOCKED: ['READY', 'CANCELLED'],
@@ -20,9 +20,8 @@ export const TASK_TRANSITIONS: Record<TaskState, TaskState[]> = {
 
 // Call in the same transaction as the operation-specific checks and audit.
 export function writeTaskState(db: Multi3Db, taskId: string, from: TaskState, to: TaskState): void {
-  const updated = db.prepare('UPDATE plan_tasks SET status=? WHERE id=? AND status=?').run(to, taskId, from);
-  if (updated.changes !== 1) throw new Error('TASK_STATE_CONFLICT');
-  recordObjectState(db, 'Task', taskId, to);
+  if (!TASK_TRANSITIONS[from]?.includes(to)) throw new Error(`ILLEGAL_TASK_TRANSITION:${from}->${to}`);
+  transitionRow(db, 'Task', 'plan_tasks', taskId, from, to);
 }
 
 export class TaskStateMachine {

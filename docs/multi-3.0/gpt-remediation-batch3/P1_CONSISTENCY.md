@@ -1,32 +1,55 @@
-# P1-01 状态机对账与迁移安全
+# P1-01 状态机接管与对账
 
 日期：2026-12-02  
-状态：**PARTIAL，不可宣布六对象全面接管**
+HEAD：以 Git 为准  
+状态：**PARTIAL**
 
-## transitionRow 安全加固
+## 已统一
 
-文件：`src/core/multi3/state-machine.ts`
+### Plan / Requirement / Delivery
 
-- `type → table` 严格白名单。
-- `extraSet` 只允许 Delivery 的固定片段。
-- 表名/片段不含用户输入。
-- SQL 参数全部绑定。
-- 状态更新与 state_registry 同事务。
-- `changes !== 1` 抛 `STATE_CONFLICT`。
+`transitionRow`：
 
-反向保护：
+- type→table 白名单
+- extraSet 白名单
+- `WHERE id=? AND status=from`
+- changes≠1 → `STATE_CONFLICT`
+- 同事务 `recordObjectState`
+
+### Task
+
+`state.ts::writeTaskState` 已改为调用 `transitionRow`：
 
 ```text
-STATE_TABLE_NOT_ALLOWED
-STATE_EXTRA_SET_NOT_ALLOWED
-STATE_CONFLICT
+Task / plan_tasks
 ```
 
-## 状态一致性对账
+Scheduler 的 READY/claim/pause/resume/retry/complete/fail/recovery 都经过 `writeTaskState`。  
+为兼容现有执行链显式允许：
 
-文件：`src/core/multi3/state-consistency.ts`
+```text
+READY→PAUSED
+RUNNING→COMPLETED
+RUNNING→READY
+```
 
-检查六对象业务表与 state_registry：
+### Run
+
+`tasks.ts` 的完成/失败/Lease 过期恢复改为：
+
+```text
+transitionRow(Run, task_runs, ..., 'ended_at=?')
+```
+
+同时保留 `task_run_credentials` 与 fencing 校验。
+
+### Review
+
+创建时 `INSERT reviews` 后 `recordObjectState`，但 reviews 表没有 status 列；还不是 `transitionRow` 迁移。仍标记未完成。
+
+## 对账
+
+`state-consistency.ts`：
 
 ```text
 MISSING_REGISTRY
@@ -35,41 +58,27 @@ STATUS_MISMATCH
 MISSING_AUDIT
 ```
 
-只报告，不自动猜、不静默修复。  
-`repairPlan()` 只给出人工处理建议。
-
-API：
+只报告，不自动修复。API：
 
 ```text
 GET /api/v3/state-consistency
 ```
 
-测试：
+未完成：项目 ID 一致性、对象版本一致性、重复登记、并发瞬时快照。
 
-```text
-state-consistency.test.ts PASS
-api.test.ts PASS
-```
+## 扫描
 
-## 状态写入扫描
+从 23 条降至 **19 条命中**：
 
-从 26 条降至 **23 条命中**，清单见 `STATE_WRITE_SCAN_AFTER.txt`。
+`STATE_WRITE_SCAN_AFTER.txt`
 
-已受控：
+剩余包括：
 
-- Plan approve/activate
-- Requirement change supersede
-- Delivery accept
-- Task claim/complete/fail/pause/resume/retry（`writeTaskState` 条件更新）
-
-仍未受控/未核对：
-
-- `reviews` 仍是 INSERT + recordObjectState，没有迁移入口。
-- `task_runs` complete/fail 是 UPDATE + recordObjectState，不是 transitionRow。
-- `runtime_runs` 不是六对象，但仍直接 UPDATE。
-- `requirement_versions` 冻结/新版本仍是 INSERT + record。
-- 旧 API、自动恢复、迁移路径未逐条改。
-- 审计缺失检查会把未写审计的测试数据报出来；生产写入仍需补齐。
+- Review INSERT + record
+- Requirement 冻结/新版本 INSERT + record
+- runtime_runs 更新（非六对象）
+- 非状态对象（agents/chat/defects/reservations）
+- `state-machine.ts`/`state.ts` 自身实现
 
 ## 测试
 
@@ -81,8 +90,10 @@ Multi3：44/44 PASS
 ## 结论
 
 ```text
-迁移安全：已加固
-全库对账：已实现（只报告）
-六对象全部写入接管：未完成
+Plan/Requirement/Delivery：受控
+Task：受控
+Run：受控
+Review：未完成
+全库对账：只报告，未完成版本/项目一致性
 P1-01：IN_PROGRESS
 ```

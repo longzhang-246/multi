@@ -1,4 +1,5 @@
 import { writeTaskState } from './state';
+import { transitionRow } from './state-machine';
 import { recordObjectState } from './state-machine';
 import { AgentProfileService } from './agent-profiles';
 import { ROLE_PERMISSIONS } from './agents';
@@ -64,8 +65,7 @@ export class TaskScheduler {
       if (!run || run.fencing_token !== fencingToken) throw new Error('RUN_FENCING_MISMATCH');
       if (run.status !== 'RUNNING') throw new Error('RUN_NOT_RUNNING');
       this.assertRunCredential(runId, run.developer_agent_id);
-      this.db.prepare("UPDATE task_runs SET status='COMPLETED',ended_at=? WHERE id=?").run(now(), runId);
-      recordObjectState(this.db, 'Run', runId, 'COMPLETED');
+      transitionRow(this.db, 'Run', 'task_runs', runId, 'RUNNING', 'COMPLETED', 'ended_at=?', [now()]);
       writeTaskState(this.db, taskId, 'RUNNING', 'COMPLETED');
       this.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)')
         .run(crypto.randomUUID(), runId, 'COMPLETION', JSON.stringify(evidence), now());
@@ -82,10 +82,7 @@ export class TaskScheduler {
       const run = this.db.prepare("SELECT developer_agent_id FROM task_runs WHERE id=? AND task_id=? AND fencing_token=? AND status='RUNNING'").get(runId, taskId, fencingToken);
       if (!run) throw new Error('RUN_NOT_RUNNING');
       this.assertRunCredential(runId, run.developer_agent_id);
-      const updated = this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=? AND task_id=? AND fencing_token=? AND status='RUNNING'")
-        .run(now(), runId, taskId, fencingToken);
-      if (updated.changes !== 1) throw new Error('RUN_NOT_RUNNING');
-      recordObjectState(this.db, 'Run', runId, 'FAILED');
+      transitionRow(this.db, 'Run', 'task_runs', runId, 'RUNNING', 'FAILED', 'ended_at=?', [now()]);
       writeTaskState(this.db, taskId, 'RUNNING', 'FAILED');
       this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(taskId);
       this.db.prepare('INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES (?,?,?,?,?,?)')
@@ -132,8 +129,7 @@ export class TaskScheduler {
         const run = this.db.prepare("SELECT id FROM task_runs WHERE task_id=? AND fencing_token=? AND status='RUNNING'").get(lease.task_id, lease.fencing_token);
         if (run) {
           this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id);
-          this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=?").run(recoveredAt, run.id);
-          recordObjectState(this.db, 'Run', run.id, 'FAILED');
+          transitionRow(this.db, 'Run', 'task_runs', run.id, 'RUNNING', 'FAILED', 'ended_at=?', [recoveredAt]);
         }
         if (this.db.prepare("SELECT 1 FROM plan_tasks WHERE id=? AND status='RUNNING'").get(lease.task_id)) writeTaskState(this.db, lease.task_id, 'RUNNING', 'READY');
         this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(lease.task_id);

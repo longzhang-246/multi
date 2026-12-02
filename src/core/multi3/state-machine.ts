@@ -10,7 +10,7 @@ const TABLE_BY_TYPE: Record<ObjectType, string> = {
   Run: 'task_runs', Review: 'reviews', Delivery: 'deliveries',
 };
 const EXTRA_SET: Record<ObjectType, string[]> = {
-  Requirement: [''], Plan: [''], Task: [''], Run: [''], Review: [''],
+  Requirement: [''], Plan: [''], Task: [''], Run: ['ended_at=?'], Review: [''],
   Delivery: ['accepted_by=?,accepted_at=?,accepted_approval_id=?'],
 };
 
