@@ -203,8 +203,8 @@
     {
       "id": "M3-034",
       "title": "自动测试系统",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/quality.ts + m3-quality-test.log"
     },
     {
       "id": "M3-035",
@@ -341,8 +341,8 @@
     {
       "id": "M3-057",
       "title": "任务质量门禁",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/quality.ts + m3-quality-test.log"
     },
     {
       "id": "M3-058",

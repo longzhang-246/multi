@@ -49,6 +49,8 @@
 | M3-044 | IN_PROGRESS | `monitoring.ts` ProviderMonitor | Provider 健康快照；未接真实 UI/告警 |
 | M3-045 | IN_PROGRESS | `monitoring.ts` HealthMonitor | DB/审计/Lease/Outbox/Runtime 指标 |
 | M3-046 | IN_PROGRESS | `monitoring.ts` FaultPolicy | 固定故障决策；未接自动恢复执行 |
+| M3-034 | IN_PROGRESS | `quality.ts` TestRunner | 真实命令/exit/stdout/stderr/超时；未接全部测试类型 |
+| M3-057 | IN_PROGRESS | `quality.ts` QualityGate | 报告-only/无测试/测试失败拒绝；未接 Scheduler 完成路径 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -75,6 +77,7 @@ provider=0
 worker=0
 osworker=0
 monitor=0
+quality=0
 git=0
 ```
 

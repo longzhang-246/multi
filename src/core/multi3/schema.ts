@@ -376,4 +376,17 @@ CREATE TABLE IF NOT EXISTS migration_records (
   mapped_id TEXT,
   PRIMARY KEY(batch_id, entity_type, source_id)
 );
+
+CREATE TABLE IF NOT EXISTS test_results (
+  id TEXT PRIMARY KEY,
+  task_run_id TEXT REFERENCES task_runs(id),
+  command TEXT NOT NULL,
+  cwd TEXT NOT NULL,
+  exit_code INTEGER NOT NULL,
+  passed INTEGER NOT NULL,
+  stdout TEXT NOT NULL,
+  stderr TEXT NOT NULL,
+  duration_ms INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `;
