@@ -1,0 +1,152 @@
+[
+    {
+        "test":  "agents.test",
+        "exit":  0,
+        "log":  "agents.test.log"
+    },
+    {
+        "test":  "api.test",
+        "exit":  0,
+        "log":  "api.test.log"
+    },
+    {
+        "test":  "api-routes.test",
+        "exit":  0,
+        "log":  "api-routes.test.log"
+    },
+    {
+        "test":  "approval_exam.test",
+        "exit":  0,
+        "log":  "approval_exam.test.log"
+    },
+    {
+        "test":  "bootstrap.test",
+        "exit":  0,
+        "log":  "bootstrap.test.log"
+    },
+    {
+        "test":  "chat.test",
+        "exit":  0,
+        "log":  "chat.test.log"
+    },
+    {
+        "test":  "continuity.test",
+        "exit":  0,
+        "log":  "continuity.test.log"
+    },
+    {
+        "test":  "core.test",
+        "exit":  0,
+        "log":  "core.test.log"
+    },
+    {
+        "test":  "delivery.test",
+        "exit":  0,
+        "log":  "delivery.test.log"
+    },
+    {
+        "test":  "e2e.test",
+        "exit":  0,
+        "log":  "e2e.test.log"
+    },
+    {
+        "test":  "git.test",
+        "exit":  0,
+        "log":  "git.test.log"
+    },
+    {
+        "test":  "governance.test",
+        "exit":  0,
+        "log":  "governance.test.log"
+    },
+    {
+        "test":  "http.test",
+        "exit":  0,
+        "log":  "http.test.log"
+    },
+    {
+        "test":  "lifecycle.test",
+        "exit":  0,
+        "log":  "lifecycle.test.log"
+    },
+    {
+        "test":  "migrate.test",
+        "exit":  0,
+        "log":  "migrate.test.log"
+    },
+    {
+        "test":  "monitoring.test",
+        "exit":  0,
+        "log":  "monitoring.test.log"
+    },
+    {
+        "test":  "operations.test",
+        "exit":  0,
+        "log":  "operations.test.log"
+    },
+    {
+        "test":  "os-worker.test",
+        "exit":  0,
+        "log":  "os-worker.test.log"
+    },
+    {
+        "test":  "preview.test",
+        "exit":  0,
+        "log":  "preview.test.log"
+    },
+    {
+        "test":  "provider-runtime.test",
+        "exit":  0,
+        "log":  "provider-runtime.test.log"
+    },
+    {
+        "test":  "quality.test",
+        "exit":  0,
+        "log":  "quality.test.log"
+    },
+    {
+        "test":  "recovery_anchor.test",
+        "exit":  0,
+        "log":  "recovery_anchor.test.log"
+    },
+    {
+        "test":  "release-manifest.test",
+        "exit":  0,
+        "log":  "release-manifest.test.log"
+    },
+    {
+        "test":  "requirements.test",
+        "exit":  0,
+        "log":  "requirements.test.log"
+    },
+    {
+        "test":  "reservations.test",
+        "exit":  0,
+        "log":  "reservations.test.log"
+    },
+    {
+        "test":  "summary-quality.test",
+        "exit":  0,
+        "log":  "summary-quality.test.log"
+    },
+    {
+        "test":  "tasks.test",
+        "exit":  0,
+        "log":  "tasks.test.log"
+    },
+    {
+        "test":  "ui.test",
+        "exit":  0,
+        "log":  "ui.test.log"
+    },
+    {
+        "test":  "update.test",
+        "exit":  0,
+        "log":  "update.test.log"
+    },
+    {
+        "test":  "worker.test",
+        "exit":  0,
+        "log":  "worker.test.log"
+    }
+]
