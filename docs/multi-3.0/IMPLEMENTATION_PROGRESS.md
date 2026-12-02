@@ -68,7 +68,7 @@
 | M3-035 | IN_PROGRESS | `operations.ts` DefectService | OPEN→FIXING→FIXED→VERIFIED→CLOSED |
 | M3-038 | IN_PROGRESS | `operations.ts` AgentPanelService | 当前任务/最后 Runtime 状态 |
 | M3-052 | IN_PROGRESS | `e2e.test.ts` | 需求→Plan→审批→Worker→审查→交付全链；Scripted Runtime，非真实 AI |
-| M3-054 | IN_PROGRESS | `plans.ts`/`approvals.ts` | Plan 必须 BOSS 审批后激活；无独立 UI 确认页 |
+| M3-054 | IN_PROGRESS | `requirements.ts`/`plans.ts`/`approvals.ts` | 需求冻结和 Plan 激活都需 BOSS 审批；无独立确认 UI |
 | M3-040 | IN_PROGRESS | `preview.ts` | 安全预览路径/大小/MIME；未接 HTTP 预览路由 |
 | M3-049 | IN_PROGRESS | `multi3.html` | 激活确认/预览入口；未覆盖全部操作 |
 | M3-053 | IN_PROGRESS | `RELEASE_3.0.0.md` + release manifest + `update.ts` | MSI/回归/manifest；签名更新、文件级升级回滚模拟；未做 MSI per-user 安装 |
@@ -109,6 +109,7 @@ preview=0
 release=0
 releaseManifest=0
 update=0
+requirementsFreeze=0
 git=0
 ```
 

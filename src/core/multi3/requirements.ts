@@ -6,6 +6,23 @@ import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 export class RequirementsService {
   constructor(private readonly db: Multi3Db, private readonly audit: AuditLog, private readonly approvals: ApprovalCenter) {}
 
+  freeze(requirementId: string, versionId: string, content: unknown, approvalId: string): { contentHash: string } {
+    const contentJson = canonicalJson(content);
+    const contentHash = sha256(contentJson);
+    transaction(this.db, () => {
+      if (!this.db.prepare('SELECT 1 FROM requirements WHERE id=?').get(requirementId)) throw new Error('REQUIREMENT_NOT_FOUND');
+      const current = this.db.prepare("SELECT id FROM requirement_versions WHERE requirement_id=? AND status='FROZEN'").get(requirementId);
+      if (current) throw new Error('REQUIREMENT_ALREADY_FROZEN');
+      this.approvals.consume(approvalId, { targetType: 'REQUIREMENT', targetId: versionId, targetHash: contentHash, purpose: 'REQUIREMENT_FREEZE' }, (boss) => {
+        const latest = this.db.prepare('SELECT MAX(version) AS v FROM requirement_versions WHERE requirement_id=?').get(requirementId) as any;
+        this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
+          .run(versionId, requirementId, Number(latest?.v || 0) + 1, contentHash, contentJson, 'FROZEN', now());
+        this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'BOSS', actorId: boss.boss_id, action: 'REQUIREMENT_FROZEN', targetType: 'REQUIREMENT_VERSION', targetId: versionId, afterHash: contentHash, result: 'OK' });
+      });
+    });
+    return { contentHash };
+  }
+
   createChange(requirementId: string, requestedBy: string, reason: string, proposed: unknown): { id: string; proposedHash: string } {
     if (!reason.trim()) throw new Error('CHANGE_REASON_REQUIRED');
     if (!this.db.prepare('SELECT 1 FROM requirements WHERE id=?').get(requirementId)) throw new Error('REQUIREMENT_NOT_FOUND');
