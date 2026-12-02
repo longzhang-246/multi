@@ -27,6 +27,8 @@ assert.equal(cDispatches.n, 0);
 const first = sent.body.dispatchIds[0];
 assert.throws(() => ctx.chat.complete(first, 'c', 'scripted', 'test', 'C 擅自接管'), /SILENT_FALLBACK_FORBIDDEN/);
 ctx.chat.bindToTask(first, 'cv', 'ct', p1);
+const planned = api.handle({ method: 'POST', pathname: `/api/v3/projects/${p1}/plans/cv/dispatch`, body: { conversationId: conv }, actor: boss });
+assert.equal(planned.status, 200); assert.equal(planned.body.duplicate, true);
 ctx.chat.complete(first, 'a', 'scripted', 'test', 'A 收到');
 ctx.chat.complete(sent.body.dispatchIds[1], 'b', 'scripted', 'test', 'B 收到');
 const history = api.handle({ method: 'GET', pathname: `/api/v3/conversations/${conv}/messages` });
@@ -35,7 +37,7 @@ const c2 = api.handle({ method: 'POST', pathname: `/api/v3/projects/${p2}/conver
 const otherMsgs = api.handle({ method: 'GET', pathname: `/api/v3/conversations/${c2.body.conversationId}/messages` });
 assert.equal(otherMsgs.body.messages.length, 0);
 assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM chat_messages WHERE conversation_id=?').get(conv).n, 3);
-console.log(JSON.stringify({ ok: true, bound: ctx.db.prepare('SELECT plan_task_id FROM chat_dispatches WHERE id=?').get(first).plan_task_id, conversation: conv, dispatches: sent.body.dispatchIds.length, messages: 3, cDispatches: 0, projectIsolation: true }, null, 2));
+console.log(JSON.stringify({ ok: true, plannedDispatch: planned.body.dispatchIds.length, bound: ctx.db.prepare('SELECT plan_task_id FROM chat_dispatches WHERE id=?').get(first).plan_task_id, conversation: conv, dispatches: sent.body.dispatchIds.length, messages: 3, cDispatches: 0, projectIsolation: true }, null, 2));
 
 function dbPrepare(c: any, pid: string) {
   const db = c.db;

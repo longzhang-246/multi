@@ -59,3 +59,14 @@ chat_dispatches
 Multi3：45/45 PASS
 旧系统：436/436 PASS
 ```
+
+## BOSS 正式派发
+
+- POST /api/v3/projects/:id/plans/:planVersionId/dispatch。
+- 仅 BOSS。
+- 校验 Plan ACTIVE、项目一致、任务成员属于项目。
+- 每个 Plan Task 生成一个 dispatch，绑定 plan_version_id/plan_task_id。
+- 唯一索引 one_dispatch_per_plan_task 防止重复。
+- 缺已绑定 dispatch 的重复调用返回 duplicate。
+
+测试：chat-routes.test 通过；Multi3 53/53。

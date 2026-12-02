@@ -81,6 +81,13 @@ export class Multi3Api {
         const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
         return { status: 201, body: { ok: true, projectId: id } };
       }
+      const planDispatch = /^\/api\/v3\/projects\/([^/]+)\/plans\/([^/]+)\/dispatch$/.exec(pathname);
+      if (method === 'POST' && planDispatch) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.conversationId) return { status: 400, body: { error: 'CONVERSATION_REQUIRED' } };
+        const result = this.ctx.chat.dispatchPlan(decodeURIComponent(planDispatch[1]), String(req.body.conversationId), decodeURIComponent(planDispatch[2]));
+        return { status: 200, body: { ok: true, ...result } };
+      }
       const conversations = /^\/api\/v3\/projects\/([^/]+)\/conversations$/.exec(pathname);
       if (method === 'GET' && conversations) return { status: 200, body: { conversations: this.ctx.chat.conversations(decodeURIComponent(conversations[1])) } };
       if (method === 'POST' && conversations) {

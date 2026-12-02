@@ -532,6 +532,8 @@ CREATE TABLE IF NOT EXISTS project_meta (
   updated_at INTEGER NOT NULL
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS one_dispatch_per_plan_task ON chat_dispatches(plan_task_id) WHERE plan_task_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

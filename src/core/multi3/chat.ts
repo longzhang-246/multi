@@ -53,6 +53,36 @@ export class ChatService {
     });
   }
 
+  dispatchPlan(projectId: string, conversationId: string, planVersionId: string): { dispatchIds: string[]; duplicate: boolean } {
+    return transaction(this.db, () => {
+      const conversation = this.db.prepare('SELECT * FROM conversations WHERE id=? AND project_id=?').get(conversationId, projectId) as any;
+      if (!conversation) throw new Error('CONVERSATION_NOT_FOUND');
+      const plan = this.db.prepare('SELECT v.id,v.status,v.plan_id,p.project_id FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(planVersionId) as any;
+      if (!plan) throw new Error('PLAN_NOT_FOUND');
+      if (plan.project_id !== projectId) throw new Error('DISPATCH_PROJECT_MISMATCH');
+      if (plan.status !== 'ACTIVE') throw new Error('PLAN_NOT_ACTIVE');
+      const tasks = this.db.prepare('SELECT * FROM plan_tasks WHERE plan_version_id=? ORDER BY task_key').all(planVersionId) as any[];
+      if (!tasks.length) throw new Error('PLAN_HAS_NO_TASKS');
+      const existing = this.db.prepare('SELECT id FROM chat_dispatches WHERE plan_version_id=? AND plan_task_id IS NOT NULL').all(planVersionId) as any[];
+      if (existing.length === tasks.length) return { dispatchIds: existing.map(d => d.id), duplicate: true };
+      const messageId = crypto.randomUUID();
+      this.db.prepare('INSERT INTO chat_messages (id,conversation_id,sender_type,sender_id,content,mentioned_agent_ids_json,request_id,created_at) VALUES (?,?,?,?,?,?,?,?)')
+        .run(messageId, conversationId, 'SYSTEM', 'boss', `BOSS 已批准 Plan ${planVersionId}，正式派发`, '[]', `plan-dispatch:${conversationId}:${planVersionId}`, now());
+      const dispatchIds: string[] = [];
+      for (const task of tasks) {
+        const dup = this.db.prepare('SELECT id FROM chat_dispatches WHERE plan_task_id=?').get(task.id) as any;
+        if (dup) { dispatchIds.push(dup.id); continue; }
+        if (!this.db.prepare('SELECT 1 FROM project_agents WHERE project_id=? AND agent_id=?').get(projectId, task.owner_agent_id)) throw new Error(`DISPATCH_OWNER_NOT_IN_PROJECT:${task.owner_agent_id}`);
+        const dispatchId = crypto.randomUUID();
+        this.db.prepare('INSERT INTO chat_dispatches (id,message_id,requested_agent_id,status,created_at,plan_version_id,plan_task_id) VALUES (?,?,?,?,?,?,?)')
+          .run(dispatchId, messageId, task.owner_agent_id, 'PENDING', now(), planVersionId, task.id);
+        dispatchIds.push(dispatchId);
+      }
+      this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PLAN_DISPATCHED', targetType: 'PLAN_VERSION', targetId: planVersionId, result: 'OK' });
+      return { dispatchIds, duplicate: false };
+    });
+  }
+
   bindToTask(dispatchId: string, planVersionId: string, taskId: string, projectId: string): void {
     transaction(this.db, () => {
       const dispatch = this.db.prepare('SELECT * FROM chat_dispatches WHERE id=?').get(dispatchId) as any;
