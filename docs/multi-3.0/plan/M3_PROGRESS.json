@@ -216,13 +216,13 @@
       "id": "M3-036",
       "title": "完整项目路线图",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
+      "evidence": "src/core/multi3/api.ts + m3-api-test.log"
     },
     {
       "id": "M3-037",
       "title": "真实进度中心",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/governance.ts + m3-governance-test.log"
+      "evidence": "src/core/multi3/api.ts + m3-api-test.log"
     },
     {
       "id": "M3-038",
@@ -233,8 +233,8 @@
     {
       "id": "M3-039",
       "title": "BOSS 控制中心",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/api.ts + m3-api-test.log"
     },
     {
       "id": "M3-040",
