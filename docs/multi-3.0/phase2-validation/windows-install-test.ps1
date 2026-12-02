@@ -18,13 +18,15 @@ $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $Msi).Hash.ToLowerInvaria
 if ($actual -ne $ExpectedSha256) { throw "MSI hash mismatch: $actual" }
 $installLog = Join-Path $env:TEMP 'multi3-install.log'
 $uninstallLog = Join-Path $env:TEMP 'multi3-uninstall.log'
-Start-Process msiexec.exe -ArgumentList @('/i', ('"'+$Msi+'"'), '/qn', '/l*v', ('"'+$installLog+'"')) -Wait
+$install = Start-Process msiexec.exe -ArgumentList @('/i', ('"'+$Msi+'"'), '/qn', '/l*v', ('"'+$installLog+'"')) -Wait -PassThru
+if ($install.ExitCode -ne 0) { throw "MSI install failed: $($install.ExitCode) log=$installLog" }
 $app = Join-Path $env:LOCALAPPDATA 'Programs\Multi-AI Studio\resources\app'
 if (-not (Test-Path $app)) { throw 'Installed app directory missing' }
 $version = (Get-Content (Join-Path $app 'package.json') -Raw | ConvertFrom-Json).version
 if ($version -ne '3.0.0') { throw "Unexpected installed version: $version" }
 Write-Output "INSTALL_OK version=$version"
 & (Join-Path $app 'runtime\node\node.exe') --version
-Start-Process msiexec.exe -ArgumentList @('/x', ('"'+$Msi+'"'), '/qn', '/l*v', ('"'+$uninstallLog+'"')) -Wait
+$uninstall = Start-Process msiexec.exe -ArgumentList @('/x', ('"'+$Msi+'"'), '/qn', '/l*v', ('"'+$uninstallLog+'"')) -Wait -PassThru
+if ($uninstall.ExitCode -ne 0) { throw "MSI uninstall failed: $($uninstall.ExitCode) log=$uninstallLog" }
 if (Test-Path $app) { throw 'Uninstall left app directory' }
 Write-Output 'UNINSTALL_OK'

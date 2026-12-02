@@ -72,6 +72,36 @@ export class TaskScheduler {
     });
   }
 
+  pause(taskId: string, reason: string): void {
+    transaction(this.db, () => {
+      const task = this.db.prepare('SELECT * FROM plan_tasks WHERE id=?').get(taskId) as any;
+      if (!task) throw new Error('TASK_NOT_FOUND');
+      if (!['READY', 'RUNNING'].includes(task.status)) throw new Error('TASK_NOT_PAUSABLE');
+      this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(taskId);
+      this.db.prepare("UPDATE plan_tasks SET status='PAUSED' WHERE id=?").run(taskId);
+      this.audit.append({ projectId: this.projectOfTask(taskId), correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'TASK_PAUSED', targetType: 'TASK', targetId: taskId, result: 'OK' });
+    });
+  }
+
+  resume(taskId: string): void {
+    transaction(this.db, () => {
+      const task = this.db.prepare('SELECT * FROM plan_tasks WHERE id=?').get(taskId) as any;
+      if (!task || task.status !== 'PAUSED') throw new Error('TASK_NOT_PAUSED');
+      this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=?").run(taskId);
+      this.audit.append({ projectId: this.projectOfTask(taskId), correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'TASK_RESUMED', targetType: 'TASK', targetId: taskId, result: 'OK' });
+    });
+  }
+
+  retry(taskId: string): void {
+    transaction(this.db, () => {
+      const task = this.db.prepare('SELECT * FROM plan_tasks WHERE id=?').get(taskId) as any;
+      if (!task || task.status !== 'FAILED') throw new Error('TASK_NOT_FAILED');
+      this.db.prepare('DELETE FROM task_leases WHERE task_id=?').run(taskId);
+      this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=?").run(taskId);
+      this.audit.append({ projectId: this.projectOfTask(taskId), correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'TASK_RETRY_SCHEDULED', targetType: 'TASK', targetId: taskId, result: 'OK' });
+    });
+  }
+
   recoverExpired(): number {
     return transaction(this.db, () => {
       const expired = this.db.prepare('SELECT * FROM task_leases WHERE lease_expires_at < ?').all(now()) as any[];

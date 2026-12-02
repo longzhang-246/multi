@@ -1,0 +1,482 @@
+{
+  "phase": "phase3-remediation",
+  "createdAt": "2026-12-02",
+  "declaredCount": 35,
+  "actualListedCount": 33,
+  "countDiscrepancy": "任务书称 35 项，但 A-F 实际列 33 项；未补造两项",
+  "tasks": [
+    {
+      "id": "UI-01",
+      "title": "六项导航与桌面主窗口",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-047",
+      "status": "IN_PROGRESS",
+      "dependencies": [],
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "dashboard/ui/shell.js",
+        "tests/multi3/ui.test.ts"
+      ]
+    },
+    {
+      "id": "UI-02",
+      "title": "工作台",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-036",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-03",
+      "title": "我的项目",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-050",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-04",
+      "title": "需求管理",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-008",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-05",
+      "title": "Plan 管理",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-013",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-04"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-06",
+      "title": "项目执行路线",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-037",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-02",
+        "UI-05"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-07",
+      "title": "AI 群聊",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-021",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-08",
+      "title": "AI 团队",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-017",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-09",
+      "title": "我的成果",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-041",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-06"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-10",
+      "title": "设置",
+      "group": "A",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-005",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "CORE-01",
+      "title": "Scheduler 暂停恢复超时重试",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-028",
+      "status": "TESTED",
+      "dependencies": [],
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/tasks.ts",
+        "tests/multi3/phase3-core.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-02",
+      "title": "Lease/Fencing/崩溃恢复",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-004",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "CORE-03",
+      "title": "Outbox Relay 重试死信恢复",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-028",
+      "status": "TESTED",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/outbox-relay.ts",
+        "tests/multi3/phase3-core.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-04",
+      "title": "Handoff BOSS 审批",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-016",
+      "status": "TESTED",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/handoff.ts",
+        "tests/multi3/phase3-core.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-05",
+      "title": "真实 DAG/关键路径进度",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-037",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-06"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "CORE-06",
+      "title": "统一状态机",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-015",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "CORE-07",
+      "title": "群聊/任务/Agent/Plan 追踪",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-023",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "CORE-04"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "CORE-08",
+      "title": "交付扫描/路径/SHA",
+      "group": "B",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-042",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "CORE-05"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-01",
+      "title": "大脑指挥协议",
+      "group": "C",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-010",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "CORE-06"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-02",
+      "title": "考试/岗位权限",
+      "group": "C",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-019",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "AI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-03",
+      "title": "真实 Provider 调用/流/取消/费用",
+      "group": "C",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-026",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "AI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-04",
+      "title": "上下文续接不丢需求/Plan/历史",
+      "group": "C",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-056",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "AI-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-05",
+      "title": "真实开发闭环",
+      "group": "C",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-052",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "AI-02",
+        "AI-03",
+        "AI-04"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "MIG-01",
+      "title": "2.2.85 数据盘点/字段清单",
+      "group": "D",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-050",
+      "status": "NOT_STARTED",
+      "dependencies": [],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "MIG-02",
+      "title": "消息/事件/运行/测试/审查/用量迁移",
+      "group": "D",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-051",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "MIG-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "MIG-03",
+      "title": "隔离副本迁移/对账/备份/回滚",
+      "group": "D",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-051",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "MIG-02"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "WIN-01",
+      "title": "安装脚本退出码修复",
+      "group": "E",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-053",
+      "status": "IMPLEMENTED",
+      "dependencies": [],
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "docs/multi-3.0/phase2-validation/windows-install-test.ps1"
+      ]
+    },
+    {
+      "id": "WIN-02",
+      "title": "安装后启动验证",
+      "group": "E",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-053",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "WIN-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "WIN-03",
+      "title": "VM 全新安装/升级/卸载/回滚",
+      "group": "E",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-053",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "WIN-02"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "TEST-01",
+      "title": "小型真实项目",
+      "group": "F",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-052",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "UI-06",
+        "CORE-08"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "TEST-02",
+      "title": "中型真实项目",
+      "group": "F",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-052",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "TEST-01"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "TEST-03",
+      "title": "综合多模块项目",
+      "group": "F",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-052",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "TEST-02"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "TEST-04",
+      "title": "真实 AI E2E 记录",
+      "group": "F",
+      "owner": "DeepSeek",
+      "mapsToOld": "M3-052",
+      "status": "NOT_STARTED",
+      "dependencies": [
+        "AI-05",
+        "TEST-03"
+      ],
+      "code": [],
+      "tests": [],
+      "evidence": []
+    }
+  ]
+}

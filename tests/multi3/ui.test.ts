@@ -16,6 +16,9 @@ async function main() {
     assert.match(html, /Multi 3\.0 项目路线图/);
     assert.match(html, /\/api\/v3\/health/);
     assert.match(html, /\/api\/v3\/plans\//);
+    const shellResponse = await fetch(`${server.url}/ui/shell.js`, { headers: { authorization: `Bearer ${token}` } });
+    const shell = await shellResponse.text();
+    for (const label of ['工作台', '我的项目', 'AI 群聊', 'AI 团队', '我的成果', '设置']) assert.ok(shell.includes(label), `missing nav ${label}`);
     console.log(JSON.stringify({ ok: true, status: response.status, hasRoadmap: html.includes('任务 DAG'), length: html.length }, null, 2));
   } finally {
     await server.close();

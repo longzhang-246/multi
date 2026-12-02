@@ -497,4 +497,29 @@ CREATE TABLE IF NOT EXISTS defect_events (
   note TEXT,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS outbox_attempts (
+  id TEXT PRIMARY KEY,
+  outbox_id TEXT NOT NULL,
+  attempt INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS outbox_dead_letters (
+  outbox_id TEXT PRIMARY KEY,
+  reason TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS handoff_records (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  from_agent_id TEXT NOT NULL REFERENCES agents(id),
+  to_agent_id TEXT NOT NULL REFERENCES agents(id),
+  content_hash TEXT NOT NULL,
+  approval_id TEXT NOT NULL REFERENCES boss_approvals(approval_id),
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `;

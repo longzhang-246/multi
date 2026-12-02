@@ -38,13 +38,16 @@
   }
 
   const NAV = [
-    { group: '工作区' },
+    { group: '主导航' },
     { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
-    { group: '系统' },
-    { href: '/multi3.html', label: '3.0 项目', icon: 'home' },
-    { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
+    { href: '/task-center.html', label: '我的项目', icon: 'provider' },
+    { href: '/group-chat.html?mode=chat', label: 'AI 群聊', icon: 'provider' },
+    { href: '/team-center.html', label: 'AI 团队', icon: 'provider' },
+    { href: '/release-center.html', label: '我的成果', icon: 'preview' },
     { href: '/settings.html', label: '设置', icon: 'settings' },
   ];
+
+  const PROVIDER_LINK = { href: '/provider-center.html', label: 'Provider', icon: 'provider' };
 
   function reviewBanner() {
     let review = false;
@@ -76,6 +79,7 @@
         return `<a class="mdc-rail-link${active}" href="${item.href}" title="${item.label}">${icon(item.icon)}<span>${item.label}</span></a>`;
       }).join('')}
       <div class="mdc-rail-spacer"></div>
+      <a class="mdc-rail-link" href="${PROVIDER_LINK.href}" title="${PROVIDER_LINK.label}">${icon(PROVIDER_LINK.icon)}<span>${PROVIDER_LINK.label}</span></a>
       <a class="mdc-rail-link" href="/preview.html" title="成品预览">${icon('preview')}<span>预览</span></a>
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
 `;
