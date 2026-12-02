@@ -9,6 +9,7 @@ export interface PlanTaskInput {
   dependsOn: string[];
   acceptance: string[];
   outputArtifacts: string[];
+  estimatedEffort?: number;
 }
 
 export interface PlanSnapshot {
@@ -71,8 +72,8 @@ export class PlanService {
         .run(planVersionId, planId, version, contentHash, canonicalJson(snapshot), 'PROPOSED', now());
       for (const task of snapshot.tasks) {
         const taskId = this.taskId(planVersionId, task.taskKey);
-        this.db.prepare('INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json) VALUES (?,?,?,?,?,?,?)')
-          .run(taskId, planVersionId, task.taskKey, task.title, task.ownerAgentId, JSON.stringify(task.acceptance), JSON.stringify(task.outputArtifacts));
+        this.db.prepare('INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,estimated_effort) VALUES (?,?,?,?,?,?,?,?)')
+          .run(taskId, planVersionId, task.taskKey, task.title, task.ownerAgentId, JSON.stringify(task.acceptance), JSON.stringify(task.outputArtifacts), Math.max(1, Number(task.estimatedEffort || 1)));
       }
       for (const task of snapshot.tasks) {
         for (const dep of task.dependsOn) {

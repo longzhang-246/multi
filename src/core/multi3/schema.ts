@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS plan_tasks (
   owner_agent_id TEXT NOT NULL REFERENCES agents(id),
   acceptance_json TEXT NOT NULL,
   output_artifacts_json TEXT NOT NULL,
+  estimated_effort INTEGER NOT NULL DEFAULT 1,
   status TEXT NOT NULL DEFAULT 'PENDING',
   UNIQUE(plan_version_id, task_key)
 );

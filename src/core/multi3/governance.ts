@@ -30,15 +30,19 @@ export interface ProgressView {
   nextReady: string[];
   atRisk: boolean;
   deliveryReady: boolean;
+  remainingEffort: number;
+  criticalEffort: number;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'UNKNOWN';
 }
 
 export class ProgressService {
   constructor(private readonly db: Multi3Db) {}
 
   compute(planVersionId: string): ProgressView {
-    const tasks = this.db.prepare('SELECT id,task_key,status FROM plan_tasks WHERE plan_version_id=? ORDER BY task_key').all(planVersionId) as any[];
-    if (!tasks.length) return { planVersionId, total: 0, completed: 0, running: 0, blocked: 0, criticalPath: [], criticalCompleted: 0, percent: 0, nextReady: [], atRisk: false, deliveryReady: false };
+    const tasks = this.db.prepare('SELECT id,task_key,status,estimated_effort FROM plan_tasks WHERE plan_version_id=? ORDER BY task_key').all(planVersionId) as any[];
+    if (!tasks.length) return { planVersionId, total: 0, completed: 0, running: 0, blocked: 0, criticalPath: [], criticalCompleted: 0, percent: 0, nextReady: [], atRisk: false, deliveryReady: false, remainingEffort: 0, criticalEffort: 0, riskLevel: 'UNKNOWN' };
     const byId = new Map(tasks.map(t => [t.id, t]));
+    const weight = (id: string) => Math.max(1, Number((byId.get(id) as any)?.estimated_effort || 1));
     const deps = new Map<string, string[]>();
     for (const t of tasks) deps.set(t.id, []);
     for (const d of this.db.prepare('SELECT task_id,depends_on_task_id FROM task_dependencies WHERE task_id IN (' + tasks.map(() => '?').join(',') + ')').all(...tasks.map(t => t.id)) as any[]) {
@@ -49,7 +53,7 @@ export class ProgressService {
       if (memo.has(id)) return memo.get(id)!;
       if (stack.has(id)) throw new Error('DAG_CYCLE');
       stack.add(id);
-      const value = 1 + Math.max(0, ...(deps.get(id) || []).map(d => depth(d, stack)));
+      const value = weight(id) + Math.max(0, ...(deps.get(id) || []).map(d => depth(d, stack)));
       stack.delete(id); memo.set(id, value); return value;
     };
     let maxDepth = 0;
@@ -64,7 +68,12 @@ export class ProgressService {
     const critical = tasks.filter(t => criticalIds.has(t.id)).map(t => t.task_key);
     const completed = tasks.filter(t => t.status === 'COMPLETED').length;
     const criticalCompleted = tasks.filter(t => criticalIds.has(t.id) && t.status === 'COMPLETED').length;
+    const criticalEffort = [...criticalIds].reduce((sum, id) => sum + weight(id), 0);
+    const criticalCompletedEffort = [...criticalIds].filter(id => (byId.get(id) as any)?.status === 'COMPLETED').reduce((sum, id) => sum + weight(id), 0);
+    const remainingEffort = tasks.filter(t => t.status !== 'COMPLETED').reduce((sum, t) => sum + weight(t.id), 0);
     const atRisk = tasks.some(t => criticalIds.has(t.id) && (t.status === 'BLOCKED' || t.status === 'FAILED'));
+    const failed = tasks.some(t => t.status === 'FAILED');
+    const blocked = tasks.some(t => t.status === 'BLOCKED');
     const deliveryReady = tasks.length > 0 && completed === tasks.length && criticalCompleted === criticalIds.size && !atRisk;
     const nextReady = tasks.filter(t => t.status === 'READY').map(t => t.task_key);
     return {
@@ -72,8 +81,9 @@ export class ProgressService {
       running: tasks.filter(t => t.status === 'RUNNING').length,
       blocked: tasks.filter(t => t.status === 'BLOCKED').length,
       criticalPath: critical, criticalCompleted,
-      percent: critical.length && !atRisk ? Math.round((criticalCompleted / critical.length) * 100) : 0,
-      nextReady, atRisk, deliveryReady,
+      percent: criticalEffort && !atRisk ? Math.round((criticalCompletedEffort / criticalEffort) * 100) : 0,
+      nextReady, atRisk, deliveryReady, remainingEffort, criticalEffort,
+      riskLevel: atRisk || failed ? 'HIGH' : blocked ? 'MEDIUM' : 'LOW',
     };
   }
 }
