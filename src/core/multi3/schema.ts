@@ -535,6 +535,7 @@ CREATE TABLE IF NOT EXISTS state_registry (
   object_id TEXT NOT NULL,
   status TEXT NOT NULL,
   version INTEGER NOT NULL,
+  project_id TEXT,
   updated_at INTEGER NOT NULL,
   PRIMARY KEY(object_type, object_id)
 );
@@ -586,7 +587,9 @@ CREATE TABLE IF NOT EXISTS state_registry_history (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
   status TEXT NOT NULL,
+  from_status TEXT,
   version INTEGER NOT NULL,
+  project_id TEXT,
   recorded_at INTEGER NOT NULL
 );
 `;

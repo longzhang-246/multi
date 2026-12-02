@@ -125,3 +125,13 @@ state-consistency.test PASS
 Multi3 44/44 PASS
 旧回归 436/436 PASS（第二次全量）
 ```
+
+## 项目 ID 与历史
+
+- state_registry 增加 project_id
+- state_registry_history 增加 project_id / from_status
+- recordObjectState 自动从业务对象父链解析项目
+- 对账新增 PROJECT_ID_MISMATCH
+- 历史版本与当前登记比较，报告 VERSION_REGRESSION/VERSION_MISMATCH
+
+测试：state-consistency.test PASS，Multi3 44/44，旧回归 436/436。

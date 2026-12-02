@@ -23,10 +23,27 @@ export function transitionRow(db: Multi3Db, type: ObjectType, table: string, id:
   recordObjectState(db, type, id, to);
 }
 
+function projectOf(db: Multi3Db, type: ObjectType, id: string): string | null {
+  const queries: Record<ObjectType, string> = {
+    Requirement: `SELECT r.project_id AS p FROM requirement_versions v JOIN requirements r ON r.id=v.requirement_id WHERE v.id=?`,
+    Plan: `SELECT p.project_id AS p FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?`,
+    Task: `SELECT p.project_id AS p FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE t.id=?`,
+    Run: `SELECT p.project_id AS p FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE r.id=?`,
+    Review: `SELECT p.project_id AS p FROM reviewer_assignments a JOIN plan_versions v ON v.id=a.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE a.id=?`,
+    Delivery: `SELECT project_id AS p FROM deliveries WHERE id=?`,
+  };
+  return (db.prepare(queries[type]).get(id) as any)?.p ?? null;
+}
+
 export function recordObjectState(db: Multi3Db, type: ObjectType, id: string, status: StateStatus): void {
-  db.prepare(`INSERT INTO state_registry (object_type,object_id,status,version,updated_at)
-    VALUES (?,?,?,1,?) ON CONFLICT(object_type,object_id) DO UPDATE
-    SET status=excluded.status,version=state_registry.version+1,updated_at=excluded.updated_at`).run(type, id, status, now());
+  const before = db.prepare('SELECT status,project_id FROM state_registry WHERE object_type=? AND object_id=?').get(type, id) as any;
+  const projectId = projectOf(db, type, id) ?? before?.project_id ?? null;
+  db.prepare(`INSERT INTO state_registry (object_type,object_id,status,version,project_id,updated_at)
+    VALUES (?,?,?,1,?,?) ON CONFLICT(object_type,object_id) DO UPDATE
+    SET status=excluded.status,version=state_registry.version+1,project_id=excluded.project_id,updated_at=excluded.updated_at`).run(type, id, status, projectId, now());
+  const version = (db.prepare('SELECT version FROM state_registry WHERE object_type=? AND object_id=?').get(type, id) as any).version;
+  db.prepare('INSERT INTO state_registry_history (id,object_type,object_id,status,from_status,version,project_id,recorded_at) VALUES (?,?,?,?,?,?,?,?)')
+    .run(crypto.randomUUID(), type, id, status, before?.status ?? null, version, projectId, now());
 }
 
 const INITIAL: Record<ObjectType, StateStatus> = {

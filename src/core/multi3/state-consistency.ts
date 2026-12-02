@@ -13,7 +13,7 @@ const QUERIES: Record<ObjectType, string> = {
 };
 
 export interface ConsistencyIssue {
-  kind: 'MISSING_REGISTRY' | 'ORPHAN_REGISTRY' | 'STATUS_MISMATCH' | 'MISSING_AUDIT' | 'VERSION_MISMATCH' | 'VERSION_REGRESSION' | 'DUPLICATE_REGISTRY' | 'AUDIT_BINDING_MISMATCH';
+  kind: 'MISSING_REGISTRY' | 'ORPHAN_REGISTRY' | 'STATUS_MISMATCH' | 'MISSING_AUDIT' | 'VERSION_MISMATCH' | 'VERSION_REGRESSION' | 'DUPLICATE_REGISTRY' | 'AUDIT_BINDING_MISMATCH' | 'PROJECT_ID_MISMATCH';
   type: ObjectType; objectId: string; projectId?: string | null;
   businessStatus?: string; registryStatus?: string;
 }
@@ -29,12 +29,13 @@ export class StateConsistencyService {
       const ids = new Set(rows.map(r => r.id));
       for (const row of rows) {
         checked++;
-        const reg = this.db.prepare('SELECT status,version FROM state_registry WHERE object_type=? AND object_id=?').get(type, row.id) as any;
+        const reg = this.db.prepare('SELECT status,version,project_id FROM state_registry WHERE object_type=? AND object_id=?').get(type, row.id) as any;
         if (!reg) {
           issues.push({ kind: 'MISSING_REGISTRY', type, objectId: row.id, projectId: row.projectId, businessStatus: row.status });
           continue;
         }
         if (reg.status !== row.status) issues.push({ kind: 'STATUS_MISMATCH', type, objectId: row.id, projectId: row.projectId, businessStatus: row.status, registryStatus: reg.status });
+        if (row.projectId && reg.project_id && row.projectId !== reg.project_id) issues.push({ kind: 'PROJECT_ID_MISMATCH', type, objectId: row.id, projectId: row.projectId, registryStatus: reg.status });
         const historyMax = Number((this.db.prepare('SELECT COALESCE(MAX(version),0) AS n FROM state_registry_history WHERE object_type=? AND object_id=?').get(type, row.id) as any).n);
         if (historyMax > Number(reg.version)) issues.push({ kind: 'VERSION_REGRESSION', type, objectId: row.id, projectId: row.projectId, registryStatus: reg.status });
         else if (historyMax !== 0 && historyMax !== Number(reg.version)) issues.push({ kind: 'VERSION_MISMATCH', type, objectId: row.id, projectId: row.projectId, registryStatus: reg.status });
@@ -56,6 +57,7 @@ export class StateConsistencyService {
     if (issue.kind === 'MISSING_REGISTRY') return { action: 'REBUILD_REGISTRY_ENTRY', reason: '业务记录存在但未登记；需人工确认后按业务状态登记，不能自动猜测' };
     if (issue.kind === 'ORPHAN_REGISTRY') return { action: 'QUARANTINE_ORPHAN', reason: '状态记录没有业务对象；需保留证据并人工确认删除' };
     if (issue.kind === 'STATUS_MISMATCH') return { action: 'MANUAL_RECONCILE', reason: '业务表与状态表不一致；必须人工确认哪一个是真实状态' };
+    if (issue.kind === 'PROJECT_ID_MISMATCH') return { action: 'MANUAL_PROJECT_RECONCILE', reason: '业务对象与状态登记项目不一致；需人工确认归属' };
     if (issue.kind === 'VERSION_REGRESSION' || issue.kind === 'VERSION_MISMATCH') return { action: 'MANUAL_VERSION_RECONCILE', reason: '状态历史版本与当前登记不一致；需人工确认后修复' };
     if (issue.kind === 'DUPLICATE_REGISTRY') return { action: 'QUARANTINE_DUPLICATE', reason: '同一对象存在重复登记；需人工确认保留项' };
     if (issue.kind === 'AUDIT_BINDING_MISMATCH') return { action: 'REBUILD_AUDIT_BINDING', reason: '审计事件未绑定当前状态；需人工复核' };
