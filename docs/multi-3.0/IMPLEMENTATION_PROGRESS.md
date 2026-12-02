@@ -70,6 +70,7 @@ ui=0
 migrate=0
 provider=0
 worker=0
+osworker=0
 git=0
 ```
 

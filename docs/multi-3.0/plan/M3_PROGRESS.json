@@ -162,13 +162,13 @@
       "id": "M3-027",
       "title": "多 AI 并行开发",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/git.ts,delivery.ts + m3-git-test.log"
+      "evidence": "src/core/multi3/worker-cli.ts,worker-manager.ts + m3-os-worker-test.log"
     },
     {
       "id": "M3-028",
       "title": "自动执行调度器",
       "status": "IN_PROGRESS",
-      "evidence": "src/core/multi3/ + m3-*.log"
+      "evidence": "src/core/multi3/worker-cli.ts,worker-manager.ts + m3-os-worker-test.log"
     },
     {
       "id": "M3-029",
