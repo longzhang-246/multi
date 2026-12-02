@@ -56,6 +56,11 @@
 | M3-058 | IN_PROGRESS | `continuity.ts` ExperienceCenter | 成功率/耗时排序；未接分配策略 |
 | M3-033 | IN_PROGRESS | `static-quality.ts` | eval/硬编码密钥/TODO/console 扫描 |
 | M3-059 | IN_PROGRESS | `summaries.ts` | 自动汇总任务/测试/审查/交付物并持久化 |
+| M3-008 | IN_PROGRESS | `requirements.ts` | 原始需求/冻结版本；附件未做 |
+| M3-009 | IN_PROGRESS | `requirements.ts` | 变更申请/审批/新版本/拒绝 |
+| M3-010 | IN_PROGRESS | `requirements.ts` BrainService | 大脑只能 propose，不能冻结/审批 |
+| M3-011 | IN_PROGRESS | `requirements.ts` diff | 版本差异；自动需求理解未接模型 |
+| M3-012 | IN_PROGRESS | PlanService propose | 完整计划生成边界；无 AI Planner 实现 |
 | M3-060 | IN_PROGRESS | recoverExpired | 仅 Lease 恢复，非完整自检 |
 
 其余 45 项：**NOT_STARTED**。
@@ -85,6 +90,7 @@ monitor=0
 quality=0
 continuity=0
 summary=0
+requirements=0
 git=0
 ```
 

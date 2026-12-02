@@ -342,7 +342,7 @@ CREATE TRIGGER IF NOT EXISTS requirement_no_update BEFORE UPDATE ON requirements
 BEGIN SELECT RAISE(ABORT,'REQUIREMENT_IMMUTABLE'); END;
 CREATE TRIGGER IF NOT EXISTS requirement_no_delete BEFORE DELETE ON requirements
 BEGIN SELECT RAISE(ABORT,'REQUIREMENT_IMMUTABLE'); END;
-CREATE TRIGGER IF NOT EXISTS requirement_version_no_update BEFORE UPDATE ON requirement_versions
+CREATE TRIGGER IF NOT EXISTS requirement_version_no_update BEFORE UPDATE OF requirement_id, version, content_hash, content_json ON requirement_versions
 BEGIN SELECT RAISE(ABORT,'REQUIREMENT_VERSION_IMMUTABLE'); END;
 CREATE TRIGGER IF NOT EXISTS requirement_version_no_delete BEFORE DELETE ON requirement_versions
 BEGIN SELECT RAISE(ABORT,'REQUIREMENT_VERSION_IMMUTABLE'); END;
@@ -418,5 +418,18 @@ CREATE TABLE IF NOT EXISTS project_summaries (
   project_id TEXT NOT NULL REFERENCES projects(id),
   summary_json TEXT NOT NULL,
   created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS requirement_change_requests (
+  id TEXT PRIMARY KEY,
+  requirement_id TEXT NOT NULL REFERENCES requirements(id),
+  requested_by TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  proposed_json TEXT NOT NULL,
+  proposed_hash TEXT NOT NULL,
+  status TEXT NOT NULL,
+  decided_by TEXT,
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
 );
 `;

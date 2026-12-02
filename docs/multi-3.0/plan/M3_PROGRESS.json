@@ -47,32 +47,32 @@
     {
       "id": "M3-008",
       "title": "原始需求管理",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
     },
     {
       "id": "M3-009",
       "title": "需求变更机制",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
     },
     {
       "id": "M3-010",
       "title": "AI 大脑升级",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
     },
     {
       "id": "M3-011",
       "title": "需求理解与确认",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
     },
     {
       "id": "M3-012",
       "title": "项目计划生成",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
     },
     {
       "id": "M3-013",
