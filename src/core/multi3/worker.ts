@@ -6,13 +6,14 @@ export class WorkerEngine {
 
   async runOnce(taskId: string, owner: string, idempotencyKey: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> {
     const claim = this.scheduler.claim(taskId, owner, idempotencyKey);
+    let result: RuntimeResult;
     try {
-      const result = await this.executor.execute(claim.runId, runtime, request);
-      this.scheduler.complete(taskId, claim.runId, claim.fencingToken, { runtime: runtime.id, result: result.text, usage: result.usage });
-      return result;
+      result = await this.executor.execute(claim.runId, runtime, request);
     } catch (error) {
       this.scheduler.fail(taskId, claim.runId, claim.fencingToken, (error as Error).message);
       throw error;
     }
+    this.scheduler.complete(taskId, claim.runId, claim.fencingToken, { runtime: runtime.id, result: result.text, usage: result.usage });
+    return result;
   }
 }

@@ -1,3 +1,4 @@
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,8 +25,8 @@ const frozen = plans.freezeRequirement('r', 'rv', { goal: 'build' });
 assert.equal(frozen.contentHash.length, 64);
 agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
 agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING' });
-new ExamService(db, audit).record('dev','developer',90,{});
-new ExamService(db, audit).record('rev','reviewer',90,{});
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'rev', credentialId: new ExamService(db, audit).record('rev', 'reviewer', 90, {}).credentialId! });
 const snap = (title: string) => ({ projectId: 'p', requirementVersionId: 'rv', goal: 'g',
   tasks: [{ taskKey: 'T1', title, ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] }],
   expectedArtifacts: [{ path: 'a.txt' }] });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,8 +33,8 @@ async function main() {
   ctx.plans.freezeRequirement('r', 'rv', { goal: 'build exe' });
   ctx.agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
   ctx.agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING' });
-new ExamService(ctx.db, ctx.audit).record('dev','developer',90,{});
-new ExamService(ctx.db, ctx.audit).record('rev','reviewer',90,{});
+new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'dev', credentialId: new ExamService(ctx.db, ctx.audit).record('dev', 'developer', 90, {}).credentialId! });
+new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'rev', credentialId: new ExamService(ctx.db, ctx.audit).record('rev', 'reviewer', 90, {}).credentialId! });
   const snapshot = {
     projectId: 'p', requirementVersionId: 'rv', goal: 'build exe',
     tasks: [

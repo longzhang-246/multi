@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,8 +23,8 @@ plans.createProject('p', 'P', root); plans.createRequirement('p', 'r', 'goal');
 plans.freezeRequirement('r', 'rv', { goal: 'g' });
 plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['file.write', 'task.execute'] }, 'p');
 plans.addAgent({ id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING', permissions: ['review.execute'] }, 'p');
-new ExamService(db, audit).record('dev','developer',90,{});
-new ExamService(db, audit).record('rev','reviewer',90,{});
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'rev', credentialId: new ExamService(db, audit).record('rev', 'reviewer', 90, {}).credentialId! });
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g',
   tasks: [
     { taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] },
@@ -40,10 +41,16 @@ const t2 = `${proposed.planVersionId}:T2`;
 assert.throws(() => scheduler.claim(t2, 'scheduler', 'idem-t2'), /TASK_NOT_READY/);
 const claim1 = scheduler.claim(t1, 'scheduler', 'idem-t1');
 scheduler.complete(t1, claim1.runId, claim1.fencingToken, { files: ['a.txt'] });
+assert.throws(() => scheduler.fail(t1, claim1.runId, claim1.fencingToken, 'LATE_FAILURE'), /RUN_NOT_RUNNING|FENCING_TOKEN_STALE/);
+assert.equal((db.prepare('SELECT status FROM task_runs WHERE id=?').get(claim1.runId) as any).status, 'COMPLETED');
+assert.equal((db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(t1) as any).status, 'COMPLETED');
 assert.equal(scheduler.refreshReady(proposed.planVersionId), 1);
+assert.throws(() => scheduler.claim(t2, 'scheduler', 'idem-t1'), /IDEMPOTENCY_KEY_ALREADY_USED/);
 const claim2 = scheduler.claim(t2, 'scheduler', 'idem-t2');
 // expired lease recovery: T2 is running; move expiry into the past
 db.prepare('UPDATE task_leases SET lease_expires_at=? WHERE task_id=?').run(Date.now() - 1, t2);
+assert.throws(() => scheduler.complete(t2, claim2.runId, claim2.fencingToken, {}), /FENCING_TOKEN_STALE/);
+assert.throws(() => scheduler.fail(t2, claim2.runId, claim2.fencingToken, 'EXPIRED'), /FENCING_TOKEN_STALE/);
 assert.equal(scheduler.recoverExpired(), 1);
 assert.throws(() => scheduler.complete(t2, claim2.runId, claim2.fencingToken, {}), /FENCING_TOKEN_STALE|RUN_NOT_RUNNING/);
 assert.equal(scheduler.refreshReady(proposed.planVersionId), 0);

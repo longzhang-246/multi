@@ -1,3 +1,4 @@
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,8 +24,8 @@ db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now
 db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
 for (const id of ['dev1', 'dev2']) agents.register('p', { id, name: id, role: 'developer', examStatus: 'PENDING' });
 agents.register('p', { id: 'pending', name: 'pending', role: 'developer', examStatus: 'PENDING' });
-new ExamService(db, audit).record('dev1','developer',90,{});
-new ExamService(db, audit).record('dev2','developer',90,{});
+new AgentProfileService(db, audit).save({ agentId: 'dev1', credentialId: new ExamService(db, audit).record('dev1', 'developer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'dev2', credentialId: new ExamService(db, audit).record('dev2', 'developer', 90, {}).credentialId! });
 for (const [id, key] of [['t1', 'T1'], ['t2', 'T2']]) {
   db.prepare('INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)').run(id, 'pv', key, key, 'dev1', '[]', '[]', 'PENDING');
 }

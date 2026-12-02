@@ -40,7 +40,8 @@ export class ExamService {
     if (binding.modelVersion && binding.modelVersion !== row.model_version) throw new Error('CREDENTIAL_BINDING_MISMATCH:version');
     const payload = { credentialId: row.credential_id, agentId: row.agent_id, provider: row.provider, model: row.model, modelVersion: row.model_version, role: row.role, scope: row.scope, score: row.score, issuedAt: row.issued_at, expiresAt: row.expires_at };
     const expected = crypto.createHmac('sha256', this.secret()).update(canonicalJson(payload)).digest('hex');
-    if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(row.signature))) throw new Error('CREDENTIAL_SIGNATURE_INVALID');
+    if (typeof row.signature !== 'string' || Buffer.byteLength(row.signature) !== expected.length
+      || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(row.signature))) throw new Error('CREDENTIAL_SIGNATURE_INVALID');
     return row;
   }
 

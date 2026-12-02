@@ -1,3 +1,4 @@
+import { AgentProfileService } from './agent-profiles';
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
@@ -41,8 +42,7 @@ export class AgentRegistry {
   }
 
   permissions(agentId: string): string[] {
-    const row = this.db.prepare('SELECT permissions_json FROM agents WHERE id=?').get(agentId) as any;
-    return row ? JSON.parse(row.permissions_json || '[]') : [];
+    return new AgentProfileService(this.db, this.audit).permissions(agentId);
   }
 
   assertPermission(agentId: string, permission: string): void {
@@ -79,7 +79,7 @@ export class AssignmentService {
         const member = this.db.prepare('SELECT 1 FROM project_agents WHERE project_id=? AND agent_id=?').get(projectId, id);
         const availability = this.db.prepare('SELECT * FROM agent_availability WHERE agent_id=?').get(id) as any;
         if (!agent || !member || agent.exam_status !== 'PASSED' || !availability?.available) continue;
-        if (!JSON.parse(agent.permissions_json || '[]').includes('task.execute')) continue;
+        if (!this.agents.permissions(id).includes('task.execute')) continue;
         const load = this.agents.workload(id);
         if (load >= availability.max_load) continue;
         valid.push({ id, load });

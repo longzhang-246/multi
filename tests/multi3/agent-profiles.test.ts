@@ -15,6 +15,7 @@ const exams = new ExamService(db, audit);
 const svc = new AgentProfileService(db, audit);
 const devCred = exams.record('a', 'developer', 90, {}, { provider: 'deepseek', model: 'deepseek-chat', modelVersion: 'v1' }).credentialId!;
 svc.save({ agentId: 'a', credentialId: devCred });
+assert.throws(() => svc.save({ agentId: 'a', credentialId: devCred }), /CREDENTIAL_ALREADY_CONSUMED/);
 assert.equal(svc.get('a').role, 'developer');
 assert.equal(svc.can('a', 'task.execute'), true);
 assert.equal(svc.can('a', 'review.execute'), false);

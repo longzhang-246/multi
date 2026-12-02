@@ -1,3 +1,5 @@
+import { ExamService } from '../../src/core/multi3/governance';
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,6 +20,8 @@ db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now
 db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
 db.prepare(`INSERT INTO agents VALUES ('dev','Dev','developer','PASSED','["task.execute"]')`).run();
 db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
+const profileAudit = new AuditLog(db, path.join(root, 'profile-anchor.json'));
+new AgentProfileService(db, profileAudit).save({ agentId: 'dev', credentialId: new ExamService(db, profileAudit).record('dev', 'developer', 90, {}).credentialId! });
 db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','dev','[]','[]','READY')").run();
 db.prepare("INSERT INTO boss_identities VALUES ('b','pem','ACTIVE',?)").run(Date.now());
 db.prepare("INSERT INTO boss_sessions VALUES ('s','b',?,NULL)").run(Date.now()+60000);

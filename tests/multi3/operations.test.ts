@@ -1,3 +1,4 @@
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,8 +18,8 @@ const exams = new ExamService(db, audit);
 db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
 agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
 agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING' });
-new ExamService(db, audit).record('dev','developer',90,{});
-new ExamService(db, audit).record('rev','reviewer',90,{});
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'rev', credentialId: new ExamService(db, audit).record('rev', 'reviewer', 90, {}).credentialId! });
 const access = new FileAccessService(db, audit, new FileGuard(agents));
 fs.writeFileSync(path.join(root, 'a.txt'), 'a');
 const read = access.access('p', 'dev', 'read', root, 'a.txt');

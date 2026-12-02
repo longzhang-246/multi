@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { ExamService } from '../../src/core/multi3/governance';
+import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,6 +29,7 @@ db.prepare("INSERT INTO boss_approvals VALUES ('ap','b','s','PLAN','pv',?,'PLAN_
 db.prepare("INSERT INTO plan_approvals VALUES ('pa','pv','ap',?,?)").run('h', Date.now());
 db.prepare("UPDATE plan_versions SET status='ACTIVE' WHERE id='pv'").run();
 
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
 async function main() {
   const ok = await engine.runOnce('t1', 'worker', 'idem-1', new ScriptedRuntime('ok'), { taskId: 't1', prompt: 'do' });
   assert.equal(ok.text, 'completed:t1');

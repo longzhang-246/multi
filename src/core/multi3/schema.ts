@@ -578,4 +578,9 @@ CREATE TABLE IF NOT EXISTS exam_credentials (
   signature TEXT NOT NULL,
   revoked INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS task_run_credentials (
+  task_run_id TEXT PRIMARY KEY REFERENCES task_runs(id),
+  credential_id TEXT NOT NULL REFERENCES exam_credentials(credential_id)
+);
 `;
