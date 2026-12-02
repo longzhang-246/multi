@@ -6,6 +6,33 @@ import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 export class RequirementsService {
   constructor(private readonly db: Multi3Db, private readonly audit: AuditLog, private readonly approvals: ApprovalCenter) {}
 
+  create(projectId: string, text: string, createdBy = 'BOSS'): { id: string } {
+    if (!text.trim()) throw new Error('REQUIREMENT_TEXT_REQUIRED');
+    if (!this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(projectId)) throw new Error('PROJECT_NOT_FOUND');
+    const id = crypto.randomUUID();
+    this.db.prepare('INSERT INTO requirements (id,project_id,original_text,created_at) VALUES (?,?,?,?)').run(id, projectId, text, now());
+    this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: createdBy === 'BOSS' ? 'BOSS' : 'AI', actorId: createdBy, action: 'REQUIREMENT_CREATED', targetType: 'REQUIREMENT', targetId: id, result: 'OK' });
+    return { id };
+  }
+
+  list(projectId: string): any[] {
+    return this.db.prepare('SELECT id,project_id,original_text,created_at FROM requirements WHERE project_id=? ORDER BY created_at DESC').all(projectId);
+  }
+
+  get(requirementId: string): any {
+    const requirement = this.db.prepare('SELECT * FROM requirements WHERE id=?').get(requirementId) as any;
+    if (!requirement) throw new Error('REQUIREMENT_NOT_FOUND');
+    return requirement;
+  }
+
+  versions(requirementId: string): any[] {
+    return this.db.prepare('SELECT id,version,content_hash,content_json,status,created_at FROM requirement_versions WHERE requirement_id=? ORDER BY version DESC').all(requirementId);
+  }
+
+  changes(requirementId: string): any[] {
+    return this.db.prepare('SELECT id,requested_by,reason,proposed_json,proposed_hash,status,decided_by,created_at,decided_at FROM requirement_change_requests WHERE requirement_id=? ORDER BY created_at DESC').all(requirementId);
+  }
+
   freeze(requirementId: string, versionId: string, content: unknown, approvalId: string): { contentHash: string } {
     const contentJson = canonicalJson(content);
     const contentHash = sha256(contentJson);

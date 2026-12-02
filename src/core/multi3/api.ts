@@ -34,6 +34,19 @@ export class Multi3Api {
         };
         return { status: audit.ok ? 200 : 503, body: { ok: audit.ok, audit, counts } };
       }
+      const requirements = /^\/api\/v3\/projects\/([^/]+)\/requirements$/.exec(pathname);
+      if (method === 'GET' && requirements) return { status: 200, body: { requirements: this.ctx.requirements.list(decodeURIComponent(requirements[1])) } };
+      if (method === 'POST' && requirements) {
+        if (!req.body?.text) return { status: 400, body: { error: 'TEXT_REQUIRED' } };
+        const created = this.ctx.requirements.create(decodeURIComponent(requirements[1]), String(req.body.text), String(req.actor?.id || 'unknown'));
+        return { status: 201, body: { ok: true, ...created } };
+      }
+      const requirementOne = /^\/api\/v3\/requirements\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && requirementOne) return { status: 200, body: this.ctx.requirements.get(decodeURIComponent(requirementOne[1])) };
+      const reqVersions = /^\/api\/v3\/requirements\/([^/]+)\/versions$/.exec(pathname);
+      if (method === 'GET' && reqVersions) return { status: 200, body: { versions: this.ctx.requirements.versions(decodeURIComponent(reqVersions[1])) } };
+      const reqChanges = /^\/api\/v3\/requirements\/([^/]+)\/changes$/.exec(pathname);
+      if (method === 'GET' && reqChanges) return { status: 200, body: { changes: this.ctx.requirements.changes(decodeURIComponent(reqChanges[1])) } };
       const freeze = /^\/api\/v3\/requirements\/([^/]+)\/freeze$/.exec(pathname);
       if (method === 'POST' && freeze) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };

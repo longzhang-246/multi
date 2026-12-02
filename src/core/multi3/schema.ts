@@ -532,4 +532,13 @@ CREATE TABLE IF NOT EXISTS project_meta (
   status TEXT NOT NULL DEFAULT 'ACTIVE',
   updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS state_registry (
+  object_type TEXT NOT NULL,
+  object_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(object_type, object_id)
+);
 `;

@@ -1,39 +1,59 @@
 # CORE-06 统一状态机报告
 
 日期：2026-12-02  
-状态：**NOT_STARTED**
+状态：**IN_PROGRESS**
 
-## 已有
+## 已实现
 
-- Task 状态机（`state.ts`）：PENDING/READY/RUNNING/REVIEW/TESTING/COMPLETED/FAILED/BLOCKED/CANCELLED
-- Plan 状态字段与审批触发器
-- Requirement 冻结/变更
-- Review/Delivery 有状态字段
+文件：`src/core/multi3/state-machine.ts`  
+表：`state_registry`
 
-## 未实现
-
-- Requirement/Plan/Task/Run/Review/Delivery 六个对象的统一转换表
-- 非法转换矩阵
-- 并发乐观锁
-- 状态与审计同事务的统一入口
-- 上下游矛盾检查
-- 重启后统一状态恢复
-
-## 风险
-
-现有各服务各自改状态，没有单一状态机；可能出现：
+覆盖对象：
 
 ```text
-Task COMPLETED 但 Run RUNNING
-Review FAILED 但 Delivery DELIVERED
-Plan 未批准但 Task RUNNING
+Requirement
+Plan
+Task
+Run
+Review
+Delivery
 ```
 
-本轮没有实现，标记 NOT_STARTED。
+能力：
+
+- 初始状态
+- 合法迁移矩阵
+- 非法迁移拒绝
+- `expectedVersion` 乐观并发
+- 状态与审计同事务
+- 版本递增
+
+测试：`tests/multi3/state-machine.test.ts` PASS。
+
+验证：
+
+```text
+Requirement DRAFT→FROZEN
+Plan DRAFT→PROPOSED→APPROVED→ACTIVE
+Task PENDING→READY→RUNNING
+Review PENDING→APPROVED
+Delivery NOT_READY→VERIFYING→PASSED
+非法跳转拒绝
+旧版本号并发冲突拒绝
+审计链通过
+```
+
+## 未完成
+
+- 尚未接入 RequirementService/PlanService/TaskScheduler/ReviewService/DeliveryService 的现有写路径。
+- 现有表状态仍可被其他服务直接修改，统一状态注册表可能不同步。
+- 没有六对象状态一致性扫描/修复。
+- 没有崩溃恢复后的统一状态对账。
 
 ## 结论
 
 ```text
-CORE-06：NOT_STARTED
-不能宣称统一状态机完成
+机制：有
+全系统统一：未完成
+CORE-06：IN_PROGRESS
 ```

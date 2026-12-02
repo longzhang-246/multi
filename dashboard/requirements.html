@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>需求管理 · Multi 3.0</title>
+<style>
+  :root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--warn:#b54708;--bad:#b42318}
+  *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.form{display:grid;gap:10px}.form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input,textarea,select,button{font:inherit}input,textarea,select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}textarea{min-height:90px;resize:vertical}
+  .btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}.btn.secondary{background:#eef3ff;color:var(--accent)}.btn.danger{background:#fff0ee;color:var(--bad)}
+  .list{display:grid;gap:8px;margin-top:10px}.item{padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.item:hover{border-color:var(--accent)}
+  .pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.warn{background:#fff4e5;color:var(--warn)}.pill.bad{background:#fff0ee;color:var(--bad)}
+  table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{color:var(--muted)}
+  .error{color:var(--bad);white-space:pre-wrap;margin-top:8px}@media(max-width:900px){.grid{grid-template-columns:1fr}.form .row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head"><div><h1>需求管理</h1><p class="muted">原始需求永久保存；冻结和变更必须 BOSS 审批。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
+  <section class="card">
+    <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted">项目</label><select id="project" style="max-width:420px"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button></div>
+    <div id="error" class="error"></div>
+  </section>
+  <section class="grid">
+    <div class="card"><b>创建原始需求</b><div class="form" style="margin-top:10px"><textarea id="text" placeholder="完整原始需求"></textarea><button id="create" class="btn">保存原始需求</button></div><b style="display:block;margin-top:16px">需求列表</b><div id="list" class="list muted">暂无需求</div></div>
+    <div class="card"><b>需求详情 / 版本</b><div id="detail" class="muted">请选择需求</div><div id="versions"></div><div id="changes"></div></div>
+  </section>
+  <section class="grid">
+    <div class="card"><b>冻结需求（BOSS）</b><div class="form" style="margin-top:10px"><input id="freezeVersion" placeholder="版本 ID，例如 uuid"><textarea id="freezeContent" placeholder='整理后的需求 JSON，例如 {"goal":"..."}'></textarea><input id="freezeApproval" placeholder="BOSS 审批 ID"><button id="freeze" class="btn">提交冻结</button></div></div>
+    <div class="card"><b>变更申请 / 审批</b><div class="form" style="margin-top:10px"><textarea id="changeReason" placeholder="变更原因"></textarea><textarea id="changeContent" placeholder='新版本 JSON，例如 {"goal":"..."}'></textarea><button id="change" class="btn secondary">提交变更申请</button><input id="changeApproval" placeholder="BOSS 审批 ID"><button id="approve" class="btn">审批变更</button></div></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let selected=null;
+  async function api(path,options={}){const r=await fetch(path,{cache:'no-store',...options,headers:{'content-type':'application/json',...(options.headers||{})}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
+  async function projects(){const b=await api('/api/v3/projects');$('project').innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">没有项目</option>';if($('project').value)await list();}
+  async function list(){const pid=$('project').value;if(!pid){$('list').textContent='请先创建项目';return;}const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/requirements`);$('list').innerHTML=b.requirements.length?b.requirements.map(r=>`<div class="item" data-id="${esc(r.id)}"><b>${esc(r.id)}</b><div class="muted">${esc(r.original_text).slice(0,120)}</div></div>`).join(''):'<div class="muted">暂无需求</div>';}
+  async function detail(id){selected=id;const [r,v,c]=await Promise.all([api(`/api/v3/requirements/${encodeURIComponent(id)}`),api(`/api/v3/requirements/${encodeURIComponent(id)}/versions`),api(`/api/v3/requirements/${encodeURIComponent(id)}/changes`)]);$('detail').innerHTML=`<div><b>${esc(r.id)}</b></div><p>${esc(r.original_text)}</p>`;const vs=v.versions; $('versions').innerHTML=`<b>版本</b><table><thead><tr><th>版本</th><th>状态</th><th>Hash</th></tr></thead><tbody>${vs.map(x=>`<tr><td>v${x.version} · ${esc(x.id)}</td><td><span class="pill ${x.status==='FROZEN'?'ok':''}">${esc(x.status)}</span></td><td>${esc(String(x.content_hash).slice(0,12))}…</td></tr>`).join('')||'<tr><td colspan="3">无版本</td></tr>'}</tbody></table>`;const ch=c.changes;$('changes').innerHTML=`<b style="display:block;margin-top:14px">变更申请</b><table><thead><tr><th>状态</th><th>原因</th><th>ID</th></tr></thead><tbody>${ch.map(x=>`<tr><td>${esc(x.status)}</td><td>${esc(x.reason)}</td><td>${esc(x.id)}</td></tr>`).join('')||'<tr><td colspan="3">无变更</td></tr>'}</tbody></table>`; $('freezeVersion').value=vs[0]?.id||''; }
+  async function create(){try{$('error').textContent='';if(!$('project').value)throw new Error('请选择项目');await api(`/api/v3/projects/${encodeURIComponent($('project').value)}/requirements`,{method:'POST',body:JSON.stringify({text:$('text').value})});$('text').value='';await list();}catch(e){$('error').textContent=e.message;}}
+  async function freeze(){try{$('error').textContent='';if(!selected)throw new Error('请选择需求');const content=JSON.parse($('freezeContent').value||'{}');await api(`/api/v3/requirements/${encodeURIComponent(selected)}/freeze`,{method:'POST',body:JSON.stringify({versionId:$('freezeVersion').value,content,approvalId:$('freezeApproval').value})});await detail(selected);}catch(e){$('error').textContent=e.message;}}
+  async function change(){try{$('error').textContent='';if(!selected)throw new Error('请选择需求');const proposed=JSON.parse($('changeContent').value||'{}');await api(`/api/v3/requirements/${encodeURIComponent(selected)}/changes`,{method:'POST',body:JSON.stringify({reason:$('changeReason').value,proposed,requestedBy:'boss'})});await detail(selected);}catch(e){$('error').textContent=e.message;}}
+  async function approve(){try{$('error').textContent='';const id=prompt('变更申请 ID');if(!id)return;await api(`/api/v3/changes/${encodeURIComponent(id)}/approve`,{method:'POST',body:JSON.stringify({approvalId:$('changeApproval').value})});await detail(selected);}catch(e){$('error').textContent=e.message;}}
+  $('project').addEventListener('change',list);$('refresh').addEventListener('click',projects);$('create').addEventListener('click',create);$('freeze').addEventListener('click',freeze);$('change').addEventListener('click',change);$('approve').addEventListener('click',approve);
+  document.addEventListener('click',e=>{if(e.target.closest('.item')?.dataset.id)detail(e.target.closest('.item').dataset.id);});projects().catch(e=>$('error').textContent=e.message);
+})();
+</script>
+</body>
+</html>

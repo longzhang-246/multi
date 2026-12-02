@@ -9,10 +9,14 @@
       "id": "UI-04",
       "title": "需求管理正式页面",
       "group": "UI",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "code": [],
       "tests": [],
-      "evidence": []
+      "evidence": [
+        "dashboard/requirements.html",
+        "src/core/multi3/requirements.ts",
+        "tests/multi3/batch2-requirements.test.ts"
+      ]
     },
     {
       "id": "UI-05",
@@ -29,10 +33,13 @@
       "id": "CORE-06",
       "title": "统一状态机",
       "group": "CORE",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "code": [],
       "tests": [],
-      "evidence": []
+      "evidence": [
+        "src/core/multi3/state-machine.ts",
+        "tests/multi3/state-machine.test.ts"
+      ]
     },
     {
       "id": "CORE-05",
@@ -53,9 +60,7 @@
       "status": "IN_PROGRESS",
       "code": [],
       "tests": [],
-      "evidence": [
-        "src/core/multi3/requirements.ts"
-      ]
+      "evidence": []
     },
     {
       "id": "AI-02",
@@ -64,10 +69,7 @@
       "status": "IN_PROGRESS",
       "code": [],
       "tests": [],
-      "evidence": [
-        "src/core/multi3/agents.ts",
-        "src/core/multi3/exam.ts"
-      ]
+      "evidence": []
     },
     {
       "id": "AI-03",
@@ -76,9 +78,7 @@
       "status": "IN_PROGRESS",
       "code": [],
       "tests": [],
-      "evidence": [
-        "src/core/multi3/provider-runtime.ts"
-      ]
+      "evidence": []
     },
     {
       "id": "TEST-13",

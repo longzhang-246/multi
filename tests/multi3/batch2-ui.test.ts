@@ -10,7 +10,7 @@ async function main() {
   const token = 'b'.repeat(40);
   const server = await startServer({ port: 0, baseDir: repo, dataDir: path.join(root, 'data'), dashboardDir: path.join(repo, 'dashboard'), authToken: token });
   try {
-    for (const [page, marker] of [['/workbench.html', '/api/v3/projects'], ['/projects.html', '/api/v3/projects']] as const) {
+    for (const [page, marker] of [['/workbench.html', '/api/v3/projects'], ['/projects.html', '/api/v3/projects'], ['/requirements.html', '/api/v3/projects']] as const) {
       const res = await fetch(`${server.url}${page}`, { headers: { authorization: `Bearer ${token}` } });
       assert.equal(res.status, 200);
       const html = await res.text();
@@ -21,7 +21,7 @@ async function main() {
     for (const pair of [['工作台', '/workbench.html'], ['我的项目', '/projects.html']] as const) {
       assert.ok(shell.includes(pair[0]) && shell.includes(pair[1]), `nav missing ${pair[0]}`);
     }
-    console.log(JSON.stringify({ ok: true, pages: ['workbench','projects'], nav: 'six' }, null, 2));
+    console.log(JSON.stringify({ ok: true, pages: ['workbench','projects','requirements'], nav: 'six' }, null, 2));
   } finally { await server.close(); }
 }
 main().catch(error => { console.error(error); process.exit(1); });

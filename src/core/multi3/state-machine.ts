@@ -1,0 +1,43 @@
+import crypto from 'node:crypto';
+import { AuditLog } from './audit';
+import { Multi3Db, now, transaction } from './db';
+
+export type ObjectType = 'Requirement' | 'Plan' | 'Task' | 'Run' | 'Review' | 'Delivery';
+export type StateStatus = string;
+
+const INITIAL: Record<ObjectType, StateStatus> = {
+  Requirement: 'DRAFT', Plan: 'DRAFT', Task: 'PENDING', Run: 'QUEUED', Review: 'PENDING', Delivery: 'NOT_READY',
+};
+
+export const STATE_TRANSITIONS: Record<ObjectType, Record<string, string[]>> = {
+  Requirement: { DRAFT: ['FROZEN'], FROZEN: ['SUPERSEDED'], SUPERSEDED: [] },
+  Plan: { DRAFT: ['PROPOSED'], PROPOSED: ['APPROVED', 'REJECTED'], APPROVED: ['ACTIVE'], ACTIVE: ['COMPLETED', 'SUPERSEDED'], COMPLETED: [], REJECTED: [], SUPERSEDED: [] },
+  Task: { PENDING: ['READY', 'CANCELLED'], READY: ['RUNNING', 'BLOCKED', 'CANCELLED'], RUNNING: ['REVIEW', 'FAILED', 'BLOCKED', 'CANCELLED', 'PAUSED'], REVIEW: ['TESTING', 'FAILED'], TESTING: ['COMPLETED', 'FAILED'], BLOCKED: ['READY', 'CANCELLED'], FAILED: ['READY', 'CANCELLED'], PAUSED: ['READY', 'CANCELLED'], COMPLETED: [], CANCELLED: [] },
+  Run: { QUEUED: ['RUNNING', 'CANCELLED'], RUNNING: ['PAUSED', 'COMPLETED', 'FAILED', 'CANCELLED'], PAUSED: ['RUNNING', 'CANCELLED'], COMPLETED: [], FAILED: [], CANCELLED: [] },
+  Review: { PENDING: ['APPROVED', 'CHANGES_REQUESTED', 'FAILED'], APPROVED: [], CHANGES_REQUESTED: [], FAILED: [] },
+  Delivery: { NOT_READY: ['VERIFYING'], VERIFYING: ['PASSED', 'BLOCKED'], PASSED: ['DELIVERED'], BLOCKED: ['VERIFYING'], DELIVERED: [] },
+};
+
+export class UnifiedStateMachine {
+  constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
+
+  get(objectType: ObjectType, objectId: string): { status: string; version: number } {
+    const row = this.db.prepare('SELECT status,version FROM state_registry WHERE object_type=? AND object_id=?').get(objectType, objectId) as any;
+    return row ? { status: row.status, version: row.version } : { status: INITIAL[objectType], version: 0 };
+  }
+
+  transition(objectType: ObjectType, objectId: string, to: string, options: { expectedVersion?: number; actorId?: string; reason?: string } = {}): { status: string; version: number } {
+    return transaction(this.db, () => {
+      const current = this.get(objectType, objectId);
+      if (options.expectedVersion !== undefined && options.expectedVersion !== current.version) throw new Error('STATE_VERSION_CONFLICT');
+      if (current.status === to) throw new Error('STATE_UNCHANGED');
+      const allowed = STATE_TRANSITIONS[objectType]?.[current.status] || [];
+      if (!allowed.includes(to)) throw new Error(`ILLEGAL_STATE_TRANSITION:${objectType}:${current.status}->${to}`);
+      const version = current.version + 1;
+      this.db.prepare('INSERT INTO state_registry (object_type,object_id,status,version,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(object_type,object_id) DO UPDATE SET status=excluded.status,version=excluded.version,updated_at=excluded.updated_at')
+        .run(objectType, objectId, to, version, now());
+      this.audit.append({ correlationId: crypto.randomUUID(), actorType: options.actorId ? 'AI' : 'SYSTEM', actorId: options.actorId, action: 'STATE_TRANSITION', targetType: objectType, targetId: objectId, beforeHash: current.status, afterHash: to, result: 'OK' });
+      return { status: to, version };
+    });
+  }
+}

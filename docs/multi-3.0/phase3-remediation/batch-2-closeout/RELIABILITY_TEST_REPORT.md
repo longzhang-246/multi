@@ -63,6 +63,6 @@
 ## 全量
 
 ```text
-Multi3：37/37 PASS
+Multi3：39/39 PASS
 旧回归：415/415 PASS
 ```
