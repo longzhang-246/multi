@@ -12,6 +12,7 @@ async function main() {
     console.error('usage: worker-cli <db> <anchor> <taskId> <owner> <idempotency>');
     process.exit(2);
   }
+  if (runtimeMode === 'hang-process') { setInterval(() => { /* keep event loop alive */ }, 1000); await new Promise(() => { /* killed by parent timeout */ }); }
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = openMulti3Db(dbPath);
   const audit = new AuditLog(db, anchorPath);

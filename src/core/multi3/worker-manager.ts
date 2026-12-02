@@ -10,7 +10,7 @@ export interface WorkerProcessOptions {
   owner: string;
   idempotencyKey: string;
   timeoutMs?: number;
-  runtimeMode?: 'ok' | 'hang';
+  runtimeMode?: 'ok' | 'hang' | 'hang-process';
 }
 
 export function spawnWorkerProcess(options: WorkerProcessOptions): Promise<{ code: number | null; stdout: string; stderr: string }> {
