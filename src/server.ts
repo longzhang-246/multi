@@ -4377,6 +4377,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           server.close(() => resolve());
         });
         safeToRelease = true;
+        try { multi3.db.close(); } catch { /* best-effort DB close */ }
       } finally {
         // Keep the writer lease until all in-flight run-event writes finish.
         // If stop timed out, leave the lease for stale-owner recovery rather
