@@ -47,6 +47,7 @@ assert.equal(counts.fakeApprovals, 0);
 assert.equal(fs.readFileSync(sample).equals(before), true);
 const second = migrator.migrate(sample);
 assert.equal(second.status, 'MIGRATED');
+assert.ok(second.issues.includes('DUPLICATE_SOURCE_ALREADY_MIGRATED'));
 assert.equal((db.prepare('SELECT COUNT(*) AS n FROM legacy_usage').get() as any).n, 679);
 assert.equal((db.prepare('SELECT COUNT(*) AS n FROM legacy_events').get() as any).n, 1);
 db.close();

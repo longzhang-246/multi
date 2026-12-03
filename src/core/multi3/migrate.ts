@@ -52,6 +52,8 @@ export class LegacyMigrator {
 
   migrate(statePath: string, backupPath?: string): MigrationReport {
     const inspected = this.inspect(statePath);
+    const existing = this.db.prepare("SELECT id FROM migration_batches WHERE source_hash=? AND status='MIGRATED' LIMIT 1").get(inspected.sourceHash) as any;
+    if (existing) return { batchId: existing.id, dryRun: false, status: 'MIGRATED', sourceHash: inspected.sourceHash, counts: inspected.counts, issues: ['DUPLICATE_SOURCE_ALREADY_MIGRATED'] };
     const backup = backupPath || `${this.dbPath}.pre-migration-${Date.now()}.bak`;
     fs.copyFileSync(this.dbPath, backup);
     const batchId = crypto.randomUUID();
