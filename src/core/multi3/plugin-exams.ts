@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import { canonicalJson, Multi3Db, now } from './db';
 
 export interface PluginExamCheck { name: string; passed: boolean; critical?: boolean; weight?: number; detail?: string; }
@@ -19,7 +20,30 @@ export class PluginExamService {
 
   fileHash(entryPath: string): string {
     if (!fs.existsSync(entryPath) || !fs.statSync(entryPath).isFile()) throw new Error('PLUGIN_ENTRY_NOT_FOUND');
-    return crypto.createHash('sha256').update(fs.readFileSync(entryPath)).digest('hex');
+    return this.packageHash(entryPath);
+  }
+
+  packageHash(entryPath: string): string {
+    const root = path.dirname(fs.realpathSync(entryPath));
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of fs.readdirSync(dir).sort()) {
+        if (name === 'node_modules' || name === '.git') continue;
+        const full = path.join(dir, name);
+        const stat = fs.lstatSync(full);
+        if (stat.isDirectory()) walk(full);
+        else if (stat.isFile()) files.push(full);
+      }
+    };
+    walk(root);
+    const hash = crypto.createHash('sha256');
+    for (const file of files.sort()) {
+      hash.update(path.relative(root, file).replace(/\\/g, '/'));
+      hash.update('\0');
+      hash.update(fs.readFileSync(file));
+      hash.update('\0');
+    }
+    return hash.digest('hex');
   }
 
   private permissions(pluginId: string): string[] {
