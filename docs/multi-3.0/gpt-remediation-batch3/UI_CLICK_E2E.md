@@ -122,3 +122,11 @@ SHA-256 与页面显示比对通过
 - 真实扫描 result.txt、校验 SHA-256。
 - PASSED 后跳转成果页。
 - E2E 断言 deliveryVerifiedByClick=true。
+
+## 成员领取点击
+
+- multi3.html 选择 READY 任务。
+- 点击“领取任务”，prompt 返回 ui-dev。
+- POST /api/v3/tasks/:id/claim 真实创建 Run。
+- 任务进入 RUNNING，E2E 断言 memberClaimClicked=true。
+- 不点击完成，不伪造执行结果。

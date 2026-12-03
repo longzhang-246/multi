@@ -215,6 +215,14 @@ async function main() {
   await sleep(1600);
   const planVerifyClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-verify]'); if (!b) return 'no-verify'; b.click(); return 'clicked'; })()`);
   await sleep(2000);
+  const actionDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  actionDb.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id='ui-plan-click:v1'").run();
+  actionDb.close();
+  await navigate(`${server.url}/multi3.html?plan=ui-plan-click:v1`);
+  await sleep(1200);
+  const claimClicked = await evaluate(`(() => { const b=document.querySelector('#claimTask'); if(!b)return 'no-button'; window.prompt=()=> 'ui-dev'; b.click(); return 'clicked'; })()`);
+  await sleep(1800);
+  const claimText = await evaluate(`document.getElementById('actionResult').innerText`);
   await navigate(`${server.url}/chat.html`);
   const chatClicked = await evaluate(`(() => {
     document.getElementById('convName').value = 'UI 群聊';
@@ -263,6 +271,8 @@ async function main() {
   const changedVersion = check.prepare("SELECT status FROM requirement_versions WHERE content_json LIKE '%UI changed goal%' ORDER BY version DESC LIMIT 1").get();
   const planStatus = check.prepare("SELECT status FROM plan_versions WHERE id='ui-plan-click:v1'").get();
   const planDelivery = check.prepare("SELECT status FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1").get();
+  const claimRun = check.prepare("SELECT COUNT(*) AS n FROM task_runs WHERE task_id IN (SELECT id FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1')").get();
+  const claimTaskState = check.prepare("SELECT status FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1' LIMIT 1").get();
   const planArtifacts = check.prepare("SELECT COUNT(*) AS n FROM actual_artifacts WHERE delivery_id=(SELECT id FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1)").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
@@ -283,6 +293,7 @@ async function main() {
     requirementFrozen: requirementSelected !== 'no-item' && freezeClicked === 'freeze-clicked' && (frozen?.status === 'FROZEN' || frozen?.status === 'SUPERSEDED') && (frozenState?.status === 'FROZEN' || frozenState?.status === 'SUPERSEDED'),
     planApprovedActivated: planApproveClicked === 'clicked' && planActivateClicked === 'clicked' && planStatus?.status === 'ACTIVE',
     deliveryVerifiedByClick: planVerifyClicked === 'clicked' && planDelivery?.status === 'PASSED' && planArtifacts?.n === 1,
+    memberClaimClicked: claimClicked === 'clicked' && String(claimText).includes('领取成功') && claimRun?.n >= 1 && claimTaskState?.status === 'RUNNING',
     changeApproved: changeClicked === 'change-clicked' && changeApprovedClicked === 'approve-clicked' && changeState?.status === 'APPROVED' && changedVersion?.status === 'FROZEN',
   };
   check.close();
