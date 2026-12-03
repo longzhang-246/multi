@@ -189,6 +189,18 @@ export class Multi3Api {
         new PluginRegistry(this.ctx.db).uninstall(decodeURIComponent(pluginUninstall[1]));
         return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginUninstall[1]) } };
       }
+      const taskPlugins = /^\/api\/v3\/tasks\/([^/]+)\/plugin-candidates$/.exec(pathname);
+      if (method === 'POST' && taskPlugins) {
+        const taskId = decodeURIComponent(taskPlugins[1]);
+        const task = this.ctx.db.prepare('SELECT owner_agent_id AS ownerAgentId FROM plan_tasks WHERE id=?').get(taskId) as any;
+        if (!task) return { status: 404, body: { error: 'TASK_NOT_FOUND' } };
+        const profile = this.ctx.db.prepare("SELECT json_extract(snapshot_json,'$.credentialId') AS credentialId,json_extract(snapshot_json,'$.provider') AS provider,json_extract(snapshot_json,'$.model') AS model,json_extract(snapshot_json,'$.modelVersion') AS modelVersion FROM agent_profile_history WHERE agent_id=? ORDER BY created_at DESC LIMIT 1").get(task.ownerAgentId) as any;
+        if (!profile?.credentialId) return { status: 404, body: { error: 'AGENT_PROFILE_NOT_FOUND' } };
+        const taskType = String(req.body?.taskType || 'code');
+        if (!['code','analysis','test','git','file'].includes(taskType)) return { status: 400, body: { error: 'INVALID_TASK_TYPE' } };
+        const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId: task.ownerAgentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
+        return { status: 200, body: { taskId, ownerAgentId: task.ownerAgentId, taskType, candidates } };
+      }
       if (method === 'POST' && pathname === '/api/v3/plugin-candidates') {
         const agentId = String(req.body?.agentId || '');
         const taskType = String(req.body?.taskType || '');
