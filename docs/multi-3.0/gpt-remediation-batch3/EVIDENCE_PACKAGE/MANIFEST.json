@@ -1,0 +1,25 @@
+﻿{
+    "externalBlockers":  [
+                             "paid provider credentials/quota authorization",
+                             "isolated Windows VM for install/upgrade/rollback",
+                             "trusted code-signing certificate",
+                             "GPT independent acceptance and BOSS final approval"
+                         ],
+    "branch":  "feature/multi-3.0",
+    "generatedAt":  "2026-12-03T09:34:43.8129305+08:00",
+    "knownLimitations":  [
+                             "CDP click screenshots unavailable; static screenshots only",
+                             "real AI/provider cryptographic identity not proven",
+                             "R9 parallel test has intermittent lifecycle failure, isolated rerun passes"
+                         ],
+    "head":  "d345dfcaff5cad1e6eddc22181ba83778d437e6b",
+    "tests":  {
+                  "legacy":  "437/437",
+                  "multi3":  "55/55"
+              },
+    "status":  {
+                   "p1":  "COMPLETED_SIX_OBJECT_SCOPE",
+                   "external":  "BLOCKED",
+                   "product":  "IN_PROGRESS"
+               }
+}
