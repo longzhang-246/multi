@@ -38,10 +38,14 @@ async function main() {
   const deleted = api.handle({ method: 'POST', pathname: `/api/v3/deliveries/${deliveryId}/accept`, body: { approvalId: payload.approvalId }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
   assert.notEqual(deleted.status, 200);
   fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'delivered content');
+  fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'delivered Content');
+  const replaced = api.handle({ method: 'POST', pathname: `/api/v3/deliveries/${deliveryId}/accept`, body: { approvalId: payload.approvalId }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
+  assert.notEqual(replaced.status, 200);
+  fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'delivered content');
   const accept = api.handle({ method: 'POST', pathname: `/api/v3/deliveries/${deliveryId}/accept`, body: { approvalId: payload.approvalId }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
   assert.equal(accept.status, 200, JSON.stringify(accept));
   assert.equal((ctx.db.prepare('SELECT status FROM deliveries WHERE id=?').get(deliveryId) as any).status, 'DELIVERED');
-  assert.notEqual(tampered.status, 200); assert.notEqual(deleted.status, 200);
+  assert.notEqual(tampered.status, 200); assert.notEqual(deleted.status, 200); assert.notEqual(replaced.status, 200);
   console.log(JSON.stringify({ ok: true, deliveryId, verified: 'PASSED', accepted: 'DELIVERED' }, null, 2));
   ctx.db.close();
 }
