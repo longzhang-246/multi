@@ -47,11 +47,12 @@ export function fixture(label:string,plugins:string[]) {
     return payload.approvalId;
   }
   function activePlan(owner='dev') {
-    const req='req-'+crypto.randomUUID(),rv='rv-'+crypto.randomUUID(),plan='plan-'+crypto.randomUUID(),pv='pv-'+crypto.randomUUID(),task='task-'+crypto.randomUUID(),hash='plan-hash-'+crypto.randomUUID();
+    const req='req-'+crypto.randomUUID(),rv='rv-'+crypto.randomUUID(),plan='plan-'+crypto.randomUUID(),pv='pv-'+crypto.randomUUID(),task='task-'+crypto.randomUUID();
+    const snapshot={projectId,requirementVersionId:rv,goal:'fixture goal',tasks:[{taskKey:'T',title:'fixture task',ownerAgentId:owner,dependsOn:[],acceptance:['ok'],outputArtifacts:[]}],expectedArtifacts:[{path:'out.txt',required:true}]};const hash=sha256(canonicalJson(snapshot));
     db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run(req,projectId,'fixture goal',Date.now());
     db.prepare("INSERT INTO requirement_versions VALUES (?,?,1,?,'{}','FROZEN',?)").run(rv,req,hash,Date.now());
     db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run(plan,projectId,rv,Date.now());
-    db.prepare("INSERT INTO plan_versions VALUES (?,?,1,?,'{}','PROPOSED',?)").run(pv,plan,hash,Date.now());
+    db.prepare("INSERT INTO plan_versions VALUES (?,?,1,?,?,'PROPOSED',?)").run(pv,plan,hash,JSON.stringify(snapshot),Date.now());
     db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,'T','fixture task',?,'[]','[]','READY')").run(task,pv,owner);
     const payload={approvalId:crypto.randomUUID(),bossId:'boss',sessionId:'boss-session',targetType:'PLAN',targetId:pv,targetHash:hash,purpose:'PLAN_APPROVAL',decision:'APPROVED' as const,nonce:crypto.randomUUID(),issuedAt:Date.now(),expiresAt:Date.now()+60000};
     ctx.approvals.create({...payload,signature:crypto.sign(null,Buffer.from(canonicalJson(payload)),keys.privateKey).toString('base64')});
