@@ -18,7 +18,7 @@ ctx.plans.createBoss('b', pub); ctx.plans.createSession('s', 'b', Date.now() + 6
 ctx.plans.createProject('p', 'P', root); ctx.plans.createRequirement('p', 'r', 'goal');
 ctx.plans.freezeRequirement('r', 'rv', { goal: 'g' });
 ctx.agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
-new ExamService(ctx.db, ctx.audit).record('dev','developer',90,{});
+new ExamService(ctx.db, ctx.audit).record('dev','developer',ExamService.PASS_ANSWERS);
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g', tasks: [{ taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] }], expectedArtifacts: [{ path: 'a.txt' }] };
 const proposed = ctx.plans.propose('plan', snap);
 const consistency = api.handle({ method: 'GET', pathname: '/api/v3/state-consistency' });

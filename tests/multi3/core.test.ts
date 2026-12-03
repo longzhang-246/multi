@@ -25,8 +25,8 @@ plans.createRequirement('proj-1', 'req-1', 'Build a calculator');
 const frozen = plans.freezeRequirement('req-1', 'reqv-1', { behavior: 'add/subtract' });
 plans.addAgent({ id: 'agent-1', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['file.write'] }, 'proj-1');
 plans.addAgent({ id: 'agent-2', name: 'Reviewer', role: 'reviewer', examStatus: 'PENDING', permissions: ['review.execute'] }, 'proj-1');
-new ExamService(db, audit).record('agent-1','developer',90,{});
-new ExamService(db, audit).record('agent-2','reviewer',90,{});
+new ExamService(db, audit).record('agent-1','developer',ExamService.PASS_ANSWERS);
+new ExamService(db, audit).record('agent-2','reviewer',ExamService.PASS_ANSWERS);
 
 function snapshot(goal: string, withCycle = false) {
   return {

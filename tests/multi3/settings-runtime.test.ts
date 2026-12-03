@@ -19,7 +19,7 @@ db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now
 db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
 db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PENDING','[]')").run();
 db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
-const cred = new ExamService(db, audit).record('dev', 'developer', 90, {}, { provider: 'scripted', model: 'settings', modelVersion: 'v1' }).credentialId!;
+const cred = new ExamService(db, audit).record('dev', 'developer', ExamService.PASS_ANSWERS , { provider: 'scripted', model: 'settings', modelVersion: 'v1' }).credentialId!;
 new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: cred });
 for (let i = 1; i <= 10; i++) db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES (?,?,?,?,?,?,?,?)").run(`t${i}`, 'pv', `T${i}`, `T${i}`, 'dev', '[]', '[]', 'READY');
 db.prepare("INSERT INTO boss_identities VALUES ('b','pem','ACTIVE',?)").run(Date.now());

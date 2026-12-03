@@ -18,7 +18,7 @@ async function main() {
     ctx.db.prepare("INSERT INTO agents VALUES (?,?,?,'PENDING','[]')").run(id, id, role);
     ctx.db.prepare('INSERT INTO project_agents VALUES (?,?)').run('p', id);
   }
-  new ExamService(ctx.db, ctx.audit).record('dev', 'developer', 90, {});
+  new ExamService(ctx.db, ctx.audit).record('dev', 'developer', ExamService.PASS_ANSWERS);
   const keys = crypto.generateKeyPairSync('ed25519');
   ctx.plans.createBoss('boss', keys.publicKey.export({ type: 'spki', format: 'pem' }).toString());
   ctx.plans.createSession('boss-session', 'boss', Date.now() + 600000);
@@ -36,7 +36,7 @@ async function main() {
   const proposed = plans.propose('plan', snapshot as any);
   approve(proposed.planVersionId, proposed.contentHash);
   const task = ctx.db.prepare("SELECT id FROM plan_tasks WHERE plan_version_id=?").get(proposed.planVersionId) as any;
-  const cred = new ExamService(ctx.db, ctx.audit).record('rev', 'reviewer', 90, {}, { provider: 'scripted', model: 'fixture', modelVersion: '1' }).credentialId!;
+  const cred = new ExamService(ctx.db, ctx.audit).record('rev', 'reviewer', ExamService.PASS_ANSWERS , { provider: 'scripted', model: 'fixture', modelVersion: '1' }).credentialId!;
   new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'rev', credentialId: cred });
   ctx.db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES ('run',?,1,'RUNNING','dev',1,'rework-run',?)").run(task.id, Date.now());
   ctx.reviews.assign(proposed.planVersionId, task.id, 'rev');

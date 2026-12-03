@@ -17,9 +17,9 @@ async function main() {
   for (const [id, role] of [['dev', 'developer'], ['rev', 'reviewer']]) {
     ctx.db.prepare("INSERT INTO agents VALUES (?,?,?,'PENDING','[]')").run(id, id, role);
     ctx.db.prepare('INSERT INTO project_agents VALUES (?,?)').run('p', id);
-    new ExamService(ctx.db, ctx.audit).record(id, role === 'developer' ? 'developer' : 'reviewer', 90, {});
+    new ExamService(ctx.db, ctx.audit).record(id, role === 'developer' ? 'developer' : 'reviewer', ExamService.PASS_ANSWERS);
   }
-  const cred = new ExamService(ctx.db, ctx.audit).record('dev', 'developer', 90, {}, { provider: 'scripted', model: 'fixture', modelVersion: '1' }).credentialId!;
+  const cred = new ExamService(ctx.db, ctx.audit).record('dev', 'developer', ExamService.PASS_ANSWERS , { provider: 'scripted', model: 'fixture', modelVersion: '1' }).credentialId!;
   new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'dev', credentialId: cred });
   const keys = crypto.generateKeyPairSync('ed25519');
   ctx.plans.createBoss('boss', keys.publicKey.export({ type: 'spki', format: 'pem' }).toString());

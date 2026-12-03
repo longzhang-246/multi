@@ -18,5 +18,10 @@ async function main(){const f=fixture('exam',['file-tool']);const ex=new PluginE
   fs.writeFileSync(dependency,'module.exports = 1');
   fs.writeFileSync(module,'exports.run = () => 2');
   assert.notEqual(ex.packageHash(module),original,'full package hash must cover the entry');
+  assert.ok(fs.existsSync(path.join(f.base,'keys','plugin-exam.key')),'plugin key outside db');
+  assert.equal((f.db.prepare("SELECT COUNT(*) AS n FROM m3_meta WHERE key='plugin_exam_hmac_secret'").get() as any).n,0);
+  const examRow=f.db.prepare("SELECT id FROM plugin_exams WHERE plugin_id='file-tool' ORDER BY rowid DESC LIMIT 1").get() as any;
+  f.db.prepare('UPDATE plugin_exams SET credential=? WHERE id=?').run('00'.repeat(32),examRow.id);
+  assert.equal(ex.current('file-tool',entry)?.valid,false);
   f.registry.disable('file-tool');f.registry.enable('file-tool');assert.throws(()=>ex.assertQualified('file-tool',entry),/RE_EXAM/);f.db.close();}
 main().catch(e=>{console.error(e);process.exitCode=1;});

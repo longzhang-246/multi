@@ -21,7 +21,7 @@ const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 plans.createBoss('b', pub); plans.createSession('s', 'b', Date.now() + 60000);
 plans.createProject('p', 'P', root); plans.createRequirement('p', 'r', 'goal');
 plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['task.execute'] }, 'p');
-new ExamService(db, audit).record('dev','developer',90,{});
+new ExamService(db, audit).record('dev','developer',ExamService.PASS_ANSWERS);
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g', tasks: [{ taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] }], expectedArtifacts: [{ path: 'a.txt' }] };
 assert.throws(() => plans.propose('plan', snap), /REQUIREMENT_NOT_FROZEN/);
 db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());

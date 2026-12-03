@@ -5,6 +5,7 @@ import { startServer } from '../../src/server';
 import {fixture} from './plugin-fixture';
 import {AgentProfileService} from '../../src/core/multi3/agent-profiles';
 import {PluginExamService} from '../../src/core/multi3/plugin-exams';
+import {ExamService} from '../../src/core/multi3/governance';
 import {catalog} from '../../src/core/multi3/plugin-catalog';
 import {RuntimeSettingsService} from '../../src/core/multi3/settings3';
 
@@ -76,7 +77,7 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
   assert.throws(()=>f.gate.issueSession(project,'pending'),/AGENT_EXAM_REQUIRED/);
   const tester=f.member('tester','tester'); f.qualify(tester,'file-tool');
   await assert.rejects(()=>f.gate.execute(tester,project,'file-tool',{op:'create',path:'no.txt',content:'no'}),/PLUGIN_PERMISSION_DENIED/);
-  const credential=f.ctx.exams.record('tester','tester',90,{fixture:'scripted'},{provider:'scripted',model:'fixture',modelVersion:'2'}).credentialId!;
+  const credential=f.ctx.exams.record('tester','tester',ExamService.PASS_ANSWERS , {provider:'scripted',model:'fixture',modelVersion:'2'}).credentialId!;
   new AgentProfileService(f.db,f.ctx.audit).save({agentId:'tester',credentialId:credential});
   await assert.rejects(()=>f.gate.execute(tester,project,'file-tool',q),/AGENT_CREDENTIAL_INVALID/);
   const updated=f.gate.issueSession(project,'tester');

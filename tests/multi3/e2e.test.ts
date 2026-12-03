@@ -33,8 +33,8 @@ async function main() {
   ctx.plans.freezeRequirement('r', 'rv', { goal: 'build exe' });
   ctx.agents.register('p', { id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING' });
   ctx.agents.register('p', { id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING' });
-new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'dev', credentialId: new ExamService(ctx.db, ctx.audit).record('dev', 'developer', 90, {}).credentialId! });
-new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'rev', credentialId: new ExamService(ctx.db, ctx.audit).record('rev', 'reviewer', 90, {}).credentialId! });
+new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'dev', credentialId: new ExamService(ctx.db, ctx.audit).record('dev', 'developer', ExamService.PASS_ANSWERS).credentialId! });
+new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'rev', credentialId: new ExamService(ctx.db, ctx.audit).record('rev', 'reviewer', ExamService.PASS_ANSWERS).credentialId! });
   const snapshot = {
     projectId: 'p', requirementVersionId: 'rv', goal: 'build exe',
     tasks: [

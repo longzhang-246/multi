@@ -23,8 +23,8 @@ plans.createProject('p', 'P', root); plans.createRequirement('p', 'r', 'goal');
 plans.freezeRequirement('r', 'rv', { goal: 'g' });
 plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['file.write', 'task.execute'] }, 'p');
 plans.addAgent({ id: 'rev', name: 'Rev', role: 'reviewer', examStatus: 'PENDING', permissions: ['review.execute'] }, 'p');
-new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
-new AgentProfileService(db, audit).save({ agentId: 'rev', credentialId: new ExamService(db, audit).record('rev', 'reviewer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', ExamService.PASS_ANSWERS).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'rev', credentialId: new ExamService(db, audit).record('rev', 'reviewer', ExamService.PASS_ANSWERS).credentialId! });
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'g',
   tasks: [
     { taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a.txt'] },

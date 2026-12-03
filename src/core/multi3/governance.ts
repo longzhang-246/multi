@@ -3,23 +3,33 @@ import { AuditLog } from './audit';
 import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 import { TaskScheduler } from './tasks';
 import { ROLE_PERMISSIONS } from './agents';
+import { SecretStore } from './secret-store';
+import { scoreAnswers, PASS_ANSWERS, FAIL_ANSWERS } from './exam-definition';
 
 export class ExamService {
-  constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) {}
+  static readonly PASS_ANSWERS = PASS_ANSWERS;
+  static readonly FAIL_ANSWERS = FAIL_ANSWERS;
+  private readonly keys: SecretStore;
+  constructor(private readonly db: Multi3Db, private readonly audit: AuditLog) { this.keys = new SecretStore(db); }
 
-  record(agentId: string, role: string, score: number, evidence: unknown, binding: { provider?: string; model?: string; modelVersion?: string; expiresAt?: number } = {}): { passed: boolean; credentialId?: string } {
+  record(agentId: string, role: string, answers: Record<string, string>, binding?: { provider?: string; model?: string; modelVersion?: string; expiresAt?: number }): { passed: boolean; credentialId?: string };
+  record(agentId: string, role: string, score: number, evidence?: unknown, binding?: { provider?: string; model?: string; modelVersion?: string; expiresAt?: number }): never;
+  record(agentId: string, role: string, answers: Record<string, string> | number, binding: { provider?: string; model?: string; modelVersion?: string; expiresAt?: number } = {}): { passed: boolean; credentialId?: string } {
+    if (typeof answers === 'number') throw new Error('EXAM_RESULT_UNTRUSTED');
+    const scored = scoreAnswers(answers);
+    const score = scored.score;
     const passed = score >= 80;
     let credentialId: string | undefined;
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO agent_exams (id,agent_id,role,score,passed,evidence_json,created_at) VALUES (?,?,?,?,?,?,?)')
-        .run(crypto.randomUUID(), agentId, role, score, passed ? 1 : 0, JSON.stringify(evidence), now());
+        .run(crypto.randomUUID(), agentId, role, score, passed ? 1 : 0, JSON.stringify({ exam: 'default-v1', answers, details: scored.details }), now());
       this.db.prepare('UPDATE agents SET exam_status=?,permissions_json=? WHERE id=?').run(passed ? 'PASSED' : 'FAILED', JSON.stringify(passed ? (ROLE_PERMISSIONS[role] || []) : []), agentId);
       if (passed) {
         credentialId = crypto.randomUUID();
         const issuedAt = now();
         const expiresAt = binding.expiresAt ?? issuedAt + 30 * 24 * 60 * 60 * 1000;
         const payload = { credentialId, agentId, provider: binding.provider || 'unspecified', model: binding.model || 'unspecified', modelVersion: binding.modelVersion || 'unspecified', role, scope: role, score, issuedAt, expiresAt };
-        const signature = crypto.createHmac('sha256', this.secret()).update(canonicalJson(payload)).digest('hex');
+        const signature = this.keys.hmac('agent-exam', payload, 'exam_hmac_secret');
         this.db.prepare('INSERT INTO exam_credentials (credential_id,agent_id,provider,model,model_version,role,scope,score,issued_at,expires_at,signature,revoked) VALUES (?,?,?,?,?,?,?,?,?,?,?,0)')
           .run(credentialId, agentId, payload.provider, payload.model, payload.modelVersion, role, role, score, issuedAt, expiresAt, signature);
       }
@@ -39,9 +49,7 @@ export class ExamService {
     if (binding.model && binding.model !== row.model) throw new Error('CREDENTIAL_BINDING_MISMATCH:model');
     if (binding.modelVersion && binding.modelVersion !== row.model_version) throw new Error('CREDENTIAL_BINDING_MISMATCH:version');
     const payload = { credentialId: row.credential_id, agentId: row.agent_id, provider: row.provider, model: row.model, modelVersion: row.model_version, role: row.role, scope: row.scope, score: row.score, issuedAt: row.issued_at, expiresAt: row.expires_at };
-    const expected = crypto.createHmac('sha256', this.secret()).update(canonicalJson(payload)).digest('hex');
-    if (typeof row.signature !== 'string' || Buffer.byteLength(row.signature) !== expected.length
-      || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(row.signature))) throw new Error('CREDENTIAL_SIGNATURE_INVALID');
+    if (!this.keys.verify('agent-exam', payload, row.signature, 'exam_hmac_secret')) throw new Error('CREDENTIAL_SIGNATURE_INVALID');
     return row;
   }
 
@@ -68,15 +76,6 @@ export class ExamService {
     this.db.prepare('UPDATE exam_credentials SET revoked=1 WHERE credential_id=?').run(credentialId);
     this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'EXAM_CREDENTIAL_REVOKED', targetType: 'EXAM_CREDENTIAL', targetId: credentialId, result: 'OK' });
   }
-
-  private secret(): string {
-    const row = this.db.prepare("SELECT value FROM m3_meta WHERE key='exam_hmac_secret'").get() as any;
-    if (row?.value) return row.value;
-    const value = crypto.randomBytes(32).toString('hex');
-    this.db.prepare("INSERT OR IGNORE INTO m3_meta(key,value) VALUES('exam_hmac_secret',?)").run(value);
-    return (this.db.prepare("SELECT value FROM m3_meta WHERE key='exam_hmac_secret'").get() as any).value;
-  }
-
 }
 
 export interface ProgressView {

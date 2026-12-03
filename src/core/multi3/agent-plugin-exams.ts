@@ -3,6 +3,7 @@ import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 import { ExamService } from './governance';
 import { PluginExamService } from './plugin-exams';
 import { catalog, descriptor } from './plugin-catalog';
+import { SecretStore } from './secret-store';
 
 export interface JointBinding {
   agentId: string; provider: string; model: string; modelVersion: string;
@@ -15,11 +16,10 @@ const tasks: Record<string, { prompt: string; op: string }[]> = {
 };
 export class AgentPluginExamService {
   static readonly RULES_VERSION = 'agent-plugin-exam-v2';
-  constructor(private readonly db: Multi3Db) {}
+  private readonly keys: SecretStore;
+  constructor(private readonly db: Multi3Db) { this.keys = new SecretStore(db); }
   private signature(payload: object) {
-    this.db.prepare("INSERT OR IGNORE INTO m3_meta VALUES('agent_plugin_exam_secret',?)").run(crypto.randomBytes(32).toString('hex'));
-    const key=this.db.prepare("SELECT value FROM m3_meta WHERE key='agent_plugin_exam_secret'").get().value;
-    return crypto.createHmac('sha256',key).update(canonicalJson(payload)).digest('hex');
+    return this.keys.hmac('agent-plugin-exam', payload, 'agent_plugin_exam_secret');
   }
   private qualification(b: JointBinding) {
     new ExamService(this.db, {} as any).verify(b.credentialId,{agentId:b.agentId,provider:b.provider,model:b.model,modelVersion:b.modelVersion});

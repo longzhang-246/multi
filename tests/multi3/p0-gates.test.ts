@@ -38,12 +38,12 @@ db.prepare("UPDATE agents SET permissions_json='[\"file.write\"]' WHERE id='dev'
 assert.throws(() => scheduler.claim('t', 'w', 'no-exec'), /OWNER_PERMISSION_DENIED/);
 db.prepare("UPDATE agents SET permissions_json='[\"task.execute\"]' WHERE id='dev'").run();
 assert.throws(() => scheduler.claim('t', 'w', 'legacy-only'), /OWNER_PERMISSION_DENIED/);
-new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', ExamService.PASS_ANSWERS).credentialId! });
 const claim = scheduler.claim('t', 'w', 'ok');
 db.prepare("UPDATE agents SET permissions_json='[]' WHERE id='dev'").run();
 new ExamService(db, audit).revoke(JSON.parse(db.prepare('SELECT snapshot_json FROM agent_profile_history WHERE agent_id=?').get('dev').snapshot_json).credentialId);
 assert.throws(() => scheduler.complete('t', claim.runId, claim.fencingToken, {}), /OWNER_PERMISSION_REVOKED/);
-new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', ExamService.PASS_ANSWERS).credentialId! });
 assert.throws(() => scheduler.complete('t', claim.runId, claim.fencingToken, {}), /OWNER_PERMISSION_REVOKED/);
 assert.throws(() => scheduler.fail('t', claim.runId, claim.fencingToken, 'STALE_RESULT'), /OWNER_PERMISSION_REVOKED/);
 assert.equal(db.prepare('SELECT status FROM task_runs WHERE id=?').get(claim.runId).status, 'RUNNING');

@@ -22,8 +22,8 @@ db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN
 db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
 db.prepare("INSERT INTO agents VALUES ('dev','Dev','developer','PENDING','[\"file.write\"]')").run();
 db.prepare("INSERT INTO project_agents VALUES ('p','dev')").run();
-assert.equal(exams.record('dev', 'developer', 50, { test: 'v1' }).passed, false);
-new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', 90, {}).credentialId! });
+assert.equal(exams.record('dev', 'developer', ExamService.FAIL_ANSWERS).passed, false);
+new AgentProfileService(db, audit).save({ agentId: 'dev', credentialId: new ExamService(db, audit).record('dev', 'developer', ExamService.PASS_ANSWERS).credentialId! });
 db.prepare("UPDATE agents SET permissions_json='[\"task.execute\"]' WHERE id='dev'").run();
 const snapshot = { projectId: 'p', requirementVersionId: 'rv', goal: 'g', tasks: [
   { taskKey: 'T1', title: 'one', ownerAgentId: 'dev', dependsOn: [], acceptance: ['a'], outputArtifacts: ['a'] },

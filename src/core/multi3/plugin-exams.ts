@@ -3,21 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { catalog, descriptor } from './plugin-catalog';
 import { canonicalJson, Multi3Db, now } from './db';
+import { SecretStore } from './secret-store';
 
 export interface PluginExamCheck { name: string; passed: boolean; critical?: boolean; weight?: number; detail?: string; }
 export interface PluginExamResult { examId: string; score: number; passed: boolean; credential: string; fileHash: string; rulesVersion: string; }
 
 export class PluginExamService {
   static readonly RULES_VERSION = 'plugin-exam-v2';
-  constructor(private readonly db: Multi3Db) {}
+  private readonly keys: SecretStore;
+  constructor(private readonly db: Multi3Db) { this.keys = new SecretStore(db); }
 
-  private secret(): string {
-    const row = this.db.prepare("SELECT value FROM m3_meta WHERE key='plugin_exam_hmac_secret'").get() as any;
-    if (row?.value) return row.value;
-    const value = crypto.randomBytes(32).toString('hex');
-    this.db.prepare("INSERT OR IGNORE INTO m3_meta(key,value) VALUES('plugin_exam_hmac_secret',?)").run(value);
-    return (this.db.prepare("SELECT value FROM m3_meta WHERE key='plugin_exam_hmac_secret'").get() as any).value;
-  }
 
   fileHash(entryPath: string): string {
     if (!fs.existsSync(entryPath) || !fs.statSync(entryPath).isFile()) throw new Error('PLUGIN_ENTRY_NOT_FOUND');
@@ -80,7 +75,7 @@ export class PluginExamService {
     const evidence = { generation, checks, criticalFailed, rulesVersion: PluginExamService.RULES_VERSION };
     const examId = crypto.randomUUID();
     const payload = { generation, examId, pluginId, version: plugin.version, fileHash, permissions, rulesVersion: PluginExamService.RULES_VERSION, score, passed };
-    const credential = crypto.createHmac('sha256', this.secret()).update(canonicalJson(payload)).digest('hex');
+    const credential = this.keys.hmac('plugin-exam', payload, 'plugin_exam_hmac_secret');
     this.db.prepare('INSERT INTO plugin_exams (id,plugin_id,plugin_version,file_hash,permissions_json,rules_version,score,passed,evidence_json,credential,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
       .run(examId, pluginId, plugin.version, fileHash, JSON.stringify(permissions), PluginExamService.RULES_VERSION, score, passed ? 1 : 0, JSON.stringify(evidence), credential, now());
     return { examId, score, passed, credential, fileHash, rulesVersion: PluginExamService.RULES_VERSION };
@@ -97,7 +92,7 @@ export class PluginExamService {
     const valid = JSON.parse(row.evidence_json).generation === generation && row.plugin_version === plugin.version && row.file_hash === fileHash && row.permissions_json === permissions && row.rules_version === PluginExamService.RULES_VERSION && Boolean(row.passed);
     if (valid) {
       const payload = { generation, examId: row.id, pluginId, version: row.plugin_version, fileHash: row.file_hash, permissions: JSON.parse(row.permissions_json), rulesVersion: row.rules_version, score: row.score, passed: true };
-      const expected = crypto.createHmac('sha256', this.secret()).update(canonicalJson(payload)).digest('hex');
+      const expected = this.keys.hmac('plugin-exam', payload, 'plugin_exam_hmac_secret');
       if (expected !== row.credential) return { ...row, valid: false, reason: 'PLUGIN_EXAM_CREDENTIAL_INVALID' };
     }
     return { ...row, valid, reason: valid ? '' : 'PLUGIN_RE_EXAM_REQUIRED' };

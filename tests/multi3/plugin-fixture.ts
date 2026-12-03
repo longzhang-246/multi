@@ -10,6 +10,7 @@ import { PluginRegistry } from '../../src/core/multi3/plugins';
 import { catalog } from '../../src/core/multi3/plugin-catalog';
 import { PluginExamService } from '../../src/core/multi3/plugin-exams';
 import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
+import { ExamService } from '../../src/core/multi3/governance';
 
 export function fixture(label:string,plugins:string[]) {
   const base=fs.mkdtempSync(path.join(process.env.M3_PLUGIN_EVIDENCE||os.tmpdir(),label+'-'));
@@ -22,7 +23,7 @@ export function fixture(label:string,plugins:string[]) {
   }
   function member(id:string,role='developer') {
     ctx.agents.register(projectId,{id,name:id,role,examStatus:'PENDING'});
-    const c=ctx.exams.record(id,role,90,{fixture:'scripted'},{provider:'scripted',model:'fixture',modelVersion:'1'}).credentialId!;
+    const c=ctx.exams.record(id,role,ExamService.PASS_ANSWERS , {provider:'scripted',model:'fixture',modelVersion:'1'}).credentialId!;
     new AgentProfileService(db,ctx.audit).save({agentId:id,credentialId:c});
     return gate.issueSession(projectId,id);
   }

@@ -23,7 +23,7 @@ plans.createProject('p', 'P', root);
 plans.createRequirement('p', 'r', 'build exe');
 plans.freezeRequirement('r', 'rv', { goal: 'exe' });
 plans.addAgent({ id: 'dev', name: 'Dev', role: 'developer', examStatus: 'PENDING', permissions: ['file.write'] }, 'p');
-new ExamService(db, audit).record('dev','developer',90,{});
+new ExamService(db, audit).record('dev','developer',ExamService.PASS_ANSWERS);
 const snap = { projectId: 'p', requirementVersionId: 'rv', goal: 'exe',
   tasks: [{ taskKey: 'T1', title: 'build', ownerAgentId: 'dev', dependsOn: [], acceptance: ['exe'], outputArtifacts: ['dist/app.exe'] }],
   expectedArtifacts: [{ path: 'dist/app.exe', minSize: 3 }] };

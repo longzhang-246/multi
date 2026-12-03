@@ -26,7 +26,7 @@ async function main() {
   db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','dev','[]','[]','READY')").run();
   db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES ('run','t',1,'RUNNING','dev',1,'identity-run',?)").run(Date.now());
   const exams = new ExamService(db, audit);
-  const cred = exams.record('dev', 'developer', 90, {}, { provider: 'test-provider', model: 'test-model', modelVersion: 'v1' }).credentialId!;
+  const cred = exams.record('dev', 'developer', ExamService.PASS_ANSWERS , { provider: 'test-provider', model: 'test-model', modelVersion: 'v1' }).credentialId!;
   db.prepare('INSERT INTO task_run_credentials VALUES (?,?)').run('run', cred);
   const executor = new RuntimeExecutor(db);
   const ok = new IdentityRuntime();
