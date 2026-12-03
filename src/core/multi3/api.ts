@@ -1,5 +1,8 @@
 import { Multi3Context } from './bootstrap';
 import { BudgetService } from './budget';
+import { PluginRegistry } from './plugins';
+import { PluginExamService } from './plugin-exams';
+import { catalog } from './plugin-catalog';
 
 export interface ApiActor {
   type: 'BOSS' | 'AI' | 'SYSTEM';
@@ -166,6 +169,16 @@ export class Multi3Api {
       if (method === 'PATCH' && pathname === '/api/v3/settings') {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         return { status: 200, body: { ok: true, settings: this.ctx.settings3.save(req.body || {}) } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/plugins') {
+        const registry = new PluginRegistry(this.ctx.db);
+        const exams = new PluginExamService(this.ctx.db);
+        const plugins = registry.list().map(p => {
+          let exam = null;
+          try { exam = exams.current(p.id, catalog(p.id as any).entry); } catch { exam = null; }
+          return { id: p.id, name: p.name, version: p.version, enabled: Boolean(p.enabled), permissions: JSON.parse(p.manifest_json).permissions || [], exam: exam ? { valid: Boolean(exam.valid), score: exam.score, reason: exam.reason || '' } : null };
+        });
+        return { status: 200, body: { plugins } };
       }
       if (method === 'GET' && pathname === '/api/v3/state-consistency') return { status: 200, body: this.ctx.stateConsistency.check() };
       const deliveryAccept = /^\/api\/v3\/deliveries\/([^/]+)\/accept$/.exec(pathname);
