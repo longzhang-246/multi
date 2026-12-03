@@ -176,9 +176,31 @@ async function main() {
   await sleep(1200);
   const freezeError = await evaluate(`document.getElementById('error')?.innerText || ''`);
   await screenshot('click-requirements.png');
+  const changeClicked = await evaluate(`(() => {
+    document.getElementById('changeReason').value = 'UI 变更原因';
+    document.getElementById('changeContent').value = '{"goal":"UI changed goal"}';
+    document.getElementById('change').click();
+    return 'change-clicked';
+  })()`);
+  await sleep(1200);
+  const changeDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const pendingChange = changeDb.prepare("SELECT id,proposed_hash FROM requirement_change_requests WHERE status='PENDING' ORDER BY created_at DESC LIMIT 1").get();
+  if (!pendingChange) throw new Error('NO_PENDING_CHANGE');
+  const changePayload = { approvalId: 'ui-change-approval', bossId: 'ui-boss', sessionId: 'ui-session', targetType: 'CHANGE_REQUEST', targetId: pendingChange.id, targetHash: pendingChange.proposed_hash, purpose: 'REQUIREMENT_CHANGE', decision: 'APPROVED', nonce: 'ui-change', issuedAt: Date.now(), expiresAt: Date.now() + 120000 };
+  new ApprovalCenter(changeDb, new AuditLog(changeDb, path.join(dataDir, 'ui-change.anchor.json'))).create({ ...changePayload, signature: crypto.sign(null, Buffer.from(canonicalJson(changePayload)), keys.privateKey).toString('base64') });
+  changeDb.close();
+  const changeApprovedClicked = await evaluate(`(() => {
+    document.getElementById('changeApproval').value = 'ui-change-approval';
+    window.prompt = () => ${JSON.stringify('PLACEHOLDER')};
+    document.getElementById('approve').click();
+    return 'approve-clicked';
+  })()`.replace('PLACEHOLDER', pendingChange.id));
+  await sleep(1500);
   const planDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const frozenChanged = planDb.prepare("SELECT id FROM requirement_versions WHERE content_json LIKE '%UI changed goal%' AND status='FROZEN' ORDER BY version DESC LIMIT 1").get();
+  if (!frozenChanged) throw new Error('CHANGED_REQUIREMENT_NOT_FROZEN');
   const planAudit = new AuditLog(planDb, path.join(dataDir, 'ui-plan.anchor.json'));
-  const proposed = new PlanService(planDb, planAudit).propose('ui-plan-click', { projectId, requirementVersionId: 'ui-rv-freeze', goal: 'UI frozen goal', tasks: [{ taskKey: 'implement', title: '实现 UI 冻结需求', ownerAgentId: 'ui-dev', dependsOn: [], acceptance: ['可运行'], outputArtifacts: ['result.txt'] }], expectedArtifacts: [{ path: 'result.txt', required: true }] });
+  const proposed = new PlanService(planDb, planAudit).propose('ui-plan-click', { projectId, requirementVersionId: frozenChanged.id, goal: 'UI frozen goal', tasks: [{ taskKey: 'implement', title: '实现 UI 冻结需求', ownerAgentId: 'ui-dev', dependsOn: [], acceptance: ['可运行'], outputArtifacts: ['result.txt'] }], expectedArtifacts: [{ path: 'result.txt', required: true }] });
   const planKeys = crypto.generateKeyPairSync('ed25519');
   const planPub = planKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
   planDb.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-plan-boss',?,'ACTIVE',?)").run(planPub, Date.now());
@@ -235,6 +257,8 @@ async function main() {
   const frozen = check.prepare("SELECT status FROM requirement_versions WHERE id='ui-rv-freeze'").get();
   const frozenState = check.prepare("SELECT status FROM state_registry WHERE object_type='Requirement' AND object_id='ui-rv-freeze'").get();
   const deliveryStatus = check.prepare("SELECT status,accepted_by FROM deliveries WHERE id='ui-delivery'").get();
+  const changeState = check.prepare("SELECT status FROM requirement_change_requests WHERE id=?").get(pendingChange.id);
+  const changedVersion = check.prepare("SELECT status FROM requirement_versions WHERE content_json LIKE '%UI changed goal%' ORDER BY version DESC LIMIT 1").get();
   const planStatus = check.prepare("SELECT status FROM plan_versions WHERE id='ui-plan-click:v1'").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
@@ -252,8 +276,9 @@ async function main() {
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
-    requirementFrozen: requirementSelected !== 'no-item' && freezeClicked === 'freeze-clicked' && frozen?.status === 'FROZEN' && frozenState?.status === 'FROZEN',
+    requirementFrozen: requirementSelected !== 'no-item' && freezeClicked === 'freeze-clicked' && (frozen?.status === 'FROZEN' || frozen?.status === 'SUPERSEDED') && (frozenState?.status === 'FROZEN' || frozenState?.status === 'SUPERSEDED'),
     planApprovedActivated: planApproveClicked === 'clicked' && planActivateClicked === 'clicked' && planStatus?.status === 'ACTIVE',
+    changeApproved: changeClicked === 'change-clicked' && changeApprovedClicked === 'approve-clicked' && changeState?.status === 'APPROVED' && changedVersion?.status === 'FROZEN',
   };
   check.close();
   const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, debugAccept: { clicked: acceptClicked, log: acceptLog }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };

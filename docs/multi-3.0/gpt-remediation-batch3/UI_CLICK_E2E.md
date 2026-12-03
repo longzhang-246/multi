@@ -99,3 +99,11 @@ SHA-256 与页面显示比对通过
 - 根因：results.html 的 api() 忽略 options，POST 变成 GET，导致 404 NOT_FOUND。
 - 修复 api(p,o) 后点击签收：POST 200，DELIVERED，accepted_by=ui-delivery-boss。
 - deliveryAccepted=true。
+
+## 需求变更审批点击
+
+- 页面提交变更申请。
+- 真实 Ed25519 BOSS 审批 CHANGE_REQUEST。
+- 点击审批：change APPROVED，新 requirement version FROZEN，旧版 SUPERSEDED。
+- Plan 使用新冻结版本。
+- changeApproved=true。
