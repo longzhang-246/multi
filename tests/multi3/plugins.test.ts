@@ -22,7 +22,6 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     assert.equal(response.status,200);
     assert.deepEqual((await response.json() as any).output,{files:[]});
   } finally {app.server.closeAllConnections();await app.close();}
-
   f.ctx.agents.register(project,{id:'pending',name:'Pending',role:'developer',examStatus:'PENDING'});
   assert.throws(()=>f.gate.issueSession(project,'pending'),/AGENT_EXAM_REQUIRED/);
   const tester=f.member('tester','tester'); f.qualify(tester,'file-tool');

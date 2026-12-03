@@ -9,7 +9,7 @@ export class PluginRoutes {
   private registry:PluginRegistry;
   constructor(private ctx:Multi3Context) {this.gate=new PluginGate(ctx.db,ctx.audit);this.registry=new PluginRegistry(ctx.db);}
   async handle(method:string,url:string,body:any,token:string,isAdmin:boolean) {
-    if(method!=='POST') return {status:405,body:{error:'POST_REQUIRED'}};
+    if(!['POST','PATCH','DELETE'].includes(method)) return {status:405,body:{error:'METHOD_NOT_ALLOWED'}};
     const parts=url.slice('/api/v3/plugins/'.length).split('/');
     try {
       if(parts[0]==='admin'){
@@ -24,6 +24,17 @@ export class PluginRoutes {
           default: return {status:404,body:{error:'NOT_FOUND'}};
         }
         return {status:200,body:{ok:true}};
+      }
+      if(method==='PATCH'&&parts.length===2&&parts[1]==='permissions'){
+        if(!isAdmin) return {status:403,body:{error:'BOSS_REQUIRED'}};
+        const plugin=this.registry.get(parts[0]); if(!plugin) return {status:404,body:{error:'PLUGIN_NOT_FOUND'}};
+        if(!Array.isArray(body.permissions)) return {status:400,body:{error:'PERMISSIONS_REQUIRED'}};
+        const manifest=JSON.parse(plugin.manifest_json); manifest.permissions=body.permissions; this.registry.update(manifest);
+        return {status:200,body:{ok:true,permissions:manifest.permissions,examInvalidated:true}};
+      }
+      if(method==='DELETE'&&parts.length===1){
+        if(!isAdmin) return {status:403,body:{error:'BOSS_REQUIRED'}};
+        this.registry.uninstall(parts[0]); return {status:200,body:{ok:true}};
       }
       if(parts.length!==4||parts[0]!=='projects') return {status:404,body:{error:'NOT_FOUND'}};
       const [,project,id,action]=parts;

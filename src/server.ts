@@ -856,7 +856,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (pathname.startsWith('/api/v3/plugins/')) {
         const token = extractToken(req.headers) || '';
         const result = await pluginRoutes.handle(req.method || 'GET', pathname,
-          req.method === 'POST' ? await readBody(req) : {}, token, auth.verify(token)?.role === 'admin');
+          ['POST','PATCH','DELETE'].includes(req.method || '') ? await readBody(req) : {}, token, auth.verify(token)?.role === 'admin');
         return writeJson(res,result.status,result.body);
       }
       if (pathname.startsWith('/api/v3/')) {
