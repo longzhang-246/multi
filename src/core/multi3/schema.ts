@@ -631,6 +631,27 @@ BEGIN
  INSERT INTO plugin_epochs VALUES(NEW.id,1) ON CONFLICT(plugin_id) DO UPDATE SET generation=generation+1;
  UPDATE plugin_runs SET status='CANCEL_REQUESTED' WHERE plugin_id=NEW.id AND status IN ('AUTHORIZED','RUNNING');
 END;
+CREATE TABLE IF NOT EXISTS mcp_servers (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  tools_json TEXT NOT NULL,
+  permissions_json TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_calls (
+  id TEXT PRIMARY KEY,
+  server_id TEXT NOT NULL REFERENCES mcp_servers(id),
+  tool TEXT NOT NULL,
+  status TEXT NOT NULL,
+  args_json TEXT NOT NULL,
+  result_json TEXT,
+  error TEXT,
+  started_at INTEGER NOT NULL,
+  ended_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

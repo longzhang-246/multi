@@ -1,0 +1,55 @@
+import crypto from 'node:crypto';
+import { Multi3Db, now } from './db';
+
+export interface McpServerInput { id: string; name: string; url: string; tools: Array<{ name: string; permission?: string; inputSchema?: unknown }>; permissions?: string[]; }
+
+export class McpRegistry {
+  constructor(private readonly db: Multi3Db) {}
+
+  register(input: McpServerInput): void {
+    if (!input.id || !input.name || !/^https?:\/\//.test(input.url)) throw new Error('MCP_SERVER_INVALID');
+    if (!Array.isArray(input.tools) || !input.tools.length) throw new Error('MCP_TOOLS_REQUIRED');
+    this.db.prepare('INSERT INTO mcp_servers (id,name,url,tools_json,permissions_json,enabled,created_at) VALUES (?,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=excluded.url,tools_json=excluded.tools_json,permissions_json=excluded.permissions_json')
+      .run(input.id, input.name, input.url, JSON.stringify(input.tools), JSON.stringify(input.permissions || []), now());
+  }
+
+  enable(id: string): void { this.setEnabled(id, true); }
+  disable(id: string): void { this.setEnabled(id, false); }
+  private setEnabled(id: string, enabled: boolean): void {
+    const result = this.db.prepare('UPDATE mcp_servers SET enabled=? WHERE id=?').run(enabled ? 1 : 0, id);
+    if (result.changes !== 1) throw new Error('MCP_SERVER_NOT_FOUND');
+  }
+
+  list(): any[] { return this.db.prepare('SELECT id,name,url,enabled,tools_json,permissions_json FROM mcp_servers ORDER BY id').all().map((r: any) => ({ ...r, tools: JSON.parse(r.tools_json), permissions: JSON.parse(r.permissions_json), enabled: Boolean(r.enabled) })); }
+
+  async call(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, signal?: AbortSignal): Promise<unknown> {
+    const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
+    if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
+    if (!server.enabled) throw new Error('MCP_SERVER_DISABLED');
+    const tools = JSON.parse(server.tools_json) as Array<{ name: string; permission?: string }>;
+    const tool = tools.find(t => t.name === toolName);
+    if (!tool) throw new Error('MCP_TOOL_NOT_FOUND');
+    if (tool.permission && !grantedPermissions.includes(tool.permission)) throw new Error(`MCP_PERMISSION_DENIED:${tool.permission}`);
+    const runId = crypto.randomUUID();
+    this.db.prepare('INSERT INTO mcp_calls (id,server_id,tool,status,args_json,started_at) VALUES (?,?,?,?,?,?)').run(runId, serverId, toolName, 'RUNNING', JSON.stringify(args ?? null), now());
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.max(100, timeoutMs));
+    const abort = () => controller.abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      const response = await fetch(server.url, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
+        body: JSON.stringify({ jsonrpc: '2.0', id: runId, method: 'tools/call', params: { name: toolName, arguments: args ?? {} } }),
+      });
+      if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
+      const body = await response.json() as any;
+      if (body.error) throw new Error(`MCP_ERROR:${body.error.message || JSON.stringify(body.error)}`);
+      this.db.prepare("UPDATE mcp_calls SET status='COMPLETED',result_json=?,ended_at=? WHERE id=?").run(JSON.stringify(body.result ?? null), now(), runId);
+      return body.result;
+    } catch (error) {
+      const message = controller.signal.aborted ? (signal?.aborted ? 'MCP_CANCELLED' : 'MCP_TIMEOUT') : (error as Error).message;
+      this.db.prepare('UPDATE mcp_calls SET status=?,error=?,ended_at=? WHERE id=?').run(message === 'MCP_TIMEOUT' ? 'TIMEOUT' : message === 'MCP_CANCELLED' ? 'CANCELLED' : 'FAILED', message, now(), runId);
+      throw new Error(message);
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+  }
+}
