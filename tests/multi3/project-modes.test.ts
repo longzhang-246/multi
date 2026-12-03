@@ -64,7 +64,15 @@ async function main() {
   const worktree = modes.executionRoot('p');
   assert.notEqual(worktree, projectRoot);
   assert.equal(fs.readFileSync(path.join(worktree, 'src', 'a.ts'), 'utf8'), 'original');
-  modes.assertWritable('p', 'src/a.ts');
+  modes.assertWritable('p', 'src/a.ts', worktree);
+  assert.throws(()=>modes.assertWritable('p'),/PROJECT_PATH_REQUIRED/);
+  for (const outside of ['README.md','package.json','../secret.txt']) {
+    assert.throws(()=>modes.assertWritable('p',outside,worktree),/PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);
+  }
+  if(process.platform==='win32') {
+    fs.symlinkSync(projectRoot,path.join(worktree,'src','external'),'junction');
+    assert.throws(()=>modes.assertWritable('p','src/external/new.ts',worktree),/PROJECT_REALPATH_ESCAPE/);
+  }
   assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.assertWritable('p', '../outside'), /PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.set('p', 'modify', { approvalId: approved.approvalId, allowedPaths: ['src'] }), /APPROVAL_CONSUMED/);

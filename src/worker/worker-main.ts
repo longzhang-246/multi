@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline';
 import fs from 'node:fs';
+import { assertLegacyWrite } from '../core/legacy-write-guard';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createProvider } from '../core/providers';
@@ -53,6 +54,9 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
   const task = command.task as any;
   const workspacePath = command.workspacePath;
   const artifactDir = command.artifactDir;
+  const dataDir=process.env.MDC_LEGACY_DATA_DIR || path.join(process.cwd(),'data');
+  assertLegacyWrite(dataDir,workspacePath,task.projectId);
+  assertLegacyWrite(dataDir,artifactDir,task.projectId);
   fs.mkdirSync(artifactDir, { recursive: true });
   const resolve = (relativePath: string) => { const target = path.resolve(workspacePath, relativePath); assertInside(workspacePath, target); return target; };
   const auditFile = path.join(artifactDir, 'permission-audit.jsonl');
@@ -79,13 +83,14 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
     ports: {
       preflight: () => { permission('project.read', workspacePath); },
       head: () => spawnSync('git', ['-C', workspacePath, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
-      writeFile: async (relativePath, content) => { permission('file.write', relativePath); const target = resolve(relativePath); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, content, 'utf8'); },
+      writeFile: async (relativePath, content) => { permission('file.write', relativePath); const target = resolve(relativePath); assertLegacyWrite(dataDir,target,task.projectId); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, content, 'utf8'); },
       readFile: async (relativePath) => { permission('file.read', relativePath); return fs.readFileSync(resolve(relativePath), 'utf8'); },
       listFiles: async (relativeDir = '.') => { permission('file.read', relativeDir); return fs.readdirSync(resolve(relativeDir)).filter((name) => !name.startsWith('.')); },
       deleteFile: async (relativePath) => {
         permission('file.delete', relativePath);
         const safety = safeWorkspacePath(workspacePath, relativePath, 'file.delete');
         if (!safety.ok || !safety.absolute) throw new Error(safety.reason);
+        assertLegacyWrite(dataDir,safety.absolute,task.projectId);
         fs.rmSync(safety.absolute, { force: false });
       },
       runCommand: async (executable, args = []) => {

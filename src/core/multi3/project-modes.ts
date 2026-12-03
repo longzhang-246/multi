@@ -88,9 +88,28 @@ export class ProjectModeService {
     }
   }
 
-  assertWritable(projectId: string, relativePath?: string): void {
+  assertExecutionAllowed(projectId: string): void { this.checkAuthorization(projectId); }
+
+  assertWritable(projectId: string, relativePath?: string, executionRoot?: string): void {
+    if (!relativePath) { this.assertExecutionAllowed(projectId); throw new Error('PROJECT_PATH_REQUIRED'); }
+    this.checkAuthorization(projectId, relativePath, executionRoot);
+  }
+
+  private checkAuthorization(projectId: string, relativePath?: string, executionRoot?: string): void {
     const current = this.get(projectId);
     if (current.mode !== 'new' && current.mode !== 'modify') throw new Error(`PROJECT_READ_ONLY:${current.mode}`);
+    if (relativePath) {
+      if (path.win32.isAbsolute(relativePath) || /[:*?~]/.test(relativePath) || relativePath.split(/[\\/]/).some(part=>/^\.git$/i.test(part)||/[. ]$/.test(part)) || relativePath.split(/[\\/]/).some(part=>!part||part==='.'||part==='..')) throw new Error('PROJECT_PATH_INVALID');
+      if (executionRoot) {
+        let candidate=fs.realpathSync(executionRoot);
+        for (const part of relativePath.split(/[\\/]/)) {
+          candidate=path.join(candidate,part);
+          const stat=fs.lstatSync(candidate,{throwIfNoEntry:false});
+          if (!stat) break;
+          if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink!==1)) throw new Error('PROJECT_REALPATH_ESCAPE');
+        }
+      }
+    }
     if (current.mode === 'new') return;
     const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
     if (!project) throw new Error('PROJECT_NOT_FOUND');
@@ -106,7 +125,10 @@ export class ProjectModeService {
     this.approvals.verify(approval.approvalId, { targetType: 'PROJECT_MODIFY', targetId: projectId, targetHash: approval.targetHash, purpose: 'PROJECT_MODIFICATION' });
     if (relativePath) {
       const normalized = normalizeAllowed(relativePath);
-      if (!allowedPaths.some((allowed: string) => normalized === allowed || normalized.startsWith(allowed + '/'))) throw new Error('PROJECT_PATH_OUT_OF_SCOPE');
+      if (!allowedPaths.some((allowed: string) => {
+        const scope=allowed.endsWith('/**') ? allowed.slice(0,-3) : allowed;
+        return (!allowed.endsWith('/**') && normalized===scope) || normalized.startsWith(scope+'/');
+      })) throw new Error('PROJECT_PATH_OUT_OF_SCOPE');
       const parent = path.dirname(path.resolve(root, normalized));
       const realParent = fs.existsSync(parent) ? fs.realpathSync(parent) : root;
       if (realParent !== root && !realParent.startsWith(root + path.sep)) throw new Error('PROJECT_REALPATH_ESCAPE');

@@ -103,7 +103,8 @@ export class PluginGate {
     if(this.mutating(id,q)) {
       const paths=Array.isArray(q.files)?q.files:(q.path?[q.path]:[]);
       if(paths.length) for(const item of paths) this.modes.assertWritable(projectId,String(item));
-      else this.modes.assertWritable(projectId);
+      else if(this.modes.get(projectId).mode==='new') this.modes.assertExecutionAllowed(projectId);
+      else throw new Error('PROJECT_PATH_REQUIRED');
     }
     if(ctx.manifest.cost && (ctx.manifest.cost.currency!=='USD' || !Number.isFinite(ctx.manifest.cost.perCall) || ctx.manifest.cost.perCall<0)) throw new Error('PLUGIN_PRICE_INVALID');
     const generation=this.db.prepare('SELECT generation FROM plugin_epochs WHERE plugin_id=?').get(id)?.generation??0;

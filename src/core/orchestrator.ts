@@ -284,7 +284,7 @@ export class AutonomousOrchestrator {
     this.consensusReviewers = options.consensusReviewers;
     this.requireRealProvider = options.requireRealProvider !== false;
     this.allowScripted = options.allowScriptedForTests === true;
-    this.workspaces = new WorkspaceManager(this.workspacesDir);
+    this.workspaces = new WorkspaceManager(this.workspacesDir,this.store.dataDir);
     this.engineeringRules = options.engineeringRules;
     this.context = new ContextManager(store, {
       workspaces: this.workspaces,

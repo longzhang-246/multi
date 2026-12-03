@@ -72,8 +72,6 @@ internal static class SuspendedLauncher
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint length);
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
-    [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool TerminateJobObject(IntPtr job, uint exitCode);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
@@ -87,12 +85,45 @@ internal static class SuspendedLauncher
     private static extern uint ResumeThread(IntPtr thread);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool TerminateProcess(IntPtr process, uint exitCode);
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool CreateProcessW(
-        string applicationName, StringBuilder commandLine,
-        IntPtr processAttributes, IntPtr threadAttributes, bool inheritHandles,
-        uint creationFlags, IntPtr environment, string currentDirectory,
-        ref STARTUPINFO startupInfo, out PROCESS_INFORMATION processInformation);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct STARTUPINFOEX {
+        public STARTUPINFO Startup;
+        public IntPtr Attributes;
+    }
+    [DllImport("kernel32.dll", SetLastError=true)]
+    private static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+    [DllImport("kernel32.dll", SetLastError=true)]
+    private static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr key, IntPtr value, IntPtr size, IntPtr previous, IntPtr output);
+    [DllImport("kernel32.dll")]
+    private static extern void DeleteProcThreadAttributeList(IntPtr list);
+    [DllImport("kernel32.dll", EntryPoint="CreateProcessW", CharSet=CharSet.Unicode, SetLastError=true)]
+    private static extern bool CreateProcessWithJob(string app, StringBuilder cmd, IntPtr pa, IntPtr ta, bool inherit,
+        uint flags, IntPtr env, string cwd, ref STARTUPINFOEX startup, out PROCESS_INFORMATION process);
+
+    private static void SpawnInJob(IntPtr job, StringBuilder command, uint flags, STARTUPINFO startup, out PROCESS_INFORMATION process) {
+        IntPtr size=IntPtr.Zero;
+        InitializeProcThreadAttributeList(IntPtr.Zero,1,0,ref size);
+        IntPtr list=Marshal.AllocHGlobal(size), value=Marshal.AllocHGlobal(IntPtr.Size);
+        bool initialized=false;
+        try {
+            initialized=InitializeProcThreadAttributeList(list,1,0,ref size);
+            if (!initialized) throw new Exception("InitializeProcThreadAttributeList "+LastError());
+            Marshal.WriteIntPtr(value,job);
+            if (!UpdateProcThreadAttribute(list,0,new IntPtr(0x2000d),value,new IntPtr(IntPtr.Size),IntPtr.Zero,IntPtr.Zero))
+                throw new Exception("PROC_THREAD_ATTRIBUTE_JOB_LIST "+LastError());
+            startup.cb=Marshal.SizeOf(typeof(STARTUPINFOEX));
+            var extended=new STARTUPINFOEX { Startup=startup, Attributes=list };
+            if (!CreateProcessWithJob(null,command,IntPtr.Zero,IntPtr.Zero,true,flags|0x80000,IntPtr.Zero,
+                Environment.CurrentDirectory,ref extended,out process)) throw new Exception("CreateProcessWithJob "+LastError());
+        } finally {
+            if (initialized) DeleteProcThreadAttributeList(list);
+            Marshal.FreeHGlobal(value); Marshal.FreeHGlobal(list);
+        }
+    }
 
     private static int LastError()
     {
@@ -101,8 +132,16 @@ internal static class SuspendedLauncher
 
     private static string Quote(string value)
     {
-        if (string.IsNullOrEmpty(value)) return "\"\"";
-        return "\"" + value.Replace("\"", "\\\"") + "\"";
+        var result = new StringBuilder("\"");
+        int slashes = 0;
+        foreach (char c in value) {
+            if (c == '\\') { slashes++; continue; }
+            if (c == '"') result.Append('\\', slashes * 2 + 1);
+            else result.Append('\\', slashes);
+            result.Append(c);
+            slashes = 0;
+        }
+        return result.Append('\\', slashes * 2).Append('"').ToString();
     }
 
     private static IntPtr CreateJob()
@@ -132,6 +171,15 @@ internal static class SuspendedLauncher
             Console.Error.WriteLine("Usage: SuspendedLauncher.exe <exe> [args...]");
             return 2;
         }
+        IntPtr owner = IntPtr.Zero;
+        int first = 0;
+        if (args.Length >= 3 && args[0] == "--owner") {
+            int pid;
+            if (!int.TryParse(args[1], out pid)) return 126;
+            owner = OpenProcess(0x00100000, false, pid);
+            if (owner == IntPtr.Zero) return 126;
+            first = 2;
+        }
         IntPtr job = IntPtr.Zero;
         PROCESS_INFORMATION process = new PROCESS_INFORMATION();
         try
@@ -146,23 +194,22 @@ internal static class SuspendedLauncher
                 hStdError = GetStdHandle(STD_ERROR_HANDLE),
             };
             var command = new StringBuilder();
-            command.Append(Quote(args[0]));
-            for (int i = 1; i < args.Length; i++) command.Append(' ').Append(Quote(args[i]));
+            command.Append(Quote(args[first]));
+            for (int i = first + 1; i < args.Length; i++) command.Append(' ').Append(Quote(args[i]));
             uint flags = CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW;
-            if (!CreateProcessW(null, command, IntPtr.Zero, IntPtr.Zero, true, flags, IntPtr.Zero,
-                Environment.CurrentDirectory, ref startup, out process))
-                throw new Exception("CreateProcessW " + LastError());
-            if (!AssignProcessToJobObject(job, process.hProcess))
-            {
-                TerminateProcess(process.hProcess, 126);
-                throw new Exception("AssignProcessToJobObject " + LastError());
-            }
+            SpawnInJob(job,command,flags,startup,out process);
+            if (owner != IntPtr.Zero && WaitForSingleObject(owner, 0) != 258) return 126;
             if (ResumeThread(process.hThread) == 0xFFFFFFFF)
             {
                 TerminateProcess(process.hProcess, 126);
                 throw new Exception("ResumeThread " + LastError());
             }
-            WaitForSingleObject(process.hProcess, INFINITE);
+            if (owner == IntPtr.Zero) WaitForSingleObject(process.hProcess, INFINITE);
+            else {
+                while (WaitForSingleObject(process.hProcess, 50) == 258) {
+                    if (WaitForSingleObject(owner, 0) != 258) return 125;
+                }
+            }
             uint exitCode;
             if (!GetExitCodeProcess(process.hProcess, out exitCode)) exitCode = 1;
             return unchecked((int)exitCode);
@@ -175,6 +222,7 @@ internal static class SuspendedLauncher
         finally
         {
             try { if (job != IntPtr.Zero) { TerminateJobObject(job, 1); CloseHandle(job); } } catch { }
+            if (owner != IntPtr.Zero) CloseHandle(owner);
             try { if (process.hThread != IntPtr.Zero) CloseHandle(process.hThread); } catch { }
             try { if (process.hProcess != IntPtr.Zero) CloseHandle(process.hProcess); } catch { }
         }

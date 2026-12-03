@@ -29,6 +29,7 @@ import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
+import { assertLegacyWrite } from './core/legacy-write-guard';
 import { PluginRoutes } from './core/multi3/plugin-routes';
 import { PluginGate } from './core/multi3/plugin-gate';
 import { Multi3Api } from './core/multi3/api';
@@ -414,7 +415,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const contextSettings = multi3.settings3.get();
   const contextPercent = Math.max(1, Math.min(99, Math.round(contextSettings.contextThreshold * 100)));
   const contextManager = new ContextManager(store, {
-    workspaces: new WorkspaceManager(path.join(baseDir, 'workspaces')),
+    workspaces: new WorkspaceManager(path.join(baseDir, 'workspaces'),dataDir),
     contextLimitTokens: process.env.MDC_CONTEXT_LIMIT_TOKENS
       ? Number(process.env.MDC_CONTEXT_LIMIT_TOKENS)
       : undefined,
@@ -422,7 +423,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     continuationThreshold: contextPercent,
     hardStopThreshold: Math.min(100, contextPercent + 5),
   });
-  const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces')));
+  const reviewGate = new ReviewGate(store, new WorkspaceManager(path.join(baseDir, 'workspaces'),dataDir));
   const engineeringRules = new EngineeringRuleCenter(path.join(dataDir, 'engineering-rules.json'));
   if (scriptedOnly?.manualApproval && !fs.existsSync(path.join(dataDir, 'engineering-rules.json'))) {
     engineeringRules.addRule({
@@ -893,6 +894,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         return writeJson(res, response.status, response.body);
       }
 
+      const legacyContinue = /^\/api\/projects\/([^/]+)\/plans\/continue$/.exec(pathname);
+      if (req.method==='POST' && legacyContinue) {
+        const project=store.getProject(decodeURIComponent(legacyContinue[1]));
+        if (project) {
+          try { assertLegacyWrite(dataDir,project.rootPath,project.id); }
+          catch(error) { return writeJson(res,403,{error:(error as Error).message}); }
+        }
+      }
       if (scriptedOnly && pathname.startsWith('/api/')) {
         const allowedPost = req.method === 'POST' && (
           pathname === '/api/orchestrator/runs' || pathname === '/api/autonomous/run' || pathname === '/api/projects' || pathname === '/api/auth/session' ||
@@ -3871,7 +3880,10 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
               const source = path.join(workspace.path, claim);
               if (!fs.existsSync(source) || fs.statSync(source).size < 100 * 1024) continue;
               if (fs.readFileSync(source).subarray(0, 2).toString('ascii') !== 'MZ') continue;
-              const target = path.join(project.rootPath, claim);
+              const target = path.resolve(project.rootPath,claim);
+              const relative=path.relative(project.rootPath,target);
+              if (!relative || path.isAbsolute(relative) || relative==='..' || relative.startsWith('..'+path.sep)) continue;
+              assertLegacyWrite(dataDir,target,projectId);
               fs.mkdirSync(path.dirname(target), { recursive: true });
               fs.copyFileSync(source, target);
               delivered.push({ claim, target, bytes: fs.statSync(target).size });

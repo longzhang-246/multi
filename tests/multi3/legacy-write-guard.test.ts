@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {startServer} from '../../src/server';
+import {WorkspaceManager} from '../../src/core/workspace';
+import {openMulti3Db} from '../../src/core/multi3/db';
+import {AgentRuntime} from '../../src/core/agent-runtime';
+
+async function main(){
+  const baseDir=fs.mkdtempSync(path.join(os.tmpdir(),'m3-legacy-guard-'));
+  const dataDir=path.join(baseDir,'data');
+  const root=path.join(baseDir,'managed');
+  const other=path.join(baseDir,'independent');
+  fs.mkdirSync(root); fs.mkdirSync(other);
+  const authToken='legacy-write-fixture-token-0123456789';
+  const app=await startServer({port:0,baseDir,authToken,scriptedOnly:{payloads:{}}});
+  try{
+    const legacy=app.store.createProject({name:'old',rootPath:root,baseBranch:'main'});
+    const db=openMulti3Db(path.join(dataDir,'multi3.db'));
+    db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('different-id','managed',root,Date.now());
+    db.close();
+    const response=await fetch(app.url+'/api/projects/'+legacy.id+'/plans/continue',{
+      method:'POST',headers:{authorization:'Bearer '+authToken,'content-type':'application/json'},body:'{}'});
+    assert.equal(response.status,403);
+    assert.equal((await response.json() as any).error,'LEGACY_MULTI3_WRITE_DENIED');
+    const workspaces=new WorkspaceManager(path.join(baseDir,'workspaces'),dataDir);
+    const workspace=(directory:string)=>({path:directory,projectId:legacy.id,fileClaims:['out.txt']} as any);
+    assert.throws(()=>workspaces.writeClaimedFile(workspace(root),'out.txt','denied'),/LEGACY_MULTI3_WRITE_DENIED/);
+    workspaces.writeClaimedFile(workspace(other),'out.txt','independent');
+    assert.equal(fs.readFileSync(path.join(other,'out.txt'),'utf8'),'independent');
+    const runtime=new AgentRuntime(app.store,workspaces,{runsDir:path.join(baseDir,'runs'),workspacesDir:workspaces.workspacesDir});
+    await assert.rejects(()=>runtime.execute({projectId:legacy.id} as any,{} as any,new AbortController().signal),/LEGACY_MULTI3_WRITE_DENIED/);
+    assert.deepEqual(fs.readdirSync(root),[]);
+    console.log(JSON.stringify({legacyApi:403,workspace:'denied',agentRuntime:'denied',independent:'wrote file',original:'unchanged'}));
+  } finally {app.server.closeAllConnections();await app.close();}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

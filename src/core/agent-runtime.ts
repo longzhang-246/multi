@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { assertLegacyWrite } from './legacy-write-guard';
 import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
 import { WorkspaceManager } from './workspace';
@@ -162,6 +163,8 @@ export class AgentRuntime {
   }
 
   async execute(task: Task, agent: Agent, signal: AbortSignal): Promise<ExecutionOutcome> {
+    const project=this.store.getProject(task.projectId);
+    if(project) assertLegacyWrite(this.store.dataDir,project.rootPath,project.id);
     const capabilityBlock = this.options.capabilityExecutionBlock?.(task);
     if (capabilityBlock) {
       this.store.appendEvent('capability_execution_blocked', {
@@ -350,6 +353,7 @@ export class AgentRuntime {
             this.permission(task, agent, runId, 'file.delete', relativePath, workspace.path);
             const safety = safeWorkspacePath(workspace.path, relativePath, 'file.delete');
             if (!safety.ok || !safety.absolute) throw new Error(safety.reason);
+            assertLegacyWrite(this.store.dataDir,safety.absolute,task.projectId);
             fs.rmSync(safety.absolute, { force: false });
           },
           runCommand: async (command, args = []) => {
@@ -657,7 +661,7 @@ export class AgentRuntime {
     try {
       worker = await WorkerSupervisor.start({
         workerId, runId, taskId: task.id, cwd: workspace.path,
-        isolateEnv: true, env, readyTimeoutMs: 15000,
+        isolateEnv: true, env: {...env,MDC_LEGACY_DATA_DIR:this.store.dataDir}, readyTimeoutMs: 15000,
       });
     } catch (error) {
       registration.update({ status: 'failed', error: (error as Error).message });
@@ -853,6 +857,7 @@ export class AgentRuntime {
             this.permission(task, agent, runId, 'file.delete', relativePath, workspace!.path);
             const safety = safeWorkspacePath(workspace!.path, relativePath, 'file.delete');
             if (!safety.ok || !safety.absolute) throw new Error(safety.reason);
+            assertLegacyWrite(this.store.dataDir,safety.absolute,task.projectId);
             fs.rmSync(safety.absolute, { force: false });
           },
           runCommand: async (command, args = []) => {

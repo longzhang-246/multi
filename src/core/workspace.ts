@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { newId, nowIso } from './store';
 import { normalizeClaimPath, resolveInside } from './security';
 import { assertSafeProjectRoot } from './source-protection';
+import { assertLegacyWrite } from './legacy-write-guard';
 import { Project, Task, Workspace } from './types';
 
 export class WorkspaceError extends Error {
@@ -31,7 +32,7 @@ function git(projectRoot: string, args: string[]): string {
 export class WorkspaceManager {
   readonly workspacesDir: string;
 
-  constructor(workspacesDir: string) {
+  constructor(workspacesDir: string, private readonly dataDir = path.join(path.dirname(workspacesDir),'data')) {
     this.workspacesDir = path.resolve(workspacesDir);
     fs.mkdirSync(this.workspacesDir, { recursive: true });
   }
@@ -68,6 +69,7 @@ export class WorkspaceManager {
   }
 
   createTaskWorktree(project: Project, task: Task): Workspace {
+    assertLegacyWrite(this.dataDir,project.rootPath,project.id);
     assertSafeProjectRoot(project.rootPath);
     this.assertGitRepo(project.rootPath);
     const taskWorkspaceDir = path.join(this.workspacesDir, project.id);
@@ -137,6 +139,7 @@ export class WorkspaceManager {
   }
 
   createIntegrationWorktree(project: Project, integrationBranch = 'integration'): Workspace {
+    assertLegacyWrite(this.dataDir,project.rootPath,project.id);
     assertSafeProjectRoot(project.rootPath);
     const projectWorkspaces = path.join(this.workspacesDir, project.id);
     fs.mkdirSync(projectWorkspaces, { recursive: true });
@@ -163,6 +166,7 @@ export class WorkspaceManager {
   }
 
   merge(workspace: Workspace, branches: string[]): void {
+    assertLegacyWrite(this.dataDir,workspace.path,workspace.projectId);
     if (!branches.length) return;
     const status = git(workspace.path, ['status', '--porcelain']);
     if (status) throw new WorkspaceError(`集成工作区不干净，拒绝合并:\n${status}`);
@@ -207,6 +211,7 @@ export class WorkspaceManager {
   }
 
   commit(workspace: Workspace, message: string): string {
+    assertLegacyWrite(this.dataDir,workspace.path,workspace.projectId);
     git(workspace.path, ['add', '-A']);
     const status = git(workspace.path, ['status', '--porcelain']);
     if (status) {
@@ -224,6 +229,8 @@ export class WorkspaceManager {
   }
 
   remove(workspace: Workspace, projectRoot: string): void {
+    assertLegacyWrite(this.dataDir,projectRoot,workspace.projectId);
+    assertLegacyWrite(this.dataDir,workspace.path,workspace.projectId);
     try {
       git(projectRoot, ['worktree', 'remove', '--force', workspace.path]);
     } catch {
@@ -233,11 +240,13 @@ export class WorkspaceManager {
 
   /** 写入被任务声明的文件；未声明/越界直接拒绝。 */
   writeClaimedFile(workspace: Workspace, relativePath: string, content: string): string {
+    assertLegacyWrite(this.dataDir,workspace.path,workspace.projectId);
     const normalized = normalizeClaimPath(relativePath);
     if (!workspace.fileClaims.includes(normalized)) {
       throw new WorkspaceError(`文件未在任务声明中: ${normalized}`);
     }
     const target = resolveInside(workspace.path, normalized);
+    assertLegacyWrite(this.dataDir,target,workspace.projectId);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content, 'utf8');
     return target;

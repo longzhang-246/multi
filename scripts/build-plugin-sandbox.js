@@ -9,4 +9,6 @@ if (process.platform === 'win32') {
   const compiler = path.join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
   execFileSync(compiler, ['/nologo', '/platform:x64', '/optimize+', '/out:' + output,
     path.join(root, 'native/plugin-sandbox/Launcher.cs')], { stdio: 'inherit', shell: false });
+  execFileSync(compiler, ['/nologo', '/platform:x64', '/optimize+', '/out:' + path.join(root,'dist/native/auto-runner-launcher.exe'),
+    path.join(root,'tools/SuspendedLauncher/SuspendedLauncher.cs')], { stdio: 'inherit', shell: false });
 }

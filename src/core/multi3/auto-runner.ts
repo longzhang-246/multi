@@ -35,8 +35,9 @@ function snapshot(root: string): FileState {
   const state: FileState = new Map();
   const walk = (dir: string, relative: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (['.git', 'node_modules', '.m3'].includes(entry.name)) continue;
+      if (!relative && entry.name === '.git' && !entry.isFile()) throw new Error('AUTO_RUNNER_WORKTREE_METADATA_INVALID');
       const rel = path.posix.join(relative, entry.name); const full = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) throw new Error('PROJECT_REALPATH_ESCAPE:'+rel);
       if (entry.isDirectory()) walk(full, rel);
       else if (entry.isFile()) state.set(rel, { size: fs.statSync(full).size, sha256: sha256(fs.readFileSync(full)) });
     }
@@ -78,17 +79,21 @@ export class AutoRunner {
       this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_CLAIMED', targetType: 'TASK', targetId: task.id, result: 'OK' });
       let tick: AutoRunnerTick; let worktree: { root: string; path: string; base: string } | undefined;
       try {
-        this.modes.assertWritable(task.projectId);
+        this.modes.assertExecutionAllowed(task.projectId);
         const root = fs.realpathSync(task.root);
         worktree = this.prepareWorktree(task, claim, root);
         const before = snapshot(worktree.path);
         const commandResult = await this.execute(task, claim, this.config.command, worktree.path, signal);
         if (commandResult.exitCode !== 0) throw new Error(commandResult.error || `AUTO_RUNNER_EXIT_${commandResult.exitCode}`);
+        this.modes.assertExecutionAllowed(task.projectId);
+        for (const file of changes(worktree.path,before,snapshot(worktree.path))) this.modes.assertWritable(task.projectId,file.path,worktree.path);
         if (this.config.verifyCommand?.length) {
           const verify = await this.execute(task, claim, this.config.verifyCommand, worktree.path, signal);
           if (verify.exitCode !== 0) throw new Error(`AUTO_RUNNER_VERIFY_FAILED:${verify.error || verify.exitCode}`);
         }
+        this.modes.assertExecutionAllowed(task.projectId);
         const changed = changes(worktree.path, before, snapshot(worktree.path));
+        for (const file of changed) this.modes.assertWritable(task.projectId,file.path,worktree.path);
         if (!changed.length && !this.config.allowNoFileChange) throw new Error('AUTO_RUNNER_NO_FILE_CHANGES');
         const evidence = {
           kind: 'AUTO_RUNNER_FILE_EVIDENCE',
@@ -147,7 +152,10 @@ export class AutoRunner {
 
   private execute(task: any, claim: { runId: string; fencingToken: number }, command: string[], cwd: string, signal?: AbortSignal): Promise<{ exitCode: number | null; stdout: string; stderr: string; error?: string }> {
     return new Promise(resolve => {
-      const child = spawn(command[0], command.slice(1), {
+      const windows=process.platform==='win32';
+      const executable=windows ? path.resolve(__dirname,'../../../native/auto-runner-launcher.exe') : command[0];
+      const args=windows ? ['--owner',String(process.pid),...command] : command.slice(1);
+      const child = spawn(executable, args, {
         cwd,
         shell: false,
         windowsHide: true,
@@ -158,7 +166,10 @@ export class AutoRunner {
       const stop = async (error: string) => {
         if (settled || stopping) return;
         stopping = true;
-        await this.killTree(child.pid);
+        const closed = new Promise<void>(resolveClose=>child.once('close',()=>resolveClose()));
+        if (windows) child.kill();
+        else await this.killTree(child.pid);
+        await closed;
         finish(null, error);
       };
       const timer = setTimeout(() => { void stop('AUTO_RUNNER_TIMEOUT'); }, this.config.taskTimeoutMs || 600000);
