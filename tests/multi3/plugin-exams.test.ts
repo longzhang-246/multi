@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {fixture} from './plugin-fixture';
 import {PluginExamService} from '../../src/core/multi3/plugin-exams';
 import {catalog} from '../../src/core/multi3/plugin-catalog';
-async function main(){const f=fixture('exam',['file-tool']);const ex=new PluginExamService(f.db),entry=catalog('file-tool').entry;assert.throws(()=>ex.run('file-tool',entry,[{name:'fake',passed:true}]),/CALLER_EXAM_RESULT_DENIED/);ex.assertQualified('file-tool',entry);f.registry.disable('file-tool');f.registry.enable('file-tool');assert.throws(()=>ex.assertQualified('file-tool',entry),/RE_EXAM/);f.db.close();}
+async function main(){const f=fixture('exam',['file-tool']);const ex=new PluginExamService(f.db),entry=catalog('file-tool').entry;assert.throws(()=>ex.run('file-tool',entry,[{name:'fake',passed:true}]),/CALLER_EXAM_RESULT_DENIED/);ex.assertQualified('file-tool',entry);
+  const pkg=path.join(f.base,'hash-fixture');
+  const deps=path.join(pkg,'node_modules','helper');
+  fs.mkdirSync(deps,{recursive:true});
+  const module=path.join(pkg,'index.js');
+  const dependency=path.join(deps,'index.js');
+  fs.writeFileSync(module,'exports.run = () => 1');
+  fs.writeFileSync(dependency,'module.exports = 1');
+  const original=ex.packageHash(module);
+  fs.writeFileSync(dependency,'module.exports = 2');
+  assert.notEqual(ex.packageHash(module),original,'full package hash must cover installed dependencies');
+  fs.writeFileSync(dependency,'module.exports = 1');
+  fs.writeFileSync(module,'exports.run = () => 2');
+  assert.notEqual(ex.packageHash(module),original,'full package hash must cover the entry');
+  f.registry.disable('file-tool');f.registry.enable('file-tool');assert.throws(()=>ex.assertQualified('file-tool',entry),/RE_EXAM/);f.db.close();}
 main().catch(e=>{console.error(e);process.exitCode=1;});
