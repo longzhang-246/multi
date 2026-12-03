@@ -35,6 +35,28 @@ export class ContinuationService {
     });
   }
 
+  prepareResume(recordId: string): { context: any; request: { taskId: string; prompt: string; contextFiles: string[] } } {
+    const resolved = this.resolve(recordId);
+    const context = resolved.context;
+    const prompt = [
+      '# Continuation',
+      `Original requirement (immutable): ${context.originalRequirement.originalText}`,
+      `Plan: ${context.plan.planVersionId} status=${context.plan.status}`,
+      `Task: ${context.task.id} ${context.task.taskKey} ${context.task.title} status=${context.task.status}`,
+      `Completed: ${context.completedSteps.map((x: any) => x.taskKey).join(', ') || 'none'}`,
+      `Pending: ${context.pendingSteps.map((x: any) => `${x.taskKey}(${x.ownerAgentId})`).join(', ') || 'none'}`,
+      `Files: ${context.files.map((x: any) => x.path).join(', ') || 'none'}`,
+      'Continue the pending work. Do not change the original requirement or approved plan.',
+    ].join('\n');
+    return { context, request: { taskId: context.task.id, prompt, contextFiles: context.files.map((x: any) => x.path) } };
+  }
+
+  markResumed(recordId: string): void {
+    const result = this.db.prepare("UPDATE continuation_records SET status='RESUMED' WHERE id=? AND status='READY'").run(recordId);
+    if (result.changes !== 1) throw new Error('CONTINUATION_NOT_READY');
+    this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'CONTINUATION_RESUMED', targetType: 'TASK', targetId: recordId, result: 'OK' });
+  }
+
   resolve(recordId: string): { context: any; alreadyReady: boolean } {
     return transaction(this.db, () => {
       const record = this.db.prepare('SELECT * FROM continuation_records WHERE id=?').get(recordId) as any;
