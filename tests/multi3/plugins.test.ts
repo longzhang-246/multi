@@ -25,7 +25,11 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     const taskCandidates=await fetch(app.url+'/api/v3/tasks/'+earlyTask+'/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({taskType:'file'})});
     assert.equal(taskCandidates.status,200);
     assert.ok((await taskCandidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
-    assert.ok(f.db.prepare("SELECT COUNT(*) AS n FROM plugin_assignments WHERE task_id=? AND status='SUGGESTED'").get(earlyTask).n>0);    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    const assignment=f.db.prepare("SELECT id FROM plugin_assignments WHERE task_id=? AND status='SUGGESTED'").get(earlyTask) as any;
+    assert.ok(assignment?.id);
+    const confirmed=await fetch(app.url+'/api/v3/plugin-assignments/'+assignment.id+'/confirm',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:'{}'});
+    assert.equal(confirmed.status,200);
+    assert.equal(f.db.prepare('SELECT status FROM plugin_assignments WHERE id=?').get(assignment.id).status,'CONFIRMED');    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
     assert.equal(candidates.status,200);
     assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
 

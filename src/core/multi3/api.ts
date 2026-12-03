@@ -189,6 +189,14 @@ export class Multi3Api {
         new PluginRegistry(this.ctx.db).uninstall(decodeURIComponent(pluginUninstall[1]));
         return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginUninstall[1]) } };
       }
+      const pluginAssignConfirm = /^\/api\/v3\/plugin-assignments\/([^/]+)\/confirm$/.exec(pathname);
+      if (method === 'POST' && pluginAssignConfirm) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const id = decodeURIComponent(pluginAssignConfirm[1]);
+        const result = this.ctx.db.prepare("UPDATE plugin_assignments SET status='CONFIRMED' WHERE id=? AND status='SUGGESTED'").run(id);
+        if (result.changes !== 1) return { status: 409, body: { error: 'ASSIGNMENT_NOT_SUGGESTED' } };
+        return { status: 200, body: { ok: true, assignmentId: id, status: 'CONFIRMED' } };
+      }
       const taskPlugins = /^\/api\/v3\/tasks\/([^/]+)\/plugin-candidates$/.exec(pathname);
       if (method === 'POST' && taskPlugins) {
         const taskId = decodeURIComponent(taskPlugins[1]);
