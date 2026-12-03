@@ -45,8 +45,9 @@ export class PluginGate {
     const root=fs.realpathSync.native(p.root_path);
     if(p.directory){
       if(p.directory!==p.root_path || path.dirname(p.directory)!==this.dirs().pool || fs.realpathSync.native(p.directory)!==p.directory) throw new Error('PLUGIN_PROJECT_DENIED');
+      return root;
     }
-    return root;
+    return this.modes.executionRoot(projectId);
   }
   private mutating(id:string,q:any):boolean {
     if(id==='file-tool') return ['create','write','modify','delete'].includes(q.op);

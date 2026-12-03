@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -55,11 +56,36 @@ export class ProjectModeService {
       const backupPath = path.join(os.tmpdir(), 'm3-project-backup', `${projectId}-${Date.now()}`);
       fs.mkdirSync(backupPath, { recursive: true }); fs.cpSync(root, backupPath, { recursive: true });
       baseline.backupPath = backupPath;
+      baseline.worktreePath = this.createWorktree(projectId, root);
       baseline.approval = { approvalId: options.approvalId, targetHash, allowedPaths, rootPath: root };
     }
     this.db.prepare("INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET mode=excluded.mode,baseline_json=excluded.baseline_json,approval_id=excluded.approval_id,updated_at=excluded.updated_at")
       .run(projectId, mode, JSON.stringify(baseline), options.approvalId || null, now());
     return { projectId, mode, baseline, approvalId: options.approvalId || null };
+  }
+
+  executionRoot(projectId: string): string {
+    const current = this.get(projectId) as any;
+    const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const root = fs.realpathSync(project.root_path);
+    if (current.mode !== 'modify') return root;
+    const worktreePath = current.baseline?.worktreePath;
+    if (!worktreePath || !fs.existsSync(worktreePath)) throw new Error('PROJECT_WORKTREE_REQUIRED');
+    return fs.realpathSync(worktreePath);
+  }
+
+  private createWorktree(projectId: string, root: string): string {
+    if (!fs.existsSync(path.join(root, '.git'))) throw new Error('PROJECT_WORKTREE_REQUIRED:git');
+    const worktreePath = path.join(os.tmpdir(), 'm3-project-worktrees', projectId);
+    try {
+      fs.rmSync(worktreePath, { recursive: true, force: true });
+      execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', worktreePath, 'HEAD'], { encoding: 'utf8', windowsHide: true, stdio: 'ignore' });
+      return fs.realpathSync(worktreePath);
+    } catch (error) {
+      try { fs.rmSync(worktreePath, { recursive: true, force: true }); } catch {}
+      throw new Error('PROJECT_WORKTREE_REQUIRED:create:' + (error as Error).message);
+    }
   }
 
   assertWritable(projectId: string, relativePath?: string): void {

@@ -11,10 +11,12 @@ export class ProviderAgentRuntime implements AgentRuntime {
   readonly provider: string;
   readonly model: string;
 
-  constructor(private readonly backend: Provider, private readonly contextFactory: ProviderContextFactory) {
+  readonly modelVersion?: string;
+  constructor(private readonly backend: Provider, private readonly contextFactory: ProviderContextFactory, model: string, modelVersion: string) {
     this.id = `provider:${backend.kind}`;
     this.provider = backend.kind;
-    this.model = 'provider-default';
+    this.model = model;
+    this.modelVersion = modelVersion;
   }
 
   async run(request: RuntimeRequest, signal: AbortSignal): Promise<RuntimeResult> {
@@ -34,6 +36,6 @@ export class ProviderAgentRuntime implements AgentRuntime {
   }
 }
 
-export function createProviderRuntime(kind: ProviderKind, contextFactory: ProviderContextFactory): ProviderAgentRuntime {
-  return new ProviderAgentRuntime(createProvider(kind), contextFactory);
+export function createProviderRuntime(kind: ProviderKind, contextFactory: ProviderContextFactory, model: string, modelVersion: string): ProviderAgentRuntime {
+  return new ProviderAgentRuntime(createProvider(kind), contextFactory, model, modelVersion);
 }

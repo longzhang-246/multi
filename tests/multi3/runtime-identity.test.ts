@@ -30,6 +30,11 @@ async function main() {
   const executor = new RuntimeExecutor(db);
   await assert.rejects(() => executor.execute('run', new IdentityRuntime(), { taskId: 't', prompt: 'missing', modelVersion: 'v1' }), /RUN_IDENTITY_REQUIRED/);
   db.prepare('INSERT INTO task_run_credentials VALUES (?,?)').run('run', cred);
+  exams.assertRuntimeIdentity('run', { provider: 'test-provider', model: 'test-model', modelVersion: 'v1' });
+  assert.throws(() => exams.assertRuntimeIdentity('run', { provider: 'test-provider', model: 'test-model' }), /MODEL_IDENTITY_REQUIRED:version/);
+  assert.throws(() => exams.assertRuntimeIdentity('run', { provider: 'test-provider', model: '', modelVersion: 'v1' }), /MODEL_IDENTITY_REQUIRED:model/);
+  assert.throws(() => exams.assertRuntimeIdentity('run', { provider: 'unspecified', model: 'test-model', modelVersion: 'v1' }), /MODEL_IDENTITY_REQUIRED:provider/);
+  assert.throws(() => exams.assertRuntimeIdentity('run', { provider: 'deepseek', model: 'test-model', modelVersion: 'v1' }), /MODEL_IDENTITY_MISMATCH:provider/);
   const ok = new IdentityRuntime();
   await executor.execute('run', ok, { taskId: 't', prompt: 'ok', modelVersion: 'v1' });
   assert.equal(ok.calls, 1);

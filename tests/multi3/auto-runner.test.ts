@@ -27,7 +27,7 @@ async function main() {
   ctx.plans.createBoss('boss', keys.publicKey.export({ type: 'spki', format: 'pem' }).toString());
   ctx.plans.createSession('boss-session', 'boss', Date.now() + 600000);
   ctx.db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Date.now());
-  const snapshot = { projectId: 'p', requirementVersionId: 'rv', goal: 'goal', tasks: [{ taskKey: 'T', title: 'task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'F', title: 'fail task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'N', title: 'no change task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }], expectedArtifacts: [{ path: 'out.txt', required: true }] };
+  const snapshot = { projectId: 'p', requirementVersionId: 'rv', goal: 'goal', tasks: [{ taskKey: 'T', title: 'task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'F', title: 'fail task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'N', title: 'no change task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'TO', title: 'timeout task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'CA', title: 'cancel task', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'PA', title: 'parallel A', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }, { taskKey: 'PB', title: 'parallel B', ownerAgentId: 'dev', dependsOn: [], acceptance: ['ok'], outputArtifacts: [] }], expectedArtifacts: [{ path: 'out.txt', required: true }] };
   ctx.db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,?,?,'FROZEN',?)").run(sha256(canonicalJson(snapshot)), canonicalJson(snapshot), Date.now());
   const plans = new PlanService(ctx.db, ctx.audit);
   const proposed = plans.propose('plan', snapshot as any);
@@ -36,6 +36,7 @@ async function main() {
   plans.approve(proposed.planVersionId, payload.approvalId); plans.activate(proposed.planVersionId);
   const taskId = (ctx.db.prepare('SELECT id FROM plan_tasks WHERE plan_version_id=?').get(proposed.planVersionId) as any).id;
   ctx.db.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id=?").run(proposed.planVersionId);
+  fs.writeFileSync(path.join(root, 'user-wip.txt'), 'uncommitted user work');
   const runner = new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, { command: [process.execPath, '-e', "require('fs').writeFileSync('out.txt','auto evidence')"], verifyCommand: [process.execPath, '-e', "if(!require('fs').existsSync('out.txt'))process.exit(1)"], cwd: root, maxTasks: 1 });
   const success = await runner.runOnce();
   assert.equal(success[0].status, 'COMPLETED');
@@ -55,6 +56,23 @@ async function main() {
   assert.equal(noChanged[0].status, 'FAILED');
   assert.equal(fs.existsSync(path.join(root, 'out.txt')), false, 'failed task must not modify original project');
   assert.match(String(noChanged[0].error), /AUTO_RUNNER_NO_FILE_CHANGES/);
+  const timeout = new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, { command: [process.execPath, '-e', 'setInterval(()=>{},1000)'], cwd: root, maxTasks: 1, taskTimeoutMs: 300 });
+  const timedOut = await timeout.runOnce();
+  assert.equal(timedOut[0].status, 'FAILED');
+  assert.match(String(timedOut[0].error), /AUTO_RUNNER_TIMEOUT/);
+  const timeoutRun = ctx.db.prepare('SELECT id FROM task_runs WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(timedOut[0].taskId) as any;
+  assert.equal(fs.existsSync(path.join(os.tmpdir(), 'm3-auto-worktrees', timeoutRun.id)), false, 'timeout worktree must be removed');
+  const cancelController = new AbortController();
+  setTimeout(() => cancelController.abort(), 150);
+  const cancelled = await new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, { command: [process.execPath, '-e', 'setInterval(()=>{},1000)'], cwd: root, maxTasks: 1, taskTimeoutMs: 5000 }).runOnce(cancelController.signal);
+  assert.equal(cancelled[0].status, 'FAILED');
+  assert.match(String(cancelled[0].error), /AUTO_RUNNER_ABORTED/);
+  const parallel = await new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, { command: [process.execPath, '-e', "require('fs').writeFileSync('out2.txt','parallel')"], cwd: root, maxTasks: 2 }).runOnce();
+  assert.equal(parallel.length, 2);
+  assert.ok(parallel.every(item => item.status === 'COMPLETED'));
+  assert.equal(new Set(parallel.map(item => item.worktreePath)).size, 2);
+  assert.equal(fs.existsSync(path.join(root, 'out2.txt')), false);
+  assert.equal(fs.readFileSync(path.join(root, 'user-wip.txt'), 'utf8'), 'uncommitted user work', 'user WIP must be preserved');
   console.log(JSON.stringify({ ok: true, task: 'COMPLETED', failed: 'FAILED', ticks: success, failure: failed }, null, 2));
   ctx.db.close();
 }

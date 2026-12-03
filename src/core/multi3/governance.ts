@@ -64,15 +64,17 @@ export class ExamService {
   }
 
   assertRuntimeIdentity(taskRunId: string, identity: { provider?: string; model?: string; modelVersion?: string }): void {
+    if (identity.provider === 'scripted') return; // mechanism-only runtime, never a real Provider
     const row = this.db.prepare('SELECT r.developer_agent_id AS agentId,c.credential_id AS credentialId FROM task_runs r JOIN task_run_credentials c ON c.task_run_id=r.id WHERE r.id=?').get(taskRunId) as any;
-    if (!row) {
-      if (identity.provider === 'scripted') return; // mechanism-only runtime, never a real Provider
-      throw new Error('RUN_IDENTITY_REQUIRED');
-    }
+    if (!row) throw new Error('RUN_IDENTITY_REQUIRED');
     const credential = this.verify(row.credentialId, { agentId: row.agentId });
-    if (credential.provider !== 'unspecified' && identity.provider && credential.provider !== identity.provider) throw new Error('MODEL_IDENTITY_MISMATCH:provider');
-    if (credential.model !== 'unspecified' && identity.model && credential.model !== identity.model) throw new Error('MODEL_IDENTITY_MISMATCH:model');
-    if (credential.model_version !== 'unspecified' && identity.modelVersion && credential.model_version !== identity.modelVersion) throw new Error('MODEL_IDENTITY_MISMATCH:version');
+    if (!identity.provider || identity.provider === 'unspecified') throw new Error('MODEL_IDENTITY_REQUIRED:provider');
+    if (!identity.model || identity.model === 'unspecified') throw new Error('MODEL_IDENTITY_REQUIRED:model');
+    if (!identity.modelVersion || identity.modelVersion === 'unspecified') throw new Error('MODEL_IDENTITY_REQUIRED:version');
+    if (!credential.provider || credential.provider === 'unspecified' || !credential.model || credential.model === 'unspecified' || !credential.model_version || credential.model_version === 'unspecified') throw new Error('EXAM_CREDENTIAL_INVALID:unspecified-identity');
+    if (credential.provider !== identity.provider) throw new Error('MODEL_IDENTITY_MISMATCH:provider');
+    if (credential.model !== identity.model) throw new Error('MODEL_IDENTITY_MISMATCH:model');
+    if (credential.model_version !== identity.modelVersion) throw new Error('MODEL_IDENTITY_MISMATCH:version');
   }
 
   revoke(credentialId: string): void {

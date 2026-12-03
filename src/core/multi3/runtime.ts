@@ -27,6 +27,7 @@ export interface AgentRuntime {
   readonly id: string;
   readonly provider?: string;
   readonly model?: string;
+  readonly modelVersion?: string;
   run(request: RuntimeRequest, signal: AbortSignal): Promise<RuntimeResult>;
 }
 
@@ -48,7 +49,11 @@ export class RuntimeExecutor {
   async execute(taskRunId: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> {
     const timeoutMs = request.timeoutMs ?? new RuntimeSettingsService(this.db).get().timeoutMs;
     const runId = crypto.randomUUID();
-    new ExamService(this.db, { append: () => {} } as any).assertRuntimeIdentity(taskRunId, { provider: runtime.provider, model: runtime.model, modelVersion: request.modelVersion });
+    if (runtime.provider !== 'scripted') {
+      if (!runtime.provider || runtime.provider === 'unspecified' || !runtime.model || runtime.model === 'unspecified') throw new Error('MODEL_IDENTITY_REQUIRED');
+      if (!(runtime.modelVersion || request.modelVersion) || (runtime.modelVersion || request.modelVersion) === 'unspecified') throw new Error('MODEL_IDENTITY_REQUIRED:version');
+    }
+    new ExamService(this.db, { append: () => {} } as any).assertRuntimeIdentity(taskRunId, { provider: runtime.provider, model: runtime.model, modelVersion: runtime.modelVersion || request.modelVersion });
     const budget = new BudgetService(this.db);
     let reservation: { reservationId: string; projectId: string } | undefined;
     if (request.estimatedUsd && request.estimatedUsd > 0) reservation = budget.reserveForTask(taskRunId, request.estimatedUsd);

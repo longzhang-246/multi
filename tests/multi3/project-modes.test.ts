@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,6 +14,9 @@ async function main() {
   const projectRoot = path.join(root, 'project'); fs.mkdirSync(projectRoot);
   fs.mkdirSync(path.join(projectRoot, 'src')); fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'original');
   fs.writeFileSync(path.join(projectRoot, 'keep.txt'), 'outside');
+  execFileSync('git', ['init'], { cwd: projectRoot, stdio: 'ignore' });
+  execFileSync('git', ['add', '-A'], { cwd: projectRoot, stdio: 'ignore' });
+  execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@local', 'commit', '-m', 'baseline'], { cwd: projectRoot, stdio: 'ignore' });
   const db = openMulti3Db(path.join(root, 'db.sqlite'));
   const audit = new AuditLog(db, path.join(root, 'audit.anchor.jsonl'));
   const approvals = new ApprovalCenter(db, audit);
@@ -26,6 +30,7 @@ async function main() {
   assert.equal(modes.get('p').mode, 'analyze');
   assert.throws(() => modes.assertWritable('p'), /PROJECT_READ_ONLY/);
   const analyzed = modes.set('p', 'analyze');
+  assert.equal(modes.executionRoot('p'), projectRoot);
   assert.equal(analyzed.baseline.fileCount, 2);
   assert.throws(() => modes.set('p', 'modify'), /PROJECT_MODIFY_APPROVAL_REQUIRED/);
   assert.throws(() => modes.set('p', 'new'), /PROJECT_NEW_MODE_FORBIDDEN/);
@@ -56,6 +61,9 @@ async function main() {
   const approved = approve(['src']);
   const modified = modes.set('p', 'modify', { approvalId: approved.approvalId, allowedPaths: ['src'] });
   assert.equal(modified.approvalId, approved.approvalId);
+  const worktree = modes.executionRoot('p');
+  assert.notEqual(worktree, projectRoot);
+  assert.equal(fs.readFileSync(path.join(worktree, 'src', 'a.ts'), 'utf8'), 'original');
   modes.assertWritable('p', 'src/a.ts');
   assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.assertWritable('p', '../outside'), /PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);

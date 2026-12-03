@@ -10,7 +10,9 @@ process.env.M3_MCP_ALLOW_LOOPBACK = '1';
 async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-mcp-'));
   const db = openMulti3Db(path.join(root, 'db.sqlite'));
-  const registry = new McpRegistry(db);
+  const registry = new McpRegistry(db, { runtimeEnabled: true });
+  const disabled = new McpRegistry(db);
+  await assert.rejects(() => disabled.discover('demo'), /MCP_RUNTIME_DISABLED/);
   for (const [id, permissions] of [['mcp-agent', ['mcp.echo']], ['mcp-denied', []]]) {
     db.prepare("INSERT INTO agents VALUES (?,?,?,'PASSED','[]')").run(id, id, 'developer');
     db.prepare("INSERT INTO agent_profiles (agent_id,provider,model,model_version,developer_score,tester_score,reviewer_score,documenter_score,role,permissions_json,exam_status,updated_at) VALUES (?,?,?,?,0,0,0,0,'developer',?,'PASSED',?)").run(id, 'scripted', 'fixture', '1', JSON.stringify(permissions), Date.now());
@@ -46,6 +48,8 @@ async function main() {
   assert.throws(() => assertMcpUrl('http://169.254.169.254/latest/meta-data'), /MCP_SSRF_BLOCKED/);
   assert.throws(() => assertMcpUrl('http://10.0.0.5'), /MCP_SSRF_BLOCKED/);
   assert.throws(() => assertMcpUrl('http://[::1]:8080'), /MCP_SSRF_BLOCKED/);
+  assert.throws(() => assertMcpUrl('http://[::ffff:127.0.0.1]:8080'), /MCP_SSRF_BLOCKED/);
+  assert.throws(() => assertMcpUrl('http://[::ffff:10.0.0.5]:8080'), /MCP_SSRF_BLOCKED/);
   await assert.rejects(() => assertResolvedSafe('http://127.0.0.1'), /MCP_SSRF_BLOCKED/);
   process.env.M3_MCP_ALLOW_LOOPBACK = '1';
   await assert.rejects(() => registry.call('demo', 'nodecl', {}, 'mcp-agent'), /MCP_TOOL_PERMISSION_UNDECLARED/);

@@ -19,9 +19,12 @@ const registeredExit = `const {test}=require('node:test');test('never completes'
 const partialExit = `const {test}=require('node:test');const assert=require('node:assert');test('partial',()=>{assert.ok(true);process.exit(0);});`;
 const fakeCount = `const {test}=require('node:test');for(let i=0;i<50;i++)test('fake '+i,()=>{});process.exit(0);`;
 const registeredHang = `const {test}=require('node:test');test('never resolves',()=>new Promise(()=>{}));setInterval(()=>{},1000);`;
+const nestedNormal = `const {test}=require('node:test');const assert=require('node:assert');test('parent',async(t)=>{await t.test('child',()=>assert.ok(true));assert.ok(true);});`;
+const nestedOrphan = `const {test}=require('node:test');const assert=require('node:assert');test('parent',(t)=>{t.test('child',async()=>{await new Promise(r=>setTimeout(r,50));assert.ok(true);});});`;
+const nestedHang = `const {test}=require('node:test');test('parent',(t)=>{t.test('child',()=>new Promise(()=>{}));});`;
 const killed = `setTimeout(()=>process.kill(process.pid,'SIGKILL'),50);`;
 const hang = `setInterval(()=>{},1000);`;
-for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'registered-exit.test.js': registeredExit, 'partial-exit.test.js': partialExit, 'fake-count.test.js': fakeCount, 'registered-hang.test.js': registeredHang, 'hang.test.js': hang })) write(name, body);
+for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'registered-exit.test.js': registeredExit, 'partial-exit.test.js': partialExit, 'fake-count.test.js': fakeCount, 'nested.test.js': nestedNormal, 'nested-orphan.test.js': nestedOrphan, 'nested-hang.test.js': nestedHang, 'registered-hang.test.js': registeredHang, 'hang.test.js': hang })) write(name, body);
 
 async function run(file: string, timeoutMs = 30000, signal = new AbortController().signal, onWorkerPid?: (pid: number) => void) {
   return runTests(root, path.join(logs, file.replace(/\W/g, '_') + '-' + Date.now()), { op: 'file', path: file, timeoutMs }, signal, onWorkerPid);
@@ -35,6 +38,11 @@ async function main() {
   assert.ok(workerPid > 0);
   assert.notEqual(workerPid, process.pid);
   assert.equal(pass.passed, 1);
+  const nested = await run('nested.test.js');
+  assert.equal(nested.status, 'PASS');
+  assert.equal(nested.passed, 2);
+  const orphan = await run('nested-orphan.test.js');
+  assert.notEqual(orphan.status, 'PASS');
 
   const failed = await run('fail.test.js');
   assert.equal(failed.status, 'FAIL');
@@ -45,6 +53,8 @@ async function main() {
     assert.ok(['UNKNOWN', 'FAIL', 'TIMEOUT'].includes(result.status), `${file}: ${result.status}`);
   }
 
+  const nestedTimed = await run('nested-hang.test.js', 600);
+  assert.equal(nestedTimed.status, 'TIMEOUT');
   const registeredTimed = await run('registered-hang.test.js', 600);
   assert.equal(registeredTimed.status, 'TIMEOUT');
   const timed = await run('hang.test.js', 600);
@@ -59,6 +69,8 @@ async function main() {
     real: pass.status,
     fail: failed.status,
     forged: ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js', 'registered-exit.test.js', 'partial-exit.test.js', 'fake-count.test.js'],
+    nested: nested.status,
+    nestedOrphan: orphan.status,
     timeout: timed.status,
     cancelled: cancelled.status
   }));

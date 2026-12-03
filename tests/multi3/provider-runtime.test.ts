@@ -26,7 +26,7 @@ const runtime = new ProviderAgentRuntime(provider, (request, signal) => ({
   },
   log: (event) => logs.push(event.type),
   checkpoint: async (phase) => { checkpointed = phase; },
-})) as any;
+}), 'test-model', 'v1') as any;
 
 async function main() {
 const result = await runtime.run({ taskId: 'task-1', prompt: 'write' }, new AbortController().signal);
@@ -34,7 +34,7 @@ assert.match(result.text, /src\/a.txt/);
 assert.equal(fs.readFileSync(path.join(root, 'src', 'a.txt'), 'utf8'), 'hello');
 assert.equal(checkpointed, 'provider_done');
 assert.ok(logs.includes('scripted.started'));
-const unavailable = new ProviderAgentRuntime({ id: 'x', kind: 'deepseek', health: async () => ({ id: 'x', kind: 'deepseek', available: false, authenticated: false, reason: 'no-key' }), run: async () => ({ ok: true, summary: 'x' }) } as any, () => ({} as any));
+const unavailable = new ProviderAgentRuntime({ id: 'x', kind: 'deepseek', health: async () => ({ id: 'x', kind: 'deepseek', available: false, authenticated: false, reason: 'no-key' }), run: async () => ({ ok: true, summary: 'x' }) } as any, () => ({} as any), 'test-model', 'v1');
 await assert.rejects(() => unavailable.run({ taskId: 't', prompt: 'x' }, new AbortController().signal), /PROVIDER_UNAVAILABLE/);
 console.log(JSON.stringify({ ok: true, text: result.text, checkpoint: checkpointed, logs, unavailableRejected: true }, null, 2));
 }

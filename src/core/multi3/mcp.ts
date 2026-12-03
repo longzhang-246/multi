@@ -19,6 +19,7 @@ function isPrivateIp(address: string): boolean {
   }
   if (ip === 6) {
     const value = address.toLowerCase();
+    if (value.startsWith('::ffff:')) return true; // reject IPv4-mapped IPv6 fail-closed
     return value === '::1' || value === '::' || value.startsWith('fc') || value.startsWith('fd') || value.startsWith('fe8') || value.startsWith('fe9') || value.startsWith('fea') || value.startsWith('feb');
   }
   return false;
@@ -83,7 +84,9 @@ async function pinnedRequest(value: string, body: string, timeoutMs: number, sig
 export interface McpServerInput { id: string; name: string; url: string; tools: Array<{ name: string; permission?: string; inputSchema?: unknown }>; permissions?: string[]; }
 
 export class McpRegistry {
-  constructor(private readonly db: Multi3Db) {}
+  private readonly runtimeEnabled: boolean;
+  constructor(private readonly db: Multi3Db, options: { runtimeEnabled?: boolean } = {}) { this.runtimeEnabled = options.runtimeEnabled === true; }
+  private assertRuntimeEnabled(): void { if (!this.runtimeEnabled) throw new Error('MCP_RUNTIME_DISABLED'); }
 
   register(input: McpServerInput): void {
     if (!input.id || !input.name) throw new Error('MCP_SERVER_INVALID');
@@ -101,6 +104,7 @@ export class McpRegistry {
   }
 
   async discover(serverId: string, timeoutMs = 5000): Promise<any[]> {
+    this.assertRuntimeEnabled();
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
     if (!server.enabled) throw new Error('MCP_SERVER_DISABLED');
@@ -119,6 +123,7 @@ export class McpRegistry {
   }
 
   async initialize(serverId: string, timeoutMs = 5000): Promise<any> {
+    this.assertRuntimeEnabled();
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
     if (!server.enabled) throw new Error('MCP_SERVER_DISABLED');
@@ -164,6 +169,7 @@ export class McpRegistry {
   }
 
   async call(serverId: string, toolName: string, args: unknown, agentId: string, timeoutMs = 10000, signal?: AbortSignal): Promise<unknown> {
+    this.assertRuntimeEnabled();
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
     if (!server.enabled) throw new Error('MCP_SERVER_DISABLED');

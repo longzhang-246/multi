@@ -153,10 +153,11 @@ export class AutoRunner {
         windowsHide: true,
         env: { ...process.env, MULTI3_TASK_ID: task.id, MULTI3_RUN_ID: claim.runId, MULTI3_FENCING_TOKEN: String(claim.fencingToken), MULTI3_PROJECT_ID: String(task.projectId) }
       });
-      let stdout = ''; let stderr = ''; let settled = false;
-      const finish = (exitCode: number | null, error?: string) => { if (settled) return; settled = true; clearTimeout(timer); resolve({ exitCode, stdout, stderr, error }); };
+      let stdout = ''; let stderr = ''; let settled = false; let stopping = false; let exitCode: number | null = null;
+      const finish = (code: number | null, error?: string) => { if (settled) return; settled = true; clearTimeout(timer); resolve({ exitCode: code, stdout, stderr, error }); };
       const stop = async (error: string) => {
-        if (settled) return;
+        if (settled || stopping) return;
+        stopping = true;
         await this.killTree(child.pid);
         finish(null, error);
       };
@@ -164,7 +165,12 @@ export class AutoRunner {
       child.stdout.on('data', chunk => { stdout += String(chunk).slice(0, 1024 * 1024); });
       child.stderr.on('data', chunk => { stderr += String(chunk).slice(0, 1024 * 1024); });
       child.on('error', error => finish(null, `AUTO_RUNNER_SPAWN_FAILED:${error.message}`));
-      child.on('exit', code => finish(code, code === 0 ? undefined : `AUTO_RUNNER_EXIT_${code}`));
+      child.on('exit', code => { exitCode = code; });
+      child.on('close', code => {
+        const finalCode = code === null || code === undefined ? exitCode : code;
+        if (stopping) return;
+        finish(finalCode, finalCode === 0 ? undefined : `AUTO_RUNNER_EXIT_${finalCode}`);
+      });
       signal?.addEventListener('abort', () => { void stop('AUTO_RUNNER_ABORTED'); }, { once: true });
     });
   }
