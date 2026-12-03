@@ -137,3 +137,11 @@ SHA-256 与页面显示比对通过
 - 选择 reviewable → 指派审查(ui-rev) → 开始审查 → 提交 APPROVED。
 - 断言 reviewer_assignments=APPROVED，reviews.decision=APPROVED。
 - E2E 断言 memberReviewClicked=true。
+
+## 插件管理点击
+
+- settings3 输入 file-tool，点击安装。
+- 点击考试，plugin_exams.passed=1。
+- 点击停用，plugins.enabled=0。
+- confirm=true 后点击紧急撤销，UI 显示“已撤销，取消运行”。
+- E2E 断言 pluginUiInstalled/Examined/Disabled/Revoked=true。

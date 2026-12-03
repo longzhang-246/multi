@@ -264,6 +264,16 @@ async function main() {
   })()`);
   await sleep(1200);
   await screenshot('click-settings3.png');
+  await evaluate(`(() => { document.getElementById('pluginInstallId').value='file-tool'; document.getElementById('installPlugin').click(); })()`);
+  await sleep(1800);
+  await evaluate(`document.getElementById('examinePlugin').click()`);
+  await sleep(1800);
+  const pluginText = await evaluate(`document.getElementById('plugins').innerText`);
+  const pluginToggleClicked = await evaluate(`(() => { const b=document.querySelector('[data-plugin-toggle]'); if(!b)return 'no-toggle'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const pluginRevokeClicked = await evaluate(`(() => { window.confirm=()=>true; const b=document.querySelector('[data-plugin-revoke]'); if(!b)return 'no-revoke'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const pluginRevokeText = await evaluate(`document.getElementById('pluginRuns').innerText`);
   await navigate(`${server.url}/projects.html`);
   const projectEditClicked = await evaluate(`(() => {
     window.prompt = () => 'UI Click 已编辑';
@@ -276,6 +286,8 @@ async function main() {
   await screenshot('click-projects-edited.png');
 
   const check = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const pluginRow = check.prepare("SELECT enabled FROM plugins WHERE id='file-tool'").get();
+  const pluginExam = check.prepare("SELECT passed FROM plugin_exams WHERE plugin_id='file-tool' ORDER BY rowid DESC LIMIT 1").get();
   const savedSettings = JSON.parse((check.prepare("SELECT value_json FROM runtime_settings WHERE key='runtime'").get() || { value_json: '{}' }).value_json);
   const editedProject = check.prepare('SELECT name FROM projects WHERE id=?').get(projectId);
   const requirement = check.prepare("SELECT COUNT(*) AS n FROM requirements WHERE original_text='UI 真实需求：创建一个小工具'").get();
@@ -304,6 +316,10 @@ async function main() {
     deliveryAccepted: acceptClicked === 'clicked' && deliveryStatus?.status === 'DELIVERED',
     resultsDownloadClicked: String(previewClicked).includes('/preview/') && previewBody.includes('real UI result'),
     settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
+    pluginUiInstalled: String(pluginText).includes('file-tool') && Boolean(pluginRow),
+    pluginUiExamined: pluginExam?.passed === 1,
+    pluginUiDisabled: pluginToggleClicked === 'clicked' && pluginRow?.enabled === 0,
+    pluginUiRevoked: pluginRevokeClicked === 'clicked' && String(pluginRevokeText).includes('已撤销'),
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
