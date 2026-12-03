@@ -12,6 +12,7 @@ async function main() {
   const pkg = path.join(root, 'pkg'); fs.mkdirSync(pkg);
   const entry = path.join(pkg, 'entry.js'); fs.writeFileSync(entry, 'exports.run = async () => 1;');
   const helper = path.join(pkg, 'helper.js'); fs.writeFileSync(helper, 'module.exports = 1;');
+  const depDir = path.join(pkg, 'node_modules', 'dep'); fs.mkdirSync(depDir, { recursive: true }); fs.writeFileSync(path.join(depDir, 'index.js'), 'module.exports = 1;');
   const plugins = new PluginRegistry(db);
   plugins.install({ id: 'file-tool', name: 'File', version: '1.0.0', description: 'x', permissions: ['file.read'], entry });
   plugins.enable('file-tool');
@@ -20,7 +21,7 @@ async function main() {
   const result = exams.run('file-tool', entry, checks);
   assert.equal(result.passed, true); assert.ok(result.score >= 80);
   exams.assertQualified('file-tool', entry);
-  fs.writeFileSync(helper, 'module.exports = 2;');
+  fs.writeFileSync(path.join(depDir, 'index.js'), 'module.exports = 2;');
   assert.throws(() => exams.assertQualified('file-tool', entry), /PLUGIN_RE_EXAM_REQUIRED/);
   plugins.update({ id: 'file-tool', name: 'File', version: '1.0.1', description: 'x', permissions: ['file.read', 'file.write'], entry });
   assert.throws(() => exams.assertQualified('file-tool', entry), /PLUGIN_RE_EXAM_REQUIRED/);

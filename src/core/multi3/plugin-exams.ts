@@ -28,7 +28,7 @@ export class PluginExamService {
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const name of fs.readdirSync(dir).sort()) {
-        if (name === 'node_modules' || name === '.git') continue;
+        if (name === '.git') continue;
         const full = path.join(dir, name);
         const stat = fs.lstatSync(full);
         if (stat.isDirectory()) walk(full);
