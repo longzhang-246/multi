@@ -3,21 +3,17 @@
                   "legacy":  "437/437",
                   "multi3":  "68/68"
               },
+    "plugin":  {
+                   "ui":  "IMPLEMENTED",
+                   "dispatchBind":  "NOT_STARTED",
+                   "candidatesProject":  "TESTED",
+                   "candidatesTask":  "TESTED_HTTP"
+               },
+    "head":  "60dbf94dce2ce4045fb2006cf1e3d01b6eb45d26",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
                     "code signing",
                     "GPT/BOSS acceptance"
-                ],
-    "head":  "110883ab19a77b838393108111eab9629505c892",
-    "mcp":  {
-                "enum":  "TESTED",
-                "required":  "TESTED",
-                "types":  "TESTED",
-                "discover":  "TESTED",
-                "retry":  "TESTED",
-                "responseId":  "TESTED",
-                "init":  "TESTED",
-                "replay":  "IN_PROGRESS"
-            }
+                ]
 }
