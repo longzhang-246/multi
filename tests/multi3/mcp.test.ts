@@ -39,7 +39,8 @@ async function main() {
   registry.enable('flaky');
   assert.deepEqual(await registry.callWithRetry('flaky', 'ping', {}, [], 2000, 2), { flaky: 2 });
   flakyServer.close();
-  assert.deepEqual(registry.health('demo'), { serverId: 'demo', enabled: true, tools: 2, lastCallStatus: 'TIMEOUT' });
+  const health = registry.health('demo');
+  assert.equal(health.enabled, true); assert.equal(health.tools, 2); assert.equal(health.lastCallStatus, 'TIMEOUT'); assert.equal(health.session.protocolVersion, '2025-03-26');
   registry.disable('demo');
   await assert.rejects(() => registry.call('demo', 'echo', {}, ['mcp.echo']), /MCP_SERVER_DISABLED/);
   server.close();

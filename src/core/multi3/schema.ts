@@ -660,6 +660,12 @@ CREATE TABLE IF NOT EXISTS plugin_usage (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS mcp_sessions (
+  server_id TEXT PRIMARY KEY REFERENCES mcp_servers(id),
+  protocol_version TEXT NOT NULL,
+  initialized_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

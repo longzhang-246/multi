@@ -31,17 +31,19 @@ export class McpRegistry {
       if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
       const body = await response.json() as any;
       if (body.error) throw new Error(`MCP_ERROR:${body.error.message || 'initialize'}`);
+      this.db.prepare('INSERT INTO mcp_sessions (server_id,protocol_version,initialized_at) VALUES (?,?,?) ON CONFLICT(server_id) DO UPDATE SET protocol_version=excluded.protocol_version,initialized_at=excluded.initialized_at').run(serverId, String(body.result?.protocolVersion || 'unknown'), now());
       try { await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) }); } catch { /* notification is best-effort */ }
       return body.result;
     } catch (error) { throw new Error(controller.signal.aborted ? 'MCP_TIMEOUT' : (error as Error).message); }
     finally { clearTimeout(timer); }
   }
 
-  health(serverId: string): { serverId: string; enabled: boolean; tools: number; lastCallStatus: string | null } {
+  health(serverId: string): { serverId: string; enabled: boolean; tools: number; lastCallStatus: string | null; session: any } {
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
     const last = this.db.prepare('SELECT status FROM mcp_calls WHERE server_id=? ORDER BY started_at DESC LIMIT 1').get(serverId) as any;
-    return { serverId, enabled: Boolean(server.enabled), tools: JSON.parse(server.tools_json).length, lastCallStatus: last?.status || null };
+    const session = this.db.prepare('SELECT protocol_version AS protocolVersion,initialized_at AS initializedAt FROM mcp_sessions WHERE server_id=?').get(serverId) as any;
+    return { serverId, enabled: Boolean(server.enabled), tools: JSON.parse(server.tools_json).length, lastCallStatus: last?.status || null, session: session || null };
   }
 
   list(): any[] { return this.db.prepare('SELECT id,name,url,enabled,tools_json,permissions_json FROM mcp_servers ORDER BY id').all().map((r: any) => ({ ...r, tools: JSON.parse(r.tools_json), permissions: JSON.parse(r.permissions_json), enabled: Boolean(r.enabled) })); }
