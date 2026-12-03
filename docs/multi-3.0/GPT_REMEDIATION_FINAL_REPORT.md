@@ -3,7 +3,7 @@
 - 执行人：DeepSeek
 - 验收人：GPT（独立复审）
 - 分支：feature/multi-3.0
-- 代码 HEAD：d16a1d9
+- 代码 HEAD：66c3955
 - 基线：a586053 / 0f29354
 - 日期：2026-12-03
 
@@ -25,7 +25,7 @@
 | P2-01 | Budget key 未绑定项目/金额 | `budget.ts`、`budget.test.ts` | 同 key 不同项目/金额拒绝 | 2667970 | 预算测试 | TESTED | `TEST_LOGS/p2-*` | TESTED |
 | P2-02 | plugin_usage 未写 | `plugin-gate.ts`、`plugins.test.ts` | 成功执行写 plugin_usage cost | 2667970 | 付费插件结算测试 | TESTED | `TEST_LOGS/p2-*` | TESTED |
 | P2-03 | 撤销计数不准 | `plugins.ts`、`plugin-routes.test.ts` | 统计 disable 前后活跃 Run | a8b8c4a | 撤销 1 个 AUTHORIZED Run | TESTED | `TEST_LOGS/p2b-*` | TESTED |
-| P2-04 | owner_pid 非插件 Worker | `plugin-gate.ts` | 文件/Git 插件在当前进程执行，owner_pid 是实际执行进程；test-runner 子进程 PID 未回填 | 未新增 | 未新增 | 部分满足 | — | PARTIAL |
+| P2-04 | owner_pid 非插件 Worker | `plugin-gate.ts`、`plugin-tests.ts` | test-runner 启动后回填 sandbox 进程 PID 到 plugin_grants | 5cf6023 | `plugin-test-trust.test.ts`、`test-plugin.test.ts`：worker pid>0 且 != 主进程 | TESTED | `TEST_LOGS/workerpid-*` | TESTED |
 | P2-05 | 项目审批未验签 | `project-modes.ts` | 已并入 P1-02 | 45c5a8c | 伪造/过期/重放 | TESTED | `TEST_LOGS/p102*` | TESTED |
 | P2-06 | MCP 无 SSRF | `mcp.ts` | 已并入 P1-08 | 01f7ce8 | 私网/loopback/DNS/redirect | TESTED | `TEST_LOGS/p108-*` | TESTED |
 
@@ -81,7 +81,7 @@ docs/multi-3.0/gpt-remediation-batch3/TEST_LOGS/
 
 - P1-01 网络边界 UNPROVEN；文件/子进程明确拒绝。
 - P1-02 插件文件/Git 写门禁已接，Git Worktree 与所有非插件写入口未全覆盖。
-- P1-04 无 Git Worktree 隔离；owner_pid 对 test-runner 子进程未回填。
+- P1-04 无 Git Worktree 隔离；test-runner owner_pid 已回填（5cf6023），R9 restart stale-close 竞态已修复（66c3955）。
 - P1-08 MCP 安全边界已加固，但未接入产品调度，保持禁用。
 
 ### NOT_STARTED
@@ -99,3 +99,9 @@ docs/multi-3.0/gpt-remediation-batch3/TEST_LOGS/
 ```
 
 本报告不宣布 Multi 3.0 正式完成，也不授权合并 main 或发布 MSI。
+
+## 最终补充（66c3955）
+
+- 新增 Worker restart generation/child 守卫，修复 R9 旧进程 close 覆盖新 Worker 的竞态；R9 连续 3 次通过。
+- test-runner owner_pid 回填为 sandbox 进程，P2-04 由 PARTIAL 改为 TESTED。
+- 最终回归：Multi3 78/78，npm test 413/413，六页 E2E 28/28。
