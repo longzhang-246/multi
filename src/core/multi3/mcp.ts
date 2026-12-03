@@ -76,6 +76,8 @@ export class McpRegistry {
         const message = last.message;
         const transient = message.startsWith('MCP_HTTP_5') || message === 'fetch failed' || message.includes('ECONNRESET') || message.includes('ECONNREFUSED');
         if (!transient || attempt >= attempts) throw last;
+        this.db.prepare('DELETE FROM mcp_sessions WHERE server_id=?').run(serverId);
+        await this.initialize(serverId, timeoutMs);
       }
     }
     throw last || new Error('MCP_CALL_FAILED');
