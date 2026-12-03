@@ -32,7 +32,7 @@ async function main(): Promise<void> {
 
   if (command === 'demo') {
     const provider = (flag('--provider', 'scripted') as 'scripted' | 'codex' | 'deepseek') || 'scripted';
-    const report = await runDemo({ provider, baseDir: root });
+    const report = await runDemo({ provider, baseDir: root, dataDir });
     console.log(`Demo: ${report.demoId}`);
     console.log(`Provider: ${report.providerLabel}`);
     console.log(`Tasks: ${report.tasks.map((task) => `${String(task.title)}=${String(task.status)}`).join(' | ')}`);
