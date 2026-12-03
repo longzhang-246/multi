@@ -217,6 +217,7 @@ export class Multi3Api {
         const messages = findings.map((f: any) => String(f.message || f.finding || f)).filter(Boolean);
         if (messages.length) snapshot.tasks.push({ taskKey: `rework-${Date.now()}`, title: `返工：${messages.join('；').slice(0, 120)}`, ownerAgentId: rework.ownerAgentId, dependsOn: [], acceptance: messages, outputArtifacts: JSON.parse(rework.outputArtifacts || '[]') });
         const proposed = this.ctx.plans.propose(version.planId, snapshot);
+        this.ctx.db.prepare('INSERT OR REPLACE INTO rework_plan_versions (rework_id,plan_version_id,created_at) VALUES (?,?,?)').run(rework.id, proposed.planVersionId, Date.now());
         return { status: 201, body: { ok: true, reworkId: rework.id, planVersionId: proposed.planVersionId, contentHash: proposed.contentHash, status: 'PROPOSED' } };
       }
       const reworkActivate = /^\/api\/v3\/rework-requests\/([^/]+)\/activate$/.exec(pathname);

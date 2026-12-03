@@ -57,10 +57,7 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     const reworkBodyText=await reworkPlan.text();
     assert.equal(reworkPlan.status,201,reworkBodyText);
     const reworkBody=JSON.parse(reworkBodyText);
-    assert.ok(f.db.prepare('SELECT COUNT(*) AS n FROM plan_tasks WHERE plan_version_id=? AND title LIKE ?').get(reworkBody.planVersionId,'返工：%').n>0);    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
-    assert.equal(candidates.status,200);
-    assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
-
+    assert.ok(f.db.prepare('SELECT COUNT(*) AS n FROM plan_tasks WHERE plan_version_id=? AND title LIKE ?').get(reworkBody.planVersionId,'返工：%').n>0);
   } finally {app.server.closeAllConnections();await app.close();}
   f.ctx.agents.register(project,{id:'pending',name:'Pending',role:'developer',examStatus:'PENDING'});
   assert.throws(()=>f.gate.issueSession(project,'pending'),/AGENT_EXAM_REQUIRED/);

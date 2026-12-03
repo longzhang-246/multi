@@ -59,8 +59,9 @@ export function fixture(label:string,plugins:string[]) {
     ctx.plans.approve(pv,payload.approvalId);ctx.plans.activate(pv);
     return task;
   }
+  function planApproval(pv:string){const row=db.prepare('SELECT content_hash FROM plan_versions WHERE id=?').get(pv) as any;const payload={approvalId:crypto.randomUUID(),bossId:'boss',sessionId:'boss-session',targetType:'PLAN',targetId:pv,targetHash:row.content_hash,purpose:'PLAN_APPROVAL',decision:'APPROVED' as const,nonce:crypto.randomUUID(),issuedAt:Date.now(),expiresAt:Date.now()+60000};ctx.approvals.create({...payload,signature:crypto.sign(null,Buffer.from(canonicalJson(payload)),keys.privateKey).toString('base64')});return payload.approvalId;}
   console.log(JSON.stringify({base,root,projectId,provider:'scripted'}));
-  return {base,ctx,db,root,projectId,token,gate,registry,member,qualify,run,deletion,activePlan};
+  return {base,ctx,db,root,projectId,token,gate,registry,member,qualify,run,deletion,activePlan,planApproval};
 }
 export function checked(name:string,actual:unknown) { console.log(JSON.stringify({name,actual})); }
 export async function rejected(name:string,fn:()=>unknown,expected:RegExp) {
