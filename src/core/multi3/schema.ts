@@ -674,6 +674,14 @@ CREATE TABLE IF NOT EXISTS plugin_assignments (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS project_modes (
+  project_id TEXT PRIMARY KEY REFERENCES projects(id),
+  mode TEXT NOT NULL,
+  baseline_json TEXT NOT NULL,
+  approval_id TEXT,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

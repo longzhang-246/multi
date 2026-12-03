@@ -2,6 +2,7 @@ import { Multi3Context } from './bootstrap';
 import { BudgetService } from './budget';
 import { PluginRegistry } from './plugins';
 import { PluginScheduler } from './plugin-scheduler';
+import { ProjectModeService } from './project-modes';
 import { PluginExamService } from './plugin-exams';
 import { catalog } from './plugin-catalog';
 
@@ -221,6 +222,15 @@ export class Multi3Api {
         if (!profile?.credentialId) return { status: 404, body: { error: 'AGENT_PROFILE_NOT_FOUND' } };
         const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
         return { status: 200, body: { agentId, taskType, candidates } };
+      }
+      const projectMode = /^\/api\/v3\/projects\/([^/]+)\/mode$/.exec(pathname);
+      if (projectMode) {
+        const projectId = decodeURIComponent(projectMode[1]);
+        if (method === 'GET') return { status: 200, body: new ProjectModeService(this.ctx.db).get(projectId) };
+        if (method === 'PATCH') {
+          if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+          return { status: 200, body: new ProjectModeService(this.ctx.db).set(projectId, String(req.body?.mode || '') as any, { approvalId: req.body?.approvalId ? String(req.body.approvalId) : undefined, actor: req.actor.id }) };
+        }
       }
       if (method === 'GET' && pathname === '/api/v3/plugins/cost') {
         const rows = this.ctx.db.prepare('SELECT plugin_id AS pluginId,COUNT(*) AS calls,COALESCE(SUM(cost_usd),0) AS totalUsd FROM plugin_usage GROUP BY plugin_id ORDER BY plugin_id').all();
