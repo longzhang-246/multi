@@ -1,25 +1,34 @@
-﻿{
-    "tests":  {
-                  "legacy":  "437/437",
-                  "multi3":  "69/69"
-              },
-    "head":  "0b5321c25af6ecd93fd07183bf7fb4a9f2543f78",
-    "migration":  {
-                      "usage":  "TESTED",
-                      "messages":  "TESTED",
-                      "projects":  "TESTED",
-                      "reviews":  "TESTED",
-                      "dedupe":  "TESTED",
-                      "events":  "TESTED",
-                      "tests":  "TESTED",
-                      "tasks":  "TESTED",
-                      "runs":  "TESTED",
-                      "agents":  "TESTED"
-                  },
-    "blocked":  [
-                    "real AI joint exam",
-                    "Windows VM install",
-                    "code signing",
-                    "GPT/BOSS acceptance"
-                ]
+{
+  "tests": {
+    "multi3": "72/72",
+    "full": "413/413"
+  },
+  "head": "45d18cc",
+  "migration": {
+    "usage": "TESTED",
+    "messages": "TESTED",
+    "projects": "TESTED",
+    "reviews": "TESTED",
+    "dedupe": "TESTED",
+    "events": "TESTED",
+    "tests": "TESTED",
+    "tasks": "TESTED",
+    "runs": "TESTED",
+    "agents": "TESTED"
+  },
+  "blocked": [
+    "real AI joint exam",
+    "Windows VM install",
+    "code signing",
+    "GPT/BOSS acceptance"
+  ],
+  "delivery": {
+    "verify": "TESTED",
+    "accept": "TESTED",
+    "uiClick": "TESTED"
+  },
+  "autoRunner": "TESTED",
+  "reworkActivate": "TESTED",
+  "pluginBudget": "TESTED",
+  "r9r11": "FIXED"
 }
