@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
+const Database = require('better-sqlite3');
 
 export interface MigrationReport {
   batchId: string;
@@ -55,7 +56,13 @@ export class LegacyMigrator {
     const existing = this.db.prepare("SELECT id FROM migration_batches WHERE source_hash=? AND status='MIGRATED' LIMIT 1").get(inspected.sourceHash) as any;
     if (existing) return { batchId: existing.id, dryRun: false, status: 'MIGRATED', sourceHash: inspected.sourceHash, counts: inspected.counts, issues: ['DUPLICATE_SOURCE_ALREADY_MIGRATED'] };
     const backup = backupPath || `${this.dbPath}.pre-migration-${Date.now()}.bak`;
-    fs.copyFileSync(this.dbPath, backup);
+    if (fs.existsSync(backup)) throw new Error('MIGRATION_BACKUP_EXISTS');
+    this.db.prepare('VACUUM INTO ?').run(backup);
+    const backupDb = new Database(backup, { readonly: true });
+    try {
+      const integrity = backupDb.pragma('integrity_check', { simple: true });
+      if (integrity !== 'ok') throw new Error(`MIGRATION_BACKUP_INTEGRITY:${integrity}`);
+    } finally { backupDb.close(); }
     const batchId = crypto.randomUUID();
     const issues: string[] = [];
     try {
@@ -135,16 +142,29 @@ export class LegacyMigrator {
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'testResult', test.id, sha256(canonicalJson(test)), testId);
         }
         for (const review of inspected.state.reviews || []) {
+          this.db.prepare('INSERT OR IGNORE INTO legacy_reviews (id,task_id,reviewer_agent_id,developer_agent_id,approved,reason,payload_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
+            .run(String(review.id), review.taskId || null, review.reviewerAgentId || null, review.developerAgentId || null, review.approved ? 1 : 0, 'PENDING_RUN_MAPPING', JSON.stringify(review), review.createdAt ? Date.parse(review.createdAt) || now() : now());
+        }
+        for (const review of inspected.state.reviews || []) {
           const mappedTask = taskIdMap.get(review.taskId);
           if (!mappedTask) { issues.push(`SKIPPED_REVIEW:${review.id}`); continue; }
-          const latestRun = this.db.prepare('SELECT id FROM task_runs WHERE task_id=? ORDER BY started_at DESC LIMIT 1').get(mappedTask) as any;
-          if (!latestRun) { issues.push(`SKIPPED_REVIEW_NO_RUN:${review.id}`); continue; }
-          const reviewer = review.reviewerAgentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(review.reviewerAgentId) ? review.reviewerAgentId : (this.db.prepare('SELECT owner_agent_id AS id FROM plan_tasks WHERE id=?').get(mappedTask) as any)?.id;
-          const developer = review.developerAgentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(review.developerAgentId) ? review.developerAgentId : reviewer;
-          if (!reviewer || !developer) { issues.push(`SKIPPED_REVIEW_NO_AGENT:${review.id}`); continue; }
+          const reviewer = review.reviewerAgentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(review.reviewerAgentId) ? review.reviewerAgentId : undefined;
+          if (!reviewer) { issues.push(`SKIPPED_REVIEW_NO_REVIEWER:${review.id}`); continue; }
+          const declaredDeveloper = review.developerAgentId && this.db.prepare('SELECT 1 FROM agents WHERE id=?').get(review.developerAgentId) ? review.developerAgentId : undefined;
+          let mappedRun: any;
+          if (review.runId) mappedRun = runIdMap.get(review.runId) ? this.db.prepare('SELECT id,developer_agent_id AS developer FROM task_runs WHERE id=?').get(runIdMap.get(review.runId)) : undefined;
+          if (!mappedRun) {
+            const cutoff = review.createdAt ? Date.parse(review.createdAt) || now() : now();
+            mappedRun = this.db.prepare("SELECT id,developer_agent_id AS developer FROM task_runs WHERE task_id=? AND status='COMPLETED' AND started_at<=? ORDER BY started_at DESC LIMIT 1").get(mappedTask, cutoff) as any;
+          }
+          if (!mappedRun) { issues.push(`SKIPPED_REVIEW_NO_RUN_MATCH:${review.id}`); this.db.prepare("UPDATE legacy_reviews SET reason='REVIEW_RUN_UNPROVEN' WHERE id=?").run(String(review.id)); continue; }
+          const developer = declaredDeveloper || mappedRun.developer;
+          if (!developer) { issues.push(`SKIPPED_REVIEW_NO_DEVELOPER:${review.id}`); this.db.prepare("UPDATE legacy_reviews SET reason='REVIEW_DEVELOPER_UNKNOWN' WHERE id=?").run(String(review.id)); continue; }
+          const independent = reviewer !== developer ? 1 : 0;
+          this.db.prepare("UPDATE legacy_reviews SET reason='MIGRATED' WHERE id=?").run(String(review.id));
           const reviewId = `legacy-review:${review.id}`;
           this.db.prepare('INSERT OR IGNORE INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
-            .run(reviewId, latestRun.id, reviewer, developer, 1, review.approved ? 'APPROVED' : 'CHANGES_REQUESTED', JSON.stringify({ findings: review.findings || [], issues: review.issues || [], legacy: true }), review.createdAt ? Date.parse(review.createdAt) || now() : now());
+            .run(reviewId, mappedRun.id, reviewer, developer, independent, review.approved ? 'APPROVED' : 'CHANGES_REQUESTED', JSON.stringify({ findings: review.findings || [], issues: review.issues || [], legacy: true, developerSource: declaredDeveloper ? 'LEGACY_DECLARED' : 'RUN' }), review.createdAt ? Date.parse(review.createdAt) || now() : now());
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'review', review.id, sha256(canonicalJson(review)), reviewId);
         }
         for (const message of inspected.state.messages || []) {

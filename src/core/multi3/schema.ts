@@ -717,6 +717,17 @@ CREATE TABLE IF NOT EXISTS legacy_events (
   created_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS legacy_reviews (
+  id TEXT PRIMARY KEY,
+  task_id TEXT,
+  reviewer_agent_id TEXT,
+  developer_agent_id TEXT,
+  approved INTEGER,
+  reason TEXT,
+  payload_json TEXT NOT NULL,
+  created_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

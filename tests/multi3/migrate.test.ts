@@ -27,14 +27,22 @@ assert.equal(dry.counts.tasks, 128);
 assert.equal(dry.counts.messages, 1);
 assert.equal(dry.counts.usage, 679);
 assert.equal(dry.counts.events, 1);
+db.prepare("INSERT OR REPLACE INTO m3_meta (key,value) VALUES ('wal_probe','committed-in-wal')").run();
 const report = migrator.migrate(sample);
 assert.equal(report.status, 'MIGRATED', JSON.stringify(report));
 assert.ok(report.backupPath && fs.existsSync(report.backupPath));
+const backupDb = openMulti3Db(report.backupPath!);
+assert.equal((backupDb.prepare("SELECT value FROM m3_meta WHERE key='wal_probe'").get() as any)?.value, 'committed-in-wal');
+backupDb.close();
 assert.equal((db.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='legacy hello'").get() as any).n, 1);
 assert.equal((db.prepare('SELECT COUNT(*) AS n FROM legacy_usage').get() as any).n, 679);
 assert.equal((db.prepare("SELECT COUNT(*) AS n FROM legacy_events WHERE id='evt-1'").get() as any).n, 1);
 const history = { runs: (db.prepare('SELECT COUNT(*) AS n FROM task_runs').get() as any).n, tests: (db.prepare('SELECT COUNT(*) AS n FROM test_results').get() as any).n, reviews: (db.prepare('SELECT COUNT(*) AS n FROM reviews').get() as any).n };
 assert.ok(history.runs > 0); assert.ok(history.tests > 0); assert.ok(history.reviews > 0);
+assert.equal((db.prepare('SELECT COUNT(*) AS n FROM legacy_reviews').get() as any).n, 81);
+assert.equal((db.prepare("SELECT COUNT(*) AS n FROM legacy_reviews WHERE reason='MIGRATED'").get() as any).n, history.reviews);
+assert.ok((db.prepare("SELECT COUNT(*) AS n FROM legacy_reviews WHERE reason='REVIEW_RUN_UNPROVEN'").get() as any).n > 0);
+assert.equal((db.prepare('SELECT COUNT(*) AS n FROM reviews WHERE independent=1 AND developer_agent_id=reviewer_agent_id').get() as any).n, 0);
 const counts = {
   projects: (db.prepare('SELECT COUNT(*) AS n FROM projects').get() as any).n,
   tasks: (db.prepare('SELECT COUNT(*) AS n FROM plan_tasks').get() as any).n,
