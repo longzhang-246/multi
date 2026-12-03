@@ -4,15 +4,16 @@
                   "multi3":  "69/69"
               },
     "takeover":  {
-                     "scope":  "TESTED",
-                     "api":  "IMPLEMENTED",
                      "baseline":  "TESTED",
-                     "drift":  "TESTED",
-                     "rollback":  "NOT_STARTED",
+                     "rollbackApi":  "IMPLEMENTED",
+                     "ui":  "NOT_STARTED",
+                     "persistentBackup":  "NOT_STARTED",
                      "modes":  "TESTED",
-                     "ui":  "NOT_STARTED"
+                     "scope":  "TESTED",
+                     "drift":  "TESTED",
+                     "rollback":  "TESTED"
                  },
-    "head":  "7df40bd6d10321cfc5a8175c82ce82ff74f9596d",
+    "head":  "edf0869bf8430b2f653f697ebff146a575518117",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
