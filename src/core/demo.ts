@@ -1,3 +1,4 @@
+import { assertLegacyWrite } from './legacy-write-guard';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -164,6 +165,7 @@ export async function runDemo(options: DemoOptions = {}): Promise<DemoReport> {
   const runsDir = path.resolve(options.runsDir || path.join(baseDir, 'runs'));
   const workspacesDir = path.resolve(options.workspacesDir || path.join(baseDir, 'workspaces'));
   const logsDir = path.resolve(options.logsDir || path.join(baseDir, 'logs'));
+  for (const target of [runsDir,workspacesDir,logsDir]) assertLegacyWrite(options.store?.dataDir??dataDir,target);
   fs.mkdirSync(runsDir, { recursive: true });
   fs.mkdirSync(logsDir, { recursive: true });
 

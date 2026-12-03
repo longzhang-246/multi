@@ -1,3 +1,4 @@
+import { recoverRunnerTrees } from './runner-delivery';
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
@@ -15,7 +16,7 @@ export class AutoRecoveryService {
   ) {}
 
   runOnce(): { recovered: number; taskIds: string[] } {
-    return transaction(this.db, () => {
+    const result=transaction(this.db, () => {
       const expired = this.db.prepare('SELECT task_id FROM task_leases WHERE lease_expires_at <= ?').all(now()) as any[];
       const recovered = this.scheduler.recoverExpired();
       if (recovered > 0) {
@@ -23,6 +24,8 @@ export class AutoRecoveryService {
       }
       return { recovered, taskIds: expired.map(r => r.task_id) };
     });
+    recoverRunnerTrees(this.db);
+    return result;
   }
 
   async runOnceWithWorker(): Promise<{ recovered: number; taskIds: string[]; launched: number; errors: string[] }> {

@@ -1,3 +1,6 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { recoverRunnerTrees, runnerTree, snapshot as snapshotTree, verifyRunnerEvidence } from '../../src/core/multi3/runner-delivery';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -43,6 +46,19 @@ async function main() {
   assert.ok(success[0].artifacts?.some(item => item.path === 'out.txt'));
   assert.ok(success[0].worktreePath && fs.existsSync(success[0].worktreePath));
   assert.equal(fs.existsSync(path.join(root, 'out.txt')), false, 'original project must remain untouched');
+  const resultFile=path.join(success[0].worktreePath!,'out.txt');
+  verifyRunnerEvidence(ctx.db,ctx.audit,success[0].runId);
+  fs.writeFileSync(resultFile,'changed after completion');
+  assert.throws(()=>verifyRunnerEvidence(ctx.db,ctx.audit,success[0].runId),/RUNNER_WORKTREE_DRIFT/);
+  fs.writeFileSync(resultFile,'auto evidence');
+  verifyRunnerEvidence(ctx.db,ctx.audit,success[0].runId);
+  const ignored=path.join(success[0].worktreePath!,'.m3');
+  fs.mkdirSync(ignored);
+  fs.writeFileSync(path.join(ignored,'output'),'untracked worktree addition');
+  assert.throws(()=>verifyRunnerEvidence(ctx.db,ctx.audit,success[0].runId),/RUNNER_WORKTREE_DRIFT/);
+  fs.unlinkSync(path.join(ignored,'output')); fs.rmdirSync(ignored);
+  console.log('Runner evidence rejected post-check edits and untracked files');
+
   const completedId = success[0].taskId;
   assert.equal((ctx.db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(completedId) as any).status, 'COMPLETED');
   assert.equal((ctx.db.prepare('SELECT status FROM task_runs WHERE task_id=?').get(completedId) as any).status, 'COMPLETED');
@@ -50,6 +66,32 @@ async function main() {
   const failed = await failing.runOnce();
   assert.equal(failed[0].status, 'FAILED');
   const failedId = failed[0].taskId;
+  if (process.platform==='win32') {
+    const old=spawn(process.execPath,['-e','process.exit(0)'],{windowsHide:true});
+    const oldPid=old.pid!;
+    await once(old,'exit');
+    const runId=failed[0].runId;
+    const leftover=runnerTree(runId);
+    execFileSync('git',['-C',root,'worktree','add','--detach',leftover,'HEAD'],{stdio:'ignore'});
+    const evidence=ctx.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)');
+    evidence.run(crypto.randomUUID(),runId,'AUTO_RUNNER_BASELINE',JSON.stringify({
+      worktreePath:leftover, ownerPid:oldPid, fencingToken:ctx.db.prepare('SELECT fencing_token FROM task_runs WHERE id=?').get(runId).fencing_token, before:[...snapshotTree(leftover)]
+    }),Date.now());
+    evidence.run(crypto.randomUUID(),runId,'AUTO_RUNNER_PROCESS',JSON.stringify({state:'RUNNING'}),Date.now());
+    recoverRunnerTrees(ctx.db);
+    assert.ok(fs.existsSync(leftover),'unknown worker shutdown must retain worktree');
+    evidence.run(crypto.randomUUID(),runId,'AUTO_RUNNER_PROCESS',JSON.stringify({state:'CLOSED'}),Date.now());
+    const dirty=path.join(leftover,'dirty.txt');
+    fs.writeFileSync(dirty,'preserve');
+    recoverRunnerTrees(ctx.db);
+    assert.equal(fs.readFileSync(dirty,'utf8'),'preserve');
+    fs.unlinkSync(dirty);
+    recoverRunnerTrees(ctx.db);
+    recoverRunnerTrees(ctx.db);
+    assert.equal(fs.existsSync(leftover),false,'closed clean worktree removed idempotently');
+    console.log(JSON.stringify({recoveryFixture:true,deadOwnerPid:oldPid,dirtyPreserved:true,cleanRemoved:true}));
+  }
+
   assert.equal((ctx.db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(failedId) as any).status, 'FAILED');
   const noChange = new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, { command: [process.execPath, '-e', 'process.exit(0)'], cwd: root, maxTasks: 1 });
   const noChanged = await noChange.runOnce();

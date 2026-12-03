@@ -1,3 +1,4 @@
+import { verifyRunnerEvidence } from './runner-delivery';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,6 +63,8 @@ export class DeliveryService {
     }
     const missingRequired = expected.filter(e => e.required).length === 0;
     const scan = this.scan(project.root_path, expected);
+    try { this.assertRunnerDelivery(planVersionId,scan.files); }
+    catch(error) { scan.issues.push((error as Error).message); }
     if (missingRequired) scan.issues.push('NO_REQUIRED_EXPECTED_ARTIFACTS');
     const status = scan.issues.length ? 'BLOCKED' : 'PASSED';
     transaction(this.db, () => {
@@ -76,12 +79,32 @@ export class DeliveryService {
     });
     return { deliveryId, status, issues: scan.issues };
   }
+  private assertRunnerDelivery(planVersionId:string,files:ScannedArtifact[]): void {
+    const runs=this.db.prepare("SELECT r.id FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id WHERE t.plan_version_id=? AND r.status='COMPLETED' AND r.idempotency_key LIKE 'auto:%'").all(planVersionId);
+    if (!runs.length) return;
+    const approved=new Map<string,string>();
+    for (const run of runs) {
+      const review=this.db.prepare('SELECT decision,independent FROM reviews WHERE task_run_id=? ORDER BY rowid DESC LIMIT 1').get(run.id);
+      if (review?.decision!=='APPROVED'||review.independent!==1) throw new Error('RUNNER_REVIEW_REQUIRED');
+      const changed=verifyRunnerEvidence(this.db,this.audit,run.id);
+      for (const file of changed??[]) {
+        const prior=approved.get(file.path);
+        if (prior!==undefined && prior!==file.sha256) throw new Error('RUNNER_ARTIFACT_AMBIGUOUS');
+        approved.set(file.path,file.sha256);
+      }
+    }
+    for (const file of files) {
+      if (approved.get(file.path)!==file.sha256) throw new Error('RUNNER_DELIVERY_FILE_UNBOUND:'+file.path);
+    }
+  }
+
   private reverify(projectId: string, delivery: any): any[] {
     const project = this.db.prepare('SELECT p.id,p.root_path FROM projects p JOIN plans pl ON pl.project_id=p.id JOIN plan_versions v ON v.plan_id=pl.id WHERE v.id=?').get(delivery.plan_version_id) as any;
     if (!project || project.id !== projectId || project.id !== delivery.project_id) throw new Error('DELIVERY_PROJECT_MISMATCH');
     const expected = this.db.prepare('SELECT path,required,min_size,sha256 FROM expected_artifacts WHERE plan_version_id=? ORDER BY path').all(delivery.plan_version_id) as any[];
     if (!expected.length) throw new Error('DELIVERY_NO_EXPECTED_ARTIFACTS');
     const scan = this.scan(project.root_path, expected);
+    this.assertRunnerDelivery(delivery.plan_version_id,scan.files);
     if (scan.issues.length) throw new Error('DELIVERY_REVERIFY_FAILED:' + scan.issues.join(','));
     const stored = this.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all(delivery.id) as any[];
     if (!stored.length) throw new Error('DELIVERY_NO_ARTIFACTS');

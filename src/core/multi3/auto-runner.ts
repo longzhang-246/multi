@@ -1,12 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from './audit';
 import { ApprovalCenter } from './approvals';
 import { canonicalJson, Multi3Db, sha256 } from './db';
 import { ProjectModeService } from './project-modes';
+import { changes, snapshot, snapshotHash, runnerTree, recoverRunnerTrees } from './runner-delivery';
 import { TaskScheduler } from './tasks';
 
 export interface AutoRunnerConfig {
@@ -29,33 +29,6 @@ export interface AutoRunnerTick {
   worktreePath?: string;
 }
 
-type FileState = Map<string, { size: number; sha256: string }>;
-
-function snapshot(root: string): FileState {
-  const state: FileState = new Map();
-  const walk = (dir: string, relative: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!relative && entry.name === '.git' && !entry.isFile()) throw new Error('AUTO_RUNNER_WORKTREE_METADATA_INVALID');
-      const rel = path.posix.join(relative, entry.name); const full = path.join(dir, entry.name);
-      if (entry.isSymbolicLink()) throw new Error('PROJECT_REALPATH_ESCAPE:'+rel);
-      if (entry.isDirectory()) walk(full, rel);
-      else if (entry.isFile()) state.set(rel, { size: fs.statSync(full).size, sha256: sha256(fs.readFileSync(full)) });
-    }
-  };
-  walk(root, '');
-  return state;
-}
-
-function changes(root: string, before: FileState, after: FileState): Array<{ path: string; size: number; sha256: string }> {
-  const result: Array<{ path: string; size: number; sha256: string }> = [];
-  for (const [relative, current] of after) {
-    const previous = before.get(relative);
-    if (!previous || previous.sha256 !== current.sha256) result.push({ path: relative, size: current.size, sha256: current.sha256 });
-  }
-  for (const [relative] of before) if (!after.has(relative)) result.push({ path: relative, size: 0, sha256: '' });
-  return result.sort((a, b) => a.path.localeCompare(b.path));
-}
-
 export class AutoRunner {
   private readonly modes: ProjectModeService;
   constructor(
@@ -69,6 +42,7 @@ export class AutoRunner {
   }
 
   async runOnce(signal?: AbortSignal): Promise<AutoRunnerTick[]> {
+    recoverRunnerTrees(this.db);
     const tasks = this.db.prepare(`SELECT t.id,t.owner_agent_id AS owner,p.id AS projectId,p.root_path AS root
       FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans pl ON pl.id=v.plan_id
       JOIN projects p ON p.id=pl.project_id WHERE t.status='READY' ORDER BY t.rowid LIMIT ?`).all(this.config.maxTasks || 1) as any[];
@@ -80,19 +54,29 @@ export class AutoRunner {
       let tick: AutoRunnerTick; let worktree: { root: string; path: string; base: string } | undefined;
       try {
         this.modes.assertExecutionAllowed(task.projectId);
+        if (this.modes.get(task.projectId).mode==='modify') throw new Error('AUTO_RUNNER_MODIFY_REQUIRES_ISOLATED_WRITER');
         const root = fs.realpathSync(task.root);
         worktree = this.prepareWorktree(task, claim, root);
         const before = snapshot(worktree.path);
+        this.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)')
+          .run(crypto.randomUUID(),claim.runId,'AUTO_RUNNER_BASELINE',JSON.stringify({
+            worktreePath:worktree.path,base:worktree.base,ownerPid:process.pid,
+            ownerStartedAt:Date.now()-Math.floor(process.uptime()*1000),
+            fencingToken:claim.fencingToken,
+            leaseExpiresAt:this.db.prepare('SELECT lease_expires_at FROM task_leases WHERE task_id=? AND fencing_token=?').get(task.id,claim.fencingToken)?.lease_expires_at,
+            before:[...before],
+          }),Date.now());
         const commandResult = await this.execute(task, claim, this.config.command, worktree.path, signal);
         if (commandResult.exitCode !== 0) throw new Error(commandResult.error || `AUTO_RUNNER_EXIT_${commandResult.exitCode}`);
         this.modes.assertExecutionAllowed(task.projectId);
-        for (const file of changes(worktree.path,before,snapshot(worktree.path))) this.modes.assertWritable(task.projectId,file.path,worktree.path);
+        for (const file of changes(before,snapshot(worktree.path))) this.modes.assertWritable(task.projectId,file.path,worktree.path);
         if (this.config.verifyCommand?.length) {
           const verify = await this.execute(task, claim, this.config.verifyCommand, worktree.path, signal);
           if (verify.exitCode !== 0) throw new Error(`AUTO_RUNNER_VERIFY_FAILED:${verify.error || verify.exitCode}`);
         }
         this.modes.assertExecutionAllowed(task.projectId);
-        const changed = changes(worktree.path, before, snapshot(worktree.path));
+        const after = snapshot(worktree.path);
+        const changed = changes(before, after);
         for (const file of changed) this.modes.assertWritable(task.projectId,file.path,worktree.path);
         if (!changed.length && !this.config.allowNoFileChange) throw new Error('AUTO_RUNNER_NO_FILE_CHANGES');
         const evidence = {
@@ -103,6 +87,8 @@ export class AutoRunner {
           worktreeBase: worktree.base,
           exitCode: commandResult.exitCode,
           artifacts: changed,
+          before: [...before],
+          afterHash: snapshotHash(after),
           stdoutSha256: sha256(commandResult.stdout),
           stderrSha256: sha256(commandResult.stderr),
           output: this.parseOutput(commandResult.stdout)
@@ -139,7 +125,7 @@ export class AutoRunner {
       execFileSync('git', ['-C', root, '-c', 'user.name=Multi3 Auto Runner', '-c', 'user.email=auto-runner@local', 'commit', '--allow-empty', '-m', 'auto-runner baseline'], { encoding: 'utf8', windowsHide: true });
     }
     const base = git(['rev-parse', 'HEAD']);
-    const worktreePath = path.join(os.tmpdir(), 'm3-auto-worktrees', claim.runId);
+    const worktreePath = runnerTree(claim.runId);
     fs.mkdirSync(path.dirname(worktreePath), { recursive: true });
     git(['worktree', 'add', '--detach', worktreePath, base]);
     return { root, path: fs.realpathSync(worktreePath), base };
@@ -152,6 +138,10 @@ export class AutoRunner {
 
   private execute(task: any, claim: { runId: string; fencingToken: number }, command: string[], cwd: string, signal?: AbortSignal): Promise<{ exitCode: number | null; stdout: string; stderr: string; error?: string }> {
     return new Promise(resolve => {
+      const checkpoint=(state:string,pid?:number)=>this.db.prepare(
+        'INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)'
+      ).run(crypto.randomUUID(),claim.runId,'AUTO_RUNNER_PROCESS',JSON.stringify({state,pid}),Date.now());
+      checkpoint('STARTING');
       const windows=process.platform==='win32';
       const executable=windows ? path.resolve(__dirname,'../../../native/auto-runner-launcher.exe') : command[0];
       const args=windows ? ['--owner',String(process.pid),...command] : command.slice(1);
@@ -175,9 +165,11 @@ export class AutoRunner {
       const timer = setTimeout(() => { void stop('AUTO_RUNNER_TIMEOUT'); }, this.config.taskTimeoutMs || 600000);
       child.stdout.on('data', chunk => { stdout += String(chunk).slice(0, 1024 * 1024); });
       child.stderr.on('data', chunk => { stderr += String(chunk).slice(0, 1024 * 1024); });
+      child.once('spawn',()=>checkpoint('RUNNING',child.pid));
       child.on('error', error => finish(null, `AUTO_RUNNER_SPAWN_FAILED:${error.message}`));
       child.on('exit', code => { exitCode = code; });
       child.on('close', code => {
+        checkpoint('CLOSED',child.pid);
         const finalCode = code === null || code === undefined ? exitCode : code;
         if (stopping) return;
         finish(finalCode, finalCode === 0 ? undefined : `AUTO_RUNNER_EXIT_${finalCode}`);

@@ -1,3 +1,4 @@
+import {changes,snapshot} from '../../src/core/multi3/runner-delivery';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -69,9 +70,21 @@ async function main() {
   for (const outside of ['README.md','package.json','../secret.txt']) {
     assert.throws(()=>modes.assertWritable('p',outside,worktree),/PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);
   }
+
+  const before=snapshot(worktree);
+  fs.writeFileSync(path.join(worktree,'src','a.ts'),'approved edit');
+  for (const item of changes(before,snapshot(worktree))) modes.assertWritable('p',item.path,worktree);
+  for(let i=0;i<8;i++) fs.writeFileSync(path.join(worktree,'src','batch-'+i+'.ts'),'ok');
+  fs.renameSync(path.join(worktree,'src','a.ts'),path.join(worktree,'README.md'));
+  const batch=changes(before,snapshot(worktree));
+  assert.equal(batch.length,10);
+  assert.throws(()=>batch.forEach(item=>modes.assertWritable('p',item.path,worktree)),/PROJECT_PATH_OUT_OF_SCOPE/);
+  assert.equal(fs.readFileSync(path.join(projectRoot,'src','a.ts'),'utf8'),'original');
+  console.log(JSON.stringify({mixedBatch:batch.map(item=>item.path),denied:true}));
   if(process.platform==='win32') {
     fs.symlinkSync(projectRoot,path.join(worktree,'src','external'),'junction');
     assert.throws(()=>modes.assertWritable('p','src/external/new.ts',worktree),/PROJECT_REALPATH_ESCAPE/);
+    assert.throws(()=>snapshot(worktree),/PROJECT_REALPATH_ESCAPE/);
   }
   assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.assertWritable('p', '../outside'), /PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);

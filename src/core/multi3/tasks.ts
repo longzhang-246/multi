@@ -1,3 +1,4 @@
+import { verifyRunnerEvidence } from './runner-delivery';
 import { writeTaskState } from './state';
 import { recordObjectState, transitionRow } from './state-machine';
 import { AgentProfileService } from './agent-profiles';
@@ -70,6 +71,7 @@ export class TaskScheduler {
       if (!run || run.fencing_token !== fencingToken) throw new Error('RUN_FENCING_MISMATCH');
       if (run.status !== 'RUNNING') throw new Error('RUN_NOT_RUNNING');
       this.assertRunCredential(runId, run.developer_agent_id);
+      verifyRunnerEvidence(this.db,this.audit,runId,evidence);
       transitionRow(this.db, 'Run', 'task_runs', runId, 'RUNNING', 'COMPLETED', 'ended_at=?', [now()]);
       writeTaskState(this.db, taskId, 'RUNNING', 'COMPLETED');
       this.db.prepare('INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)')
@@ -170,6 +172,7 @@ export class ReviewService {
     if (!new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_PERMISSION_MISSING');
     const run = this.db.prepare("SELECT id FROM task_runs WHERE task_id=? AND status='COMPLETED' ORDER BY started_at DESC LIMIT 1").get(taskId) as any;
     if (!run) throw new Error('REVIEW_RUN_NOT_COMPLETED');
+    verifyRunnerEvidence(this.db,this.audit,run.id);
     const assignmentId = crypto.randomUUID();
     this.db.prepare('INSERT INTO reviewer_assignments (id,plan_version_id,task_id,reviewer_agent_id,status,task_run_id) VALUES (?,?,?,?,?,?)')
       .run(assignmentId, planVersionId, taskId, reviewerAgentId, 'ASSIGNED', run.id);
@@ -180,6 +183,7 @@ export class ReviewService {
     transaction(this.db, () => {
       const assignment = this.db.prepare('SELECT * FROM reviewer_assignments WHERE id=?').get(assignmentId) as any;
       if (!assignment || assignment.reviewer_agent_id !== reviewerAgentId) throw new Error('REVIEW_ASSIGNMENT_NOT_FOUND');
+      verifyRunnerEvidence(this.db,this.audit,assignment.task_run_id);
       transitionRow(this.db, 'Review', 'reviewer_assignments', assignmentId, 'ASSIGNED', 'IN_PROGRESS');
       this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_STARTED', targetType: 'REVIEW', targetId: assignmentId, result: 'OK' });
     });
@@ -199,6 +203,7 @@ export class ReviewService {
       const run = this.db.prepare('SELECT * FROM task_runs WHERE id=?').get(taskRunId) as any;
       if (!run) throw new Error('RUN_NOT_FOUND');
       if (run.status !== 'COMPLETED') throw new Error('REVIEW_RUN_NOT_COMPLETED');
+      verifyRunnerEvidence(this.db,this.audit,taskRunId);
       if (run.developer_agent_id === reviewerAgentId) throw new Error('SELF_REVIEW_FORBIDDEN');
       let assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status IN ('ASSIGNED','IN_PROGRESS') ORDER BY rowid DESC LIMIT 1").get(run.task_id, reviewerAgentId) as any;
       if (!assignment) throw new Error('REVIEW_ASSIGNMENT_REQUIRED');

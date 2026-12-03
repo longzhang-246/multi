@@ -4172,6 +4172,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           cwd: String(body.cwd || baseDir),
         };
         if (!identity.agentId) return writeJson(res, 400, { error: 'agentId 必填' });
+        try { assertLegacyWrite(dataDir,identity.cwd); }
+        catch (error) { return writeJson(res,403,{error:(error as Error).message}); }
         const spec: VisualSessionSpec = {
           identity,
           kind: 'terminal',
@@ -4263,6 +4265,11 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           const data = String(body.data || '');
           if (!data) return writeJson(res, 400, { error: 'data 必填' });
           const source = body.source === 'agent' ? 'agent' : 'human';
+          const session=visual.get(sessionId);
+          if (session) {
+            try { assertLegacyWrite(dataDir,session.identity.cwd||baseDir); }
+            catch (error) { return writeJson(res,403,{error:(error as Error).message}); }
+          }
           visual.writeInput(sessionId, data.slice(0, 65536), source, body.sensitive === true);
           return writeJson(res, 200, { ok: true });
         }
