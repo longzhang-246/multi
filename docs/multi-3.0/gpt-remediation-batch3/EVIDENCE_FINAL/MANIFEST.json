@@ -1,38 +1,27 @@
 ﻿{
-    "known":  [
-                  "CDP screenshots unavailable",
-                  "Auto Runner external tool real CLI not successful",
-                  "R9/R11 worker tests require serial isolation",
-                  "member execute/review click chain not completed"
-              ],
-    "tested":  [
-                   "six-object state registry/history/consistency",
-                   "worker concurrency/timeout/retry/lease recovery",
-                   "budget reserve/settle/unknown/auto-pause/stale cleanup",
-                   "provider/model token pricing",
-                   "runtime identity credential binding",
-                   "context resolve/resume through worker",
-                   "provider create/test/disable",
-                   "requirement create/freeze/change approved UI",
-                   "plan approve/activate UI",
-                   "chat create/send/@ UI",
-                   "results preview/download SHA UI",
-                   "delivery BOSS accept UI",
-                   "legacy migration projects/agents/tasks/runs/tests/reviews/messages"
-               ],
     "blocked":  [
-                    "real paid Provider and A/B/C real AI projects",
-                    "provider cryptographic model identity",
-                    "isolated Windows VM install/upgrade/rollback",
-                    "trusted code-signing certificate / MSI release",
-                    "GPT independent acceptance and BOSS final approval"
+                    "real paid provider / real AI joint exam",
+                    "isolated Windows VM install",
+                    "code signing",
+                    "GPT/BOSS final acceptance"
                 ],
+    "plugin":  {
+                   "gate":  "TESTED",
+                   "test":  "TESTED",
+                   "ui":  "IMPLEMENTED",
+                   "git":  "TESTED",
+                   "fees":  "IMPLEMENTED_DECLARED_ONLY",
+                   "host":  "TESTED",
+                   "scheduler":  "TESTED",
+                   "mcp":  "TESTED",
+                   "sandbox":  "TESTED",
+                   "file":  "TESTED"
+               },
     "branch":  "feature/multi-3.0",
-    "head":  "5650d57aced1948ac0bb2dcc07dd203f762d318a",
+    "head":  "47d363618bb41ba9dfda0ae3e8f65db5900f2c02",
     "tests":  {
-                  "multi3":  "58/58",
-                  "uiClick":  "PASS core flows",
-                  "legacy":  "437/437 serial"
+                  "legacy":  "437/437 serial",
+                  "multi3":  "68/68"
               },
-    "generatedAt":  "2026-12-03T10:59:45.6203035+08:00"
+    "generatedAt":  "2026-12-03T12:53:10.1624739+08:00"
 }
