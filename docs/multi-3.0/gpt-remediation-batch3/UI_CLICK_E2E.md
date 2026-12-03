@@ -93,3 +93,9 @@ SHA-256 与页面显示比对通过
 - SQLite requirement_versions.status=FROZEN。
 - state_registry Requirement=FROZEN。
 - requirementFrozen=true。
+
+## BOSS 签收点击
+
+- 根因：results.html 的 api() 忽略 options，POST 变成 GET，导致 404 NOT_FOUND。
+- 修复 api(p,o) 后点击签收：POST 200，DELIVERED，accepted_by=ui-delivery-boss。
+- deliveryAccepted=true。

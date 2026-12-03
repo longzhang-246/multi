@@ -139,6 +139,10 @@ async function main() {
   await screenshot('click-team.png');
   await navigate(`${server.url}/results.html`);
   const resultsText = await evaluate('document.body.innerText');
+  await evaluate(`(() => { window.__acceptLog=[]; const orig=window.fetch; window.fetch=async(...args)=>{ const r=await orig(...args); try{window.__acceptLog.push({url:String(args[0]),status:r.status,body:(await r.clone().text()).slice(0,120)});}catch{} return r; }; })()`);
+  const acceptClicked = await evaluate(`(() => { const b=document.querySelector('[data-accept]'); if(!b)return 'no-button'; window.prompt=()=> 'ui-delivery-approval'; b.click(); return 'clicked'; })()`);
+  await sleep(1500);
+  const acceptLog = await evaluate('window.__acceptLog');
   const previewClicked = await evaluate(`(() => { const a = document.querySelector('.file a'); if (!a) return 'no-link'; a.click(); return a.href; })()`);
   await sleep(1500);
   const previewBody = await evaluate('document.body.innerText');
@@ -230,6 +234,7 @@ async function main() {
   const requirement = check.prepare("SELECT COUNT(*) AS n FROM requirements WHERE original_text='UI 真实需求：创建一个小工具'").get();
   const frozen = check.prepare("SELECT status FROM requirement_versions WHERE id='ui-rv-freeze'").get();
   const frozenState = check.prepare("SELECT status FROM state_registry WHERE object_type='Requirement' AND object_id='ui-rv-freeze'").get();
+  const deliveryStatus = check.prepare("SELECT status,accepted_by FROM deliveries WHERE id='ui-delivery'").get();
   const planStatus = check.prepare("SELECT status FROM plan_versions WHERE id='ui-plan-click:v1'").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
@@ -241,6 +246,7 @@ async function main() {
     workbenchShowsProject: workbenchText.includes('UI Click 项目'),
     teamShowsMembers: teamText.includes('UI 开发') && teamText.includes('UI 审查'),
     resultsShowsFile: resultsText.includes('result.txt') && resultsText.includes(sha256('real UI result')),
+    deliveryAccepted: acceptClicked === 'clicked' && deliveryStatus?.status === 'DELIVERED',
     resultsDownloadClicked: String(previewClicked).includes('/preview/') && previewBody.includes('real UI result'),
     settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
@@ -250,7 +256,7 @@ async function main() {
     planApprovedActivated: planApproveClicked === 'clicked' && planActivateClicked === 'clicked' && planStatus?.status === 'ACTIVE',
   };
   check.close();
-  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
+  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, debugAccept: { clicked: acceptClicked, log: acceptLog }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
   fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'multi-3.0', 'gpt-remediation-batch3', 'UI_CLICK_E2E.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   if (!report.ok) process.exit(2);
