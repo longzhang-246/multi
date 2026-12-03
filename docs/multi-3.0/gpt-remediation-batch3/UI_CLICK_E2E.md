@@ -114,3 +114,11 @@ SHA-256 与页面显示比对通过
 - 当前 Edge 环境点击后页面不导航（headless/非 headless 均观察到）。
 - 因此点击后对该链接 href 执行同页 fetch，验证真实文件内容与 API 响应。
 - 这不是页面跳转验收，是“链接可点击 + 目标内容真实”的折中；已在证据中注明。
+
+## 交付验证点击
+
+- 在 Workbench 的 ACTIVE Plan 上点击“验证交付”。
+- 调用 POST /api/v3/projects/:id/deliveries/verify。
+- 真实扫描 result.txt、校验 SHA-256。
+- PASSED 后跳转成果页。
+- E2E 断言 deliveryVerifiedByClick=true。

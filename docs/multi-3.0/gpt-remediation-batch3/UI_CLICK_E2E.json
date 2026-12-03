@@ -1,12 +1,12 @@
 {
   "ok": true,
-  "url": "http://127.0.0.1:50553",
-  "projectId": "9e5820db-ced5-48ff-9904-6029281f4005",
+  "url": "http://127.0.0.1:61727",
+  "projectId": "2be9c98a-f29f-46c0-829a-3bcfe080f37b",
   "verify": {
     "projectCreated": true,
     "agents": 2,
     "profiles": 2,
-    "deliveries": 1,
+    "deliveries": 2,
     "artifacts": 1,
     "workbenchShowsProject": true,
     "teamShowsMembers": true,
@@ -19,10 +19,11 @@
     "requirementClicked": true,
     "requirementFrozen": true,
     "planApprovedActivated": true,
+    "deliveryVerifiedByClick": true,
     "changeApproved": true
   },
   "debugPreview": {
-    "href": "http://127.0.0.1:50553/api/v3/projects/9e5820db-ced5-48ff-9904-6029281f4005/preview/result.txt",
+    "href": "http://127.0.0.1:61727/api/v3/projects/2be9c98a-f29f-46c0-829a-3bcfe080f37b/preview/result.txt",
     "body": "real UI result"
   },
   "debugFreeze": "",
@@ -35,7 +36,7 @@
         "body": "{\"ok\":true,\"deliveryId\":\"ui-delivery\",\"status\":\"DELIVERED\"}"
       },
       {
-        "url": "/api/v3/projects/9e5820db-ced5-48ff-9904-6029281f4005/results",
+        "url": "/api/v3/projects/2be9c98a-f29f-46c0-829a-3bcfe080f37b/results",
         "status": 200,
         "body": "{\"results\":[{\"id\":\"ui-delivery\",\"planVersionId\":\"ui-pv\",\"status\":\"DELIVERED\",\"acceptedBy\":\"ui-delivery-boss\",\"acceptedAt"
       }

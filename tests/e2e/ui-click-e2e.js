@@ -213,6 +213,8 @@ async function main() {
   await sleep(1600);
   const planActivateClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-activate]'); if (!b) return 'no-activate'; b.click(); return 'clicked'; })()`);
   await sleep(1600);
+  const planVerifyClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-verify]'); if (!b) return 'no-verify'; b.click(); return 'clicked'; })()`);
+  await sleep(2000);
   await navigate(`${server.url}/chat.html`);
   const chatClicked = await evaluate(`(() => {
     document.getElementById('convName').value = 'UI 群聊';
@@ -260,6 +262,8 @@ async function main() {
   const changeState = check.prepare("SELECT status FROM requirement_change_requests WHERE id=?").get(pendingChange.id);
   const changedVersion = check.prepare("SELECT status FROM requirement_versions WHERE content_json LIKE '%UI changed goal%' ORDER BY version DESC LIMIT 1").get();
   const planStatus = check.prepare("SELECT status FROM plan_versions WHERE id='ui-plan-click:v1'").get();
+  const planDelivery = check.prepare("SELECT status FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1").get();
+  const planArtifacts = check.prepare("SELECT COUNT(*) AS n FROM actual_artifacts WHERE delivery_id=(SELECT id FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1)").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
@@ -278,6 +282,7 @@ async function main() {
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
     requirementFrozen: requirementSelected !== 'no-item' && freezeClicked === 'freeze-clicked' && (frozen?.status === 'FROZEN' || frozen?.status === 'SUPERSEDED') && (frozenState?.status === 'FROZEN' || frozenState?.status === 'SUPERSEDED'),
     planApprovedActivated: planApproveClicked === 'clicked' && planActivateClicked === 'clicked' && planStatus?.status === 'ACTIVE',
+    deliveryVerifiedByClick: planVerifyClicked === 'clicked' && planDelivery?.status === 'PASSED' && planArtifacts?.n === 1,
     changeApproved: changeClicked === 'change-clicked' && changeApprovedClicked === 'approve-clicked' && changeState?.status === 'APPROVED' && changedVersion?.status === 'FROZEN',
   };
   check.close();
