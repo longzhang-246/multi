@@ -719,7 +719,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       custom: false,
     };
     return providerConnection(kind, {
-      savedKey, environmentConfigured: flags[kind], isolated: Boolean(scriptedOnly),
+      savedKey, environmentConfigured: !scriptedOnly && flags[kind], isolated: Boolean(scriptedOnly),
       health: kind === 'codex' ? codexConnectionHealth : providers[kind],
       verification,
     });
@@ -3105,8 +3105,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
                 verification: provider.kind === 'codex' ? 'cli_login' : 'none', connection,
               } });
             }
+            if (resolved.storage === 'not_saved') {
+              return writeJson(res, 200, { result: {
+                providerId: id, storage: resolved.storage, paidCall: false, ok: false,
+                error: '未保存 API Key', verification: 'none', connection: displayConnection(provider.kind, false),
+              } });
+            }
             if (resolved.storage !== 'readable' || !resolved.apiKey) {
-              const reason = resolved.storage === 'not_saved' ? '未保存 API Key' : 'Windows 安全存储读取失败';
+              const reason = 'Windows 安全存储读取失败';
               const verification: ProviderVerification = { status: 'configuration_failed', at: nowIso(), reason };
               settingsCenter.recordProviderVerification(id, verification);
               return writeJson(res, 200, { result: {
