@@ -239,7 +239,7 @@ export class Multi3Api {
         if (!task) return { status: 404, body: { error: 'TASK_NOT_FOUND' } };
         if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
         this.ctx.reviews.assign(task.planVersionId, taskId, String(req.body.reviewerAgentId));
-        const assignment = this.ctx.db.prepare('SELECT id,status FROM reviewer_assignments WHERE task_id=? ORDER BY created_at DESC LIMIT 1').get(taskId) as any;
+        const assignment = this.ctx.db.prepare('SELECT id,status FROM reviewer_assignments WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(taskId) as any;
         return { status: 201, body: { ok: true, ...assignment } };
       }
       const taskPlugins = /^\/api\/v3\/tasks\/([^/]+)\/plugin-candidates$/.exec(pathname);

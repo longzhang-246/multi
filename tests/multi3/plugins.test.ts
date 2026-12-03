@@ -41,7 +41,16 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     const claimed=await claimResp.json() as any;
     const completeResp=await fetch(app.url+'/api/v3/tasks/'+earlyTask+'/complete',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({runId:claimed.runId,fencingToken:claimed.fencingToken,result:{ok:true}})});
     assert.equal(completeResp.status,200);
-    assert.equal(f.db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(earlyTask).status,'COMPLETED');    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    assert.equal(f.db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(earlyTask).status,'COMPLETED');
+    f.member('rev','reviewer');
+    const reviewResp=await fetch(app.url+'/api/v3/tasks/'+earlyTask+'/reviews',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({reviewerAgentId:'rev'})});
+    const reviewBody=await reviewResp.text();
+    assert.equal(reviewResp.status,201,reviewBody);
+    const review=JSON.parse(reviewBody);
+    const startResp=await fetch(app.url+'/api/v3/reviews/'+review.id+'/start',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({reviewerAgentId:'rev'})});
+    assert.equal(startResp.status,200);
+    const submitResp=await fetch(app.url+'/api/v3/reviews/'+review.id+'/submit',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({reviewerAgentId:'rev',decision:'APPROVED',findings:[]})});
+    assert.equal(submitResp.status,200);    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
     assert.equal(candidates.status,200);
     assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
 
