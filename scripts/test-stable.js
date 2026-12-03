@@ -20,7 +20,7 @@ const all = walk(testsDir)
   .sort();
 const multi3 = all.filter((name) => name.startsWith('multi3' + path.sep));
 const isolated = ['orchestration-service.test.js', 'project-workspace-http.test.js', 'plan-validator.test.js',
-  'control-ipc-r9.test.js', 'control-ipc-r11.test.js', 'jobkeeper.test.js', 'ui05-settings.test.js'];
+  'jobkeeper.test.js', 'ui05-settings.test.js'];
 for (const file of isolated) {
   if (!all.includes(file)) {
     console.error(`missing isolated test: ${file}`);
