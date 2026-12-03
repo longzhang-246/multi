@@ -588,6 +588,25 @@ CREATE TABLE IF NOT EXISTS plugin_exams (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS agent_plugin_exams (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  model_version TEXT NOT NULL,
+  credential_id TEXT NOT NULL,
+  plugin_id TEXT NOT NULL REFERENCES plugins(id),
+  plugin_version TEXT NOT NULL,
+  plugin_hash TEXT NOT NULL,
+  permissions_json TEXT NOT NULL,
+  rules_version TEXT NOT NULL,
+  score REAL NOT NULL,
+  passed INTEGER NOT NULL,
+  evidence_json TEXT NOT NULL,
+  credential TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
