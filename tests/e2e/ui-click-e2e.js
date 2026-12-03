@@ -16,6 +16,7 @@ const { AgentProfileService } = require('../../dist/src/core/multi3/agent-profil
 const crypto = require('node:crypto');
 const { sha256, canonicalJson } = require('../../dist/src/core/multi3/db');
 const { ApprovalCenter } = require('../../dist/src/core/multi3/approvals');
+const { PlanService } = require('../../dist/src/core/multi3/plans');
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 9333;
@@ -164,6 +165,21 @@ async function main() {
   await sleep(1200);
   const freezeError = await evaluate(`document.getElementById('error')?.innerText || ''`);
   await screenshot('click-requirements.png');
+  const planDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const planAudit = new AuditLog(planDb, path.join(dataDir, 'ui-plan.anchor.json'));
+  const proposed = new PlanService(planDb, planAudit).propose('ui-plan-click', { projectId, requirementVersionId: 'ui-rv-freeze', goal: 'UI frozen goal', tasks: [{ taskKey: 'implement', title: '实现 UI 冻结需求', ownerAgentId: 'ui-dev', dependsOn: [], acceptance: ['可运行'], outputArtifacts: ['result.txt'] }], expectedArtifacts: [{ path: 'result.txt', required: true }] });
+  const planKeys = crypto.generateKeyPairSync('ed25519');
+  const planPub = planKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  planDb.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-plan-boss',?,'ACTIVE',?)").run(planPub, Date.now());
+  planDb.prepare("INSERT OR IGNORE INTO boss_sessions VALUES ('ui-plan-session','ui-plan-boss',?,NULL)").run(Date.now() + 120000);
+  const planPayload = { approvalId: 'ui-plan-approval', bossId: 'ui-plan-boss', sessionId: 'ui-plan-session', targetType: 'PLAN', targetId: proposed.planVersionId, targetHash: proposed.contentHash, purpose: 'PLAN_APPROVAL', decision: 'APPROVED', nonce: 'ui-plan', issuedAt: Date.now(), expiresAt: Date.now() + 120000 };
+  new ApprovalCenter(planDb, new AuditLog(planDb, path.join(dataDir, 'ui-plan-approval.anchor.json'))).create({ ...planPayload, signature: crypto.sign(null, Buffer.from(canonicalJson(planPayload)), planKeys.privateKey).toString('base64') });
+  planDb.close();
+  await navigate(`${server.url}/workbench.html`);
+  const planApproveClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-approve]'); if (!b) return 'no-approve'; window.prompt = () => 'ui-plan-approval'; b.click(); return 'clicked'; })()`);
+  await sleep(1600);
+  const planActivateClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-activate]'); if (!b) return 'no-activate'; b.click(); return 'clicked'; })()`);
+  await sleep(1600);
   await navigate(`${server.url}/chat.html`);
   const chatClicked = await evaluate(`(() => {
     document.getElementById('convName').value = 'UI 群聊';
@@ -207,6 +223,7 @@ async function main() {
   const requirement = check.prepare("SELECT COUNT(*) AS n FROM requirements WHERE original_text='UI 真实需求：创建一个小工具'").get();
   const frozen = check.prepare("SELECT status FROM requirement_versions WHERE id='ui-rv-freeze'").get();
   const frozenState = check.prepare("SELECT status FROM state_registry WHERE object_type='Requirement' AND object_id='ui-rv-freeze'").get();
+  const planStatus = check.prepare("SELECT status FROM plan_versions WHERE id='ui-plan-click:v1'").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
@@ -223,6 +240,7 @@ async function main() {
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
     requirementFrozen: requirementSelected !== 'no-item' && freezeClicked === 'freeze-clicked' && frozen?.status === 'FROZEN' && frozenState?.status === 'FROZEN',
+    planApprovedActivated: planApproveClicked === 'clicked' && planActivateClicked === 'clicked' && planStatus?.status === 'ACTIVE',
   };
   check.close();
   const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
