@@ -30,6 +30,7 @@ import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
 import { PluginRoutes } from './core/multi3/plugin-routes';
+import { PluginGate } from './core/multi3/plugin-gate';
 import { Multi3Api } from './core/multi3/api';
 import { DynamicPlanner } from './core/planner';
 import { ContextManager } from './core/context-manager';
@@ -852,6 +853,22 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch (error) {
           return writeJson(res, 404, { error: (error as Error).message });
         }
+      }
+      const assignmentExecute = /^\/api\/v3\/plugin-assignments\/([^/]+)\/execute$/.exec(pathname);
+      if (req.method === 'POST' && assignmentExecute) {
+        const principal = auth.verify(extractToken(req.headers));
+        if (!principal || principal.role !== 'admin') return writeJson(res, 403, { error: 'BOSS_REQUIRED' });
+        const body = await readBody(req);
+        if (!body?.token) return writeJson(res, 400, { error: 'AGENT_TOKEN_REQUIRED' });
+        const id = decodeURIComponent(assignmentExecute[1]);
+        const assignment = multi3.db.prepare("SELECT a.id,a.plugin_id AS pluginId,a.status,p.project_id AS projectId FROM plugin_assignments a JOIN plan_tasks t ON t.id=a.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE a.id=?").get(id) as any;
+        if (!assignment) return writeJson(res, 404, { error: 'ASSIGNMENT_NOT_FOUND' });
+        if (assignment.status !== 'CONFIRMED') return writeJson(res, 409, { error: 'ASSIGNMENT_NOT_CONFIRMED' });
+        try {
+          const result = await new PluginGate(multi3.db, multi3.audit).execute(String(body.token), assignment.projectId, assignment.pluginId, body.input || {});
+          multi3.db.prepare("UPDATE plugin_assignments SET status='EXECUTED' WHERE id=?").run(id);
+          return writeJson(res, 200, { ok: true, assignmentId: id, runId: result.runId, output: result.output });
+        } catch (error) { return writeJson(res, 403, { error: (error as Error).message }); }
       }
       if (pathname.startsWith('/api/v3/plugins/')) {
         const token = extractToken(req.headers) || '';
