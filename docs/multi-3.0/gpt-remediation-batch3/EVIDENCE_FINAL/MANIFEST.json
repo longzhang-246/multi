@@ -3,20 +3,23 @@
                   "legacy":  "437/437",
                   "multi3":  "68/68"
               },
-    "plugin":  {
-                   "sandbox":  "TESTED",
-                   "host":  "TESTED",
-                   "gate":  "TESTED",
-                   "ui":  "IMPLEMENTED",
-                   "usage":  "IMPLEMENTED",
-                   "candidates":  "TESTED_HTTP",
-                   "mcp":  "TESTED"
-               },
-    "head":  "6997ddd435ae3dddeed46b2568fc2d2689f25b6f",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
                     "code signing",
                     "GPT/BOSS acceptance"
-                ]
+                ],
+    "plugin":  {
+                   "candidates":  "TESTED",
+                   "ui":  "IMPLEMENTED",
+                   "usage":  "IMPLEMENTED"
+               },
+    "head":  "70422485251aa9c113f57d58aa77bf9671a95a25",
+    "mcp":  {
+                "reconnect":  "NOT_STARTED",
+                "types":  "TESTED",
+                "call":  "TESTED",
+                "enum":  "TESTED",
+                "required":  "TESTED"
+            }
 }
