@@ -120,6 +120,13 @@ async function main() {
   db.prepare("INSERT INTO plan_versions VALUES ('ui-pv','ui-plan',1,'h','{}','PROPOSED',?)").run(Date.now());
   db.prepare("INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES ('ui-delivery',?,?,'PASSED','{}')").run(projectId, 'ui-pv');
   db.prepare("INSERT INTO actual_artifacts (id,delivery_id,path,sha256,size,verified_at) VALUES ('ui-art','ui-delivery','result.txt',?,?,?)").run(sha256('real UI result'), Buffer.byteLength('real UI result'), Date.now());
+  const deliveryArtifacts = db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all('ui-delivery');
+  const deliveryKeys = crypto.generateKeyPairSync('ed25519');
+  const deliveryPub = deliveryKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  db.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-delivery-boss',?,'ACTIVE',?)").run(deliveryPub, Date.now());
+  db.prepare("INSERT OR IGNORE INTO boss_sessions VALUES ('ui-delivery-session','ui-delivery-boss',?,NULL)").run(Date.now() + 120000);
+  const deliveryPayload = { approvalId: 'ui-delivery-approval', bossId: 'ui-delivery-boss', sessionId: 'ui-delivery-session', targetType: 'DELIVERY', targetId: 'ui-delivery', targetHash: sha256(canonicalJson(deliveryArtifacts)), purpose: 'DELIVERY_ACCEPTANCE', decision: 'APPROVED', nonce: 'ui-delivery', issuedAt: Date.now(), expiresAt: Date.now() + 120000 };
+  new ApprovalCenter(db, new AuditLog(db, path.join(dataDir, 'ui-delivery.anchor.json'))).create({ ...deliveryPayload, signature: crypto.sign(null, Buffer.from(canonicalJson(deliveryPayload)), deliveryKeys.privateKey).toString('base64') });
   db.close();
 
   await navigate(`${server.url}/workbench.html`);

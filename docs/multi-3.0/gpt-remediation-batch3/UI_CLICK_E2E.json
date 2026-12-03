@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "url": "http://127.0.0.1:54013",
-  "projectId": "40ed151b-6b31-4e91-b818-dfc4efcb1fc4",
+  "url": "http://127.0.0.1:50535",
+  "projectId": "62a908cd-63df-4d48-b647-80abe9e1bde1",
   "verify": {
     "projectCreated": true,
     "agents": 2,
@@ -20,7 +20,7 @@
     "planApprovedActivated": true
   },
   "debugPreview": {
-    "href": "http://127.0.0.1:54013/api/v3/projects/40ed151b-6b31-4e91-b818-dfc4efcb1fc4/preview/result.txt",
+    "href": "http://127.0.0.1:50535/api/v3/projects/62a908cd-63df-4d48-b647-80abe9e1bde1/preview/result.txt",
     "body": "real UI result"
   },
   "debugFreeze": "",

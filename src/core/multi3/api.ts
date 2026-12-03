@@ -168,6 +168,13 @@ export class Multi3Api {
         return { status: 200, body: { ok: true, settings: this.ctx.settings3.save(req.body || {}) } };
       }
       if (method === 'GET' && pathname === '/api/v3/state-consistency') return { status: 200, body: this.ctx.stateConsistency.check() };
+      const deliveryAccept = /^\/api\/v3\/deliveries\/([^/]+)\/accept$/.exec(pathname);
+      if (method === 'POST' && deliveryAccept) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        this.ctx.delivery.accept(decodeURIComponent(deliveryAccept[1]), String(req.body.approvalId));
+        return { status: 200, body: { ok: true, deliveryId: decodeURIComponent(deliveryAccept[1]), status: 'DELIVERED' } };
+      }
       const trace = /^\/api\/v3\/deliveries\/([^/]+)\/trace$/.exec(pathname);
       if (method === 'GET' && trace) return { status: 200, body: this.ctx.trace.traceDelivery(decodeURIComponent(trace[1])) };
       const roadmap = /^\/api\/v3\/plans\/([^/]+)\/roadmap$/.exec(pathname);
