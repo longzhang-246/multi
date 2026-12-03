@@ -3,17 +3,14 @@
                   "legacy":  "437/437",
                   "multi3":  "69/69"
               },
-    "takeover":  {
-                     "baseline":  "TESTED",
-                     "rollbackApi":  "IMPLEMENTED",
-                     "ui":  "NOT_STARTED",
-                     "persistentBackup":  "NOT_STARTED",
-                     "modes":  "TESTED",
-                     "scope":  "TESTED",
-                     "drift":  "TESTED",
-                     "rollback":  "TESTED"
-                 },
-    "head":  "edf0869bf8430b2f653f697ebff146a575518117",
+    "rework":  {
+                   "activate":  "IMPLEMENTED",
+                   "plan":  "IMPLEMENTED",
+                   "request":  "TESTED",
+                   "findingsAdjust":  "NOT_STARTED",
+                   "ui":  "NOT_STARTED"
+               },
+    "head":  "13c97ff558219f4cdfacb95a5cdc825a39bc55dd",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
