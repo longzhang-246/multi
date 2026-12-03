@@ -29,7 +29,12 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     assert.ok(assignment?.id);
     const confirmed=await fetch(app.url+'/api/v3/plugin-assignments/'+assignment.id+'/confirm',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:'{}'});
     assert.equal(confirmed.status,200);
-    assert.equal(f.db.prepare('SELECT status FROM plugin_assignments WHERE id=?').get(assignment.id).status,'CONFIRMED');    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    assert.equal(f.db.prepare('SELECT status FROM plugin_assignments WHERE id=?').get(assignment.id).status,'CONFIRMED');
+    const deniedExec=await fetch(app.url+'/api/v3/plugin-assignments/'+assignment.id+'/execute',{method:'POST',headers:{authorization:'Bearer '+f.token,'content-type':'application/json'},body:JSON.stringify({token:f.token,input:q})});
+    assert.equal(deniedExec.status,403);
+    const executed=await fetch(app.url+'/api/v3/plugin-assignments/'+assignment.id+'/execute',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({token:f.token,input:q})});
+    assert.equal(executed.status,200);
+    assert.equal(f.db.prepare('SELECT status FROM plugin_assignments WHERE id=?').get(assignment.id).status,'EXECUTED');    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
     assert.equal(candidates.status,200);
     assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
 
