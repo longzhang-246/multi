@@ -402,6 +402,11 @@ CREATE TABLE IF NOT EXISTS continuation_records (
   created_at INTEGER NOT NULL,
   UNIQUE(source_task_id)
 );
+CREATE TABLE IF NOT EXISTS continuation_contexts (
+  record_id TEXT PRIMARY KEY REFERENCES continuation_records(id),
+  context_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS agent_experiences (
   id TEXT PRIMARY KEY,
   agent_id TEXT NOT NULL REFERENCES agents(id),

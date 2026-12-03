@@ -34,6 +34,36 @@ export class ContinuationService {
       return { created: true, recordId, usage };
     });
   }
+
+  resolve(recordId: string): { context: any; alreadyReady: boolean } {
+    return transaction(this.db, () => {
+      const record = this.db.prepare('SELECT * FROM continuation_records WHERE id=?').get(recordId) as any;
+      if (!record) throw new Error('CONTINUATION_NOT_FOUND');
+      const existing = this.db.prepare('SELECT context_json FROM continuation_contexts WHERE record_id=?').get(recordId) as any;
+      if (existing) return { context: JSON.parse(existing.context_json), alreadyReady: true };
+      const task = this.db.prepare('SELECT t.*,v.id AS planVersionId,v.plan_id AS planId,p.project_id AS projectId,v.status AS planStatus FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id WHERE t.id=?').get(record.source_task_id) as any;
+      if (!task) throw new Error('CONTINUATION_SOURCE_TASK_NOT_FOUND');
+      const requirement = this.db.prepare('SELECT r.id,r.original_text AS originalText,v.id AS requirementVersionId,v.content_hash AS contentHash,v.status FROM requirements r JOIN requirement_versions v ON v.requirement_id=r.id JOIN plans p ON p.requirement_version_id=v.id WHERE p.id=?').get(task.planId) as any;
+      if (!requirement) throw new Error('CONTINUATION_REQUIREMENT_NOT_FOUND');
+      const completed = this.db.prepare("SELECT t.id,t.task_key AS taskKey,t.title FROM plan_tasks t WHERE t.plan_version_id=? AND t.status='COMPLETED' ORDER BY t.task_key").all(task.planVersionId) as any[];
+      const pending = this.db.prepare("SELECT t.id,t.task_key AS taskKey,t.title,t.owner_agent_id AS ownerAgentId FROM plan_tasks t WHERE t.plan_version_id=? AND t.status<>'COMPLETED' ORDER BY t.task_key").all(task.planVersionId) as any[];
+      const files = this.db.prepare("SELECT a.path,a.sha256 FROM actual_artifacts a JOIN deliveries d ON d.id=a.delivery_id WHERE d.project_id=? ORDER BY a.path").all(task.projectId) as any[];
+      const context = {
+        version: 1,
+        originalRequirement: requirement,
+        plan: { planId: task.planId, planVersionId: task.planVersionId, status: task.planStatus },
+        task: { id: task.id, taskKey: task.task_key, title: task.title, ownerAgentId: task.owner_agent_id, status: task.status },
+        completedSteps: completed,
+        pendingSteps: pending,
+        files,
+        previousSnapshot: JSON.parse(record.snapshot_json),
+      };
+      this.db.prepare('INSERT INTO continuation_contexts (record_id,context_json,created_at) VALUES (?,?,?)').run(recordId, JSON.stringify(context), now());
+      this.db.prepare("UPDATE continuation_records SET status='READY' WHERE id=? AND status='PENDING'").run(recordId);
+      this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'CONTINUATION_READY', targetType: 'TASK', targetId: record.source_task_id, result: 'OK' });
+      return { context, alreadyReady: false };
+    });
+  }
 }
 
 export interface ExperienceInput {
