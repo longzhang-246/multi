@@ -30,6 +30,13 @@ async function main() {
   const result = await registry.call('demo', 'echo', { value: 42 }, ['mcp.echo']);
   assert.deepEqual(result, { echo: 42 });
   await assert.rejects(() => registry.call('demo', 'slow', {}, [], 200), /MCP_TIMEOUT/);
+  let flaky = 0;
+  const flakyServer = http.createServer((_req, res) => { flaky += 1; res.statusCode = flaky === 1 ? 500 : 200; res.setHeader('content-type','application/json'); res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { flaky } })); });
+  await new Promise<void>(resolve => flakyServer.listen(0, '127.0.0.1', resolve));
+  registry.register({ id: 'flaky', name: 'Flaky', url: `http://127.0.0.1:${(flakyServer.address() as any).port}`, tools: [{ name: 'ping' }] });
+  registry.enable('flaky');
+  assert.deepEqual(await registry.callWithRetry('flaky', 'ping', {}, [], 2000, 2), { flaky: 2 });
+  flakyServer.close();
   registry.disable('demo');
   await assert.rejects(() => registry.call('demo', 'echo', {}, ['mcp.echo']), /MCP_SERVER_DISABLED/);
   server.close();

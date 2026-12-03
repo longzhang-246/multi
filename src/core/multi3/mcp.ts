@@ -22,6 +22,20 @@ export class McpRegistry {
 
   list(): any[] { return this.db.prepare('SELECT id,name,url,enabled,tools_json,permissions_json FROM mcp_servers ORDER BY id').all().map((r: any) => ({ ...r, tools: JSON.parse(r.tools_json), permissions: JSON.parse(r.permissions_json), enabled: Boolean(r.enabled) })); }
 
+  async callWithRetry(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, attempts = 2): Promise<unknown> {
+    let last: Error | null = null;
+    for (let attempt = 1; attempt <= Math.max(1, attempts); attempt += 1) {
+      try { return await this.call(serverId, toolName, args, grantedPermissions, timeoutMs); }
+      catch (error) {
+        last = error as Error;
+        const message = last.message;
+        const transient = message.startsWith('MCP_HTTP_5') || message === 'fetch failed' || message.includes('ECONNRESET') || message.includes('ECONNREFUSED');
+        if (!transient || attempt >= attempts) throw last;
+      }
+    }
+    throw last || new Error('MCP_CALL_FAILED');
+  }
+
   async call(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, signal?: AbortSignal): Promise<unknown> {
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
