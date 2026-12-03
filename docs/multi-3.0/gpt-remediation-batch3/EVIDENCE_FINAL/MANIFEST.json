@@ -3,14 +3,19 @@
                   "legacy":  "437/437",
                   "multi3":  "69/69"
               },
-    "rework":  {
-                   "mapping":  "FIXED",
-                   "plan":  "TESTED",
-                   "request":  "TESTED",
-                   "activate":  "IMPLEMENTED",
-                   "findings":  "IMPLEMENTED"
-               },
-    "head":  "672a0809ee820dbfc966c92f6c115cdebcdcfe3e",
+    "head":  "9baa1f1655df9020c65d404a4479b6c4cafa6f95",
+    "migration":  {
+                      "usage":  "TESTED",
+                      "messages":  "TESTED",
+                      "projects":  "TESTED",
+                      "reviews":  "TESTED",
+                      "dedupe":  "TESTED",
+                      "events":  "TESTED",
+                      "tests":  "TESTED",
+                      "tasks":  "TESTED",
+                      "runs":  "TESTED",
+                      "agents":  "TESTED"
+                  },
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
