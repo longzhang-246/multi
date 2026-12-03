@@ -126,7 +126,7 @@ async function main() {
   db.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-delivery-boss',?,'ACTIVE',?)").run(deliveryPub, Date.now());
   db.prepare("INSERT OR IGNORE INTO boss_sessions VALUES ('ui-delivery-session','ui-delivery-boss',?,NULL)").run(Date.now() + 120000);
   const deliveryPayload = { approvalId: 'ui-delivery-approval', bossId: 'ui-delivery-boss', sessionId: 'ui-delivery-session', targetType: 'DELIVERY', targetId: 'ui-delivery', targetHash: sha256(canonicalJson(deliveryArtifacts)), purpose: 'DELIVERY_ACCEPTANCE', decision: 'APPROVED', nonce: 'ui-delivery', issuedAt: Date.now(), expiresAt: Date.now() + 120000 };
-  new ApprovalCenter(db, new AuditLog(db, path.join(dataDir, 'ui-delivery.anchor.json'))).create({ ...deliveryPayload, signature: crypto.sign(null, Buffer.from(canonicalJson(deliveryPayload)), deliveryKeys.privateKey).toString('base64') });
+  new ApprovalCenter(db, new AuditLog(db, path.join(dataDir, 'multi3.audit.anchor.json'))).create({ ...deliveryPayload, signature: crypto.sign(null, Buffer.from(canonicalJson(deliveryPayload)), deliveryKeys.privateKey).toString('base64') });
   db.close();
 
   await navigate(`${server.url}/workbench.html`);
@@ -206,7 +206,7 @@ async function main() {
   planDb.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-plan-boss',?,'ACTIVE',?)").run(planPub, Date.now());
   planDb.prepare("INSERT OR IGNORE INTO boss_sessions VALUES ('ui-plan-session','ui-plan-boss',?,NULL)").run(Date.now() + 120000);
   const planPayload = { approvalId: 'ui-plan-approval', bossId: 'ui-plan-boss', sessionId: 'ui-plan-session', targetType: 'PLAN', targetId: proposed.planVersionId, targetHash: proposed.contentHash, purpose: 'PLAN_APPROVAL', decision: 'APPROVED', nonce: 'ui-plan', issuedAt: Date.now(), expiresAt: Date.now() + 120000 };
-  new ApprovalCenter(planDb, new AuditLog(planDb, path.join(dataDir, 'ui-plan-approval.anchor.json'))).create({ ...planPayload, signature: crypto.sign(null, Buffer.from(canonicalJson(planPayload)), planKeys.privateKey).toString('base64') });
+  new ApprovalCenter(planDb, new AuditLog(planDb, path.join(dataDir, 'multi3.audit.anchor.json'))).create({ ...planPayload, signature: crypto.sign(null, Buffer.from(canonicalJson(planPayload)), planKeys.privateKey).toString('base64') });
   planDb.close();
   await navigate(`${server.url}/workbench.html`);
   const planApproveClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-approve]'); if (!b) return 'no-approve'; window.prompt = () => 'ui-plan-approval'; b.click(); return 'clicked'; })()`);

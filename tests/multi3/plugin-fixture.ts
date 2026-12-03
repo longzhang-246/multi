@@ -14,7 +14,7 @@ import { ExamService } from '../../src/core/multi3/governance';
 
 export function fixture(label:string,plugins:string[]) {
   const base=fs.mkdtempSync(path.join(process.env.M3_PLUGIN_EVIDENCE||os.tmpdir(),label+'-'));
-  const ctx=createMulti3Context(path.join(base,'multi3.db')),db=ctx.db;
+  const ctx=createMulti3Context(path.join(base,'multi3.db'),path.join(base,'multi3.audit.anchor.json')),db=ctx.db;
   const gate=new PluginGate(db,ctx.audit),registry=new PluginRegistry(db);
   const {root,projectId}=gate.createWorkspace(label);
   for(const id of plugins) {
