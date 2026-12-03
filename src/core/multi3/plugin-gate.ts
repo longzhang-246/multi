@@ -149,7 +149,12 @@ export class PluginGate {
     });
     const active=()=>{
       if(this.db.prepare('SELECT status FROM plugin_runs WHERE id=?').get(grant.runId)?.status!=='RUNNING') throw new Error('PLUGIN_CANCELLED');
-      this.check(token,project,id,q);
+      const current=this.check(token,project,id,q);
+      if (current.generation!==ctx.generation || current.exam.file_hash!==ctx.exam.file_hash ||
+          current.p.version!==ctx.p.version || current.perm!==ctx.perm || current.root!==ctx.root ||
+          current.exam.id!==ctx.exam.id) {
+        throw new Error('PLUGIN_GRANT_STALE');
+      }
     };
     const complete=(output:any)=>{
       active();
