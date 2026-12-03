@@ -17,6 +17,8 @@ async function main() {
   assert.ok(first.reservationId);
   assert.throws(() => budgets.reserve('p1', 'r2', 60), /GLOBAL_BUDGET_EXCEEDED/);
   assert.equal(budgets.reserve('p1', 'r1', 60).reservationId, first.reservationId);
+  assert.throws(() => budgets.reserve('p1', 'r1', 61), /BUDGET_IDEMPOTENCY_MISMATCH/);
+  assert.throws(() => budgets.reserve('p2', 'r1', 60), /BUDGET_IDEMPOTENCY_MISMATCH/);
   budgets.settle(first.reservationId, 55);
 budgets.settle(first.reservationId, 55);
 assert.throws(() => budgets.settle(first.reservationId, 66), /RESERVATION_ALREADY_SETTLED/);

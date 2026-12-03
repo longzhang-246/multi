@@ -178,7 +178,9 @@ export class PluginGate {
       this.db.prepare('UPDATE plugin_runs SET status=?,output_json=?,ended_at=? WHERE id=?').run(state,JSON.stringify(output),now(),grant.runId);
       this.db.prepare('DELETE FROM plugin_locks WHERE run_id=?').run(grant.runId);
       const budget=this.db.prepare('SELECT budget_id FROM plugin_grants WHERE run_id=?').get(grant.runId);
-      this.budget.settle(budget.budget_id,Number(ctx.manifest.cost?.perCall||0));
+      const charged=Number(ctx.manifest.cost?.perCall||0);
+      this.budget.settle(budget.budget_id,charged);
+      this.db.prepare('INSERT OR IGNORE INTO plugin_usage (id,plugin_id,run_id,cost_usd,created_at) VALUES (?,?,?,?,?)').run(crypto.randomUUID(),id,grant.runId,charged,now());
       this.audit.append({ projectId: project, correlationId: grant.runId, actorType: 'AI',
         actorId: ctx.s.agent_id, action: 'PLUGIN_' + q.op.toUpperCase(), targetType: id,
         targetId: ctx.root, afterHash: output.commitSha || output.after || sha256(canonicalJson(output)),

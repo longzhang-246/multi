@@ -32,7 +32,10 @@ export class BudgetService {
     if (!Number.isFinite(estimatedUsd) || estimatedUsd < 0) throw new Error('INVALID_ESTIMATE');
     return transaction(this.db, () => {
       const existing = this.db.prepare('SELECT * FROM budget_reservations WHERE idempotency_key=?').get(idempotencyKey) as any;
-      if (existing) return { reservationId: existing.id, remainingUsd: this.remaining(projectId) };
+      if (existing) {
+        if (existing.project_id !== projectId || Number(existing.estimated_usd) !== estimatedUsd) throw new Error('BUDGET_IDEMPOTENCY_MISMATCH');
+        return { reservationId: existing.id, remainingUsd: this.remaining(projectId) };
+      }
       const settings = new RuntimeSettingsService(this.db).get();
       const status = this.statusFor(projectId, settings);
       if (settings.autoPause && status.paused) throw new Error('BUDGET_PAUSED:' + status.reason);

@@ -65,9 +65,11 @@ export class PluginRegistry {
   revoke(id: string): { cancelledRuns: number } {
     const plugin = this.get(id);
     if (!plugin) throw new Error('PLUGIN_NOT_FOUND');
+    const activeBefore = Number((this.db.prepare("SELECT COUNT(*) AS n FROM plugin_runs WHERE plugin_id=? AND status IN ('AUTHORIZED','RUNNING','CANCEL_REQUESTED')").get(id) as any).n);
     this.disable(id);
-    const cancelled = this.db.prepare("UPDATE plugin_runs SET status='REVOKED',error='PLUGIN_REVOKED',ended_at=? WHERE plugin_id=? AND status='RUNNING'").run(now(), id);
-    return { cancelledRuns: cancelled.changes };
+    this.db.prepare("UPDATE plugin_runs SET status='REVOKED',error='PLUGIN_REVOKED',ended_at=? WHERE plugin_id=? AND status IN ('RUNNING','AUTHORIZED','CANCEL_REQUESTED')").run(now(), id);
+    const activeAfter = Number((this.db.prepare("SELECT COUNT(*) AS n FROM plugin_runs WHERE plugin_id=? AND status IN ('AUTHORIZED','RUNNING','CANCEL_REQUESTED')").get(id) as any).n);
+    return { cancelledRuns: Math.max(0, activeBefore - activeAfter) };
   }
 
   uninstall(id: string): void {

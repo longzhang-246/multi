@@ -50,6 +50,7 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     assert.equal(executed.status,200,executedBody);
     assert.equal(f.db.prepare('SELECT status FROM plugin_assignments WHERE id=?').get(assignment.id).status,'EXECUTED');
     assert.equal((f.db.prepare("SELECT actual_usd FROM budget_reservations WHERE project_id=? AND status='SETTLED' ORDER BY created_at DESC LIMIT 1").get(f.projectId) as any).actual_usd,5);
+    assert.equal((f.db.prepare("SELECT cost_usd FROM plugin_usage WHERE plugin_id='file-tool' ORDER BY rowid DESC LIMIT 1").get() as any).cost_usd,5);
     const claimResp=await fetch(app.url+'/api/v3/tasks/'+earlyTask+'/claim',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({owner:'dev',idempotencyKey:'http-claim-1'})});
     assert.equal(claimResp.status,200);
     const claimed=await claimResp.json() as any;
