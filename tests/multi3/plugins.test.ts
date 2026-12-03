@@ -4,6 +4,7 @@ import path from 'node:path';
 import { startServer } from '../../src/server';
 import {fixture} from './plugin-fixture';
 import {AgentProfileService} from '../../src/core/multi3/agent-profiles';
+import {RuntimeSettingsService} from '../../src/core/multi3/settings3';
 
 async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};await assert.rejects(()=>f.registry.invokeProcessed('file-tool',q,['file.read']),/AUTHORIZATION_REQUIRED/);await assert.rejects(()=>f.registry.invoke('file-tool',q,async()=>true),/AUTHORIZATION_REQUIRED/);const g=f.gate.authorize(f.token,f.projectId,'file-tool',q);await f.gate.consume(f.token,f.projectId,'file-tool',q,g);await assert.rejects(()=>f.gate.consume(f.token,f.projectId,'file-tool',q,g),/GRANT_INVALID/);
   const project=f.projectId;
