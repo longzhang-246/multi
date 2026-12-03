@@ -201,6 +201,18 @@ export class Multi3Api {
         if (result.changes !== 1) return { status: 409, body: { error: 'ASSIGNMENT_NOT_SUGGESTED' } };
         return { status: 200, body: { ok: true, assignmentId: id, status: 'CONFIRMED' } };
       }
+      const taskClaim = /^\/api\/v3\/tasks\/([^/]+)\/claim$/.exec(pathname);
+      if (method === 'POST' && taskClaim) {
+        if (!req.body?.owner || !req.body?.idempotencyKey) return { status: 400, body: { error: 'OWNER_AND_IDEMPOTENCY_REQUIRED' } };
+        const claim = this.ctx.scheduler.claim(decodeURIComponent(taskClaim[1]), String(req.body.owner), String(req.body.idempotencyKey));
+        return { status: 200, body: { ok: true, ...claim } };
+      }
+      const taskComplete = /^\/api\/v3\/tasks\/([^/]+)\/complete$/.exec(pathname);
+      if (method === 'POST' && taskComplete) {
+        if (!req.body?.runId || req.body?.fencingToken === undefined) return { status: 400, body: { error: 'RUN_AND_FENCING_REQUIRED' } };
+        this.ctx.scheduler.complete(decodeURIComponent(taskComplete[1]), String(req.body.runId), Number(req.body.fencingToken), req.body.result || {});
+        return { status: 200, body: { ok: true, taskId: decodeURIComponent(taskComplete[1]) } };
+      }
       const reviewStart = /^\/api\/v3\/reviews\/([^/]+)\/start$/.exec(pathname);
       if (method === 'POST' && reviewStart) {
         if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
