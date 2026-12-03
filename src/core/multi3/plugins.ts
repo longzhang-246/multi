@@ -49,8 +49,17 @@ export class PluginRegistry {
   enable(id: string): void { this.setEnabled(id, true); }
   disable(id: string): void { this.setEnabled(id, false); }
   private setEnabled(id: string, enabled: boolean): void {
-    const result = this.db.prepare('UPDATE plugins SET enabled=?,updated_at=? WHERE id=?').run(enabled ? 1 : 0, now(), id);
-    if (result.changes !== 1) throw new Error('PLUGIN_NOT_FOUND');
+    this.db.transaction(() => {
+      const result = this.db.prepare('UPDATE plugins SET enabled=?,updated_at=? WHERE id=?').run(enabled ? 1 : 0, now(), id);
+      if (result.changes !== 1) throw new Error('PLUGIN_NOT_FOUND');
+      if (enabled) return;
+      const unused = this.db.prepare("SELECT g.run_id,g.budget_id FROM plugin_grants g JOIN plugin_runs r ON r.id=g.run_id WHERE r.plugin_id=? AND r.status='CANCEL_REQUESTED' AND g.consumed_at IS NULL").all(id);
+      for (const grant of unused) {
+        this.db.prepare("UPDATE plugin_runs SET status='CANCELLED',error='PLUGIN_CANCELLED',ended_at=? WHERE id=?").run(now(),grant.run_id);
+        this.db.prepare('DELETE FROM plugin_locks WHERE run_id=?').run(grant.run_id);
+        this.db.prepare("UPDATE budget_reservations SET status='RELEASED',settled_at=? WHERE id=? AND status='RESERVED'").run(now(),grant.budget_id);
+      }
+    }).immediate();
   }
 
   uninstall(id: string): void {

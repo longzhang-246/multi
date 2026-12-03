@@ -25,6 +25,11 @@ internal static class Launcher {
         public ulong readOps,writeOps,otherOps,readBytes,writeBytes,otherBytes;
         public UIntPtr processMemory,jobMemory,peakProcess,peakJob;
     }
+    [StructLayout(LayoutKind.Sequential)] struct Accounting {
+        public long totalUser,totalKernel,periodUser,periodKernel;
+        public uint pageFaults,totalProcesses,activeProcesses,terminatedProcesses;
+    }
+    [DllImport(K,SetLastError=true)] static extern bool QueryInformationJobObject(IntPtr job,int cls,out Accounting value,int size,IntPtr length);
     [StructLayout(LayoutKind.Sequential)] struct Cpu { public uint flags,rate; }
     [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int CreateAppContainerProfile(string name,string display,string description,IntPtr capabilities,uint count,out IntPtr sid);
     [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int DeleteAppContainerProfile(string name);
@@ -127,8 +132,10 @@ internal static class Launcher {
             }
             Check(WaitForSingleObject(pi.process,5000)==0,"wait");
             uint code; Check(GetExitCodeProcess(pi.process,out code),"exit status");
+            Accounting accounting;
+            Check(QueryInformationJobObject(job,1,out accounting,Marshal.SizeOf(typeof(Accounting)),IntPtr.Zero),"job accounting");
             using(var file=new StreamWriter(new FileStream(receipt,FileMode.CreateNew,FileAccess.Write,FileShare.None)))
-                file.WriteLine("{\"pid\":"+pi.pid+",\"exitCode\":"+code+",\"sid\":\""+identity.Value+"\",\"processLimit\":"+max+",\"memoryMiB\":768,\"cpuPercent\":50}");
+                file.WriteLine("{\"pid\":"+pi.pid+",\"exitCode\":"+code+",\"sid\":\""+identity.Value+"\",\"processLimit\":"+max+",\"totalProcesses\":"+accounting.totalProcesses+",\"activeProcesses\":"+accounting.activeProcesses+",\"memoryMiB\":768,\"cpuPercent\":50}");
             return unchecked((int)code);
         } catch(Exception e) { Console.Error.WriteLine("SANDBOX_LAUNCH_ERROR "+e.Message); return 125; }
         finally {
