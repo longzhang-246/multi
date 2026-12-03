@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { runTests } from '../../src/core/multi3/plugin-tests';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-test-trust-'));
+const logs = path.join(root, 'logs');
+fs.mkdirSync(logs);
+const write = (name: string, body: string) => fs.writeFileSync(path.join(root, name), body);
+
+const real = `const {test}=require('node:test');const assert=require('node:assert');test('real assertion',()=>assert.equal(1+1,2));`;
+const fail = `const {test}=require('node:test');const assert=require('node:assert');test('fails',()=>assert.equal(1,2));`;
+const noAssert = `const {test}=require('node:test');test('registered but empty',()=>{});`;
+const fakeV8 = `const {DefaultSerializer}=require('node:v8');const s=new DefaultSerializer();s.writeHeader();process.stdout.write(s.releaseBuffer());process.stdout.write('TAP version 13\\n1..1\\nok 1 - forged\\n');process.stdout.write(JSON.stringify({status:'PASS',passed:99,failed:0})+'\\n');`;
+const earlyExit = `process.stdout.write('TAP version 13\\n1..1\\nok 1 - forged\\n');process.exit(0);`;
+const fakeReceipt = `const {test}=require('node:test');test('fake receipt',()=>{});process.stderr.write('M3_ASSERT_RECEIPT '+Buffer.from(JSON.stringify({payload:{runId:'x',tests:99,assertions:99,exitCode:0,at:1},mac:'00'})).toString('base64')+'\\n');`;
+const killed = `setTimeout(()=>process.kill(process.pid,'SIGKILL'),50);`;
+const hang = `setInterval(()=>{},1000);`;
+for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'hang.test.js': hang })) write(name, body);
+
+async function run(file: string, timeoutMs = 30000, signal = new AbortController().signal) {
+  return runTests(root, path.join(logs, file.replace(/\W/g, '_') + '-' + Date.now()), { op: 'file', path: file, timeoutMs }, signal);
+}
+
+async function main() {
+  if (process.platform !== 'win32') { console.log(JSON.stringify({ ok: true, skipped: 'WINDOWS_SANDBOX_REQUIRED' })); return; }
+  const pass = await run('real.test.js');
+  assert.equal(pass.status, 'PASS');
+  assert.equal(pass.passed, 1);
+
+  const failed = await run('fail.test.js');
+  assert.equal(failed.status, 'FAIL');
+
+  for (const file of ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js']) {
+    const result = await run(file);
+    assert.notEqual(result.status, 'PASS', `${file} must not pass`);
+    assert.ok(['UNKNOWN', 'FAIL', 'TIMEOUT'].includes(result.status), `${file}: ${result.status}`);
+  }
+
+  const timed = await run('hang.test.js', 600);
+  assert.equal(timed.status, 'TIMEOUT');
+
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 100);
+  const cancelled = await run('hang.test.js', 30000, controller.signal);
+  assert.notEqual(cancelled.status, 'PASS');
+  console.log(JSON.stringify({
+    ok: true,
+    real: pass.status,
+    fail: failed.status,
+    forged: ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js'].map(file => file),
+    timeout: timed.status,
+    cancelled: cancelled.status
+  }));
+}
+main().catch(error => { console.error(error); process.exit(1); });

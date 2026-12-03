@@ -6,9 +6,27 @@ import { spawn } from 'node:child_process';
 import { filesUnder, nativeLauncher, safePath } from './plugin-resources';
 import { canonicalJson, sha256 } from './db';
 
-import { testEvents } from './plugin-test-events';
+import { TEST_PRELOAD_SOURCE } from './plugin-test-preload';
 
 type Status = 'PASS' | 'FAIL' | 'TIMEOUT' | 'UNKNOWN';
+type AssertionReceipt = { valid: boolean; reason?: string; payload?: { runId: string; tests: number; assertions: number; exitCode: number; at: number }; mac?: string };
+function readAssertionReceipt(stderr: Buffer, key: string): AssertionReceipt {
+  const lines = stderr.toString('utf8').split(/\r?\n/);
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index];
+    if (!line.startsWith('M3_ASSERT_RECEIPT ')) continue;
+    try {
+      const parsed = JSON.parse(Buffer.from(line.slice('M3_ASSERT_RECEIPT '.length), 'base64').toString('utf8'));
+      const payload = parsed.payload;
+      const expected = crypto.createHmac('sha256', Buffer.from(key, 'hex')).update(JSON.stringify(payload)).digest('hex');
+      const left = Buffer.from(String(parsed.mac || ''), 'hex'); const right = Buffer.from(expected, 'hex');
+      if (left.length !== right.length || !crypto.timingSafeEqual(left, right)) return { valid: false, reason: 'TEST_RECEIPT_BAD_MAC' };
+      return { valid: true, payload, mac: parsed.mac };
+    } catch { return { valid: false, reason: 'TEST_RECEIPT_MALFORMED' }; }
+  }
+  return { valid: false, reason: 'TEST_RECEIPT_MISSING' };
+}
+
 function copyTree(source: string, dest: string, skips: string[]) {
   let size = 0, count = 0;
   function walk(relative: string) {
@@ -38,10 +56,12 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
   let timedOut=false, helperExit:number|null=null, problem='';
   const env:NodeJS.ProcessEnv={};
   for (const k of ['SystemRoot','WINDIR','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','ProgramData','SystemDrive','ProgramFiles','PUBLIC','ALLUSERSPROFILE','USERNAME','USERDOMAIN']) env[k]=process.env[k];
-  if(isTest) env.NODE_TEST_CONTEXT='child-v8';
+  const testKey=isTest?crypto.randomBytes(32).toString('hex'):'';
+  let launchArgs: string[]=args;
+  if(isTest){const preload=path.join(stage,'plugin-test-preload.cjs');fs.writeFileSync(preload,TEST_PRELOAD_SOURCE);env.M3_TEST_KEY=testKey;env.M3_TEST_RUN_ID=path.basename(folder);launchArgs=['--require',preload,...args];}
   const cancel=()=>{ if(!fs.existsSync(receipt+'.cancel')) fs.writeFileSync(receipt+'.cancel','cancel'); };
   try {
-    const child=spawn(nativeLauncher,[stage,receipt,'1',...args],{stdio:['ignore',out,err],env,windowsHide:true,shell:false});
+    const child=spawn(nativeLauncher,[stage,receipt,'1',...launchArgs],{stdio:['ignore',out,err],env,windowsHide:true,shell:false});
     const timer=setInterval(()=>{
       if(Date.now()>=deadline) {timedOut=true;cancel();}
       if(signal.aborted) cancel();
@@ -54,15 +74,22 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
   const sandbox=fs.existsSync(receipt)?JSON.parse(fs.readFileSync(receipt,'utf8')):null;
   const exitCode:number|null=sandbox?.exitCode??null;
   const output=fs.readFileSync(stdout);
-  const counts=isTest?testEvents(output,path.join(folder,'events.jsonl')):{passed:0,failed:0,skipped:0,valid:true};
+  const stderrOutput=fs.readFileSync(stderr);
+  const assertionReceipt=isTest?readAssertionReceipt(stderrOutput,testKey):null;
+  const assertionReceiptMatches=Boolean(assertionReceipt?.valid && assertionReceipt.payload && assertionReceipt.payload.runId===path.basename(folder) && assertionReceipt.payload.exitCode===exitCode && assertionReceipt.payload.tests>0 && assertionReceipt.payload.assertions>0);
+  const counts=isTest
+    ? {passed: assertionReceiptMatches && exitCode===0 ? assertionReceipt!.payload!.tests : 0, failed: assertionReceiptMatches && exitCode!==0 ? 1 : 0, skipped:0, valid: assertionReceiptMatches}
+    : {passed:0,failed:0,skipped:0,valid:true};
   let status:Status='UNKNOWN';
   if(timedOut) status='TIMEOUT';
   else if(exitCode!==null && helperExit===exitCode && !problem && !signal.aborted) {
-    if(exitCode!==0 || counts.failed) status='FAIL';
+    if(isTest && !assertionReceiptMatches) status='UNKNOWN';
+    else if(exitCode!==0 || counts.failed) status='FAIL';
     else if(counts.valid) status='PASS';
   }
-  const result={status, evidenceSource:isTest?'NODE_TEST_EVENTS':'COMPILER_EXIT_CODE',command,startedAt,endedAt:Date.now(),exitCode,helperExit,sandbox,...counts,problem,
-    stdoutSha256:sha256(output),stderrSha256:sha256(fs.readFileSync(stderr))};
+  if(isTest && !assertionReceiptMatches) problem ||= assertionReceipt?.reason || 'TEST_RECEIPT_INVALID';
+  const result={status, evidenceSource:isTest?'SIGNED_ASSERTION_RECEIPT':'COMPILER_EXIT_CODE',command,startedAt,endedAt:Date.now(),exitCode,helperExit,sandbox,...counts,problem,receipt,
+    stdoutSha256:sha256(output),stderrSha256:sha256(stderrOutput)};
   fs.writeFileSync(path.join(folder,'result.json'),JSON.stringify(result,null,2),{flag:'wx'});
   return result;
 }
