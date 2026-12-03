@@ -3,13 +3,15 @@
                   "legacy":  "437/437",
                   "multi3":  "68/68"
               },
-    "assignments":  {
-                        "confirm":  "TESTED",
-                        "execute":  "TESTED_HTTP",
-                        "list":  "IMPLEMENTED",
-                        "suggest":  "TESTED"
-                    },
-    "head":  "89487d1c09d72e5bf813c29fd1e28ed53f1f0af1",
+    "plugin":  {
+                   "execute":  "TESTED_HTTP",
+                   "fees":  "IMPLEMENTED",
+                   "confirm":  "TESTED",
+                   "ui":  "IMPLEMENTED",
+                   "candidate":  "TESTED",
+                   "revoke":  "IMPLEMENTED"
+               },
+    "head":  "0b16c00a26bd1924a806037c15863bd9ae849206",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
