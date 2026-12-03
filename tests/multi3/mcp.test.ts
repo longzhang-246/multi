@@ -15,8 +15,8 @@ async function main() {
       const request = JSON.parse(body);
       res.setHeader('content-type', 'application/json');
       if (request.method === 'initialize') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } } })); return; }
-      if (request.params.name === 'slow') { setTimeout(() => res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { slow: true } })), 2000); return; }
-      res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { echo: request.params.arguments.value } }));
+      if (request.params?.name === 'slow') { setTimeout(() => res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { slow: true } })), 2000); return; }
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { echo: request.params?.arguments?.value } }));
     });
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));

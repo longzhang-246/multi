@@ -31,6 +31,7 @@ export class McpRegistry {
       if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
       const body = await response.json() as any;
       if (body.error) throw new Error(`MCP_ERROR:${body.error.message || 'initialize'}`);
+      try { await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) }); } catch { /* notification is best-effort */ }
       return body.result;
     } catch (error) { throw new Error(controller.signal.aborted ? 'MCP_TIMEOUT' : (error as Error).message); }
     finally { clearTimeout(timer); }
