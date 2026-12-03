@@ -168,9 +168,11 @@ export class ReviewService {
     const agent = this.db.prepare('SELECT * FROM agents WHERE id=?').get(reviewerAgentId) as any;
     if (!agent || agent.exam_status !== 'PASSED') throw new Error('REVIEWER_NOT_QUALIFIED');
     if (!new AgentProfileService(this.db, this.audit).can(reviewerAgentId, 'review.execute')) throw new Error('REVIEWER_PERMISSION_MISSING');
+    const run = this.db.prepare("SELECT id FROM task_runs WHERE task_id=? AND status='COMPLETED' ORDER BY started_at DESC LIMIT 1").get(taskId) as any;
+    if (!run) throw new Error('REVIEW_RUN_NOT_COMPLETED');
     const assignmentId = crypto.randomUUID();
-    this.db.prepare('INSERT INTO reviewer_assignments (id,plan_version_id,task_id,reviewer_agent_id,status) VALUES (?,?,?,?,?)')
-      .run(assignmentId, planVersionId, taskId, reviewerAgentId, 'ASSIGNED');
+    this.db.prepare('INSERT INTO reviewer_assignments (id,plan_version_id,task_id,reviewer_agent_id,status,task_run_id) VALUES (?,?,?,?,?,?)')
+      .run(assignmentId, planVersionId, taskId, reviewerAgentId, 'ASSIGNED', run.id);
     recordObjectState(this.db, 'Review', assignmentId, 'ASSIGNED');
   }
 
@@ -196,9 +198,13 @@ export class ReviewService {
     transaction(this.db, () => {
       const run = this.db.prepare('SELECT * FROM task_runs WHERE id=?').get(taskRunId) as any;
       if (!run) throw new Error('RUN_NOT_FOUND');
+      if (run.status !== 'COMPLETED') throw new Error('REVIEW_RUN_NOT_COMPLETED');
       if (run.developer_agent_id === reviewerAgentId) throw new Error('SELF_REVIEW_FORBIDDEN');
       let assignment = this.db.prepare("SELECT * FROM reviewer_assignments WHERE task_id=? AND reviewer_agent_id=? AND status IN ('ASSIGNED','IN_PROGRESS') ORDER BY rowid DESC LIMIT 1").get(run.task_id, reviewerAgentId) as any;
       if (!assignment) throw new Error('REVIEW_ASSIGNMENT_REQUIRED');
+      if (assignment.task_run_id !== taskRunId) throw new Error('REVIEW_RUN_MISMATCH');
+      const taskPlan = this.db.prepare('SELECT plan_version_id FROM plan_tasks WHERE id=?').get(run.task_id) as any;
+      if (!taskPlan || taskPlan.plan_version_id !== assignment.plan_version_id) throw new Error('REVIEW_PLAN_MISMATCH');
       if (assignment.status === 'ASSIGNED') {
         transitionRow(this.db, 'Review', 'reviewer_assignments', assignment.id, 'ASSIGNED', 'IN_PROGRESS');
         assignment = { ...assignment, status: 'IN_PROGRESS' };

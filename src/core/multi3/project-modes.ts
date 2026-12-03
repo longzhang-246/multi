@@ -2,18 +2,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { Multi3Db, now } from './db';
+import { canonicalJson, Multi3Db, now } from './db';
+import { ApprovalCenter } from './approvals';
 
 export type ProjectMode = 'new' | 'continue' | 'analyze' | 'modify';
 
+export function projectModificationHash(projectId: string, rootPath: string, baselineHash: string, allowedPaths: string[]): string {
+  const root = fs.existsSync(rootPath) ? fs.realpathSync(rootPath) : path.resolve(rootPath);
+  return crypto.createHash('sha256').update(canonicalJson({
+    projectId,
+    rootPath: root,
+    baselineHash,
+    allowedPaths: [...new Set(allowedPaths.map(item => normalizeAllowed(item)))].sort(),
+    purpose: 'PROJECT_MODIFICATION'
+  })).digest('hex');
+}
+
+function normalizeAllowed(value: string): string {
+  const normalized = String(value || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+  if (!normalized || path.isAbsolute(normalized) || normalized.split('/').includes('..')) throw new Error('PROJECT_PATH_INVALID');
+  return normalized;
+}
+
 export class ProjectModeService {
-  constructor(private readonly db: Multi3Db) {}
+  constructor(private readonly db: Multi3Db, private readonly approvals?: ApprovalCenter) {}
 
   get(projectId: string): { projectId: string; mode: ProjectMode; baseline: any; approvalId: string | null } {
     const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
     if (!project) throw new Error('PROJECT_NOT_FOUND');
     const row = this.db.prepare('SELECT * FROM project_modes WHERE project_id=?').get(projectId) as any;
-    if (!row) return { projectId, mode: 'new', baseline: null, approvalId: null };
+    if (!row) return { projectId, mode: 'analyze', baseline: null, approvalId: null };
     return { projectId, mode: row.mode, baseline: JSON.parse(row.baseline_json), approvalId: row.approval_id };
   }
 
@@ -21,9 +39,19 @@ export class ProjectModeService {
     if (!['new', 'continue', 'analyze', 'modify'].includes(mode)) throw new Error('PROJECT_MODE_INVALID');
     const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
     if (!project) throw new Error('PROJECT_NOT_FOUND');
-    if (mode === 'modify' && !options.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
-    const baseline = { ...this.baseline(project.root_path), allowedPaths: options.allowedPaths || [] } as any;
-    if (mode === 'modify') { const backupPath = path.join(os.tmpdir(), 'm3-project-backup', `${projectId}-${Date.now()}`); fs.mkdirSync(backupPath, { recursive: true }); fs.cpSync(project.root_path, backupPath, { recursive: true }); baseline.backupPath = backupPath; }
+    const root = fs.realpathSync(project.root_path);
+    const allowedPaths = [...new Set((options.allowedPaths || []).map(normalizeAllowed))].sort();
+    const baseline = { ...this.baseline(root), allowedPaths } as any;
+    if (mode === 'modify') {
+      if (!options.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
+      if (!this.approvals) throw new Error('PROJECT_APPROVAL_CENTER_REQUIRED');
+      const targetHash = projectModificationHash(projectId, root, baseline.hash, allowedPaths);
+      this.approvals.consume(options.approvalId, { targetType: 'PROJECT_MODIFY', targetId: projectId, targetHash, purpose: 'PROJECT_MODIFICATION' });
+      const backupPath = path.join(os.tmpdir(), 'm3-project-backup', `${projectId}-${Date.now()}`);
+      fs.mkdirSync(backupPath, { recursive: true }); fs.cpSync(root, backupPath, { recursive: true });
+      baseline.backupPath = backupPath;
+      baseline.approval = { approvalId: options.approvalId, targetHash, allowedPaths, rootPath: root };
+    }
     this.db.prepare("INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET mode=excluded.mode,baseline_json=excluded.baseline_json,approval_id=excluded.approval_id,updated_at=excluded.updated_at")
       .run(projectId, mode, JSON.stringify(baseline), options.approvalId || null, now());
     return { projectId, mode, baseline, approvalId: options.approvalId || null };
@@ -31,11 +59,26 @@ export class ProjectModeService {
 
   assertWritable(projectId: string, relativePath?: string): void {
     const current = this.get(projectId);
-    if (current.mode !== 'modify' && current.mode !== 'new' && current.mode !== 'continue') throw new Error(`PROJECT_READ_ONLY:${current.mode}`);
-    if (current.mode === 'modify' && !current.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
-    if (relativePath && current.baseline?.allowedPaths?.length) {
-      const normalized = relativePath.replace(/\\/g, '/');
-      if (!current.baseline.allowedPaths.some((allowed: string) => normalized === allowed || normalized.startsWith(allowed.replace(/\/$/, '') + '/'))) throw new Error('PROJECT_PATH_OUT_OF_SCOPE');
+    if (current.mode !== 'new' && current.mode !== 'modify') throw new Error(`PROJECT_READ_ONLY:${current.mode}`);
+    if (current.mode === 'new') return;
+    const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    if (!this.approvals) throw new Error('PROJECT_APPROVAL_CENTER_REQUIRED');
+    const approval = current.baseline?.approval;
+    if (!approval?.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
+    const root = fs.realpathSync(project.root_path);
+    const allowedPaths: string[] = (approval.allowedPaths || current.baseline?.allowedPaths || []).map(normalizeAllowed).sort();
+    if (approval.rootPath !== root) throw new Error('PROJECT_APPROVAL_ROOT_MISMATCH');
+    const currentBaseline = this.baseline(root);
+    const targetHash = projectModificationHash(projectId, root, currentBaseline.hash, allowedPaths);
+    if (targetHash !== approval.targetHash) throw new Error('PROJECT_BASELINE_DRIFT');
+    this.approvals.verify(approval.approvalId, { targetType: 'PROJECT_MODIFY', targetId: projectId, targetHash, purpose: 'PROJECT_MODIFICATION' });
+    if (relativePath) {
+      const normalized = normalizeAllowed(relativePath);
+      if (!allowedPaths.some((allowed: string) => normalized === allowed || normalized.startsWith(allowed + '/'))) throw new Error('PROJECT_PATH_OUT_OF_SCOPE');
+      const parent = path.dirname(path.resolve(root, normalized));
+      const realParent = fs.existsSync(parent) ? fs.realpathSync(parent) : root;
+      if (realParent !== root && !realParent.startsWith(root + path.sep)) throw new Error('PROJECT_REALPATH_ESCAPE');
     }
   }
 
@@ -60,11 +103,11 @@ export class ProjectModeService {
     if (!allowed.length) throw new Error('PROJECT_ROLLBACK_SCOPE_REQUIRED');
     const restored: string[] = [];
     for (const relative of allowed) {
-      if (path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..')) throw new Error('PROJECT_PATH_INVALID');
-      const source = path.join(backupPath, relative); const target = path.join(root, relative);
+      const normalized = normalizeAllowed(relative);
+      const source = path.join(backupPath, normalized); const target = path.join(root, normalized);
       fs.rmSync(target, { recursive: true, force: true });
       if (fs.existsSync(source)) fs.cpSync(source, target, { recursive: true });
-      restored.push(relative);
+      restored.push(normalized);
     }
     return { restored };
   }

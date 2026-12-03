@@ -7,6 +7,7 @@ import { AgentProfileService } from './agent-profiles';
 import { ApprovalCenter } from './approvals';
 import { BudgetService } from './budget';
 import { ProjectService } from './projects';
+import { ProjectModeService } from './project-modes';
 import { catalog, descriptor, requiredPermission } from './plugin-catalog';
 import { AgentPluginExamService } from './agent-plugin-exams';
 import { PluginExamService } from './plugin-exams';
@@ -19,11 +20,13 @@ export class PluginGate {
   private exams:PluginExamService;
   private joint:AgentPluginExamService;
   private budget:BudgetService;
+  private modes:ProjectModeService;
   private store?:ReturnType<typeof privateStore>;
   constructor(private db:Multi3Db,private audit:AuditLog) {
     this.profiles=new AgentProfileService(db,audit);
     this.exams=new PluginExamService(db);this.joint=new AgentPluginExamService(db);
     this.budget=new BudgetService(db,audit);
+    this.modes=new ProjectModeService(db,new ApprovalCenter(db,audit));
   }
   private dirs() { return this.store??=privateStore(this.db.name); }
   // Control-plane methods are exposed only through the authenticated admin route.
@@ -37,10 +40,18 @@ export class PluginGate {
     });
   }
   private project(projectId:string) {
-    const p=this.db.prepare("SELECT r.directory,p.root_path FROM plugin_roots r JOIN projects p ON r.project_id=p.id JOIN project_meta m ON m.project_id=p.id WHERE p.id=? AND m.status='ACTIVE'").get(projectId);
-    if(!p || p.directory!==p.root_path || path.dirname(p.directory)!==this.dirs().pool ||
-       fs.realpathSync.native(p.directory)!==p.directory) throw new Error('PLUGIN_PROJECT_DENIED');
-    return p.directory as string;
+    const p=this.db.prepare("SELECT r.directory,p.root_path,m.status FROM projects p JOIN project_meta m ON m.project_id=p.id LEFT JOIN plugin_roots r ON r.project_id=p.id WHERE p.id=? AND m.status='ACTIVE'").get(projectId) as any;
+    if(!p) throw new Error('PLUGIN_PROJECT_DENIED');
+    const root=fs.realpathSync.native(p.root_path);
+    if(p.directory){
+      if(p.directory!==p.root_path || path.dirname(p.directory)!==this.dirs().pool || fs.realpathSync.native(p.directory)!==p.directory) throw new Error('PLUGIN_PROJECT_DENIED');
+    }
+    return root;
+  }
+  private mutating(id:string,q:any):boolean {
+    if(id==='file-tool') return ['create','write','delete'].includes(q.op);
+    if(id==='git-tool') return ['add','commit'].includes(q.op);
+    return false;
   }
   issueSession(projectId:string,agentId:string,taskRunId?:string) {
     this.project(projectId);
@@ -88,6 +99,11 @@ export class PluginGate {
     const perm=requiredPermission(id,q.op);
     if(!JSON.parse(ctx.exam.permissions_json).includes(perm) || !this.profiles.can(ctx.s.agent_id,perm)) throw new Error('PLUGIN_PERMISSION_DENIED');
     const root=this.project(projectId);
+    if(this.mutating(id,q)) {
+      const paths=Array.isArray(q.files)?q.files:(q.path?[q.path]:[]);
+      if(paths.length) for(const item of paths) this.modes.assertWritable(projectId,String(item));
+      else this.modes.assertWritable(projectId);
+    }
     if(ctx.manifest.cost && (ctx.manifest.cost.currency!=='USD' || !Number.isFinite(ctx.manifest.cost.perCall) || ctx.manifest.cost.perCall<0)) throw new Error('PLUGIN_PRICE_INVALID');
     const generation=this.db.prepare('SELECT generation FROM plugin_epochs WHERE plugin_id=?').get(id)?.generation??0;
     return {...ctx,perm,root,generation,api};

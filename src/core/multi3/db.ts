@@ -23,6 +23,8 @@ export function openMulti3Db(file: string): Multi3Db {
         }
       }
       db.exec(M3_SCHEMA);
+      const assignmentColumns = db.prepare('PRAGMA table_info(reviewer_assignments)').all() as any[];
+      if (!assignmentColumns.some(column => column.name === 'task_run_id')) db.exec('ALTER TABLE reviewer_assignments ADD COLUMN task_run_id TEXT REFERENCES task_runs(id)');
     }).immediate();
     db.pragma('journal_mode = WAL');
     return db;

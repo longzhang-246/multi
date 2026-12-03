@@ -16,6 +16,7 @@ export class ProjectService {
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO projects (id,name,root_path,created_at) VALUES (?,?,?,?)').run(id, name.trim(), rootPath, now());
       this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?)').run(id, description, 'ACTIVE', now());
+      this.db.prepare('INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?)').run(id, 'new', '{}', null, now());
       this.audit.append({ projectId: id, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PROJECT_CREATED', targetType: 'PROJECT', targetId: id, result: 'OK' });
     });
     return id;

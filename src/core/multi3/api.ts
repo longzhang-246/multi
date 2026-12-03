@@ -318,21 +318,21 @@ export class Multi3Api {
       const projectRollback = /^\/api\/v3\/projects\/([^/]+)\/rollback$/.exec(pathname);
       if (method === 'POST' && projectRollback) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
-        try { return { status: 200, body: new ProjectModeService(this.ctx.db).rollback(decodeURIComponent(projectRollback[1])) }; }
+        try { return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).rollback(decodeURIComponent(projectRollback[1])) }; }
         catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
       }
       const projectBaseline = /^\/api\/v3\/projects\/([^/]+)\/baseline\/verify$/.exec(pathname);
       if (method === 'GET' && projectBaseline) {
-        try { return { status: 200, body: new ProjectModeService(this.ctx.db).verifyBaseline(decodeURIComponent(projectBaseline[1])) }; }
+        try { return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).verifyBaseline(decodeURIComponent(projectBaseline[1])) }; }
         catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
       }
       const projectMode = /^\/api\/v3\/projects\/([^/]+)\/mode$/.exec(pathname);
       if (projectMode) {
         const projectId = decodeURIComponent(projectMode[1]);
-        if (method === 'GET') return { status: 200, body: new ProjectModeService(this.ctx.db).get(projectId) };
+        if (method === 'GET') return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).get(projectId) };
         if (method === 'PATCH') {
           if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
-          return { status: 200, body: new ProjectModeService(this.ctx.db).set(projectId, String(req.body?.mode || '') as any, { approvalId: req.body?.approvalId ? String(req.body.approvalId) : undefined, actor: req.actor.id }) };
+          return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).set(projectId, String(req.body?.mode || '') as any, { approvalId: req.body?.approvalId ? String(req.body.approvalId) : undefined, actor: req.actor.id }) };
         }
       }
       if (method === 'GET' && pathname === '/api/v3/plugins/cost') {

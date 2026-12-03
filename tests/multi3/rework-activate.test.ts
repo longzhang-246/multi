@@ -38,7 +38,7 @@ async function main() {
   const task = ctx.db.prepare("SELECT id FROM plan_tasks WHERE plan_version_id=?").get(proposed.planVersionId) as any;
   const cred = new ExamService(ctx.db, ctx.audit).record('rev', 'reviewer', ExamService.PASS_ANSWERS , { provider: 'scripted', model: 'fixture', modelVersion: '1' }).credentialId!;
   new AgentProfileService(ctx.db, ctx.audit).save({ agentId: 'rev', credentialId: cred });
-  ctx.db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES ('run',?,1,'RUNNING','dev',1,'rework-run',?)").run(task.id, Date.now());
+  ctx.db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES ('run',?,1,'COMPLETED','dev',1,'rework-run',?)").run(task.id, Date.now());
   ctx.reviews.assign(proposed.planVersionId, task.id, 'rev');
   ctx.reviews.submit('run', 'rev', 'CHANGES_REQUESTED', [{ message: 'fix the bug' }]);
   const rework = ctx.db.prepare("SELECT id FROM rework_requests WHERE status='OPEN'").get() as any;

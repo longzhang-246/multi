@@ -1,40 +1,73 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { openMulti3Db } from '../../src/core/multi3/db';
-import { ProjectModeService } from '../../src/core/multi3/project-modes';
+import { ApprovalCenter } from '../../src/core/multi3/approvals';
+import { AuditLog } from '../../src/core/multi3/audit';
+import { canonicalJson, openMulti3Db } from '../../src/core/multi3/db';
+import { projectModificationHash, ProjectModeService } from '../../src/core/multi3/project-modes';
 
 async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-mode-'));
-  const projectRoot = path.join(root, 'project'); fs.mkdirSync(projectRoot); fs.mkdirSync(path.join(projectRoot, 'src')); fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'original');
-  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'existing');
+  const projectRoot = path.join(root, 'project'); fs.mkdirSync(projectRoot);
+  fs.mkdirSync(path.join(projectRoot, 'src')); fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'original');
+  fs.writeFileSync(path.join(projectRoot, 'keep.txt'), 'outside');
   const db = openMulti3Db(path.join(root, 'db.sqlite'));
+  const audit = new AuditLog(db, path.join(root, 'audit.anchor.jsonl'));
+  const approvals = new ApprovalCenter(db, audit);
   db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', projectRoot, Date.now());
-  const modes = new ProjectModeService(db);
-  assert.equal(modes.get('p').mode, 'new');
-  const analyzed = modes.set('p', 'analyze');
-  assert.equal(analyzed.baseline.fileCount, 2); assert.equal(analyzed.baseline.hash.length, 64);
+  db.prepare("INSERT INTO project_meta (project_id,description,status,updated_at) VALUES ('p','', 'ACTIVE', ?)").run(Date.now());
+  const keys = crypto.generateKeyPairSync('ed25519');
+  db.prepare("INSERT INTO boss_identities VALUES ('boss',?,'ACTIVE',?)").run(keys.publicKey.export({ type: 'spki', format: 'pem' }).toString(), Date.now());
+  db.prepare("INSERT INTO boss_sessions VALUES ('session','boss',?,NULL)").run(Date.now() + 600000);
+  const modes = new ProjectModeService(db, approvals);
+
+  assert.equal(modes.get('p').mode, 'analyze');
   assert.throws(() => modes.assertWritable('p'), /PROJECT_READ_ONLY/);
+  const analyzed = modes.set('p', 'analyze');
+  assert.equal(analyzed.baseline.fileCount, 2);
   assert.throws(() => modes.set('p', 'modify'), /PROJECT_MODIFY_APPROVAL_REQUIRED/);
-  assert.equal(modes.verifyBaseline('p').ok, true);
-  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'drifted');
-  assert.throws(() => modes.verifyBaseline('p'), /PROJECT_BASELINE_DRIFT/);
-  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'existing');
-  const modified = modes.set('p', 'modify', { approvalId: 'ap-1', allowedPaths: ['src'] });
-  assert.equal(modified.approvalId, 'ap-1');
-  modes.assertWritable('p');
+  assert.throws(() => modes.set('p', 'bad' as any), /PROJECT_MODE_INVALID/);
+
+  const approve = (allowedPaths: string[], options: { approvalId?: string; expiresAt?: number; targetHash?: string } = {}) => {
+    const approvalId = options.approvalId || crypto.randomUUID();
+    const targetHash = options.targetHash || projectModificationHash('p', fs.realpathSync(projectRoot), analyzed.baseline.hash, allowedPaths);
+    const payload = {
+      approvalId, bossId: 'boss', sessionId: 'session', targetType: 'PROJECT_MODIFY', targetId: 'p',
+      targetHash, purpose: 'PROJECT_MODIFICATION', decision: 'APPROVED' as const, nonce: crypto.randomUUID(),
+      issuedAt: Date.now(), expiresAt: options.expiresAt ?? Date.now() + 60000
+    };
+    approvals.create({ ...payload, signature: crypto.sign(null, Buffer.from(canonicalJson(payload)), keys.privateKey).toString('base64') });
+    return { approvalId, targetHash };
+  };
+
+  const forged = approve(['src']);
+  db.prepare('UPDATE boss_approvals SET signature=? WHERE approval_id=?').run('00'.repeat(64), forged.approvalId);
+  assert.throws(() => modes.set('p', 'modify', { approvalId: forged.approvalId, allowedPaths: ['src'] }), /SIGNATURE_INVALID/);
+
+  const expired = approve(['src'], { expiresAt: Date.now() - 1 });
+  assert.throws(() => modes.set('p', 'modify', { approvalId: expired.approvalId, allowedPaths: ['src'] }), /APPROVAL_EXPIRED/);
+
+  const wrongTarget = approve(['src'], { targetHash: '00'.repeat(32) });
+  assert.throws(() => modes.set('p', 'modify', { approvalId: wrongTarget.approvalId, allowedPaths: ['src'] }), /APPROVAL_BINDING_MISMATCH/);
+
+  const approved = approve(['src']);
+  const modified = modes.set('p', 'modify', { approvalId: approved.approvalId, allowedPaths: ['src'] });
+  assert.equal(modified.approvalId, approved.approvalId);
+  modes.assertWritable('p', 'src/a.ts');
+  assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
+  assert.throws(() => modes.assertWritable('p', '../outside'), /PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);
+  assert.throws(() => modes.set('p', 'modify', { approvalId: approved.approvalId, allowedPaths: ['src'] }), /APPROVAL_CONSUMED/);
+
   fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'changed by agent');
-  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'changed by agent');
-  fs.writeFileSync(path.join(projectRoot, 'keep.txt'), 'outside scope');
+  fs.writeFileSync(path.join(projectRoot, 'keep.txt'), 'outside changed');
+  assert.throws(() => modes.assertWritable('p', 'src/a.ts'), /PROJECT_BASELINE_DRIFT/);
   const rollback = modes.rollback('p');
   assert.deepEqual(rollback.restored, ['src']);
   assert.equal(fs.readFileSync(path.join(projectRoot, 'src', 'a.ts'), 'utf8'), 'original');
-  assert.equal(fs.readFileSync(path.join(projectRoot, 'a.txt'), 'utf8'), 'changed by agent');
-  modes.assertWritable('p', 'src/a.ts');
-  assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
-  assert.throws(() => modes.set('p', 'bad' as any), /PROJECT_MODE_INVALID/);
-  console.log(JSON.stringify({ ok: true, defaultMode: 'new', analyzedFiles: analyzed.baseline.fileCount, modifyRequiresApproval: true }, null, 2));
-  db.close();
+  assert.equal(fs.readFileSync(path.join(projectRoot, 'keep.txt'), 'utf8'), 'outside changed');
+
+  console.log(JSON.stringify({ ok: true, defaultMode: 'analyze', forgedRejected: true, expiredRejected: true, replayRejected: true, scopeRejected: true, driftRejected: true, rollbackScoped: true }, null, 2));
 }
 main().catch(error => { console.error(error); process.exit(1); });
