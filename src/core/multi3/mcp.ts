@@ -20,6 +20,24 @@ export class McpRegistry {
     if (result.changes !== 1) throw new Error('MCP_SERVER_NOT_FOUND');
   }
 
+  async discover(serverId: string, timeoutMs = 5000): Promise<any[]> {
+    const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
+    if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
+    if (!server.enabled) throw new Error('MCP_SERVER_DISABLED');
+    if (!this.health(serverId).session) await this.initialize(serverId, timeoutMs);
+    const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), Math.max(100, timeoutMs));
+    try {
+      const response = await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method: 'tools/list', params: {} }) });
+      if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
+      const body = await response.json() as any;
+      if (body.error) throw new Error(`MCP_ERROR:${body.error.message || 'tools/list'}`);
+      const tools = Array.isArray(body.result?.tools) ? body.result.tools : [];
+      this.db.prepare('UPDATE mcp_servers SET tools_json=? WHERE id=?').run(JSON.stringify(tools), serverId);
+      return tools;
+    } catch (error) { throw new Error(controller.signal.aborted ? 'MCP_TIMEOUT' : (error as Error).message); }
+    finally { clearTimeout(timer); }
+  }
+
   async initialize(serverId: string, timeoutMs = 5000): Promise<any> {
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
