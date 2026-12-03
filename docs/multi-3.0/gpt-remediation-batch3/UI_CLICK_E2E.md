@@ -84,3 +84,12 @@ SHA-256 与页面显示比对通过
 - 增加 X-Content-SHA256。
 - 路径穿越返回 404。
 - resultsDownloadClicked=true。
+
+## 2026-12-03 需求冻结点击
+
+- 选中需求列表项。
+- 真实 Ed25519 BOSS 审批签名。
+- 页面填冻结版本/JSON/审批 ID，点击冻结。
+- SQLite requirement_versions.status=FROZEN。
+- state_registry Requirement=FROZEN。
+- requirementFrozen=true。

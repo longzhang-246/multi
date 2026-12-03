@@ -13,7 +13,9 @@ const { openMulti3Db } = require('../../dist/src/core/multi3/db');
 const { AuditLog } = require('../../dist/src/core/multi3/audit');
 const { ExamService } = require('../../dist/src/core/multi3/governance');
 const { AgentProfileService } = require('../../dist/src/core/multi3/agent-profiles');
-const { sha256 } = require('../../dist/src/core/multi3/db');
+const crypto = require('node:crypto');
+const { sha256, canonicalJson } = require('../../dist/src/core/multi3/db');
+const { ApprovalCenter } = require('../../dist/src/core/multi3/approvals');
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 9333;
@@ -140,6 +142,27 @@ async function main() {
     return 'clicked';
   })()`);
   await sleep(1200);
+  const requirementSelected = await evaluate(`(() => { const item = document.querySelector('#list .item'); if (!item) return 'no-item'; item.click(); return item.dataset.id; })()`);
+  await sleep(800);
+  const freezeDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const freezeContent = { goal: 'UI frozen goal' };
+  const freezeHash = sha256(canonicalJson(freezeContent));
+  const keys = crypto.generateKeyPairSync('ed25519');
+  const publicKey = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  freezeDb.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-boss',?,'ACTIVE',?)").run(publicKey, Date.now());
+  freezeDb.prepare("INSERT OR IGNORE INTO boss_sessions VALUES ('ui-session','ui-boss',?,NULL)").run(Date.now() + 120000);
+  const freezePayload = { approvalId: 'ui-freeze-approval', bossId: 'ui-boss', sessionId: 'ui-session', targetType: 'REQUIREMENT', targetId: 'ui-rv-freeze', targetHash: freezeHash, purpose: 'REQUIREMENT_FREEZE', decision: 'APPROVED', nonce: 'ui-freeze', issuedAt: Date.now(), expiresAt: Date.now() + 120000 };
+  new ApprovalCenter(freezeDb, new AuditLog(freezeDb, path.join(dataDir, 'ui-freeze.anchor.json'))).create({ ...freezePayload, signature: crypto.sign(null, Buffer.from(canonicalJson(freezePayload)), keys.privateKey).toString('base64') });
+  freezeDb.close();
+  const freezeClicked = await evaluate(`(() => {
+    document.getElementById('freezeVersion').value = 'ui-rv-freeze';
+    document.getElementById('freezeContent').value = '{"goal":"UI frozen goal"}';
+    document.getElementById('freezeApproval').value = 'ui-freeze-approval';
+    document.getElementById('freeze').click();
+    return 'freeze-clicked';
+  })()`);
+  await sleep(1200);
+  const freezeError = await evaluate(`document.getElementById('error')?.innerText || ''`);
   await screenshot('click-requirements.png');
   await navigate(`${server.url}/chat.html`);
   const chatClicked = await evaluate(`(() => {
@@ -182,6 +205,8 @@ async function main() {
   const savedSettings = JSON.parse((check.prepare("SELECT value_json FROM runtime_settings WHERE key='runtime'").get() || { value_json: '{}' }).value_json);
   const editedProject = check.prepare('SELECT name FROM projects WHERE id=?').get(projectId);
   const requirement = check.prepare("SELECT COUNT(*) AS n FROM requirements WHERE original_text='UI 真实需求：创建一个小工具'").get();
+  const frozen = check.prepare("SELECT status FROM requirement_versions WHERE id='ui-rv-freeze'").get();
+  const frozenState = check.prepare("SELECT status FROM state_registry WHERE object_type='Requirement' AND object_id='ui-rv-freeze'").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
@@ -197,9 +222,10 @@ async function main() {
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
+    requirementFrozen: requirementSelected !== 'no-item' && freezeClicked === 'freeze-clicked' && frozen?.status === 'FROZEN' && frozenState?.status === 'FROZEN',
   };
   check.close();
-  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
+  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
   fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'multi-3.0', 'gpt-remediation-batch3', 'UI_CLICK_E2E.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   if (!report.ok) process.exit(2);
