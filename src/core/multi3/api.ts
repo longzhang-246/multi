@@ -81,6 +81,12 @@ export class Multi3Api {
         const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
         return { status: 201, body: { ok: true, projectId: id } };
       }
+      const planList = /^\/api\/v3\/projects\/([^/]+)\/plans$/.exec(pathname);
+      if (method === 'GET' && planList) {
+        const projectId = decodeURIComponent(planList[1]);
+        const rows = this.ctx.db.prepare(`SELECT v.id,v.plan_id AS planId,v.version,v.status,v.content_hash AS contentHash,v.created_at AS createdAt,(SELECT COUNT(*) FROM plan_tasks t WHERE t.plan_version_id=v.id) AS taskCount,(SELECT COUNT(*) FROM plan_approvals a WHERE a.plan_version_id=v.id) AS approvalCount FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.created_at DESC`).all(projectId);
+        return { status: 200, body: { projectId, plans: rows } };
+      }
       const planDispatch = /^\/api\/v3\/projects\/([^/]+)\/plans\/([^/]+)\/dispatch$/.exec(pathname);
       if (method === 'POST' && planDispatch) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
