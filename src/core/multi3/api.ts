@@ -207,12 +207,16 @@ export class Multi3Api {
       const reworkPlan = /^\/api\/v3\/rework-requests\/([^/]+)\/plan$/.exec(pathname);
       if (method === 'POST' && reworkPlan) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
-        const rework = this.ctx.db.prepare('SELECT r.*,t.plan_version_id AS planVersionId FROM rework_requests r JOIN plan_tasks t ON t.id=r.task_id WHERE r.id=?').get(decodeURIComponent(reworkPlan[1])) as any;
+        const rework = this.ctx.db.prepare('SELECT r.*,t.plan_version_id AS planVersionId,t.owner_agent_id AS ownerAgentId,t.output_artifacts_json AS outputArtifacts FROM rework_requests r JOIN plan_tasks t ON t.id=r.task_id WHERE r.id=?').get(decodeURIComponent(reworkPlan[1])) as any;
         if (!rework) return { status: 404, body: { error: 'REWORK_NOT_FOUND' } };
         if (rework.status !== 'OPEN') return { status: 409, body: { error: 'REWORK_NOT_OPEN' } };
         const version = this.ctx.db.prepare('SELECT v.snapshot_json,p.id AS planId FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(rework.planVersionId) as any;
         if (!version) return { status: 404, body: { error: 'PLAN_VERSION_NOT_FOUND' } };
-        const proposed = this.ctx.plans.propose(version.planId, JSON.parse(version.snapshot_json));
+        const snapshot = JSON.parse(version.snapshot_json);
+        const findings = JSON.parse(rework.findings_json || '[]');
+        const messages = findings.map((f: any) => String(f.message || f.finding || f)).filter(Boolean);
+        if (messages.length) snapshot.tasks.push({ taskKey: `rework-${Date.now()}`, title: `返工：${messages.join('；').slice(0, 120)}`, ownerAgentId: rework.ownerAgentId, dependsOn: [], acceptance: messages, outputArtifacts: JSON.parse(rework.outputArtifacts || '[]') });
+        const proposed = this.ctx.plans.propose(version.planId, snapshot);
         return { status: 201, body: { ok: true, reworkId: rework.id, planVersionId: proposed.planVersionId, contentHash: proposed.contentHash, status: 'PROPOSED' } };
       }
       const reworkActivate = /^\/api\/v3\/rework-requests\/([^/]+)\/activate$/.exec(pathname);
