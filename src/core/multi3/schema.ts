@@ -574,6 +574,20 @@ CREATE TABLE IF NOT EXISTS plugin_runs (
   ended_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS plugin_exams (
+  id TEXT PRIMARY KEY,
+  plugin_id TEXT NOT NULL REFERENCES plugins(id),
+  plugin_version TEXT NOT NULL,
+  file_hash TEXT NOT NULL,
+  permissions_json TEXT NOT NULL,
+  rules_version TEXT NOT NULL,
+  score REAL NOT NULL,
+  passed INTEGER NOT NULL,
+  evidence_json TEXT NOT NULL,
+  credential TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
