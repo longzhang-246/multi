@@ -19,14 +19,17 @@ const killed = `setTimeout(()=>process.kill(process.pid,'SIGKILL'),50);`;
 const hang = `setInterval(()=>{},1000);`;
 for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'hang.test.js': hang })) write(name, body);
 
-async function run(file: string, timeoutMs = 30000, signal = new AbortController().signal) {
-  return runTests(root, path.join(logs, file.replace(/\W/g, '_') + '-' + Date.now()), { op: 'file', path: file, timeoutMs }, signal);
+async function run(file: string, timeoutMs = 30000, signal = new AbortController().signal, onWorkerPid?: (pid: number) => void) {
+  return runTests(root, path.join(logs, file.replace(/\W/g, '_') + '-' + Date.now()), { op: 'file', path: file, timeoutMs }, signal, onWorkerPid);
 }
 
 async function main() {
   if (process.platform !== 'win32') { console.log(JSON.stringify({ ok: true, skipped: 'WINDOWS_SANDBOX_REQUIRED' })); return; }
-  const pass = await run('real.test.js');
+  let workerPid = 0;
+  const pass = await run('real.test.js', 30000, undefined, pid => { workerPid = pid; });
   assert.equal(pass.status, 'PASS');
+  assert.ok(workerPid > 0);
+  assert.notEqual(workerPid, process.pid);
   assert.equal(pass.passed, 1);
 
   const failed = await run('fail.test.js');

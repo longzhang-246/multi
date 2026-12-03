@@ -47,7 +47,7 @@ function copyTree(source: string, dest: string, skips: string[]) {
   fs.mkdirSync(dest); walk('');
 }
 
-async function launch(stage:string, folder:string, args:string[], isTest:boolean, signal:AbortSignal, deadline:number) {
+async function launch(stage:string, folder:string, args:string[], isTest:boolean, signal:AbortSignal, deadline:number, onWorkerPid?: (pid:number)=>void) {
   fs.mkdirSync(folder);
   const receipt = path.join(folder,'process.json');
   const stdout=path.join(folder,'stdout.raw'), stderr=path.join(folder,'stderr.raw');
@@ -62,6 +62,7 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
   const cancel=()=>{ if(!fs.existsSync(receipt+'.cancel')) fs.writeFileSync(receipt+'.cancel','cancel'); };
   try {
     const child=spawn(nativeLauncher,[stage,receipt,'1',...launchArgs],{stdio:['ignore',out,err],env,windowsHide:true,shell:false});
+    if(isTest && child.pid) onWorkerPid?.(child.pid);
     const timer=setInterval(()=>{
       if(Date.now()>=deadline) {timedOut=true;cancel();}
       if(signal.aborted) cancel();
@@ -112,7 +113,7 @@ export function verifyTestEvidence(folder: string, expected: Awaited<ReturnType<
   }
 }
 
-export async function runTests(root:string,logs:string,q:any,signal:AbortSignal) {
+export async function runTests(root:string,logs:string,q:any,signal:AbortSignal,onWorkerPid?:(pid:number)=>void) {
   const timeout=q.timeoutMs??60000;
   if(!Number.isInteger(timeout)||timeout<100||timeout>300000) throw new Error('TEST_TIMEOUT_RANGE');
   fs.mkdirSync(logs);
@@ -145,7 +146,7 @@ export async function runTests(root:string,logs:string,q:any,signal:AbortSignal)
       if(signal.aborted) throw new Error('PLUGIN_CANCELLED');
       const args=['--preserve-symlinks','--preserve-symlinks-main',q.op==='compile'?file:'./'+file];
       if(q.op==='compile') args.push('--noEmit','--pretty','false','--project','tsconfig.json');
-      const step=await launch(stage,path.join(logs,String(steps.length+1)),args,q.op!=='compile',signal,deadline);
+      const step=await launch(stage,path.join(logs,String(steps.length+1)),args,q.op!=='compile',signal,deadline,onWorkerPid);
       steps.push(step);
       if(step.status==='TIMEOUT') break;
     }

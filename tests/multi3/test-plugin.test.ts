@@ -22,6 +22,9 @@ async function main(){
   const failed=await run('unit'); assert.equal(failed.status,'FAIL');assert.equal(failed.steps[0].exitCode,1);checked('12 actual failing test',failed);
   write('math.test.js',unit+'2));');
   assert.equal((await run('unit')).passed,1);
+  const workerGrant=f.db.prepare("SELECT g.owner_pid FROM plugin_grants g JOIN plugin_runs r ON r.id=g.run_id WHERE r.plugin_id='test-runner' ORDER BY g.rowid DESC LIMIT 1").get() as any;
+  assert.ok(workerGrant?.owner_pid>0);
+  assert.notEqual(workerGrant.owner_pid,process.pid,'test-runner grant owner_pid must be the sandbox worker');
   write('math.integration.test.js',unit+'2));');
   assert.equal((await run('integration')).passed,1);
   assert.equal((await run('full')).passed,2);

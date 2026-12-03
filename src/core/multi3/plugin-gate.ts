@@ -193,7 +193,7 @@ export class PluginGate {
         const poll=setInterval(()=>{try{active();}catch{abort.abort();}},100);
         try{
           const folder=path.join(this.dirs().state,grant.runId);
-          const report=await ctx.api.run(q,req=>runTests(ctx.root,folder,req,abort.signal));
+          const report=await ctx.api.run(q,req=>runTests(ctx.root,folder,req,abort.signal,pid=>{this.db.prepare('UPDATE plugin_grants SET owner_pid=? WHERE run_id=?').run(pid,grant.runId);}));
           verifyTestEvidence(folder,report);
           return transaction(this.db,()=>complete(report));
         }finally{clearInterval(poll);}
