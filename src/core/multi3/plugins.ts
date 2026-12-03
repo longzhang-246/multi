@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Multi3Db, now } from './db';
+import { runPluginProcess } from './plugin-host';
 
 export interface PluginManifest {
   id: string;
@@ -8,6 +9,7 @@ export interface PluginManifest {
   description: string;
   permissions: string[];
   timeoutMs?: number;
+  entry?: string;
   cost?: { currency: string; perCall?: number };
 }
 
@@ -54,6 +56,30 @@ export class PluginRegistry {
 
   list(): any[] { return this.db.prepare('SELECT * FROM plugins ORDER BY id').all(); }
   get(id: string): any | undefined { return this.db.prepare('SELECT * FROM plugins WHERE id=?').get(id) as any; }
+
+  async invokeProcessed(id: string, input: unknown, grantedPermissions: string[] = [], timeoutMs?: number): Promise<unknown> {
+    const plugin = this.get(id);
+    if (!plugin) throw new Error('PLUGIN_NOT_FOUND');
+    if (!plugin.enabled) throw new Error('PLUGIN_DISABLED');
+    const manifest = JSON.parse(plugin.manifest_json);
+    if (!manifest.entry) throw new Error('PLUGIN_ENTRY_REQUIRED');
+    const declared = (this.db.prepare('SELECT permission FROM plugin_permissions WHERE plugin_id=?').all(id) as any[]).map(row => row.permission);
+    const missing = declared.filter((permission: string) => !grantedPermissions.includes(permission));
+    if (missing.length) throw new Error(`PLUGIN_PERMISSION_DENIED:${missing.join(',')}`);
+    const runId = crypto.randomUUID();
+    this.db.prepare('INSERT INTO plugin_runs (id,plugin_id,status,input_json,started_at) VALUES (?,?,?,?,?)').run(runId, id, 'RUNNING', JSON.stringify(input ?? null), now());
+    try {
+      const result = await runPluginProcess(manifest.entry, input, timeoutMs ?? manifest.timeoutMs ?? 5000);
+      if (!result.ok) throw new Error(result.error || 'PLUGIN_FAILED');
+      this.db.prepare("UPDATE plugin_runs SET status='COMPLETED',output_json=?,ended_at=? WHERE id=?").run(JSON.stringify(result.output ?? null), now(), runId);
+      return result.output;
+    } catch (error) {
+      const message = (error as Error).message;
+      const status = message === 'PLUGIN_TIMEOUT' ? 'TIMEOUT' : message === 'PLUGIN_CANCELLED' ? 'CANCELLED' : 'FAILED';
+      this.db.prepare('UPDATE plugin_runs SET status=?,error=?,ended_at=? WHERE id=?').run(status, message, now(), runId);
+      throw error;
+    }
+  }
 
   async invoke(id: string, input: unknown, handler: (input: unknown) => Promise<unknown>, grantedPermissions: string[] = [], timeoutMs?: number): Promise<unknown> {
     const plugin = this.get(id);
