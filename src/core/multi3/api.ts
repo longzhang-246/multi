@@ -188,6 +188,12 @@ export class Multi3Api {
         new PluginRegistry(this.ctx.db).uninstall(decodeURIComponent(pluginUninstall[1]));
         return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginUninstall[1]) } };
       }
+      const pluginCost = /^\/api\/v3\/plugins\/([^/]+)\/cost$/.exec(pathname);
+      if (method === 'GET' && pluginCost) {
+        const id = decodeURIComponent(pluginCost[1]);
+        const row = this.ctx.db.prepare('SELECT COUNT(*) AS calls,COALESCE(SUM(cost_usd),0) AS total FROM plugin_usage WHERE plugin_id=?').get(id) as any;
+        return { status: 200, body: { pluginId: id, calls: row.calls, totalUsd: row.total, source: 'DECLARED_PER_CALL' } };
+      }
       const pluginRuns = /^\/api\/v3\/plugins\/([^/]+)\/runs$/.exec(pathname);
       if (method === 'GET' && pluginRuns) {
         const runs = this.ctx.db.prepare('SELECT id,status,error,started_at AS startedAt,ended_at AS endedAt FROM plugin_runs WHERE plugin_id=? ORDER BY started_at DESC LIMIT 50').all(decodeURIComponent(pluginRuns[1]));

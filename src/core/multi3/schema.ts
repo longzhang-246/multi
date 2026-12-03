@@ -652,6 +652,14 @@ CREATE TABLE IF NOT EXISTS mcp_calls (
   ended_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS plugin_usage (
+  id TEXT PRIMARY KEY,
+  plugin_id TEXT NOT NULL REFERENCES plugins(id),
+  run_id TEXT NOT NULL,
+  cost_usd REAL NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
