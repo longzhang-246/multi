@@ -17,9 +17,11 @@ async function main() {
   assert.equal(analyzed.baseline.fileCount, 1); assert.equal(analyzed.baseline.hash.length, 64);
   assert.throws(() => modes.assertWritable('p'), /PROJECT_READ_ONLY/);
   assert.throws(() => modes.set('p', 'modify'), /PROJECT_MODIFY_APPROVAL_REQUIRED/);
-  const modified = modes.set('p', 'modify', { approvalId: 'ap-1' });
+  const modified = modes.set('p', 'modify', { approvalId: 'ap-1', allowedPaths: ['src'] });
   assert.equal(modified.approvalId, 'ap-1');
   modes.assertWritable('p');
+  modes.assertWritable('p', 'src/a.ts');
+  assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.set('p', 'bad' as any), /PROJECT_MODE_INVALID/);
   console.log(JSON.stringify({ ok: true, defaultMode: 'new', analyzedFiles: analyzed.baseline.fileCount, modifyRequiresApproval: true }, null, 2));
   db.close();

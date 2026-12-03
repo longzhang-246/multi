@@ -16,21 +16,25 @@ export class ProjectModeService {
     return { projectId, mode: row.mode, baseline: JSON.parse(row.baseline_json), approvalId: row.approval_id };
   }
 
-  set(projectId: string, mode: ProjectMode, options: { approvalId?: string; actor?: string } = {}): any {
+  set(projectId: string, mode: ProjectMode, options: { approvalId?: string; actor?: string; allowedPaths?: string[] } = {}): any {
     if (!['new', 'continue', 'analyze', 'modify'].includes(mode)) throw new Error('PROJECT_MODE_INVALID');
     const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
     if (!project) throw new Error('PROJECT_NOT_FOUND');
     if (mode === 'modify' && !options.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
-    const baseline = this.baseline(project.root_path);
+    const baseline = { ...this.baseline(project.root_path), allowedPaths: options.allowedPaths || [] };
     this.db.prepare("INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET mode=excluded.mode,baseline_json=excluded.baseline_json,approval_id=excluded.approval_id,updated_at=excluded.updated_at")
       .run(projectId, mode, JSON.stringify(baseline), options.approvalId || null, now());
     return { projectId, mode, baseline, approvalId: options.approvalId || null };
   }
 
-  assertWritable(projectId: string): void {
+  assertWritable(projectId: string, relativePath?: string): void {
     const current = this.get(projectId);
     if (current.mode !== 'modify' && current.mode !== 'new' && current.mode !== 'continue') throw new Error(`PROJECT_READ_ONLY:${current.mode}`);
     if (current.mode === 'modify' && !current.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
+    if (relativePath && current.baseline?.allowedPaths?.length) {
+      const normalized = relativePath.replace(/\\/g, '/');
+      if (!current.baseline.allowedPaths.some((allowed: string) => normalized === allowed || normalized.startsWith(allowed.replace(/\/$/, '') + '/'))) throw new Error('PROJECT_PATH_OUT_OF_SCOPE');
+    }
   }
 
   private baseline(root: string): { fileCount: number; hash: string } {
