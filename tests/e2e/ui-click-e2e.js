@@ -122,6 +122,7 @@ async function main() {
   db.prepare("INSERT INTO requirement_versions VALUES ('ui-rv','ui-req',1,'h','{}','FROZEN',?)").run(Date.now());
   db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('ui-plan', projectId, 'ui-rv', Date.now());
   db.prepare("INSERT INTO plan_versions VALUES ('ui-pv','ui-plan',1,'h','{}','PROPOSED',?)").run(Date.now());
+  db.prepare("INSERT INTO expected_artifacts (id,plan_version_id,path,required,min_size,sha256) VALUES ('ui-expected','ui-pv','result.txt',1,1,?)").run(sha256('real UI result'));
   db.prepare("INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES ('ui-delivery',?,?,'PASSED','{}')").run(projectId, 'ui-pv');
   db.prepare("INSERT INTO actual_artifacts (id,delivery_id,path,sha256,size,verified_at) VALUES ('ui-art','ui-delivery','result.txt',?,?,?)").run(sha256('real UI result'), Buffer.byteLength('real UI result'), Date.now());
   const deliveryArtifacts = db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all('ui-delivery');
