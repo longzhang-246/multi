@@ -15,7 +15,7 @@ async function main() {
       assert.equal(res.status, 200);
       const html = await res.text();
       assert.ok(html.includes(marker), `${page} missing ${marker}`);
-      if (page === '/settings3.html') { assert.ok(html.includes('/api/settings')); assert.ok(html.includes('Provider / Model')); assert.ok(html.includes('api/settings/providers')); assert.ok(html.includes('addProvider')); assert.ok(html.includes('api/settings/providers')); assert.ok(html.includes('data-test-provider')); assert.ok(html.includes('/api/v3/plugins')); assert.ok(html.includes('插件中心')); }
+      if (page === '/settings3.html') { assert.ok(html.includes('/api/settings')); assert.ok(html.includes('Provider / Model')); assert.ok(html.includes('api/settings/providers')); assert.ok(html.includes('addProvider')); assert.ok(html.includes('api/settings/providers')); assert.ok(html.includes('data-test-provider')); assert.ok(html.includes('/api/v3/plugins')); assert.ok(html.includes('插件中心')); assert.ok(html.includes('/api/v3/plugins')); assert.ok(html.includes('data-plugin-runs')); assert.ok(html.includes('pluginRuns')); }
     }
     const shellRes = await fetch(`${server.url}/ui/shell.js`, { headers: { authorization: `Bearer ${token}` } });
     const shell = await shellRes.text();
