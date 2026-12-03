@@ -223,6 +223,12 @@ export class Multi3Api {
         const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
         return { status: 200, body: { agentId, taskType, candidates } };
       }
+      const projectRollback = /^\/api\/v3\/projects\/([^/]+)\/rollback$/.exec(pathname);
+      if (method === 'POST' && projectRollback) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { return { status: 200, body: new ProjectModeService(this.ctx.db).rollback(decodeURIComponent(projectRollback[1])) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
       const projectBaseline = /^\/api\/v3\/projects\/([^/]+)\/baseline\/verify$/.exec(pathname);
       if (method === 'GET' && projectBaseline) {
         try { return { status: 200, body: new ProjectModeService(this.ctx.db).verifyBaseline(decodeURIComponent(projectBaseline[1])) }; }
