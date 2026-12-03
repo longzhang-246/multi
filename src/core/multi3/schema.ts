@@ -692,6 +692,12 @@ CREATE TABLE IF NOT EXISTS rework_requests (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS rework_plan_versions (
+  rework_id TEXT PRIMARY KEY REFERENCES rework_requests(id),
+  plan_version_id TEXT NOT NULL REFERENCES plan_versions(id),
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

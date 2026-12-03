@@ -215,6 +215,18 @@ export class Multi3Api {
         const proposed = this.ctx.plans.propose(version.planId, JSON.parse(version.snapshot_json));
         return { status: 201, body: { ok: true, reworkId: rework.id, planVersionId: proposed.planVersionId, contentHash: proposed.contentHash, status: 'PROPOSED' } };
       }
+      const reworkActivate = /^\/api\/v3\/rework-requests\/([^/]+)\/activate$/.exec(pathname);
+      if (method === 'POST' && reworkActivate) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        const id = decodeURIComponent(reworkActivate[1]);
+        const mapping = this.ctx.db.prepare('SELECT plan_version_id AS planVersionId FROM rework_plan_versions WHERE rework_id=?').get(id) as any;
+        if (!mapping) return { status: 409, body: { error: 'REWORK_PLAN_REQUIRED' } };
+        this.ctx.plans.approve(mapping.planVersionId, String(req.body.approvalId));
+        this.ctx.plans.activate(mapping.planVersionId);
+        this.ctx.db.prepare("UPDATE rework_requests SET status='CLOSED' WHERE id=?").run(id);
+        return { status: 200, body: { ok: true, reworkId: id, planVersionId: mapping.planVersionId, status: 'ACTIVE' } };
+      }
       const reworkClose = /^\/api\/v3\/rework-requests\/([^/]+)\/close$/.exec(pathname);
       if (method === 'POST' && reworkClose) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
