@@ -7,6 +7,7 @@ import {AgentProfileService} from '../../src/core/multi3/agent-profiles';
 
 async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};await assert.rejects(()=>f.registry.invokeProcessed('file-tool',q,['file.read']),/AUTHORIZATION_REQUIRED/);await assert.rejects(()=>f.registry.invoke('file-tool',q,async()=>true),/AUTHORIZATION_REQUIRED/);const g=f.gate.authorize(f.token,f.projectId,'file-tool',q);await f.gate.consume(f.token,f.projectId,'file-tool',q,g);await assert.rejects(()=>f.gate.consume(f.token,f.projectId,'file-tool',q,g),/GRANT_INVALID/);
   const project=f.projectId;
+  const earlyTask=f.activePlan('dev');
   fs.writeFileSync(path.join(f.base,'.scripted-only'),'fixture');
   const admin='plugin-fixture-admin-token-000000000';
   const app=await startServer({port:0,baseDir:f.base,dataDir:f.base,authToken:admin,scriptedOnly:{payloads:{}}});
@@ -20,7 +21,10 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     assert.equal((await request(execute,f.token,{...q,agentId:'forged'})).status,403);
     const response=await request(execute,f.token,q);
     assert.equal(response.status,200);
-    assert.deepEqual((await response.json() as any).output,{files:[]});    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    assert.deepEqual((await response.json() as any).output,{files:[]});
+    const taskCandidates=await fetch(app.url+'/api/v3/tasks/'+earlyTask+'/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({taskType:'file'})});
+    assert.equal(taskCandidates.status,200);
+    assert.ok((await taskCandidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
     assert.equal(candidates.status,200);
     assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
 
