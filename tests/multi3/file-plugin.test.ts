@@ -8,7 +8,7 @@ import { sha256 } from '../../src/core/multi3/db';
 import { fixture,checked,rejected } from './plugin-fixture';
 
 async function contender(){
-  const c=createMulti3Context(process.argv[3]),gate=new PluginGate(c.db,c.audit);
+  const c=createMulti3Context(process.argv[3],path.join(path.dirname(process.argv[3]),'multi3.audit.anchor.json')),gate=new PluginGate(c.db,c.audit);
   process.send!('ready');
   process.once('message',async({token,project,q})=>{
     try {process.send!({pid:process.pid,...await gate.execute(token,project,'file-tool',q)});}
