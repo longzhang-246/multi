@@ -548,6 +548,32 @@ CREATE TABLE IF NOT EXISTS brain_proposals (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS plugins (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  description TEXT NOT NULL,
+  manifest_json TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  installed_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS plugin_permissions (
+  plugin_id TEXT NOT NULL REFERENCES plugins(id),
+  permission TEXT NOT NULL,
+  PRIMARY KEY(plugin_id, permission)
+);
+CREATE TABLE IF NOT EXISTS plugin_runs (
+  id TEXT PRIMARY KEY,
+  plugin_id TEXT NOT NULL REFERENCES plugins(id),
+  status TEXT NOT NULL,
+  input_json TEXT NOT NULL,
+  output_json TEXT,
+  error TEXT,
+  started_at INTEGER NOT NULL,
+  ended_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
