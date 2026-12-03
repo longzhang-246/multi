@@ -4,14 +4,13 @@
                   "multi3":  "68/68"
               },
     "plugin":  {
+                   "dispatch":  "TESTED",
                    "execute":  "TESTED_HTTP",
-                   "fees":  "IMPLEMENTED",
+                   "budget":  "REVERTED",
                    "confirm":  "TESTED",
-                   "ui":  "IMPLEMENTED",
-                   "candidate":  "TESTED",
-                   "revoke":  "IMPLEMENTED"
+                   "fees":  "IMPLEMENTED_DECLARED"
                },
-    "head":  "0b16c00a26bd1924a806037c15863bd9ae849206",
+    "head":  "39ff7b26db791de7c9eda36488f3b76f608e9538",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
