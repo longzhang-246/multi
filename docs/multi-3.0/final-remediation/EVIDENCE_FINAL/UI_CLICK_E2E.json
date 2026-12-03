@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:59388",
+  "projectId": "b15b59da-2072-478c-8deb-dc545338045e",
+  "verify": {
+    "projectCreated": true,
+    "agents": 2,
+    "profiles": 2,
+    "deliveries": 2,
+    "artifacts": 1,
+    "workbenchShowsProject": true,
+    "teamShowsMembers": true,
+    "resultsShowsFile": true,
+    "deliveryAccepted": true,
+    "resultsDownloadClicked": true,
+    "settingsClicked": true,
+    "pluginUiInstalled": true,
+    "pluginUiExamined": true,
+    "pluginUiDisabled": true,
+    "pluginUiEnabledAgain": true,
+    "pluginUiDisabledAgain": true,
+    "pluginUiRevoked": true,
+    "pluginUiPermissions": true,
+    "pluginUiUninstalled": true,
+    "projectEdited": true,
+    "chatClicked": true,
+    "requirementClicked": true,
+    "requirementFrozen": true,
+    "planApprovedActivated": true,
+    "deliveryVerifiedByClick": true,
+    "memberClaimClicked": true,
+    "memberReviewClicked": true,
+    "changeApproved": true
+  },
+  "debugPreview": {
+    "href": "http://127.0.0.1:59388/api/v3/projects/b15b59da-2072-478c-8deb-dc545338045e/preview/result.txt",
+    "body": "real UI result"
+  },
+  "debugFreeze": "",
+  "debugPlugin": {
+    "clicked": "clicked",
+    "remaining": {
+      "n": 0
+    },
+    "error": ""
+  },
+  "debugAccept": {
+    "clicked": "clicked",
+    "log": [
+      {
+        "url": "/api/v3/deliveries/ui-delivery/accept",
+        "status": 200,
+        "body": "{\"ok\":true,\"deliveryId\":\"ui-delivery\",\"status\":\"DELIVERED\"}"
+      },
+      {
+        "url": "/api/v3/projects/b15b59da-2072-478c-8deb-dc545338045e/results",
+        "status": 200,
+        "body": "{\"results\":[{\"id\":\"ui-delivery\",\"planVersionId\":\"ui-pv\",\"status\":\"DELIVERED\",\"acceptedBy\":\"ui-delivery-boss\",\"acceptedAt"
+      }
+    ]
+  },
+  "screenshots": [
+    "static screenshots are in SCREENSHOTS; CDP click screenshots unavailable"
+  ]
+}

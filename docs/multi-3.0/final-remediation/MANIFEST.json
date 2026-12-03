@@ -1,0 +1,46 @@
+{
+  "schema": "multi3-final-remediation-v2",
+  "codeHead": "c9a660c",
+  "docsCommit": "3cd4951",
+  "tests": {
+    "multi3": "78/78",
+    "full": "413/413",
+    "e2e": "28/28"
+  },
+  "status": {
+    "p001": "TESTED",
+    "p002": "TESTED",
+    "p003": "TESTED",
+    "p101": "PARTIAL",
+    "p102": "PARTIAL",
+    "p103": "TESTED",
+    "p104": "TESTED",
+    "p105": "TESTED",
+    "p106": "TESTED",
+    "p107": "TESTED",
+    "p108": "PARTIAL",
+    "p2OwnerPid": "TESTED",
+    "p2Budget": "TESTED",
+    "p2Usage": "TESTED",
+    "p2Revoke": "TESTED"
+  },
+  "blocked": [
+    "real AI joint exam",
+    "Windows VM install/rollback",
+    "network sandbox explicit denial",
+    "formal 2.2.85 copy migration",
+    "code signing/MSI",
+    "GPT/BOSS acceptance"
+  ],
+  "sourceArchive": {
+    "file": "SOURCE_ARCHIVE.zip",
+    "sha256": "69bebe837c5c0f33d215df857e42526c8bc9ecbe8be0b5ccaa1f9aedd3796166",
+    "commit": "3cd4951",
+    "includesNative": true
+  },
+  "gitBundle": {
+    "file": "Multi3_GIT_HISTORY_c9a660c.bundle",
+    "sha256": "4ff0fbc243f8e8e84180aeff7fcb4aecb5ef42c8a23fff8d8ef17d08a3a686ec",
+    "separate": true
+  }
+}
