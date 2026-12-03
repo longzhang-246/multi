@@ -201,6 +201,16 @@ export class Multi3Api {
         if (result.changes !== 1) return { status: 409, body: { error: 'ASSIGNMENT_NOT_SUGGESTED' } };
         return { status: 200, body: { ok: true, assignmentId: id, status: 'CONFIRMED' } };
       }
+      if (method === 'GET' && pathname === '/api/v3/rework-requests') {
+        return { status: 200, body: { reworkRequests: this.ctx.db.prepare('SELECT id,task_id AS taskId,task_run_id AS taskRunId,review_id AS reviewId,status,created_at AS createdAt FROM rework_requests ORDER BY created_at DESC LIMIT 200').all() } };
+      }
+      const reworkClose = /^\/api\/v3\/rework-requests\/([^/]+)\/close$/.exec(pathname);
+      if (method === 'POST' && reworkClose) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const result = this.ctx.db.prepare("UPDATE rework_requests SET status='CLOSED' WHERE id=? AND status='OPEN'").run(decodeURIComponent(reworkClose[1]));
+        if (result.changes !== 1) return { status: 409, body: { error: 'REWORK_NOT_OPEN' } };
+        return { status: 200, body: { ok: true, status: 'CLOSED' } };
+      }
       const taskClaim = /^\/api\/v3\/tasks\/([^/]+)\/claim$/.exec(pathname);
       if (method === 'POST' && taskClaim) {
         if (!req.body?.owner || !req.body?.idempotencyKey) return { status: 400, body: { error: 'OWNER_AND_IDEMPOTENCY_REQUIRED' } };
