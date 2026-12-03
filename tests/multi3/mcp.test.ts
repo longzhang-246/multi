@@ -14,7 +14,8 @@ async function main() {
     let body = ''; req.on('data', c => body += c); req.on('end', () => {
       const request = JSON.parse(body);
       res.setHeader('content-type', 'application/json');
-      if (request.method === 'tools/list') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { tools: [{name:'echo',permission:'mcp.echo',inputSchema:{type:'object',required:['value'],properties:{value:{type:'number'},mode:{type:'string',enum:['a','b']}}}}, {name:'slow'}] } })); return; }
+      if (request.params?.name === 'badid') { res.end(JSON.stringify({ jsonrpc: '2.0', id: 'wrong', result: {} })); return; }
+      if (request.method === 'tools/list') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { tools: [{name:'echo',permission:'mcp.echo',inputSchema:{type:'object',required:['value'],properties:{value:{type:'number'},mode:{type:'string',enum:['a','b']}}}}, {name:'slow'}, {name:'badid',permission:'mcp.echo'}] } })); return; }
       if (request.method === 'initialize') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } } })); return; }
       if (request.params?.name === 'slow') { setTimeout(() => res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { slow: true } })), 2000); return; }
       res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { echo: request.params?.arguments?.value } }));
@@ -27,7 +28,8 @@ async function main() {
   registry.enable('demo');
   assert.deepEqual(await registry.initialize('demo'), { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } });
   assert.equal((await registry.discover('demo'))[0].name, 'echo');
-  assert.equal(registry.health('demo').tools, 2);
+  assert.equal(registry.health('demo').tools, 3);
+  await assert.rejects(() => registry.call('demo', 'badid', {}, ['mcp.echo']), /MCP_RESPONSE_ID_MISMATCH/);
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, []), /MCP_PERMISSION_DENIED:mcp.echo/);
   await assert.rejects(() => registry.call('demo', 'echo', {}, ['mcp.echo']), /MCP_INVALID_ARGUMENTS:value/);
   await assert.rejects(() => registry.call('demo', 'echo', { value: '42' }, ['mcp.echo']), /MCP_ARGUMENT_TYPE:value:number/);
@@ -36,7 +38,7 @@ async function main() {
   assert.deepEqual(result, { echo: 42 });
   await assert.rejects(() => registry.call('demo', 'slow', {}, [], 200), /MCP_TIMEOUT/);
   let flaky = 0;
-  const flakyServer = http.createServer((req, res) => { let raw=''; req.on('data',c=>raw+=c); req.on('end',()=>{ const body=JSON.parse(raw); res.setHeader('content-type','application/json'); if(body.method==='initialize'){res.end(JSON.stringify({jsonrpc:'2.0',id:body.id,result:{protocolVersion:'2025-03-26'}}));return;} flaky += 1; res.statusCode = flaky === 1 ? 500 : 200; res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { flaky } })); }); });
+  const flakyServer = http.createServer((req, res) => { let raw=''; req.on('data',c=>raw+=c); req.on('end',()=>{ const body=JSON.parse(raw); res.setHeader('content-type','application/json'); if(body.method==='initialize'){res.end(JSON.stringify({jsonrpc:'2.0',id:body.id,result:{protocolVersion:'2025-03-26'}}));return;} flaky += 1; res.statusCode = flaky === 1 ? 500 : 200; res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { flaky } })); }); });
   await new Promise<void>(resolve => flakyServer.listen(0, '127.0.0.1', resolve));
   registry.register({ id: 'flaky', name: 'Flaky', url: `http://127.0.0.1:${(flakyServer.address() as any).port}`, tools: [{ name: 'ping' }] });
   registry.enable('flaky');
@@ -46,7 +48,7 @@ async function main() {
   assert.equal(registry.health('demo').session.protocolVersion, '2025-03-26');
   flakyServer.close();
   const health = registry.health('demo');
-  assert.equal(health.enabled, true); assert.equal(health.tools, 2); assert.equal(health.lastCallStatus, 'COMPLETED'); assert.equal(health.session.protocolVersion, '2025-03-26');
+  assert.equal(health.enabled, true); assert.equal(health.tools, 3); assert.equal(health.lastCallStatus, 'COMPLETED'); assert.equal(health.session.protocolVersion, '2025-03-26');
   registry.disable('demo');
   await assert.rejects(() => registry.call('demo', 'echo', {}, ['mcp.echo']), /MCP_SERVER_DISABLED/);
   server.close();

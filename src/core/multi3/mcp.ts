@@ -115,6 +115,7 @@ export class McpRegistry {
       if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
       const body = await response.json() as any;
       if (body.error) throw new Error(`MCP_ERROR:${body.error.message || JSON.stringify(body.error)}`);
+      if (body.id !== runId) throw new Error('MCP_RESPONSE_ID_MISMATCH');
       this.db.prepare("UPDATE mcp_calls SET status='COMPLETED',result_json=?,ended_at=? WHERE id=?").run(JSON.stringify(body.result ?? null), now(), runId);
       return body.result;
     } catch (error) {
