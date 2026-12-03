@@ -1,0 +1,36 @@
+﻿{
+    "known":  [
+                  "CDP screenshots unavailable",
+                  "Auto Runner real CLI not successful (external tool)",
+                  "R9/R11 worker tests require serial isolation"
+              ],
+    "blocked":  [
+                    "real paid provider/AI E2E",
+                    "provider cryptographic model identity",
+                    "isolated Windows VM install/upgrade/rollback",
+                    "A/B/C real projects",
+                    "MSI signing/release",
+                    "GPT/BOSS final acceptance"
+                ],
+    "completed":  [
+                      "P1 six-object state audit",
+                      "Worker concurrency/timeout/retry/lease recovery",
+                      "budget reserve/settle/unknown/pause/stale cleanup",
+                      "token pricing",
+                      "runtime identity binding",
+                      "context resolve+resume through worker",
+                      "provider create/test/disable UI",
+                      "plan approve/activate UI click",
+                      "requirement freeze UI click",
+                      "results download SHA click",
+                      "chat send/@ click",
+                      "legacy migration projects/agents/tasks/runs/tests/reviews/messages"
+                  ],
+    "branch":  "feature/multi-3.0",
+    "head":  "a6bfb9020a524ed9a681b4cc88c76788a0b09ed0",
+    "tests":  {
+                  "legacy":  "437/437 serial",
+                  "multi3":  "57/57"
+              },
+    "generatedAt":  "2026-12-03T10:07:28.7842875+08:00"
+}
