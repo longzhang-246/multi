@@ -32,6 +32,14 @@ export class McpRegistry {
     const required = Array.isArray((tool as any).inputSchema?.required) ? (tool as any).inputSchema.required : [];
     const missing = required.filter((key: string) => !args || typeof args !== 'object' || !(key in (args as any)));
     if (missing.length) throw new Error(`MCP_INVALID_ARGUMENTS:${missing.join(',')}`);
+    const properties = (tool as any).inputSchema?.properties || {};
+    for (const [key, schema] of Object.entries<any>(properties)) {
+      if (!args || typeof args !== 'object' || !(key in (args as any))) continue;
+      const value = (args as any)[key];
+      const type = schema?.type;
+      const ok = type === 'string' ? typeof value === 'string' : type === 'number' ? typeof value === 'number' : type === 'boolean' ? typeof value === 'boolean' : type === 'array' ? Array.isArray(value) : type === 'object' ? value !== null && typeof value === 'object' && !Array.isArray(value) : true;
+      if (!ok) throw new Error(`MCP_ARGUMENT_TYPE:${key}:${type}`);
+    }
     if (tool.permission && !grantedPermissions.includes(tool.permission)) throw new Error(`MCP_PERMISSION_DENIED:${tool.permission}`);
     const runId = crypto.randomUUID();
     this.db.prepare('INSERT INTO mcp_calls (id,server_id,tool,status,args_json,started_at) VALUES (?,?,?,?,?,?)').run(runId, serverId, toolName, 'RUNNING', JSON.stringify(args ?? null), now());

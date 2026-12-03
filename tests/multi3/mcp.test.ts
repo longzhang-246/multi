@@ -20,11 +20,12 @@ async function main() {
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as any).port;
-  registry.register({ id: 'demo', name: 'Demo', url: `http://127.0.0.1:${port}`, tools: [{ name: 'echo', permission: 'mcp.echo', inputSchema: { type: 'object', required: ['value'] } }, { name: 'slow' }] });
+  registry.register({ id: 'demo', name: 'Demo', url: `http://127.0.0.1:${port}`, tools: [{ name: 'echo', permission: 'mcp.echo', inputSchema: { type: 'object', required: ['value'], properties: { value: { type: 'number' } } } }, { name: 'slow' }] });
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, []), /MCP_SERVER_DISABLED/);
   registry.enable('demo');
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, []), /MCP_PERMISSION_DENIED:mcp.echo/);
   await assert.rejects(() => registry.call('demo', 'echo', {}, ['mcp.echo']), /MCP_INVALID_ARGUMENTS:value/);
+  await assert.rejects(() => registry.call('demo', 'echo', { value: '42' }, ['mcp.echo']), /MCP_ARGUMENT_TYPE:value:number/);
   const result = await registry.call('demo', 'echo', { value: 42 }, ['mcp.echo']);
   assert.deepEqual(result, { echo: 42 });
   await assert.rejects(() => registry.call('demo', 'slow', {}, [], 200), /MCP_TIMEOUT/);
