@@ -9,17 +9,15 @@
                     "code signing",
                     "GPT/BOSS acceptance"
                 ],
-    "plugin":  {
-                   "candidates":  "TESTED",
-                   "ui":  "IMPLEMENTED",
-                   "usage":  "IMPLEMENTED"
-               },
-    "head":  "70422485251aa9c113f57d58aa77bf9671a95a25",
+    "head":  "110883ab19a77b838393108111eab9629505c892",
     "mcp":  {
-                "reconnect":  "NOT_STARTED",
-                "types":  "TESTED",
-                "call":  "TESTED",
                 "enum":  "TESTED",
-                "required":  "TESTED"
+                "required":  "TESTED",
+                "types":  "TESTED",
+                "discover":  "TESTED",
+                "retry":  "TESTED",
+                "responseId":  "TESTED",
+                "init":  "TESTED",
+                "replay":  "IN_PROGRESS"
             }
 }
