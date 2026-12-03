@@ -9,14 +9,16 @@ import { canonicalJson, sha256 } from '../../src/core/multi3/db';
 
 async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-accept-'));
+  fs.writeFileSync(path.join(root, 'result.txt'), 'delivered content');
   const ctx = createMulti3Context(path.join(root, 'db.sqlite'), path.join(root, 'anchor.json'));
   ctx.db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
   ctx.db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r','p','goal',Date.now());
   ctx.db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
   ctx.db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan','p','rv',Date.now());
-  ctx.db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','ACTIVE',?)").run(Date.now());
+  ctx.db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
+  ctx.db.prepare("INSERT INTO expected_artifacts (id,plan_version_id,path,required,min_size,sha256) VALUES ('ea','pv','result.txt',1,1,?)").run(sha256('delivered content'));
   ctx.db.prepare("INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES ('d','p','pv','PASSED','{}')").run();
-  ctx.db.prepare("INSERT INTO actual_artifacts (id,delivery_id,path,sha256,size,verified_at) VALUES ('a','d','result.txt','abc',3,?)").run(Date.now());
+  ctx.db.prepare("INSERT INTO actual_artifacts (id,delivery_id,path,sha256,size,verified_at) VALUES ('a','d','result.txt',?,?,?)").run(sha256('delivered content'), Buffer.byteLength('delivered content'), Date.now());
   const artifacts = ctx.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all('d');
   const keys = crypto.generateKeyPairSync('ed25519');
   const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();

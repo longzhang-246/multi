@@ -1,5 +1,50 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import { Multi3Db, now } from './db';
+
+
+function isPrivateIp(address: string): boolean {
+  const ip = net.isIP(address);
+  if (ip === 4) {
+    const parts = address.split('.').map(Number);
+    return parts[0] === 10 || parts[0] === 127 || parts[0] === 0 ||
+      (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+      (parts[0] === 192 && parts[1] === 168) ||
+      (parts[0] === 169 && parts[1] === 254) ||
+      (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) ||
+      (parts[0] === 198 && (parts[1] === 18 || parts[1] === 19));
+  }
+  if (ip === 6) {
+    const value = address.toLowerCase();
+    return value === '::1' || value === '::' || value.startsWith('fc') || value.startsWith('fd') || value.startsWith('fe8') || value.startsWith('fe9') || value.startsWith('fea') || value.startsWith('feb');
+  }
+  return false;
+}
+function allowLoopback(): boolean { return process.env.M3_MCP_ALLOW_LOOPBACK === '1'; }
+export function assertMcpUrl(value: string): URL {
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error('MCP_URL_INVALID'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('MCP_URL_INVALID');
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host === 'metadata.google.internal') {
+    if (!(allowLoopback() && host === 'localhost')) throw new Error('MCP_SSRF_BLOCKED');
+  }
+  if (net.isIP(host) && isPrivateIp(host)) {
+    const loopback = host === '127.0.0.1' || host === '::1';
+    if (!(allowLoopback() && loopback)) throw new Error('MCP_SSRF_BLOCKED');
+  }
+  return url;
+}
+export async function assertResolvedSafe(value: string): Promise<void> {
+  const url = assertMcpUrl(value);
+  if (net.isIP(url.hostname)) return;
+  const resolved = await dns.lookup(url.hostname, { all: true, verbatim: true });
+  if (!resolved.length) throw new Error('MCP_DNS_EMPTY');
+  for (const item of resolved) {
+    if (isPrivateIp(item.address) && !(allowLoopback() && (item.address === '127.0.0.1' || item.address === '::1'))) throw new Error('MCP_SSRF_BLOCKED');
+  }
+}
 
 export interface McpServerInput { id: string; name: string; url: string; tools: Array<{ name: string; permission?: string; inputSchema?: unknown }>; permissions?: string[]; }
 
@@ -7,7 +52,8 @@ export class McpRegistry {
   constructor(private readonly db: Multi3Db) {}
 
   register(input: McpServerInput): void {
-    if (!input.id || !input.name || !/^https?:\/\//.test(input.url)) throw new Error('MCP_SERVER_INVALID');
+    if (!input.id || !input.name) throw new Error('MCP_SERVER_INVALID');
+    assertMcpUrl(input.url);
     if (!Array.isArray(input.tools) || !input.tools.length) throw new Error('MCP_TOOLS_REQUIRED');
     this.db.prepare('INSERT INTO mcp_servers (id,name,url,tools_json,permissions_json,enabled,created_at) VALUES (?,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,url=excluded.url,tools_json=excluded.tools_json,permissions_json=excluded.permissions_json')
       .run(input.id, input.name, input.url, JSON.stringify(input.tools), JSON.stringify(input.permissions || []), now());
@@ -27,7 +73,8 @@ export class McpRegistry {
     if (!this.health(serverId).session) await this.initialize(serverId, timeoutMs);
     const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), Math.max(100, timeoutMs));
     try {
-      const response = await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method: 'tools/list', params: {} }) });
+      await assertResolvedSafe(server.url);
+      const response = await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, redirect: 'error', body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method: 'tools/list', params: {} }) });
       if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
       const body = await response.json() as any;
       if (body.error) throw new Error(`MCP_ERROR:${body.error.message || 'tools/list'}`);
@@ -45,12 +92,13 @@ export class McpRegistry {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.max(100, timeoutMs));
     try {
-      const response = await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'multi-ai-studio', version: '3.0' } } }) });
+      await assertResolvedSafe(server.url);
+      const response = await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, redirect: 'error', body: JSON.stringify({ jsonrpc: '2.0', id: crypto.randomUUID(), method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'multi-ai-studio', version: '3.0' } } }) });
       if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);
       const body = await response.json() as any;
       if (body.error) throw new Error(`MCP_ERROR:${body.error.message || 'initialize'}`);
       this.db.prepare('INSERT INTO mcp_sessions (server_id,protocol_version,initialized_at) VALUES (?,?,?) ON CONFLICT(server_id) DO UPDATE SET protocol_version=excluded.protocol_version,initialized_at=excluded.initialized_at').run(serverId, String(body.result?.protocolVersion || 'unknown'), now());
-      try { await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) }); } catch { /* notification is best-effort */ }
+      try { await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, redirect: 'error', body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) }); } catch { /* notification is best-effort */ }
       return body.result;
     } catch (error) { throw new Error(controller.signal.aborted ? 'MCP_TIMEOUT' : (error as Error).message); }
     finally { clearTimeout(timer); }
@@ -66,11 +114,11 @@ export class McpRegistry {
 
   list(): any[] { return this.db.prepare('SELECT id,name,url,enabled,tools_json,permissions_json FROM mcp_servers ORDER BY id').all().map((r: any) => ({ ...r, tools: JSON.parse(r.tools_json), permissions: JSON.parse(r.permissions_json), enabled: Boolean(r.enabled) })); }
 
-  async callWithRetry(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, attempts = 2): Promise<unknown> {
+  async callWithRetry(serverId: string, toolName: string, args: unknown, agentId: string, timeoutMs = 10000, attempts = 2): Promise<unknown> {
     if (!this.health(serverId).session) await this.initialize(serverId, timeoutMs);
     let last: Error | null = null;
     for (let attempt = 1; attempt <= Math.max(1, attempts); attempt += 1) {
-      try { return await this.call(serverId, toolName, args, grantedPermissions, timeoutMs); }
+      try { return await this.call(serverId, toolName, args, agentId, timeoutMs); }
       catch (error) {
         last = error as Error;
         const message = last.message;
@@ -83,7 +131,7 @@ export class McpRegistry {
     throw last || new Error('MCP_CALL_FAILED');
   }
 
-  async call(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, signal?: AbortSignal): Promise<unknown> {
+  async call(serverId: string, toolName: string, args: unknown, agentId: string, timeoutMs = 10000, signal?: AbortSignal): Promise<unknown> {
     const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
     if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
     if (!server.enabled) throw new Error('MCP_SERVER_DISABLED');
@@ -102,7 +150,11 @@ export class McpRegistry {
       if (!ok) throw new Error(`MCP_ARGUMENT_TYPE:${key}:${type}`);
       if (Array.isArray(schema?.enum) && !schema.enum.includes(value)) throw new Error(`MCP_ARGUMENT_ENUM:${key}`);
     }
-    if (tool.permission && !grantedPermissions.includes(tool.permission)) throw new Error(`MCP_PERMISSION_DENIED:${tool.permission}`);
+    const profile = this.db.prepare("SELECT permissions_json FROM agent_profiles WHERE agent_id=? AND exam_status='PASSED'").get(agentId) as any;
+    if (!profile) throw new Error('MCP_IDENTITY_REQUIRED');
+    const agentPermissions: string[] = JSON.parse(profile.permissions_json || '[]');
+    const serverPermissions: string[] = JSON.parse(server.permissions_json || '[]');
+    if (tool.permission && (!agentPermissions.includes(tool.permission) || !serverPermissions.includes(tool.permission))) throw new Error(`MCP_PERMISSION_DENIED:${tool.permission}`);
     const runId = crypto.randomUUID();
     this.db.prepare('INSERT INTO mcp_calls (id,server_id,tool,status,args_json,started_at) VALUES (?,?,?,?,?,?)').run(runId, serverId, toolName, 'RUNNING', JSON.stringify(args ?? null), now());
     const controller = new AbortController();
@@ -110,8 +162,9 @@ export class McpRegistry {
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
     try {
+      await assertResolvedSafe(server.url);
       const response = await fetch(server.url, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, redirect: 'error',
         body: JSON.stringify({ jsonrpc: '2.0', id: runId, method: 'tools/call', params: { name: toolName, arguments: args ?? {} } }),
       });
       if (!response.ok) throw new Error(`MCP_HTTP_${response.status}`);

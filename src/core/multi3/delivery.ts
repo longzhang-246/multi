@@ -76,13 +76,25 @@ export class DeliveryService {
     });
     return { deliveryId, status, issues: scan.issues };
   }
+  private reverify(projectId: string, delivery: any): any[] {
+    const project = this.db.prepare('SELECT p.id,p.root_path FROM projects p JOIN plans pl ON pl.project_id=p.id JOIN plan_versions v ON v.plan_id=pl.id WHERE v.id=?').get(delivery.plan_version_id) as any;
+    if (!project || project.id !== projectId || project.id !== delivery.project_id) throw new Error('DELIVERY_PROJECT_MISMATCH');
+    const expected = this.db.prepare('SELECT path,required,min_size,sha256 FROM expected_artifacts WHERE plan_version_id=? ORDER BY path').all(delivery.plan_version_id) as any[];
+    if (!expected.length) throw new Error('DELIVERY_NO_EXPECTED_ARTIFACTS');
+    const scan = this.scan(project.root_path, expected);
+    if (scan.issues.length) throw new Error('DELIVERY_REVERIFY_FAILED:' + scan.issues.join(','));
+    const stored = this.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all(delivery.id) as any[];
+    if (!stored.length) throw new Error('DELIVERY_NO_ARTIFACTS');
+    if (canonicalJson(scan.files) !== canonicalJson(stored)) throw new Error('DELIVERY_REVERIFY_MISMATCH');
+    return stored;
+  }
+
   accept(deliveryId: string, approvalId: string): void {
     transaction(this.db, () => {
       const delivery = this.db.prepare('SELECT * FROM deliveries WHERE id=?').get(deliveryId) as any;
       if (!delivery) throw new Error('DELIVERY_NOT_FOUND');
       if (delivery.status !== 'PASSED') throw new Error('DELIVERY_NOT_PASSED');
-      const artifacts = this.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all(deliveryId) as any[];
-      if (!artifacts.length) throw new Error('DELIVERY_NO_ARTIFACTS');
+      const artifacts = this.reverify(delivery.project_id, delivery);
       const manifestHash = sha256(canonicalJson(artifacts));
       this.approvals.consume(approvalId, { targetType: 'DELIVERY', targetId: deliveryId, targetHash: manifestHash, purpose: 'DELIVERY_ACCEPTANCE' }, (boss) => {
         transitionRow(this.db, 'Delivery', 'deliveries', deliveryId, 'PASSED', 'DELIVERED', 'accepted_by=?,accepted_at=?,accepted_approval_id=?', [boss.boss_id, now(), approvalId]);

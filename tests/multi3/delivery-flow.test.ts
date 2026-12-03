@@ -29,9 +29,19 @@ async function main() {
   const artifacts = ctx.db.prepare('SELECT path,size,sha256 FROM actual_artifacts WHERE delivery_id=? ORDER BY path').all(deliveryId);
   const payload = { approvalId: crypto.randomUUID(), bossId: 'boss', sessionId: 'boss-session', targetType: 'DELIVERY', targetId: deliveryId, targetHash: sha256(canonicalJson(artifacts)), purpose: 'DELIVERY_ACCEPTANCE', decision: 'APPROVED' as const, nonce: crypto.randomUUID(), issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
   ctx.approvals.create({ ...payload, signature: crypto.sign(null, Buffer.from(canonicalJson(payload)), keys.privateKey).toString('base64') });
+  fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'tampered content');
+  const tampered = api.handle({ method: 'POST', pathname: `/api/v3/deliveries/${deliveryId}/accept`, body: { approvalId: payload.approvalId }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
+  assert.notEqual(tampered.status, 200);
+  assert.equal((ctx.db.prepare('SELECT status FROM deliveries WHERE id=?').get(deliveryId) as any).status, 'PASSED');
+  fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'delivered content');
+  fs.rmSync(path.join(projectRoot, 'result.txt'));
+  const deleted = api.handle({ method: 'POST', pathname: `/api/v3/deliveries/${deliveryId}/accept`, body: { approvalId: payload.approvalId }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
+  assert.notEqual(deleted.status, 200);
+  fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'delivered content');
   const accept = api.handle({ method: 'POST', pathname: `/api/v3/deliveries/${deliveryId}/accept`, body: { approvalId: payload.approvalId }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
   assert.equal(accept.status, 200, JSON.stringify(accept));
   assert.equal((ctx.db.prepare('SELECT status FROM deliveries WHERE id=?').get(deliveryId) as any).status, 'DELIVERED');
+  assert.notEqual(tampered.status, 200); assert.notEqual(deleted.status, 200);
   console.log(JSON.stringify({ ok: true, deliveryId, verified: 'PASSED', accepted: 'DELIVERED' }, null, 2));
   ctx.db.close();
 }
