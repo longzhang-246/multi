@@ -49,6 +49,7 @@ export class McpRegistry {
   list(): any[] { return this.db.prepare('SELECT id,name,url,enabled,tools_json,permissions_json FROM mcp_servers ORDER BY id').all().map((r: any) => ({ ...r, tools: JSON.parse(r.tools_json), permissions: JSON.parse(r.permissions_json), enabled: Boolean(r.enabled) })); }
 
   async callWithRetry(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, attempts = 2): Promise<unknown> {
+    if (!this.health(serverId).session) await this.initialize(serverId, timeoutMs);
     let last: Error | null = null;
     for (let attempt = 1; attempt <= Math.max(1, attempts); attempt += 1) {
       try { return await this.call(serverId, toolName, args, grantedPermissions, timeoutMs); }
