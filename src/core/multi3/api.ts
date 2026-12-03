@@ -206,7 +206,7 @@ export class Multi3Api {
         const plugins = registry.list().map(p => {
           let exam = null;
           try { exam = exams.current(p.id, catalog(p.id as any).entry); } catch { exam = null; }
-          return { id: p.id, name: p.name, version: p.version, enabled: Boolean(p.enabled), permissions: JSON.parse(p.manifest_json).permissions || [], exam: exam ? { valid: Boolean(exam.valid), score: exam.score, reason: exam.reason || '' } : null };
+          return { id: p.id, name: p.name, version: p.version, enabled: Boolean(p.enabled), permissions: JSON.parse(p.manifest_json).permissions || [], cost: JSON.parse(p.manifest_json).cost || null, exam: exam ? { valid: Boolean(exam.valid), score: exam.score, reason: exam.reason || '' } : null };
         });
         return { status: 200, body: { plugins } };
       }
