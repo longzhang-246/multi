@@ -306,6 +306,15 @@ export class Multi3Api {
         const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
         return { status: 200, body: { agentId, taskType, candidates } };
       }
+      const deliveryVerify = /^\/api\/v3\/projects\/([^/]+)\/deliveries\/verify$/.exec(pathname);
+      if (method === 'POST' && deliveryVerify) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.planVersionId) return { status: 400, body: { error: 'PLAN_VERSION_REQUIRED' } };
+        const project = this.ctx.db.prepare('SELECT root_path AS rootPath FROM projects WHERE id=?').get(decodeURIComponent(deliveryVerify[1])) as any;
+        if (!project) return { status: 404, body: { error: 'PROJECT_NOT_FOUND' } };
+        const result = this.ctx.delivery.verify(String(req.body.planVersionId), decodeURIComponent(deliveryVerify[1]), project.rootPath);
+        return { status: 200, body: { ok: true, ...result } };
+      }
       const projectRollback = /^\/api\/v3\/projects\/([^/]+)\/rollback$/.exec(pathname);
       if (method === 'POST' && projectRollback) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
