@@ -31,6 +31,7 @@ import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
 import { PluginRoutes } from './core/multi3/plugin-routes';
 import { PluginGate } from './core/multi3/plugin-gate';
+import { BudgetService } from './core/multi3/budget';
 import { Multi3Api } from './core/multi3/api';
 import { DynamicPlanner } from './core/planner';
 import { ContextManager } from './core/context-manager';
@@ -865,7 +866,14 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (!assignment) return writeJson(res, 404, { error: 'ASSIGNMENT_NOT_FOUND' });
         if (assignment.status !== 'CONFIRMED') return writeJson(res, 409, { error: 'ASSIGNMENT_NOT_CONFIRMED' });
         try {
-          const result = await new PluginGate(multi3.db, multi3.audit).execute(String(body.token), assignment.projectId, assignment.pluginId, body.input || {});
+          const pluginRow = multi3.db.prepare('SELECT manifest_json FROM plugins WHERE id=?').get(assignment.pluginId) as any;
+          const perCall = Number(JSON.parse(pluginRow?.manifest_json || '{}').cost?.perCall || 0);
+          const budget = new BudgetService(multi3.db, multi3.audit);
+          const reservation = perCall > 0 ? budget.reserve(assignment.projectId, 'plugin-assignment:' + id, perCall) : null;
+          let result: any;
+          try { result = await new PluginGate(multi3.db, multi3.audit).execute(String(body.token), assignment.projectId, assignment.pluginId, body.input || {}); }
+          catch (error) { if (reservation) budget.release(reservation.reservationId); throw error; }
+          if (reservation) budget.settle(reservation.reservationId, perCall);
           multi3.db.prepare("UPDATE plugin_assignments SET status='EXECUTED' WHERE id=?").run(id);
           return writeJson(res, 200, { ok: true, assignmentId: id, runId: result.runId, output: result.output });
         } catch (error) { return writeJson(res, 403, { error: (error as Error).message }); }
