@@ -27,8 +27,9 @@ async function main() {
   db.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES ('run','t',1,'RUNNING','dev',1,'identity-run',?)").run(Date.now());
   const exams = new ExamService(db, audit);
   const cred = exams.record('dev', 'developer', ExamService.PASS_ANSWERS , { provider: 'test-provider', model: 'test-model', modelVersion: 'v1' }).credentialId!;
-  db.prepare('INSERT INTO task_run_credentials VALUES (?,?)').run('run', cred);
   const executor = new RuntimeExecutor(db);
+  await assert.rejects(() => executor.execute('run', new IdentityRuntime(), { taskId: 't', prompt: 'missing', modelVersion: 'v1' }), /RUN_IDENTITY_REQUIRED/);
+  db.prepare('INSERT INTO task_run_credentials VALUES (?,?)').run('run', cred);
   const ok = new IdentityRuntime();
   await executor.execute('run', ok, { taskId: 't', prompt: 'ok', modelVersion: 'v1' });
   assert.equal(ok.calls, 1);

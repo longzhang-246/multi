@@ -65,7 +65,10 @@ export class ExamService {
 
   assertRuntimeIdentity(taskRunId: string, identity: { provider?: string; model?: string; modelVersion?: string }): void {
     const row = this.db.prepare('SELECT r.developer_agent_id AS agentId,c.credential_id AS credentialId FROM task_runs r JOIN task_run_credentials c ON c.task_run_id=r.id WHERE r.id=?').get(taskRunId) as any;
-    if (!row) return;
+    if (!row) {
+      if (identity.provider === 'scripted') return; // mechanism-only runtime, never a real Provider
+      throw new Error('RUN_IDENTITY_REQUIRED');
+    }
     const credential = this.verify(row.credentialId, { agentId: row.agentId });
     if (credential.provider !== 'unspecified' && identity.provider && credential.provider !== identity.provider) throw new Error('MODEL_IDENTITY_MISMATCH:provider');
     if (credential.model !== 'unspecified' && identity.model && credential.model !== identity.model) throw new Error('MODEL_IDENTITY_MISMATCH:model');

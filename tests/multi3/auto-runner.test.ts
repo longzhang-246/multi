@@ -40,6 +40,8 @@ async function main() {
   const success = await runner.runOnce();
   assert.equal(success[0].status, 'COMPLETED');
   assert.ok(success[0].artifacts?.some(item => item.path === 'out.txt'));
+  assert.ok(success[0].worktreePath && fs.existsSync(success[0].worktreePath));
+  assert.equal(fs.existsSync(path.join(root, 'out.txt')), false, 'original project must remain untouched');
   const completedId = success[0].taskId;
   assert.equal((ctx.db.prepare('SELECT status FROM plan_tasks WHERE id=?').get(completedId) as any).status, 'COMPLETED');
   assert.equal((ctx.db.prepare('SELECT status FROM task_runs WHERE task_id=?').get(completedId) as any).status, 'COMPLETED');
@@ -51,6 +53,7 @@ async function main() {
   const noChange = new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, { command: [process.execPath, '-e', 'process.exit(0)'], cwd: root, maxTasks: 1 });
   const noChanged = await noChange.runOnce();
   assert.equal(noChanged[0].status, 'FAILED');
+  assert.equal(fs.existsSync(path.join(root, 'out.txt')), false, 'failed task must not modify original project');
   assert.match(String(noChanged[0].error), /AUTO_RUNNER_NO_FILE_CHANGES/);
   console.log(JSON.stringify({ ok: true, task: 'COMPLETED', failed: 'FAILED', ticks: success, failure: failed }, null, 2));
   ctx.db.close();

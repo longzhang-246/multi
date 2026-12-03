@@ -28,6 +28,7 @@ async function main() {
   const analyzed = modes.set('p', 'analyze');
   assert.equal(analyzed.baseline.fileCount, 2);
   assert.throws(() => modes.set('p', 'modify'), /PROJECT_MODIFY_APPROVAL_REQUIRED/);
+  assert.throws(() => modes.set('p', 'new'), /PROJECT_NEW_MODE_FORBIDDEN/);
   assert.throws(() => modes.set('p', 'bad' as any), /PROJECT_MODE_INVALID/);
 
   const approve = (allowedPaths: string[], options: { approvalId?: string; expiresAt?: number; targetHash?: string } = {}) => {
@@ -60,6 +61,13 @@ async function main() {
   assert.throws(() => modes.assertWritable('p', '../outside'), /PROJECT_PATH_INVALID|PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.set('p', 'modify', { approvalId: approved.approvalId, allowedPaths: ['src'] }), /APPROVAL_CONSUMED/);
 
+  for (let index = 0; index < 10; index += 1) {
+    const relative = 'src/generated-' + index + '.ts';
+    modes.assertWritable('p', relative);
+    fs.writeFileSync(path.join(projectRoot, relative), 'generated ' + index);
+    modes.markWritten('p');
+  }
+  for (let index = 0; index < 10; index += 1) assert.equal(fs.readFileSync(path.join(projectRoot, 'src/generated-' + index + '.ts'), 'utf8'), 'generated ' + index);
   fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'changed by agent');
   fs.writeFileSync(path.join(projectRoot, 'keep.txt'), 'outside changed');
   assert.throws(() => modes.assertWritable('p', 'src/a.ts'), /PROJECT_BASELINE_DRIFT/);

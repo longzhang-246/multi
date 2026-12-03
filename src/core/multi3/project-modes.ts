@@ -39,9 +39,14 @@ export class ProjectModeService {
     if (!['new', 'continue', 'analyze', 'modify'].includes(mode)) throw new Error('PROJECT_MODE_INVALID');
     const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
     if (!project) throw new Error('PROJECT_NOT_FOUND');
+    if (mode === 'new') {
+      const existing = this.db.prepare('SELECT 1 FROM project_modes WHERE project_id=?').get(projectId);
+      if (existing) throw new Error('PROJECT_NEW_MODE_FORBIDDEN');
+    }
     const root = fs.realpathSync(project.root_path);
     const allowedPaths = [...new Set((options.allowedPaths || []).map(normalizeAllowed))].sort();
-    const baseline = { ...this.baseline(root), allowedPaths } as any;
+    const initial = this.baseline(root);
+    const baseline = { ...initial, currentHash: initial.hash, allowedPaths } as any;
     if (mode === 'modify') {
       if (!options.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
       if (!this.approvals) throw new Error('PROJECT_APPROVAL_CENTER_REQUIRED');
@@ -70,9 +75,9 @@ export class ProjectModeService {
     const allowedPaths: string[] = (approval.allowedPaths || current.baseline?.allowedPaths || []).map(normalizeAllowed).sort();
     if (approval.rootPath !== root) throw new Error('PROJECT_APPROVAL_ROOT_MISMATCH');
     const currentBaseline = this.baseline(root);
-    const targetHash = projectModificationHash(projectId, root, currentBaseline.hash, allowedPaths);
-    if (targetHash !== approval.targetHash) throw new Error('PROJECT_BASELINE_DRIFT');
-    this.approvals.verify(approval.approvalId, { targetType: 'PROJECT_MODIFY', targetId: projectId, targetHash, purpose: 'PROJECT_MODIFICATION' });
+    const trustedHash = current.baseline?.currentHash || current.baseline?.hash;
+    if (currentBaseline.hash !== trustedHash) throw new Error('PROJECT_BASELINE_DRIFT');
+    this.approvals.verify(approval.approvalId, { targetType: 'PROJECT_MODIFY', targetId: projectId, targetHash: approval.targetHash, purpose: 'PROJECT_MODIFICATION' });
     if (relativePath) {
       const normalized = normalizeAllowed(relativePath);
       if (!allowedPaths.some((allowed: string) => normalized === allowed || normalized.startsWith(allowed + '/'))) throw new Error('PROJECT_PATH_OUT_OF_SCOPE');
@@ -80,6 +85,19 @@ export class ProjectModeService {
       const realParent = fs.existsSync(parent) ? fs.realpathSync(parent) : root;
       if (realParent !== root && !realParent.startsWith(root + path.sep)) throw new Error('PROJECT_REALPATH_ESCAPE');
     }
+  }
+
+  markWritten(projectId: string): void {
+    const current = this.get(projectId) as any;
+    if (current.mode !== 'modify' || !current.baseline?.approval) return;
+    const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const root = fs.realpathSync(project.root_path);
+    const currentBaseline = this.baseline(root);
+    current.baseline.currentHash = currentBaseline.hash;
+    current.baseline.hash = currentBaseline.hash;
+    current.baseline.fileCount = currentBaseline.fileCount;
+    this.db.prepare('UPDATE project_modes SET baseline_json=?,updated_at=? WHERE project_id=?').run(JSON.stringify(current.baseline), now(), projectId);
   }
 
   verifyBaseline(projectId: string): { ok: boolean; expected: string; actual: string } {
@@ -109,6 +127,7 @@ export class ProjectModeService {
       if (fs.existsSync(source)) fs.cpSync(source, target, { recursive: true });
       restored.push(normalized);
     }
+    this.markWritten(projectId);
     return { restored };
   }
 

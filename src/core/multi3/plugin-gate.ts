@@ -49,8 +49,8 @@ export class PluginGate {
     return root;
   }
   private mutating(id:string,q:any):boolean {
-    if(id==='file-tool') return ['create','write','delete'].includes(q.op);
-    if(id==='git-tool') return ['add','commit'].includes(q.op);
+    if(id==='file-tool') return ['create','write','modify','delete'].includes(q.op);
+    if(id==='git-tool') return ['add','commit','branch-create'].includes(q.op);
     return false;
   }
   issueSession(projectId:string,agentId:string,taskRunId?:string) {
@@ -185,6 +185,7 @@ export class PluginGate {
         actorId: ctx.s.agent_id, action: 'PLUGIN_' + q.op.toUpperCase(), targetType: id,
         targetId: ctx.root, afterHash: output.commitSha || output.after || sha256(canonicalJson(output)),
         result: state === 'COMPLETED' ? 'OK' : 'FAILED' });
+      if(this.mutating(id,q)) this.modes.markWritten(project);
       return {runId:grant.runId,output};
     };
     try {

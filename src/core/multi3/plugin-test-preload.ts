@@ -12,6 +12,7 @@ delete process.env.M3_TEST_KEY;
 delete process.env.M3_TEST_RUN_ID;
 let assertions = 0;
 let tests = 0;
+let completed = 0;
 function wrapAssert(value) {
   if (typeof value === 'function') {
     return new Proxy(value, {
@@ -35,7 +36,17 @@ function wrapAssert(value) {
 function wrapTestFunction(value) {
   if (typeof value !== 'function') return value;
   return new Proxy(value, {
-    apply(target, thisArg, args) { tests += 1; return Reflect.apply(target, thisArg, args); },
+    apply(target, thisArg, args) {
+      tests += 1;
+      if (typeof args[1] === 'function') {
+        const original = args[1];
+        args[1] = async function wrappedTest() {
+          try { return await original.apply(this, arguments); }
+          finally { completed += 1; }
+        };
+      }
+      return Reflect.apply(target, thisArg, args);
+    },
     get(target, prop, receiver) {
       const current = Reflect.get(target, prop, receiver);
       if (['skip', 'todo', 'only', 'failing', 'test', 'it'].includes(prop) && typeof current === 'function') return wrapTestFunction(current);
@@ -63,7 +74,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
 };
 function finish(code) {
   if (!key || !runId) return;
-  const payload = { runId: runId, tests: tests, assertions: assertions, exitCode: code, at: Date.now() };
+  const payload = { runId: runId, tests: tests, completed: completed, assertions: assertions, exitCode: code, at: Date.now() };
   const mac = crypto.createHmac('sha256', Buffer.from(key, 'hex')).update(JSON.stringify(payload)).digest('hex');
   const line = 'M3_ASSERT_RECEIPT ' + Buffer.from(JSON.stringify({ payload: payload, mac: mac })).toString('base64') + '\n';
   try { writeSync(2, line); } catch (error) { /* no trustworthy receipt */ }

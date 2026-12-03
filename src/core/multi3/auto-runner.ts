@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { AuditLog } from './audit';
 import { ApprovalCenter } from './approvals';
@@ -25,6 +26,7 @@ export interface AutoRunnerTick {
   exitCode: number | null;
   error?: string;
   artifacts?: Array<{ path: string; size: number; sha256: string }>;
+  worktreePath?: string;
 }
 
 type FileState = Map<string, { size: number; sha256: string }>;
@@ -74,23 +76,26 @@ export class AutoRunner {
       if (signal?.aborted) break;
       const claim = this.scheduler.claim(task.id, task.owner, `auto:${task.id}:${Date.now()}`);
       this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_CLAIMED', targetType: 'TASK', targetId: task.id, result: 'OK' });
-      let tick: AutoRunnerTick;
+      let tick: AutoRunnerTick; let worktree: { root: string; path: string; base: string } | undefined;
       try {
         this.modes.assertWritable(task.projectId);
         const root = fs.realpathSync(task.root);
-        const before = snapshot(root);
-        const commandResult = await this.execute(task, claim, this.config.command, root, signal);
+        worktree = this.prepareWorktree(task, claim, root);
+        const before = snapshot(worktree.path);
+        const commandResult = await this.execute(task, claim, this.config.command, worktree.path, signal);
         if (commandResult.exitCode !== 0) throw new Error(commandResult.error || `AUTO_RUNNER_EXIT_${commandResult.exitCode}`);
         if (this.config.verifyCommand?.length) {
-          const verify = await this.execute(task, claim, this.config.verifyCommand, root, signal);
+          const verify = await this.execute(task, claim, this.config.verifyCommand, worktree.path, signal);
           if (verify.exitCode !== 0) throw new Error(`AUTO_RUNNER_VERIFY_FAILED:${verify.error || verify.exitCode}`);
         }
-        const changed = changes(root, before, snapshot(root));
+        const changed = changes(worktree.path, before, snapshot(worktree.path));
         if (!changed.length && !this.config.allowNoFileChange) throw new Error('AUTO_RUNNER_NO_FILE_CHANGES');
         const evidence = {
           kind: 'AUTO_RUNNER_FILE_EVIDENCE',
           projectId: task.projectId,
           projectRoot: root,
+          worktreePath: worktree.path,
+          worktreeBase: worktree.base,
           exitCode: commandResult.exitCode,
           artifacts: changed,
           stdoutSha256: sha256(commandResult.stdout),
@@ -99,9 +104,10 @@ export class AutoRunner {
         };
         this.scheduler.complete(task.id, claim.runId, claim.fencingToken, evidence);
         this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_COMPLETED', targetType: 'TASK', targetId: task.id, afterHash: sha256(canonicalJson(evidence.artifacts)), result: 'OK' });
-        tick = { taskId: task.id, runId: claim.runId, status: 'COMPLETED', exitCode: 0, artifacts: changed };
+        tick = { taskId: task.id, runId: claim.runId, status: 'COMPLETED', exitCode: 0, artifacts: changed, worktreePath: worktree.path };
       } catch (error) {
         const message = (error as Error).message;
+        if (worktree) this.cleanupWorktree(worktree.root, worktree.path);
         this.scheduler.fail(task.id, claim.runId, claim.fencingToken, message);
         this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_FAILED', targetType: 'TASK', targetId: task.id, result: 'DENIED' });
         tick = { taskId: task.id, runId: claim.runId, status: 'FAILED', exitCode: null, error: message };
@@ -117,6 +123,26 @@ export class AutoRunner {
       if (ticks.length && onTick) onTick(ticks);
       if (!ticks.length) await new Promise(resolve => setTimeout(resolve, this.config.pollMs || 1000));
     }
+  }
+
+  private prepareWorktree(task: any, claim: { runId: string }, root: string): { root: string; path: string; base: string } {
+    const git = (args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true }).trim();
+    if (!fs.existsSync(path.join(root, '.git'))) {
+      if (this.modes.get(task.projectId).mode !== 'new') throw new Error('AUTO_RUNNER_WORKTREE_REQUIRED');
+      git(['init']);
+      git(['add', '-A']);
+      execFileSync('git', ['-C', root, '-c', 'user.name=Multi3 Auto Runner', '-c', 'user.email=auto-runner@local', 'commit', '--allow-empty', '-m', 'auto-runner baseline'], { encoding: 'utf8', windowsHide: true });
+    }
+    const base = git(['rev-parse', 'HEAD']);
+    const worktreePath = path.join(os.tmpdir(), 'm3-auto-worktrees', claim.runId);
+    fs.mkdirSync(path.dirname(worktreePath), { recursive: true });
+    git(['worktree', 'add', '--detach', worktreePath, base]);
+    return { root, path: fs.realpathSync(worktreePath), base };
+  }
+
+  private cleanupWorktree(root: string, worktreePath: string): void {
+    try { execFileSync('git', ['-C', root, 'worktree', 'remove', '--force', worktreePath], { encoding: 'utf8', windowsHide: true, stdio: 'ignore' }); } catch {}
+    try { fs.rmSync(worktreePath, { recursive: true, force: true }); } catch {}
   }
 
   private execute(task: any, claim: { runId: string; fencingToken: number }, command: string[], cwd: string, signal?: AbortSignal): Promise<{ exitCode: number | null; stdout: string; stderr: string; error?: string }> {

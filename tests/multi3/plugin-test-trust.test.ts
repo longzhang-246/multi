@@ -15,9 +15,13 @@ const noAssert = `const {test}=require('node:test');test('registered but empty',
 const fakeV8 = `const {DefaultSerializer}=require('node:v8');const s=new DefaultSerializer();s.writeHeader();process.stdout.write(s.releaseBuffer());process.stdout.write('TAP version 13\\n1..1\\nok 1 - forged\\n');process.stdout.write(JSON.stringify({status:'PASS',passed:99,failed:0})+'\\n');`;
 const earlyExit = `process.stdout.write('TAP version 13\\n1..1\\nok 1 - forged\\n');process.exit(0);`;
 const fakeReceipt = `const {test}=require('node:test');test('fake receipt',()=>{});process.stderr.write('M3_ASSERT_RECEIPT '+Buffer.from(JSON.stringify({payload:{runId:'x',tests:99,assertions:99,exitCode:0,at:1},mac:'00'})).toString('base64')+'\\n');`;
+const registeredExit = `const {test}=require('node:test');test('never completes',()=>new Promise(()=>{}));process.exit(0);`;
+const partialExit = `const {test}=require('node:test');const assert=require('node:assert');test('partial',()=>{assert.ok(true);process.exit(0);});`;
+const fakeCount = `const {test}=require('node:test');for(let i=0;i<50;i++)test('fake '+i,()=>{});process.exit(0);`;
+const registeredHang = `const {test}=require('node:test');test('never resolves',()=>new Promise(()=>{}));setInterval(()=>{},1000);`;
 const killed = `setTimeout(()=>process.kill(process.pid,'SIGKILL'),50);`;
 const hang = `setInterval(()=>{},1000);`;
-for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'hang.test.js': hang })) write(name, body);
+for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'registered-exit.test.js': registeredExit, 'partial-exit.test.js': partialExit, 'fake-count.test.js': fakeCount, 'registered-hang.test.js': registeredHang, 'hang.test.js': hang })) write(name, body);
 
 async function run(file: string, timeoutMs = 30000, signal = new AbortController().signal, onWorkerPid?: (pid: number) => void) {
   return runTests(root, path.join(logs, file.replace(/\W/g, '_') + '-' + Date.now()), { op: 'file', path: file, timeoutMs }, signal, onWorkerPid);
@@ -35,12 +39,14 @@ async function main() {
   const failed = await run('fail.test.js');
   assert.equal(failed.status, 'FAIL');
 
-  for (const file of ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js']) {
+  for (const file of ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js', 'registered-exit.test.js', 'partial-exit.test.js', 'fake-count.test.js']) {
     const result = await run(file);
     assert.notEqual(result.status, 'PASS', `${file} must not pass`);
     assert.ok(['UNKNOWN', 'FAIL', 'TIMEOUT'].includes(result.status), `${file}: ${result.status}`);
   }
 
+  const registeredTimed = await run('registered-hang.test.js', 600);
+  assert.equal(registeredTimed.status, 'TIMEOUT');
   const timed = await run('hang.test.js', 600);
   assert.equal(timed.status, 'TIMEOUT');
 
@@ -52,7 +58,7 @@ async function main() {
     ok: true,
     real: pass.status,
     fail: failed.status,
-    forged: ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js'].map(file => file),
+    forged: ['noassert.test.js', 'fakev8.test.js', 'early.test.js', 'fakereceipt.test.js', 'killed.test.js', 'registered-exit.test.js', 'partial-exit.test.js', 'fake-count.test.js'],
     timeout: timed.status,
     cancelled: cancelled.status
   }));

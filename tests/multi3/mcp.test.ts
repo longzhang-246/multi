@@ -21,7 +21,7 @@ async function main() {
       res.setHeader('content-type', 'application/json');
       if (request.params?.name === 'redirect') { res.statusCode=302; res.setHeader('location','http://169.254.169.254/latest/meta-data'); res.end(); return; }
       if (request.params?.name === 'badid') { res.end(JSON.stringify({ jsonrpc: '2.0', id: 'wrong', result: {} })); return; }
-      if (request.method === 'tools/list') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { tools: [{name:'redirect',permission:'mcp.echo'},{name:'echo',permission:'mcp.echo',inputSchema:{type:'object',required:['value'],properties:{value:{type:'number'},mode:{type:'string',enum:['a','b']}}}}, {name:'slow'}, {name:'badid',permission:'mcp.echo'}] } })); return; }
+      if (request.method === 'tools/list') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { tools: [{name:'redirect',permission:'mcp.echo'},{name:'echo',permission:'mcp.echo',inputSchema:{type:'object',required:['value'],properties:{value:{type:'number'},mode:{type:'string',enum:['a','b']}}}}, {name:'slow',permission:'mcp.echo'}, {name:'badid',permission:'mcp.echo'}, {name:'nodecl'}] } })); return; }
       if (request.method === 'initialize') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } } })); return; }
       if (request.params?.name === 'slow') { setTimeout(() => res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { slow: true } })), 2000); return; }
       res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { echo: request.params?.arguments?.value } }));
@@ -29,12 +29,12 @@ async function main() {
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as any).port;
-  registry.register({ id: 'demo', name: 'Demo', url: `http://127.0.0.1:${port}`, permissions: ['mcp.echo'], tools: [{ name: 'redirect', permission: 'mcp.echo' }, { name: 'echo', permission: 'mcp.echo', inputSchema: { type: 'object', required: ['value'], properties: { value: { type: 'number' }, mode: { type: 'string', enum: ['a','b'] } } } }, { name: 'slow' }] });
+  registry.register({ id: 'demo', name: 'Demo', url: `http://127.0.0.1:${port}`, permissions: ['mcp.echo'], tools: [{ name: 'redirect', permission: 'mcp.echo' }, { name: 'echo', permission: 'mcp.echo', inputSchema: { type: 'object', required: ['value'], properties: { value: { type: 'number' }, mode: { type: 'string', enum: ['a','b'] } } } }, { name: 'slow', permission: 'mcp.echo' }, { name: 'nodecl' }] });
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, 'mcp-agent'), /MCP_SERVER_DISABLED/);
   registry.enable('demo');
   assert.deepEqual(await registry.initialize('demo'), { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } });
   assert.ok((await registry.discover('demo')).some(tool => tool.name === 'echo'));
-  assert.equal(registry.health('demo').tools, 4);
+  assert.equal(registry.health('demo').tools, 5);
   await assert.rejects(() => registry.call('demo', 'badid', {}, 'mcp-agent'), /MCP_RESPONSE_ID_MISMATCH/);
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, 'mcp-denied'), /MCP_PERMISSION_DENIED:mcp.echo/);
   await assert.rejects(() => registry.call('demo', 'echo', {}, 'mcp-agent'), /MCP_INVALID_ARGUMENTS:value/);
@@ -48,6 +48,7 @@ async function main() {
   assert.throws(() => assertMcpUrl('http://[::1]:8080'), /MCP_SSRF_BLOCKED/);
   await assert.rejects(() => assertResolvedSafe('http://127.0.0.1'), /MCP_SSRF_BLOCKED/);
   process.env.M3_MCP_ALLOW_LOOPBACK = '1';
+  await assert.rejects(() => registry.call('demo', 'nodecl', {}, 'mcp-agent'), /MCP_TOOL_PERMISSION_UNDECLARED/);
   await assert.rejects(() => registry.call('demo', 'redirect', {}, 'mcp-agent'), /MCP_HTTP_302|fetch failed|redirect/i);
   const result = await registry.call('demo', 'echo', { value: 42 }, 'mcp-agent');
   assert.deepEqual(result, { echo: 42 });
@@ -55,7 +56,7 @@ async function main() {
   let flaky = 0;
   const flakyServer = http.createServer((req, res) => { let raw=''; req.on('data',c=>raw+=c); req.on('end',()=>{ const body=JSON.parse(raw); res.setHeader('content-type','application/json'); if(body.method==='initialize'){res.end(JSON.stringify({jsonrpc:'2.0',id:body.id,result:{protocolVersion:'2025-03-26'}}));return;} flaky += 1; res.statusCode = flaky === 1 ? 500 : 200; res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { flaky } })); }); });
   await new Promise<void>(resolve => flakyServer.listen(0, '127.0.0.1', resolve));
-  registry.register({ id: 'flaky', name: 'Flaky', url: `http://127.0.0.1:${(flakyServer.address() as any).port}`, tools: [{ name: 'ping' }] });
+  registry.register({ id: 'flaky', name: 'Flaky', url: `http://127.0.0.1:${(flakyServer.address() as any).port}`, permissions: ['mcp.echo'], tools: [{ name: 'ping', permission: 'mcp.echo' }] });
   registry.enable('flaky');
   assert.deepEqual(await registry.callWithRetry('flaky', 'ping', {}, 'mcp-agent', 2000, 2), { flaky: 2 });
   db.prepare('DELETE FROM mcp_sessions WHERE server_id=?').run('demo');
@@ -63,7 +64,7 @@ async function main() {
   assert.equal(registry.health('demo').session.protocolVersion, '2025-03-26');
   flakyServer.close();
   const health = registry.health('demo');
-  assert.equal(health.enabled, true); assert.equal(health.tools, 4); assert.equal(health.lastCallStatus, 'COMPLETED'); assert.equal(health.session.protocolVersion, '2025-03-26');
+  assert.equal(health.enabled, true); assert.equal(health.tools, 5); assert.equal(health.lastCallStatus, 'COMPLETED'); assert.equal(health.session.protocolVersion, '2025-03-26');
   registry.disable('demo');
   await assert.rejects(() => registry.call('demo', 'echo', {}, 'mcp-agent'), /MCP_SERVER_DISABLED/);
   server.close();

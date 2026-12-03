@@ -9,7 +9,7 @@ import { canonicalJson, sha256 } from './db';
 import { TEST_PRELOAD_SOURCE } from './plugin-test-preload';
 
 type Status = 'PASS' | 'FAIL' | 'TIMEOUT' | 'UNKNOWN';
-type AssertionReceipt = { valid: boolean; reason?: string; payload?: { runId: string; tests: number; assertions: number; exitCode: number; at: number }; mac?: string };
+type AssertionReceipt = { valid: boolean; reason?: string; payload?: { runId: string; tests: number; completed: number; assertions: number; exitCode: number; at: number }; mac?: string };
 function readAssertionReceipt(stderr: Buffer, key: string): AssertionReceipt {
   const lines = stderr.toString('utf8').split(/\r?\n/);
   for (let index = lines.length - 1; index >= 0; index -= 1) {
@@ -77,7 +77,7 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
   const output=fs.readFileSync(stdout);
   const stderrOutput=fs.readFileSync(stderr);
   const assertionReceipt=isTest?readAssertionReceipt(stderrOutput,testKey):null;
-  const assertionReceiptMatches=Boolean(assertionReceipt?.valid && assertionReceipt.payload && assertionReceipt.payload.runId===path.basename(folder) && assertionReceipt.payload.exitCode===exitCode && assertionReceipt.payload.tests>0 && assertionReceipt.payload.assertions>0);
+  const assertionReceiptMatches=Boolean(assertionReceipt?.valid && assertionReceipt.payload && assertionReceipt.payload.runId===path.basename(folder) && assertionReceipt.payload.exitCode===exitCode && assertionReceipt.payload.tests>0 && assertionReceipt.payload.completed===assertionReceipt.payload.tests && assertionReceipt.payload.assertions>0);
   const counts=isTest
     ? {passed: assertionReceiptMatches && exitCode===0 ? assertionReceipt!.payload!.tests : 0, failed: assertionReceiptMatches && exitCode!==0 ? 1 : 0, skipped:0, valid: assertionReceiptMatches}
     : {passed:0,failed:0,skipped:0,valid:true};
