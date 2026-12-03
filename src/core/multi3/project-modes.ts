@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { Multi3Db, now } from './db';
 
@@ -21,7 +22,8 @@ export class ProjectModeService {
     const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
     if (!project) throw new Error('PROJECT_NOT_FOUND');
     if (mode === 'modify' && !options.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
-    const baseline = { ...this.baseline(project.root_path), allowedPaths: options.allowedPaths || [] };
+    const baseline = { ...this.baseline(project.root_path), allowedPaths: options.allowedPaths || [] } as any;
+    if (mode === 'modify') { const backupPath = path.join(os.tmpdir(), 'm3-project-backup', `${projectId}-${Date.now()}`); fs.mkdirSync(backupPath, { recursive: true }); fs.cpSync(project.root_path, backupPath, { recursive: true }); baseline.backupPath = backupPath; }
     this.db.prepare("INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET mode=excluded.mode,baseline_json=excluded.baseline_json,approval_id=excluded.approval_id,updated_at=excluded.updated_at")
       .run(projectId, mode, JSON.stringify(baseline), options.approvalId || null, now());
     return { projectId, mode, baseline, approvalId: options.approvalId || null };
@@ -46,6 +48,25 @@ export class ProjectModeService {
     const ok = Boolean(expected) && expected === actual;
     if (!ok) throw new Error('PROJECT_BASELINE_DRIFT');
     return { ok, expected, actual };
+  }
+
+  rollback(projectId: string): { restored: string[] } {
+    const current = this.get(projectId) as any;
+    const backupPath = current.baseline?.backupPath;
+    if (!backupPath || !fs.existsSync(backupPath)) throw new Error('PROJECT_BACKUP_NOT_FOUND');
+    const root = (this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any)?.root_path;
+    if (!root) throw new Error('PROJECT_NOT_FOUND');
+    const allowed: string[] = current.baseline.allowedPaths || [];
+    if (!allowed.length) throw new Error('PROJECT_ROLLBACK_SCOPE_REQUIRED');
+    const restored: string[] = [];
+    for (const relative of allowed) {
+      if (path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..')) throw new Error('PROJECT_PATH_INVALID');
+      const source = path.join(backupPath, relative); const target = path.join(root, relative);
+      fs.rmSync(target, { recursive: true, force: true });
+      if (fs.existsSync(source)) fs.cpSync(source, target, { recursive: true });
+      restored.push(relative);
+    }
+    return { restored };
   }
 
   private baseline(root: string): { fileCount: number; hash: string } {

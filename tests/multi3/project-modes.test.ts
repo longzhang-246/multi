@@ -7,14 +7,14 @@ import { ProjectModeService } from '../../src/core/multi3/project-modes';
 
 async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-mode-'));
-  const projectRoot = path.join(root, 'project'); fs.mkdirSync(projectRoot);
+  const projectRoot = path.join(root, 'project'); fs.mkdirSync(projectRoot); fs.mkdirSync(path.join(projectRoot, 'src')); fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'original');
   fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'existing');
   const db = openMulti3Db(path.join(root, 'db.sqlite'));
   db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', projectRoot, Date.now());
   const modes = new ProjectModeService(db);
   assert.equal(modes.get('p').mode, 'new');
   const analyzed = modes.set('p', 'analyze');
-  assert.equal(analyzed.baseline.fileCount, 1); assert.equal(analyzed.baseline.hash.length, 64);
+  assert.equal(analyzed.baseline.fileCount, 2); assert.equal(analyzed.baseline.hash.length, 64);
   assert.throws(() => modes.assertWritable('p'), /PROJECT_READ_ONLY/);
   assert.throws(() => modes.set('p', 'modify'), /PROJECT_MODIFY_APPROVAL_REQUIRED/);
   assert.equal(modes.verifyBaseline('p').ok, true);
@@ -24,6 +24,13 @@ async function main() {
   const modified = modes.set('p', 'modify', { approvalId: 'ap-1', allowedPaths: ['src'] });
   assert.equal(modified.approvalId, 'ap-1');
   modes.assertWritable('p');
+  fs.writeFileSync(path.join(projectRoot, 'src', 'a.ts'), 'changed by agent');
+  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'changed by agent');
+  fs.writeFileSync(path.join(projectRoot, 'keep.txt'), 'outside scope');
+  const rollback = modes.rollback('p');
+  assert.deepEqual(rollback.restored, ['src']);
+  assert.equal(fs.readFileSync(path.join(projectRoot, 'src', 'a.ts'), 'utf8'), 'original');
+  assert.equal(fs.readFileSync(path.join(projectRoot, 'a.txt'), 'utf8'), 'changed by agent');
   modes.assertWritable('p', 'src/a.ts');
   assert.throws(() => modes.assertWritable('p', 'docs/a.md'), /PROJECT_PATH_OUT_OF_SCOPE/);
   assert.throws(() => modes.set('p', 'bad' as any), /PROJECT_MODE_INVALID/);
