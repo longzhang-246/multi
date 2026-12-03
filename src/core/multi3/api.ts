@@ -170,6 +170,18 @@ export class Multi3Api {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         return { status: 200, body: { ok: true, settings: this.ctx.settings3.save(req.body || {}) } };
       }
+      const pluginPerms = /^\/api\/v3\/plugins\/([^/]+)\/permissions$/.exec(pathname);
+      if (method === 'PATCH' && pluginPerms) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!Array.isArray(req.body?.permissions)) return { status: 400, body: { error: 'PERMISSIONS_REQUIRED' } };
+        const id = decodeURIComponent(pluginPerms[1]);
+        const registry = new PluginRegistry(this.ctx.db);
+        const plugin = registry.get(id);
+        if (!plugin) return { status: 404, body: { error: 'PLUGIN_NOT_FOUND' } };
+        const manifest = JSON.parse(plugin.manifest_json); manifest.permissions = req.body.permissions;
+        registry.update(manifest);
+        return { status: 200, body: { ok: true, pluginId: id, permissions: manifest.permissions, examInvalidated: true } };
+      }
       const pluginUninstall = /^\/api\/v3\/plugins\/([^/]+)$/.exec(pathname);
       if (method === 'DELETE' && pluginUninstall) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
