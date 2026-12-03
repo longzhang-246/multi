@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { AuditLog } from './audit';
 import { Multi3Db, now, transaction } from './db';
+import { AgentRuntime, RuntimeRequest, RuntimeResult } from './runtime';
 
 export type ContextState = 'normal' | 'reminder' | 'warning' | 'continuation_ready' | 'unknown';
 
@@ -33,6 +34,13 @@ export class ContinuationService {
       this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action: 'CONTINUATION_CREATED', targetType: 'TASK', targetId: sourceTaskId, result: 'OK' });
       return { created: true, recordId, usage };
     });
+  }
+
+  async resume(recordId: string, owner: string, idempotencyKey: string, engine: { runOnce(taskId: string, owner: string, idempotencyKey: string, runtime: AgentRuntime, request: RuntimeRequest): Promise<RuntimeResult> }, runtime: AgentRuntime): Promise<RuntimeResult> {
+    const prepared = this.prepareResume(recordId);
+    const result = await engine.runOnce(prepared.request.taskId, owner, idempotencyKey, runtime, prepared.request);
+    this.markResumed(recordId);
+    return result;
   }
 
   prepareResume(recordId: string): { context: any; request: { taskId: string; prompt: string; contextFiles: string[] } } {
