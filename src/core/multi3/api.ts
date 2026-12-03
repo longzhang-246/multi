@@ -189,6 +189,9 @@ export class Multi3Api {
         new PluginRegistry(this.ctx.db).uninstall(decodeURIComponent(pluginUninstall[1]));
         return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginUninstall[1]) } };
       }
+      if (method === 'GET' && pathname === '/api/v3/plugin-assignments') {
+        return { status: 200, body: { assignments: this.ctx.db.prepare('SELECT id,task_id AS taskId,plugin_id AS pluginId,status,created_at AS createdAt FROM plugin_assignments ORDER BY created_at DESC LIMIT 200').all() } };
+      }
       const pluginAssignConfirm = /^\/api\/v3\/plugin-assignments\/([^/]+)\/confirm$/.exec(pathname);
       if (method === 'POST' && pluginAssignConfirm) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
