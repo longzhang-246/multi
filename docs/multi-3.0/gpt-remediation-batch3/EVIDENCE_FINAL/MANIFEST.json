@@ -1,27 +1,22 @@
 ﻿{
-    "blocked":  [
-                    "real paid provider / real AI joint exam",
-                    "isolated Windows VM install",
-                    "code signing",
-                    "GPT/BOSS final acceptance"
-                ],
-    "plugin":  {
-                   "gate":  "TESTED",
-                   "test":  "TESTED",
-                   "ui":  "IMPLEMENTED",
-                   "git":  "TESTED",
-                   "fees":  "IMPLEMENTED_DECLARED_ONLY",
-                   "host":  "TESTED",
-                   "scheduler":  "TESTED",
-                   "mcp":  "TESTED",
-                   "sandbox":  "TESTED",
-                   "file":  "TESTED"
-               },
-    "branch":  "feature/multi-3.0",
-    "head":  "47d363618bb41ba9dfda0ae3e8f65db5900f2c02",
     "tests":  {
-                  "legacy":  "437/437 serial",
+                  "legacy":  "437/437",
                   "multi3":  "68/68"
               },
-    "generatedAt":  "2026-12-03T12:53:10.1624739+08:00"
+    "plugin":  {
+                   "sandbox":  "TESTED",
+                   "host":  "TESTED",
+                   "gate":  "TESTED",
+                   "ui":  "IMPLEMENTED",
+                   "usage":  "IMPLEMENTED",
+                   "candidates":  "TESTED_HTTP",
+                   "mcp":  "TESTED"
+               },
+    "head":  "6997ddd435ae3dddeed46b2568fc2d2689f25b6f",
+    "blocked":  [
+                    "real AI joint exam",
+                    "Windows VM install",
+                    "code signing",
+                    "GPT/BOSS acceptance"
+                ]
 }
