@@ -54,6 +54,8 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
   if ((db.prepare('SELECT COUNT(*) AS n FROM audit_events').get() as any).n === 0) {
     audit.append({ correlationId: 'startup', actorType: 'SYSTEM', action: 'SYSTEM_BOOT', targetType: 'SYSTEM', targetId: 'multi3', result: 'OK' });
   }
+  const auditState = audit.verify();
+  if (!auditState.ok) throw new Error('AUDIT_INTEGRITY:' + auditState.reason);
   const plans = new PlanService(db, audit);
   const approvals = new ApprovalCenter(db, audit);
   const requirements = new RequirementsService(db, audit, approvals);

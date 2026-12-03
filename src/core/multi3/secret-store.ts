@@ -68,6 +68,29 @@ export class SecretStore {
     return key;
   }
 
+  privateKeyPem(name: string): string {
+    const file = path.join(this.dir, `${name}.pem`);
+    const cacheKey = `${file}#private`;
+    const cached = cache.get(cacheKey);
+    if (cached) return cached.toString('utf8');
+    if (fs.existsSync(file)) {
+      const cipher = fs.readFileSync(file, 'utf8').trim();
+      try { const pem = unprotect(cipher).toString('utf8'); cache.set(cacheKey, Buffer.from(pem)); return pem; }
+      catch { throw new Error('SECRET_KEY_UNREADABLE'); }
+    }
+    const pair = crypto.generateKeyPairSync('ed25519');
+    const pem = pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    fs.writeFileSync(tmp, protect(Buffer.from(pem)), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, file);
+    cache.set(cacheKey, Buffer.from(pem));
+    return pem;
+  }
+
+  publicKeyPem(name: string): string {
+    return crypto.createPublicKey(this.privateKeyPem(name)).export({ type: 'spki', format: 'pem' }).toString();
+  }
+
   hmac(name: string, payload: unknown, legacyMetaKey?: string): string {
     return crypto.createHmac('sha256', this.key(name, legacyMetaKey)).update(canonicalJson(payload)).digest('hex');
   }

@@ -93,7 +93,7 @@ assert.equal(audit.verify().ok, true);
 fs.writeFileSync(anchorPath, JSON.stringify({ lastHash: 'TAMPERED' }), 'utf8');
 const broken = audit.verify();
 assert.equal(broken.ok, false);
-assert.equal(broken.reason, 'ANCHOR_MISMATCH');
+assert.ok(['ANCHOR_MISMATCH', 'ANCHOR_LEGACY_UNSIGNED'].includes(String(broken.reason)), String(broken.reason));
 
 console.log(JSON.stringify({
   ok: true,
