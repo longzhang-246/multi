@@ -11,7 +11,7 @@ import { catalog, descriptor, requiredPermission } from './plugin-catalog';
 import { AgentPluginExamService } from './agent-plugin-exams';
 import { PluginExamService } from './plugin-exams';
 import { fileOperation, gitOperation, privateStore, safePath } from './plugin-resources';
-import { runTests } from './plugin-tests';
+import { runTests, verifyTestEvidence } from './plugin-tests';
 
 interface Grant { runId:string; nonce:string }
 export class PluginGate {
@@ -109,8 +109,8 @@ export class PluginGate {
     for(const r of expired) this.release(r.id,'FAILED','PLUGIN_GRANT_EXPIRED');
   }
   authorize(token:string,projectId:string,id:string,q:any):Grant {
+    transaction(this.db,()=>this.orphaned());
     return transaction(this.db,()=>{
-      this.orphaned();
       const ctx=this.check(token,projectId,id,q);
       const runId=crypto.randomUUID(), nonce=crypto.randomBytes(32).toString('hex');
       const resources=['project:'+projectId];
@@ -171,8 +171,7 @@ export class PluginGate {
         try{
           const folder=path.join(this.dirs().state,grant.runId);
           const report=await ctx.api.run(q,req=>runTests(ctx.root,folder,req,abort.signal));
-          const reread=JSON.parse(fs.readFileSync(path.join(folder,'report.json'),'utf8'));
-          if(canonicalJson(reread)!==canonicalJson(report)) throw new Error('PLUGIN_REPORT_INTEGRITY');
+          verifyTestEvidence(folder,report);
           return transaction(this.db,()=>complete(report));
         }finally{clearInterval(poll);}
       }

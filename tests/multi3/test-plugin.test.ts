@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
+import {verifyTestEvidence} from '../../src/core/multi3/plugin-tests';
 import {fixture,checked,rejected} from './plugin-fixture';
 async function main(){
   const f=fixture('C-test',['test-runner']);
@@ -9,7 +10,13 @@ async function main(){
   const write=(name:string,s:string)=>fs.writeFileSync(path.join(f.root,name),s);
   write('tsconfig.json',JSON.stringify({compilerOptions:{strict:true},files:['math.ts']}));
   write('math.ts','export const sum = (a: number,b: number) => a+b;');
-  assert.equal((await run('compile')).status,'PASS');
+  const compile = await f.gate.execute(f.token,f.projectId,'test-runner',{op:'compile'});
+  assert.equal(compile.output.status,'PASS');
+  const evidence = path.join(f.base,'plugin-state',compile.runId);
+  verifyTestEvidence(evidence,compile.output);
+  fs.appendFileSync(path.join(evidence,'1','stdout.raw'),'altered fixture');
+  assert.throws(()=>verifyTestEvidence(evidence,compile.output),/PLUGIN_EVIDENCE_INTEGRITY/);
+  checked('tampered raw compiler output rejected',true);
   const unit="require('node:test')('addition',()=>require('node:assert/strict').equal(1+1,";
   write('math.test.js',unit+'3));');
   const failed=await run('unit'); assert.equal(failed.status,'FAIL');assert.equal(failed.steps[0].exitCode,1);checked('12 actual failing test',failed);

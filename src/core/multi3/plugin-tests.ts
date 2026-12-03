@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { filesUnder, nativeLauncher, safePath } from './plugin-resources';
-import { sha256 } from './db';
+import { canonicalJson, sha256 } from './db';
 
 import { testEvents } from './plugin-test-events';
 
@@ -61,11 +61,30 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
     if(exitCode!==0 || counts.failed) status='FAIL';
     else if(counts.valid) status='PASS';
   }
-  const result={status,command,startedAt,endedAt:Date.now(),exitCode,helperExit,sandbox,...counts,problem,
+  const result={status, evidenceSource:isTest?'NODE_TEST_EVENTS':'COMPILER_EXIT_CODE',command,startedAt,endedAt:Date.now(),exitCode,helperExit,sandbox,...counts,problem,
     stdoutSha256:sha256(output),stderrSha256:sha256(fs.readFileSync(stderr))};
   fs.writeFileSync(path.join(folder,'result.json'),JSON.stringify(result,null,2),{flag:'wx'});
   return result;
 }
+export function verifyTestEvidence(folder: string, expected: Awaited<ReturnType<typeof runTests>>) {
+  const read = (file: string) => fs.readFileSync(file);
+  const report = JSON.parse(read(path.join(folder, 'report.json')).toString('utf8'));
+  if (canonicalJson(report) !== canonicalJson(expected)) throw new Error('PLUGIN_REPORT_INTEGRITY');
+  for (const [index, step] of expected.steps.entries()) {
+    const dir = path.join(folder, String(index + 1));
+    const saved = JSON.parse(read(path.join(dir, 'result.json')).toString('utf8'));
+    if (canonicalJson(saved) !== canonicalJson(step) ||
+        sha256(read(path.join(dir, 'stdout.raw'))) !== step.stdoutSha256 ||
+        sha256(read(path.join(dir, 'stderr.raw'))) !== step.stderrSha256) {
+      throw new Error('PLUGIN_EVIDENCE_INTEGRITY');
+    }
+    if (step.sandbox !== null) {
+      const receipt = JSON.parse(read(path.join(dir, 'process.json')).toString('utf8'));
+      if (canonicalJson(receipt) !== canonicalJson(step.sandbox)) throw new Error('PLUGIN_RECEIPT_INTEGRITY');
+    }
+  }
+}
+
 export async function runTests(root:string,logs:string,q:any,signal:AbortSignal) {
   const timeout=q.timeoutMs??60000;
   if(!Number.isInteger(timeout)||timeout<100||timeout>300000) throw new Error('TEST_TIMEOUT_RANGE');
