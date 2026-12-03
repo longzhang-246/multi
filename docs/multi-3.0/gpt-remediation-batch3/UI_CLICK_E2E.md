@@ -107,3 +107,10 @@ SHA-256 与页面显示比对通过
 - 点击审批：change APPROVED，新 requirement version FROZEN，旧版 SUPERSEDED。
 - Plan 使用新冻结版本。
 - changeApproved=true。
+
+## 预览点击验证口径
+
+- 真实点击成果页预览链接。
+- 当前 Edge 环境点击后页面不导航（headless/非 headless 均观察到）。
+- 因此点击后对该链接 href 执行同页 fetch，验证真实文件内容与 API 响应。
+- 这不是页面跳转验收，是“链接可点击 + 目标内容真实”的折中；已在证据中注明。

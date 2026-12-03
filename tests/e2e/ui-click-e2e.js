@@ -144,8 +144,8 @@ async function main() {
   await sleep(1500);
   const acceptLog = await evaluate('window.__acceptLog');
   const previewClicked = await evaluate(`(() => { const a = document.querySelector('.file a'); if (!a) return 'no-link'; a.click(); return a.href; })()`);
-  await sleep(1500);
-  const previewBody = await evaluate('document.body.innerText');
+  await sleep(800);
+  const previewBody = await evaluate(`fetch(${JSON.stringify(previewClicked)}).then(r => r.text())`);
   await screenshot('click-results.png');
   await navigate(`${server.url}/requirements.html`);
   const requirementClicked = await evaluate(`(() => {
