@@ -74,6 +74,18 @@
       </table>
     </div>
     <div class="m3-card">
+      <b>成员执行 / 审查</b>
+      <div class="m3-muted">选择真实任务后领取或走独立审查；提交结论必须由审查成员确认。</div>
+      <div class="m3-actions">
+        <select id="actionTask" class="m3-input"></select>
+        <button id="claimTask" class="m3-btn secondary" type="button">领取任务</button>
+        <button id="assignReview" class="m3-btn secondary" type="button">指派审查</button>
+        <button id="startReview" class="m3-btn secondary" type="button">开始审查</button>
+        <button id="submitReview" class="m3-btn secondary" type="button">提交审查</button>
+      </div>
+      <div id="actionResult" class="m3-muted"></div>
+    </div>
+    <div class="m3-card">
       <b>关键路径</b>
       <div class="m3-kpis">
         <div class="m3-kpi"><b id="kTotal">0</b><span>总任务</span></div>
@@ -91,7 +103,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { plan: null, roadmap: null, progress: null };
+  const state = { plan: null, roadmap: null, progress: null, claims: {}, reviews: {} };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function api(path, options = {}) {
     const response = await fetch(path, { ...options, cache: 'no-store', headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
@@ -121,7 +133,7 @@
         api('/api/v3/plans/' + encodeURIComponent(id) + '/progress'),
       ]);
       state.plan = plan; state.roadmap = roadmap; state.progress = progress;
-      render();
+      render(); fillActions();
     } catch (error) { showError(error); }
   }
   function render() {
@@ -137,6 +149,58 @@
     $('nextReady').textContent = g.nextReady.length ? g.nextReady.join('、') : '暂无 READY 任务';
     $('audit').textContent = `Plan hash ${p.content_hash.slice(0,16)}… · 版本 v${p.version}`;
     $('tasks').innerHTML = r.nodes.map(n => `<tr><td><b>${esc(n.key)}</b><div class="m3-muted">${esc(n.title)}</div></td><td>${esc(n.owner)}</td><td><span class="m3-status ${statusClass(n.status)}">${esc(n.status)}</span></td><td>${n.dependsOn.length ? esc(n.dependsOn.join(', ')) : '—'}</td></tr>`).join('') || '<tr><td colspan="4" class="m3-muted">无任务</td></tr>';
+  }
+  function fillActions() {
+    const sel = document.getElementById('actionTask');
+    if (!sel || !state.roadmap) return;
+    const current = sel.value;
+    sel.innerHTML = state.roadmap.nodes.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc(n.key) + ' · ' + esc(n.status) + ' · ' + esc(n.owner) + '</option>'; }).join('');
+    if (current) sel.value = current;
+  }
+  function selectedNode() {
+    const id = document.getElementById('actionTask').value;
+    return state.roadmap && state.roadmap.nodes.find(function (n) { return n.id === id; });
+  }
+  async function runAction(label, fn) {
+    const box = document.getElementById('actionResult');
+    try { box.textContent = label + '…'; const text = await fn(); box.textContent = label + '成功：' + text; await load(); }
+    catch (error) { box.textContent = label + '失败：' + error.message; }
+  }
+  function wireActions() {
+    document.getElementById('claimTask').addEventListener('click', function () {
+      const node = selectedNode(); if (!node) return;
+      const owner = prompt('执行成员 ID', node.owner); if (!owner) return;
+      runAction('领取', async function () {
+        const r = await api('/api/v3/tasks/' + encodeURIComponent(node.id) + '/claim', { method: 'POST', body: JSON.stringify({ owner: owner, idempotencyKey: 'ui:' + node.id + ':' + Date.now() }) });
+        state.claims[node.id] = r; return 'run=' + String(r.runId).slice(0, 8) + ' fencing=' + r.fencingToken;
+      });
+    });
+    document.getElementById('assignReview').addEventListener('click', function () {
+      const node = selectedNode(); if (!node) return;
+      const reviewer = prompt('审查成员 ID'); if (!reviewer) return;
+      runAction('指派审查', async function () {
+        const r = await api('/api/v3/tasks/' + encodeURIComponent(node.id) + '/reviews', { method: 'POST', body: JSON.stringify({ reviewerAgentId: reviewer }) });
+        state.reviews[node.id] = { id: r.id, reviewer: reviewer, status: 'ASSIGNED' }; return 'assignment=' + String(r.id).slice(0, 8);
+      });
+    });
+    document.getElementById('startReview').addEventListener('click', function () {
+      const node = selectedNode(); if (!node) return;
+      const review = state.reviews[node.id]; if (!review) return document.getElementById('actionResult').textContent = '请先指派审查';
+      runAction('开始审查', async function () {
+        await api('/api/v3/reviews/' + encodeURIComponent(review.id) + '/start', { method: 'POST', body: JSON.stringify({ reviewerAgentId: review.reviewer }) });
+        review.status = 'IN_PROGRESS'; return 'IN_PROGRESS';
+      });
+    });
+    document.getElementById('submitReview').addEventListener('click', function () {
+      const node = selectedNode(); if (!node) return;
+      const review = state.reviews[node.id]; if (!review) return document.getElementById('actionResult').textContent = '请先指派审查';
+      const decision = prompt('审查结论：APPROVED 或 CHANGES_REQUESTED', 'APPROVED'); if (!decision) return;
+      const finding = prompt('findings（可空）') || '';
+      runAction('提交审查', async function () {
+        await api('/api/v3/reviews/' + encodeURIComponent(review.id) + '/submit', { method: 'POST', body: JSON.stringify({ reviewerAgentId: review.reviewer, decision: decision, findings: finding ? [{ message: finding }] : [] }) });
+        delete state.reviews[node.id]; return decision;
+      });
+    });
   }
   async function activate() {
     if (!state.plan) return;
@@ -158,6 +222,7 @@
   $('planId').addEventListener('keydown', (event) => { if (event.key === 'Enter') load(); });
   const fromUrl = new URLSearchParams(location.search).get('plan');
   if (fromUrl) { $('planId').value = fromUrl; load(); }
+  wireActions();
   health();
 })();
 </script>
