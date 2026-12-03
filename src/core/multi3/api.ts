@@ -201,6 +201,24 @@ export class Multi3Api {
         if (result.changes !== 1) return { status: 409, body: { error: 'ASSIGNMENT_NOT_SUGGESTED' } };
         return { status: 200, body: { ok: true, assignmentId: id, status: 'CONFIRMED' } };
       }
+      const reviewStart = /^\/api\/v3\/reviews\/([^/]+)\/start$/.exec(pathname);
+      if (method === 'POST' && reviewStart) {
+        if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
+        this.ctx.reviews.start(decodeURIComponent(reviewStart[1]), String(req.body.reviewerAgentId));
+        return { status: 200, body: { ok: true, assignmentId: decodeURIComponent(reviewStart[1]), status: 'IN_PROGRESS' } };
+      }
+      const reviewSubmit = /^\/api\/v3\/reviews\/([^/]+)\/submit$/.exec(pathname);
+      if (method === 'POST' && reviewSubmit) {
+        if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
+        if (!['APPROVED', 'CHANGES_REQUESTED'].includes(req.body?.decision)) return { status: 400, body: { error: 'DECISION_REQUIRED' } };
+        const assignment = this.ctx.db.prepare('SELECT task_id AS taskId FROM reviewer_assignments WHERE id=?').get(decodeURIComponent(reviewSubmit[1])) as any;
+        if (!assignment) return { status: 404, body: { error: 'REVIEW_ASSIGNMENT_NOT_FOUND' } };
+        const run = this.ctx.db.prepare('SELECT id FROM task_runs WHERE task_id=? ORDER BY started_at DESC LIMIT 1').get(assignment.taskId) as any;
+        if (!run) return { status: 404, body: { error: 'TASK_RUN_NOT_FOUND' } };
+        const findings = Array.isArray(req.body.findings) ? req.body.findings : [];
+        this.ctx.reviews.submit(run.id, String(req.body.reviewerAgentId), req.body.decision, findings);
+        return { status: 200, body: { ok: true, assignmentId: decodeURIComponent(reviewSubmit[1]), decision: req.body.decision } };
+      }
       const taskReview = /^\/api\/v3\/tasks\/([^/]+)\/reviews$/.exec(pathname);
       if (method === 'POST' && taskReview) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
