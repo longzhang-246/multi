@@ -14,6 +14,7 @@ async function main() {
     let body = ''; req.on('data', c => body += c); req.on('end', () => {
       const request = JSON.parse(body);
       res.setHeader('content-type', 'application/json');
+      if (request.method === 'initialize') { res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } } })); return; }
       if (request.params.name === 'slow') { setTimeout(() => res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { slow: true } })), 2000); return; }
       res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { echo: request.params.arguments.value } }));
     });
@@ -23,6 +24,7 @@ async function main() {
   registry.register({ id: 'demo', name: 'Demo', url: `http://127.0.0.1:${port}`, tools: [{ name: 'echo', permission: 'mcp.echo', inputSchema: { type: 'object', required: ['value'], properties: { value: { type: 'number' }, mode: { type: 'string', enum: ['a','b'] } } } }, { name: 'slow' }] });
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, []), /MCP_SERVER_DISABLED/);
   registry.enable('demo');
+  assert.deepEqual(await registry.initialize('demo'), { protocolVersion: '2025-03-26', serverInfo: { name: 'demo' } });
   await assert.rejects(() => registry.call('demo', 'echo', { value: 1 }, []), /MCP_PERMISSION_DENIED:mcp.echo/);
   await assert.rejects(() => registry.call('demo', 'echo', {}, ['mcp.echo']), /MCP_INVALID_ARGUMENTS:value/);
   await assert.rejects(() => registry.call('demo', 'echo', { value: '42' }, ['mcp.echo']), /MCP_ARGUMENT_TYPE:value:number/);
