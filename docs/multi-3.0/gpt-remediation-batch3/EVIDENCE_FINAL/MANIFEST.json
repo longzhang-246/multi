@@ -5,11 +5,11 @@
               },
     "assignments":  {
                         "confirm":  "TESTED",
-                        "execute":  "NOT_STARTED",
+                        "execute":  "TESTED_HTTP",
                         "list":  "IMPLEMENTED",
                         "suggest":  "TESTED"
                     },
-    "head":  "6bfa7a653a559f75213f542976be59f49dcb104b",
+    "head":  "89487d1c09d72e5bf813c29fd1e28ed53f1f0af1",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
