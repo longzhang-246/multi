@@ -59,6 +59,7 @@ assert.deepEqual(db.prepare("SELECT status,version FROM state_registry WHERE obj
 assert.throws(() => scheduler.complete(t2, claim2.runId, claim2.fencingToken, {}), /FENCING_TOKEN_STALE|RUN_NOT_RUNNING/);
 assert.equal(scheduler.refreshReady(proposed.planVersionId), 0);
 const claim3 = scheduler.claim(t2, 'scheduler', 'idem-t2b');
+scheduler.complete(t2, claim3.runId, claim3.fencingToken, {});
 assert.throws(() => reviews.assign(proposed.planVersionId, t2, 'dev'), /REVIEWER_IS_DEVELOPER/);
 db.prepare("DELETE FROM project_agents WHERE project_id='p' AND agent_id='rev'").run();
 assert.throws(() => reviews.assign(proposed.planVersionId, t2, 'rev'), /REVIEWER_NOT_PROJECT_MEMBER/);
