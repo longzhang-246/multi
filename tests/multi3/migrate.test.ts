@@ -24,10 +24,12 @@ assert.equal(dry.status, 'DRY_RUN');
 assert.equal(dry.counts.projects, 15);
 assert.equal(dry.counts.tasks, 128);
 assert.equal(dry.counts.messages, 1);
+assert.equal(dry.counts.usage, 679);
 const report = migrator.migrate(sample);
 assert.equal(report.status, 'MIGRATED', JSON.stringify(report));
 assert.ok(report.backupPath && fs.existsSync(report.backupPath));
 assert.equal((db.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='legacy hello'").get() as any).n, 1);
+assert.equal((db.prepare('SELECT COUNT(*) AS n FROM legacy_usage').get() as any).n, 679);
 const history = { runs: (db.prepare('SELECT COUNT(*) AS n FROM task_runs').get() as any).n, tests: (db.prepare('SELECT COUNT(*) AS n FROM test_results').get() as any).n, reviews: (db.prepare('SELECT COUNT(*) AS n FROM reviews').get() as any).n };
 assert.ok(history.runs > 0); assert.ok(history.tests > 0); assert.ok(history.reviews > 0);
 const counts = {

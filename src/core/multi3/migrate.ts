@@ -30,7 +30,7 @@ export class LegacyMigrator {
     return {
       sourceHash: sha256(raw),
       state,
-      counts: { projects: state.projects?.length || 0, agents: state.agents?.length || 0, tasks: state.tasks?.length || 0, dependencies: state.dependencies?.length || 0, runs: state.runs?.length || 0, testResults: state.testResults?.length || 0, reviews: state.reviews?.length || 0, messages: state.messages?.length || 0 },
+      counts: { projects: state.projects?.length || 0, agents: state.agents?.length || 0, tasks: state.tasks?.length || 0, dependencies: state.dependencies?.length || 0, runs: state.runs?.length || 0, testResults: state.testResults?.length || 0, reviews: state.reviews?.length || 0, messages: state.messages?.length || 0, usage: state.usage?.length || 0 },
     };
   }
 
@@ -40,7 +40,7 @@ export class LegacyMigrator {
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO migration_batches (id,source_path,source_hash,status,dry_run,counts_json,started_at,finished_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(batchId, path.resolve(statePath), inspected.sourceHash, 'DRY_RUN', 1, JSON.stringify(inspected.counts), now(), now());
-      for (const [type, rows] of [['project', inspected.state.projects || []], ['agent', inspected.state.agents || []], ['task', inspected.state.tasks || []], ['run', inspected.state.runs || []], ['testResult', inspected.state.testResults || []], ['review', inspected.state.reviews || []], ['message', inspected.state.messages || []]] as Array<[string, any[]]>) {
+      for (const [type, rows] of [['project', inspected.state.projects || []], ['agent', inspected.state.agents || []], ['task', inspected.state.tasks || []], ['run', inspected.state.runs || []], ['testResult', inspected.state.testResults || []], ['review', inspected.state.reviews || []], ['message', inspected.state.messages || []], ['usage', inspected.state.usage || []]] as Array<[string, any[]]>) {
         for (const row of rows) {
           const hash = sha256(canonicalJson(row));
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,NULL)').run(batchId, type, String(row.id), hash);
@@ -154,6 +154,11 @@ export class LegacyMigrator {
           this.db.prepare('INSERT OR IGNORE INTO chat_messages (id,conversation_id,sender_type,sender_id,content,mentioned_agent_ids_json,request_id,created_at) VALUES (?,?,?,?,?,?,?,?)')
             .run(messageId, conversationId, message.senderType || 'AI', message.senderId || 'legacy', String(message.content || ''), JSON.stringify(message.mentionedAgentIds || []), `legacy:${message.id}`, message.createdAt ? Date.parse(message.createdAt) || now() : now());
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'message', message.id, sha256(canonicalJson(message)), messageId);
+        }
+        for (const usage of inspected.state.usage || []) {
+          this.db.prepare('INSERT OR IGNORE INTO legacy_usage (id,agent_id,provider,model,task_id,run_id,input_tokens,output_tokens,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+            .run(String(usage.id), usage.agentId || null, usage.provider || null, usage.model || null, usage.taskId || null, usage.runId || null, Number(usage.inputTokens || 0), Number(usage.outputTokens || 0), usage.createdAt ? Date.parse(usage.createdAt) || now() : now());
+          this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'usage', String(usage.id), sha256(canonicalJson(usage)), String(usage.id));
         }
         for (const dep of inspected.state.dependencies || []) {
           const task = tasks.find(t => t.id === dep.taskId);

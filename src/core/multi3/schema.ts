@@ -698,6 +698,18 @@ CREATE TABLE IF NOT EXISTS rework_plan_versions (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS legacy_usage (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT,
+  provider TEXT,
+  model TEXT,
+  task_id TEXT,
+  run_id TEXT,
+  input_tokens INTEGER,
+  output_tokens INTEGER,
+  created_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
