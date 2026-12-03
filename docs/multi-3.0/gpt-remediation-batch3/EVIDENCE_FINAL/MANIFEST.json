@@ -3,7 +3,7 @@
     "multi3": "73/73",
     "full": "413/413"
   },
-  "head": "fde148c",
+  "head": "a586053",
   "migration": {
     "usage": "TESTED",
     "messages": "TESTED",
@@ -20,7 +20,8 @@
     "real AI joint exam",
     "Windows VM install",
     "code signing",
-    "GPT/BOSS acceptance"
+    "GPT/BOSS acceptance",
+    "formal 2.2.85 copy migration"
   ],
   "delivery": {
     "verify": "TESTED",
@@ -34,5 +35,15 @@
   "memberUi": {
     "claim": "TESTED",
     "review": "TESTED"
-  }
+  },
+  "pluginUi": {
+    "install": "TESTED",
+    "exam": "TESTED",
+    "disable": "TESTED",
+    "revoke": "TESTED",
+    "permissions": "TESTED",
+    "uninstall": "TESTED",
+    "uninstallFk": "FIXED"
+  },
+  "localFunctionalWork": "CLOSED"
 }
