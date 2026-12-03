@@ -1,16 +1,18 @@
 ﻿{
     "tests":  {
                   "legacy":  "437/437",
-                  "multi3":  "68/68"
+                  "multi3":  "69/69"
               },
-    "plugin":  {
-                   "dispatch":  "TESTED",
-                   "execute":  "TESTED_HTTP",
-                   "budget":  "REVERTED",
-                   "confirm":  "TESTED",
-                   "fees":  "IMPLEMENTED_DECLARED"
-               },
-    "head":  "39ff7b26db791de7c9eda36488f3b76f608e9538",
+    "takeover":  {
+                     "scope":  "TESTED",
+                     "api":  "IMPLEMENTED",
+                     "baseline":  "TESTED",
+                     "drift":  "TESTED",
+                     "rollback":  "NOT_STARTED",
+                     "modes":  "TESTED",
+                     "ui":  "NOT_STARTED"
+                 },
+    "head":  "7df40bd6d10321cfc5a8175c82ce82ff74f9596d",
     "blocked":  [
                     "real AI joint exam",
                     "Windows VM install",
