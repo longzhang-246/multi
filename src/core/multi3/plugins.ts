@@ -62,6 +62,14 @@ export class PluginRegistry {
     }).immediate();
   }
 
+  revoke(id: string): { cancelledRuns: number } {
+    const plugin = this.get(id);
+    if (!plugin) throw new Error('PLUGIN_NOT_FOUND');
+    this.disable(id);
+    const cancelled = this.db.prepare("UPDATE plugin_runs SET status='REVOKED',error='PLUGIN_REVOKED',ended_at=? WHERE plugin_id=? AND status='RUNNING'").run(now(), id);
+    return { cancelledRuns: cancelled.changes };
+  }
+
   uninstall(id: string): void {
     this.db.prepare('DELETE FROM plugin_permissions WHERE plugin_id=?').run(id);
     const result = this.db.prepare('DELETE FROM plugins WHERE id=?').run(id);

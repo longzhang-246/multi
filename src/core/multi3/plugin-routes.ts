@@ -18,7 +18,7 @@ export class PluginRoutes {
           case 'workspaces': return {status:201,body:this.gate.createWorkspace(String(body.name||''))};
           case 'install': this.registry.installBuiltin(body.pluginId);this.registry.enable(body.pluginId);break;
           case 'examine': return {status:200,body:new PluginExamService(this.ctx.db).run(body.pluginId,catalog(body.pluginId).entry)};
-          case 'revoke': this.registry.disable(body.pluginId);break;
+          case 'revoke': return {status:200,body:{ok:true,...this.registry.revoke(body.pluginId)}};
           case 'cancel': this.gate.cancel(body.runId);break;
           case 'sessions': return {status:201,body:{token:this.gate.issueSession(body.projectId,body.agentId,body.taskRunId)}};
           default: return {status:404,body:{error:'NOT_FOUND'}};
