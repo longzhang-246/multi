@@ -1,3 +1,4 @@
+import { evidenceDir } from './test-evidence-dir';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -92,7 +93,7 @@ test('R24：连续 10 次真实 Run 不累积 listener/guard，Session 独立', 
   const sessionDir = path.join(dir, 'runs', 'sessions', project.id);
   const sessions = fs.readdirSync(sessionDir).filter((file) => file.endsWith('.jsonl'));
   assert.equal(sessions.length, 10);
-  fs.mkdirSync(path.join(process.cwd(), 'docs', 'evidence'), { recursive: true });
+  fs.mkdirSync(path.join(evidenceDir()), { recursive: true });
   fs.copyFileSync(path.join(dir, 'runs', 'projects', project.id, 'events.jsonl'), path.join(process.cwd(), 'docs', 'evidence', 'r24-lifecycle-events.jsonl'));
   fs.rmSync(dir, { recursive: true, force: true });
 });

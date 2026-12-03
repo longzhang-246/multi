@@ -1,3 +1,4 @@
+import { evidenceDir } from './test-evidence-dir';
 import './os-heavy-guard';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ test('R13：stdout 关闭但 Worker 仍存活，Control 结果未知且不伪造
     assert.equal(worker.pendingCount(), 0);
     const record = worker.controlRecords().find((item) => item.requestId === id);
     assert.equal(record?.state, 'OUTCOME_UNKNOWN');
-    const dir = path.join(process.cwd(), 'docs', 'evidence');
+    const dir = path.join(evidenceDir());
     fs.mkdirSync(dir, { recursive: true });
     worker.exportIpcLog(path.join(dir, 'control-r13-stdout.jsonl'));
     assert.ok(fs.existsSync(path.join(dir, 'control-r13-stdout.jsonl')));

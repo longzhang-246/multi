@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import fs from 'node:fs';
@@ -52,6 +52,15 @@ async function main(){
       assert.equal(fs.existsSync(path.join(baseDir,'worker-output')),false);
     } finally { worker.stdin.end(); await closed; }
     assert.deepEqual(fs.readdirSync(root),[]);
+    const git=(...args:string[])=>execFileSync('git',['-C',root,...args],{stdio:'ignore',windowsHide:true});
+    git('init');
+    git('-c','user.name=Fixture','-c','user.email=fixture@local','commit','--allow-empty','-m','initial');
+    const linked=path.join(baseDir,'linked-outside');
+    git('worktree','add','--detach',linked,'HEAD');
+    assert.throws(()=>workspaces.writeClaimedFile(workspace(linked),'out.txt','denied'),/LEGACY_MULTI3_WRITE_DENIED/);
+    assert.equal(fs.existsSync(path.join(linked,'out.txt')),false);
+    console.log('Legacy Worktree linked to the managed Git repository was denied');
+
     console.log(JSON.stringify({legacyApi:403,workspace:'denied',agentRuntime:'denied',worker:'denied',independent:'wrote file',original:'unchanged'}));
   } finally {app.server.closeAllConnections();await app.close();}
 }

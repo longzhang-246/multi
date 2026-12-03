@@ -104,7 +104,13 @@ export function recoverRunnerTrees(db:Multi3Db,audit?:AuditLog): void {
       if (!relative || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep))) continue;
       if (snapshotHash(snapshot(root))!==snapshotHash(new Map(initial.before))) continue;
       audit?.append({projectId:row.projectId,correlationId:row.id,actorType:'SYSTEM',action:'AUTO_RUNNER_RECOVERY_REMOVE_REQUESTED',targetType:'TASK_RUN',targetId:row.id,result:'OK'});
-      execFileSync('git',['-C',original,'worktree','remove',root],{stdio:'ignore',timeout:10000,windowsHide:true});
+      const launcher=path.resolve(__dirname,'../../../native/auto-runner-launcher.exe');
+      const recoveryJob='Local\\Multi3Runner-'+sha256('recover:'+row.id).slice(0,32);
+      execFileSync(launcher,['--owner',String(process.pid),'--job',recoveryJob,
+        'git','-C',original,'worktree','remove',root],{stdio:'ignore',timeout:10000,windowsHide:true});
+      const registered=execFileSync('git',['-C',original,'worktree','list','--porcelain','-z'],{encoding:'utf8',timeout:10000,windowsHide:true})
+        .split('\0').some(field=>field.startsWith('worktree ') && path.relative(root,field.slice(9))==='');
+      if (registered || fs.existsSync(root)) throw new Error('RUNNER_RECOVERY_NOT_REMOVED');
       audit?.append({projectId:row.projectId,correlationId:row.id,actorType:'SYSTEM',action:'AUTO_RUNNER_RECOVERY_REMOVED',targetType:'TASK_RUN',targetId:row.id,result:'OK'});
     } catch { /* Preserve an unverified or already-removed tree. */ }
   }

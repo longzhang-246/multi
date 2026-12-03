@@ -361,7 +361,11 @@ async function main() {
   };
   check.close();
   const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, debugPlugin: { clicked: pluginUninstallClicked, remaining: pluginAfterUninstall, error: pluginUninstallError },  debugAccept: { clicked: acceptClicked, log: acceptLog }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
-  fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'multi-3.0', 'gpt-remediation-batch3', 'UI_CLICK_E2E.json'), JSON.stringify(report, null, 2));
+  const evidenceDir = process.env.M3_TEST_EVIDENCE_DIR
+    ? path.resolve(process.env.M3_TEST_EVIDENCE_DIR)
+    : fs.mkdtempSync(path.join(os.tmpdir(),'m3-ui-evidence-'));
+  fs.mkdirSync(evidenceDir,{recursive:true});
+  fs.writeFileSync(path.join(evidenceDir,'UI_CLICK_E2E.json'),JSON.stringify(report,null,2),{flag:'wx'});
   console.log(JSON.stringify(report, null, 2));
   if (!report.ok) process.exit(2);
 }

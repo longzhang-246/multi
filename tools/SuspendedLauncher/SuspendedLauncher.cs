@@ -169,7 +169,12 @@ internal static class SuspendedLauncher
     private static IntPtr CreateJob(string name)
     {
         IntPtr job = CreateJobObject(IntPtr.Zero, name);
-        if (job == IntPtr.Zero) throw new Exception("CreateJobObject " + LastError());
+        int error=LastError();
+        if (job == IntPtr.Zero) throw new Exception("CreateJobObject " + error);
+        if (name!=null && error==183) {
+            CloseHandle(job);
+            throw new Exception("JOB_ALREADY_ACTIVE");
+        }
         var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
         info.BasicLimitInformation.LimitFlags =
             JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;

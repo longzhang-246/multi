@@ -1,3 +1,4 @@
+import { evidenceDir } from './test-evidence-dir';
 import './os-heavy-guard';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,7 +66,7 @@ test('R12：Windows 平台记录与结果未知 Pending 清理', async () => {
       workerPid: worker.snapshot().workerPid, instanceId: worker.getInstanceId(),
       requestId: `${worker.getInstanceId()}:pause:unknown`,
     };
-    fs.mkdirSync(path.join(process.cwd(), 'docs', 'evidence'), { recursive: true });
+    fs.mkdirSync(path.join(evidenceDir()), { recursive: true });
     fs.writeFileSync(path.join(process.cwd(), 'docs', 'evidence', 'control-r12-platform.json'), JSON.stringify(record, null, 2));
     worker.dropNextControlAck(record.requestId);
     const pending = worker.pause(record.requestId).catch((error) => error);

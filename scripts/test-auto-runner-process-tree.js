@@ -43,6 +43,13 @@ else if(role==='worker') {
       const pids=names.map(n=>Number(fs.readFileSync(path.join(dir,n),'utf8')));
       const job=fs.readFileSync(path.join(dir,'job'),'utf8');
       if(['cancel','forced'].includes(mode)) assert.equal(spawnSync(launcher,['--probe-job',job]).status,125);
+      if(mode==='forced') {
+        const contender=spawnSync(launcher,['--owner',String(process.pid),'--job',job,process.execPath,'-e','process.exit(0)'],{encoding:'utf8'});
+        assert.equal(contender.status,126);
+        assert.match(contender.stderr,/JOB_ALREADY_ACTIVE/);
+        assert.ok(pids.every(alive));
+        console.log(JSON.stringify({job,recoveryContenderExit:contender.status,originalJobStillActive:true}));
+      }
       if(mode==='cancel') fs.writeFileSync(path.join(dir,'cancel'),'cancel');
       if(mode==='forced') owner.kill('SIGKILL');
       await closed;
