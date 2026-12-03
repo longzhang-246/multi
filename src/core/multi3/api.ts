@@ -1,6 +1,7 @@
 import { Multi3Context } from './bootstrap';
 import { BudgetService } from './budget';
 import { PluginRegistry } from './plugins';
+import { PluginScheduler } from './plugin-scheduler';
 import { PluginExamService } from './plugin-exams';
 import { catalog } from './plugin-catalog';
 
@@ -187,6 +188,15 @@ export class Multi3Api {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         new PluginRegistry(this.ctx.db).uninstall(decodeURIComponent(pluginUninstall[1]));
         return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginUninstall[1]) } };
+      }
+      if (method === 'POST' && pathname === '/api/v3/plugin-candidates') {
+        const agentId = String(req.body?.agentId || '');
+        const taskType = String(req.body?.taskType || '');
+        if (!agentId || !['code','analysis','test','git','file'].includes(taskType)) return { status: 400, body: { error: 'AGENT_AND_TASK_TYPE_REQUIRED' } };
+        const profile = this.ctx.db.prepare("SELECT json_extract(snapshot_json,'$.credentialId') AS credentialId,json_extract(snapshot_json,'$.provider') AS provider,json_extract(snapshot_json,'$.model') AS model,json_extract(snapshot_json,'$.modelVersion') AS modelVersion FROM agent_profile_history WHERE agent_id=? ORDER BY created_at DESC LIMIT 1").get(agentId) as any;
+        if (!profile?.credentialId) return { status: 404, body: { error: 'AGENT_PROFILE_NOT_FOUND' } };
+        const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
+        return { status: 200, body: { agentId, taskType, candidates } };
       }
       if (method === 'GET' && pathname === '/api/v3/plugins/cost') {
         const rows = this.ctx.db.prepare('SELECT plugin_id AS pluginId,COUNT(*) AS calls,COALESCE(SUM(cost_usd),0) AS totalUsd FROM plugin_usage GROUP BY plugin_id ORDER BY plugin_id').all();
