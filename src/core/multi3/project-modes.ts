@@ -37,6 +37,17 @@ export class ProjectModeService {
     }
   }
 
+  verifyBaseline(projectId: string): { ok: boolean; expected: string; actual: string } {
+    const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const current = this.get(projectId);
+    const actual = this.baseline(project.root_path).hash;
+    const expected = current.baseline?.hash || '';
+    const ok = Boolean(expected) && expected === actual;
+    if (!ok) throw new Error('PROJECT_BASELINE_DRIFT');
+    return { ok, expected, actual };
+  }
+
   private baseline(root: string): { fileCount: number; hash: string } {
     if (!fs.existsSync(root)) return { fileCount: 0, hash: '' };
     const hash = crypto.createHash('sha256');

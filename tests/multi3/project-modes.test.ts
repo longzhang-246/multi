@@ -17,6 +17,10 @@ async function main() {
   assert.equal(analyzed.baseline.fileCount, 1); assert.equal(analyzed.baseline.hash.length, 64);
   assert.throws(() => modes.assertWritable('p'), /PROJECT_READ_ONLY/);
   assert.throws(() => modes.set('p', 'modify'), /PROJECT_MODIFY_APPROVAL_REQUIRED/);
+  assert.equal(modes.verifyBaseline('p').ok, true);
+  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'drifted');
+  assert.throws(() => modes.verifyBaseline('p'), /PROJECT_BASELINE_DRIFT/);
+  fs.writeFileSync(path.join(projectRoot, 'a.txt'), 'existing');
   const modified = modes.set('p', 'modify', { approvalId: 'ap-1', allowedPaths: ['src'] });
   assert.equal(modified.approvalId, 'ap-1');
   modes.assertWritable('p');
