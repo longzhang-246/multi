@@ -201,6 +201,17 @@ export class Multi3Api {
         if (result.changes !== 1) return { status: 409, body: { error: 'ASSIGNMENT_NOT_SUGGESTED' } };
         return { status: 200, body: { ok: true, assignmentId: id, status: 'CONFIRMED' } };
       }
+      const taskReview = /^\/api\/v3\/tasks\/([^/]+)\/reviews$/.exec(pathname);
+      if (method === 'POST' && taskReview) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const taskId = decodeURIComponent(taskReview[1]);
+        const task = this.ctx.db.prepare('SELECT plan_version_id AS planVersionId FROM plan_tasks WHERE id=?').get(taskId) as any;
+        if (!task) return { status: 404, body: { error: 'TASK_NOT_FOUND' } };
+        if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
+        this.ctx.reviews.assign(task.planVersionId, taskId, String(req.body.reviewerAgentId));
+        const assignment = this.ctx.db.prepare('SELECT id,status FROM reviewer_assignments WHERE task_id=? ORDER BY created_at DESC LIMIT 1').get(taskId) as any;
+        return { status: 201, body: { ok: true, ...assignment } };
+      }
       const taskPlugins = /^\/api\/v3\/tasks\/([^/]+)\/plugin-candidates$/.exec(pathname);
       if (method === 'POST' && taskPlugins) {
         const taskId = decodeURIComponent(taskPlugins[1]);
