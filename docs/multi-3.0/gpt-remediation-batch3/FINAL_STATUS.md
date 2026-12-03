@@ -13,6 +13,14 @@ Multi3：73/73 PASS
 MSI：未发布
 ```
 
+## 当前源码归档
+
+```text
+EVIDENCE_FINAL/SOURCE_a586053.zip
+```
+
+旧提交的 SOURCE_7bcc8eaa.zip / SOURCE_a6bfb902.zip 已移除，避免误把历史源码当当前源码。
+
 ## TESTED
 
 | 能力 | 证据 |

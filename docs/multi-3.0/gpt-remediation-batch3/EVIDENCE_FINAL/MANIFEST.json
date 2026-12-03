@@ -45,5 +45,11 @@
     "uninstall": "TESTED",
     "uninstallFk": "FIXED"
   },
-  "localFunctionalWork": "CLOSED"
+  "localFunctionalWork": "CLOSED",
+  "sourceArchive": {
+    "commit": "a586053",
+    "file": "SOURCE_a586053.zip",
+    "sha256": "5b63a34d035ab44826bc403218d1deacdaeb84a1b43e61c5de9d8ad878c91a06",
+    "scope": "src,tests,dashboard,scripts,plugins,manifests,docs status"
+  }
 }
