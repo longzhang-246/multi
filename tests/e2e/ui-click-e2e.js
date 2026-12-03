@@ -23,6 +23,10 @@ const PORT = 9333;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-ui-click-'));
 const dataDir = path.join(root, 'data');
 const projectRoot = path.join(root, 'project');
+function probe(sql, ...params) {
+  const probeDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  try { return probeDb.prepare(sql).get(...params); } finally { probeDb.close(); }
+}
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(projectRoot, { recursive: true });
 const token = 'e'.repeat(40);
@@ -110,7 +114,7 @@ async function main() {
   for (const [id, role, name] of [['ui-dev', 'developer', 'UI 开发'], ['ui-rev', 'reviewer', 'UI 审查']]) {
     db.prepare("INSERT INTO agents VALUES (?,?,?,'PENDING','[]')").run(id, name, role);
     db.prepare('INSERT INTO project_agents VALUES (?,?)').run(projectId, id);
-    const cred = exams.record(id, role, 90, {}, { provider: 'scripted', model: 'ui-e2e', modelVersion: 'v1' }).credentialId;
+    const cred = exams.record(id, role, ExamService.PASS_ANSWERS, { provider: 'scripted', model: 'ui-e2e', modelVersion: 'v1' }).credentialId;
     profiles.save({ agentId: id, credentialId: cred });
   }
   fs.writeFileSync(path.join(projectRoot, 'result.txt'), 'real UI result');
@@ -266,11 +270,20 @@ async function main() {
   await screenshot('click-settings3.png');
   await evaluate(`(() => { document.getElementById('pluginInstallId').value='file-tool'; document.getElementById('installPlugin').click(); })()`);
   await sleep(1800);
+  const pluginInstallRow = probe("SELECT enabled FROM plugins WHERE id='file-tool'");
   await evaluate(`document.getElementById('examinePlugin').click()`);
   await sleep(1800);
+  const pluginExamRow = probe("SELECT passed FROM plugin_exams WHERE plugin_id='file-tool' ORDER BY rowid DESC LIMIT 1");
   const pluginText = await evaluate(`document.getElementById('plugins').innerText`);
   const pluginToggleClicked = await evaluate(`(() => { const b=document.querySelector('[data-plugin-toggle]'); if(!b)return 'no-toggle'; b.click(); return 'clicked'; })()`);
   await sleep(1200);
+  const pluginDisableRow = probe("SELECT enabled FROM plugins WHERE id='file-tool'");
+  const pluginEnableClicked = await evaluate(`(() => { const b=document.querySelector('[data-plugin-toggle]'); if(!b)return 'no-toggle'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const pluginEnableRow = probe("SELECT enabled FROM plugins WHERE id='file-tool'");
+  const pluginDisable2Clicked = await evaluate(`(() => { const b=document.querySelector('[data-plugin-toggle]'); if(!b)return 'no-toggle'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const pluginDisable2Row = probe("SELECT enabled FROM plugins WHERE id='file-tool'");
   const pluginRevokeClicked = await evaluate(`(() => { window.confirm=()=>true; const b=document.querySelector('[data-plugin-revoke]'); if(!b)return 'no-revoke'; b.click(); return 'clicked'; })()`);
   await sleep(1200);
   const pluginRevokeText = await evaluate(`document.getElementById('pluginRuns').innerText`);
@@ -327,9 +340,11 @@ async function main() {
     deliveryAccepted: acceptClicked === 'clicked' && deliveryStatus?.status === 'DELIVERED',
     resultsDownloadClicked: String(previewClicked).includes('/preview/') && previewBody.includes('real UI result'),
     settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
-    pluginUiInstalled: String(pluginText).includes('file-tool') && Boolean(pluginRow),
-    pluginUiExamined: pluginExam?.passed === 1,
-    pluginUiDisabled: pluginToggleClicked === 'clicked' && pluginRow?.enabled === 0,
+    pluginUiInstalled: String(pluginText).includes('file-tool') && pluginInstallRow?.enabled === 1,
+    pluginUiExamined: pluginExamRow?.passed === 1,
+    pluginUiDisabled: pluginToggleClicked === 'clicked' && pluginDisableRow?.enabled === 0,
+    pluginUiEnabledAgain: pluginEnableClicked === 'clicked' && pluginEnableRow?.enabled === 1,
+    pluginUiDisabledAgain: pluginDisable2Clicked === 'clicked' && pluginDisable2Row?.enabled === 0,
     pluginUiRevoked: pluginRevokeClicked === 'clicked' && String(pluginRevokeText).includes('已撤销'),
     pluginUiPermissions: pluginPermClicked === 'clicked' && pluginPermissions.length === 1 && pluginPermissions[0].permission === 'file.read',
     pluginUiUninstalled: pluginUninstallClicked === 'clicked' && pluginAfterUninstall?.n === 0,

@@ -9,7 +9,7 @@ export class PluginRoutes {
   private registry:PluginRegistry;
   constructor(private ctx:Multi3Context) {this.gate=new PluginGate(ctx.db,ctx.audit);this.registry=new PluginRegistry(ctx.db);}
   async handle(method:string,url:string,body:any,token:string,isAdmin:boolean) {
-    if(!['POST','PATCH','DELETE'].includes(method)) return {status:405,body:{error:'METHOD_NOT_ALLOWED'}};
+    if(!['GET','POST','PATCH','DELETE'].includes(method)) return {status:405,body:{error:'METHOD_NOT_ALLOWED'}};
     const parts=url.slice('/api/v3/plugins/'.length).split('/');
     try {
       if(parts[0]==='admin'){
@@ -24,6 +24,15 @@ export class PluginRoutes {
           default: return {status:404,body:{error:'NOT_FOUND'}};
         }
         return {status:200,body:{ok:true}};
+      }
+      if(method==='GET'&&parts.length===2&&parts[1]==='runs'){
+        return {status:200,body:{runs:this.ctx.db.prepare('SELECT id,plugin_id AS pluginId,status,error,started_at AS startedAt,ended_at AS endedAt FROM plugin_runs WHERE plugin_id=? ORDER BY rowid DESC LIMIT 100').all(parts[0])}};
+      }
+      if(method==='POST'&&parts.length===2&&['enable','disable'].includes(parts[1])){
+        if(!isAdmin) return {status:403,body:{error:'BOSS_REQUIRED'}};
+        if(!this.registry.get(parts[0])) return {status:404,body:{error:'PLUGIN_NOT_FOUND'}};
+        if(parts[1]==='enable') this.registry.enable(parts[0]); else this.registry.disable(parts[0]);
+        return {status:200,body:{ok:true,pluginId:parts[0],enabled:parts[1]==='enable'}};
       }
       if(method==='PATCH'&&parts.length===2&&parts[1]==='permissions'){
         if(!isAdmin) return {status:403,body:{error:'BOSS_REQUIRED'}};
