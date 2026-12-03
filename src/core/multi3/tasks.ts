@@ -210,6 +210,7 @@ export class ReviewService {
       this.db.prepare('INSERT INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(reviewId, taskRunId, reviewerAgentId, run.developer_agent_id, 1, decision, JSON.stringify(findings), now());
       transitionRow(this.db, 'Review', 'reviewer_assignments', assignment.id, 'IN_PROGRESS', decision);
+      if (decision === 'CHANGES_REQUESTED') this.db.prepare("INSERT INTO rework_requests (id,task_id,task_run_id,review_id,findings_json,status,created_at) VALUES (?,?,?,?,?,'OPEN',?)").run(crypto.randomUUID(), run.task_id, taskRunId, reviewId, JSON.stringify(findings), now());
       this.audit.append({ correlationId: crypto.randomUUID(), actorType: 'AI', actorId: reviewerAgentId, action: 'REVIEW_SUBMITTED', targetType: 'TASK_RUN', targetId: taskRunId, result: 'OK' });
     });
   }

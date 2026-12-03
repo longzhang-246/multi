@@ -49,8 +49,9 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     const review=JSON.parse(reviewBody);
     const startResp=await fetch(app.url+'/api/v3/reviews/'+review.id+'/start',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({reviewerAgentId:'rev'})});
     assert.equal(startResp.status,200);
-    const submitResp=await fetch(app.url+'/api/v3/reviews/'+review.id+'/submit',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({reviewerAgentId:'rev',decision:'APPROVED',findings:[]})});
-    assert.equal(submitResp.status,200);    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    const submitResp=await fetch(app.url+'/api/v3/reviews/'+review.id+'/submit',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({reviewerAgentId:'rev',decision:'CHANGES_REQUESTED',findings:[{message:'fix it'}]})});
+    assert.equal(submitResp.status,200);
+    assert.ok(f.db.prepare("SELECT COUNT(*) AS n FROM rework_requests WHERE task_id=? AND status='OPEN'").get(earlyTask).n>0);    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
     assert.equal(candidates.status,200);
     assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
 

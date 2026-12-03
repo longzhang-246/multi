@@ -682,6 +682,16 @@ CREATE TABLE IF NOT EXISTS project_modes (
   updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS rework_requests (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL REFERENCES plan_tasks(id),
+  task_run_id TEXT NOT NULL REFERENCES task_runs(id),
+  review_id TEXT NOT NULL REFERENCES reviews(id),
+  findings_json TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
