@@ -66,8 +66,8 @@ test('R12：Windows 平台记录与结果未知 Pending 清理', async () => {
       workerPid: worker.snapshot().workerPid, instanceId: worker.getInstanceId(),
       requestId: `${worker.getInstanceId()}:pause:unknown`,
     };
-    fs.mkdirSync(path.join(evidenceDir()), { recursive: true });
-    fs.writeFileSync(path.join(process.cwd(), 'docs', 'evidence', 'control-r12-platform.json'), JSON.stringify(record, null, 2));
+    const evidence = evidenceDir();
+    fs.writeFileSync(path.join(evidence, 'control-r12-platform.json'), JSON.stringify(record, null, 2));
     worker.dropNextControlAck(record.requestId);
     const pending = worker.pause(record.requestId).catch((error) => error);
     await sleep(30);
