@@ -53,3 +53,13 @@ SHA-256 与页面显示比对通过
 成果真实文件读取：PASS
 完整六页点击矩阵：未完成
 ```
+
+## 2026-12-03 增补
+
+真实点击并通过 SQLite 核验：
+
+- 设置页：全局预算 123、最大并发 4，保存后 runtime_settings 读回一致。
+- 项目页：编辑按钮 + prompt，项目名变为“UI Click 已编辑”，数据库一致。
+
+结果：settingsClicked=true，projectEdited=true。
+仍缺：需求冻结/变更、群聊发送/@、成果下载点击。CDP 点击后截图仍不可用。

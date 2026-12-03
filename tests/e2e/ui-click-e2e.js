@@ -132,10 +132,29 @@ async function main() {
   await screenshot('click-results.png');
   await navigate(`${server.url}/requirements.html`);
   await screenshot('click-requirements.png');
-  await navigate(`${server.url}/settings.html`);
-  await screenshot('click-settings.png');
+  await navigate(`${server.url}/settings3.html`);
+  const settingsClicked = await evaluate(`(() => {
+    document.getElementById('globalBudgetUsd').value = '123';
+    document.getElementById('maxConcurrency').value = '4';
+    document.getElementById('save').click();
+    return 'clicked';
+  })()`);
+  await sleep(1200);
+  await screenshot('click-settings3.png');
+  await navigate(`${server.url}/projects.html`);
+  const projectEditClicked = await evaluate(`(() => {
+    window.prompt = () => 'UI Click 已编辑';
+    const button = document.querySelector('[data-edit]');
+    if (!button) return 'no-button';
+    button.click();
+    return 'clicked';
+  })()`);
+  await sleep(1200);
+  await screenshot('click-projects-edited.png');
 
   const check = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const savedSettings = JSON.parse((check.prepare("SELECT value_json FROM runtime_settings WHERE key='runtime'").get() || { value_json: '{}' }).value_json);
+  const editedProject = check.prepare('SELECT name FROM projects WHERE id=?').get(projectId);
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
     agents: check.prepare('SELECT COUNT(*) AS n FROM project_agents WHERE project_id=?').get(projectId).n,
@@ -145,6 +164,8 @@ async function main() {
     workbenchShowsProject: workbenchText.includes('UI Click 项目'),
     teamShowsMembers: teamText.includes('UI 开发') && teamText.includes('UI 审查'),
     resultsShowsFile: resultsText.includes('result.txt') && resultsText.includes(sha256('real UI result')),
+    settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
+    projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
   };
   check.close();
   const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
