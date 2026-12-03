@@ -76,3 +76,11 @@ SHA-256 与页面显示比对通过
 - 需求页填写原始需求并点击创建。
 - SQLite requirements.original_text 核验通过。
 - requirementClicked=true。
+
+## 2026-12-03 成果下载点击
+
+- 修正成果页错误链接：/api/v3/projects/:id/preview/:path。
+- 点击下载/预览，页面显示真实文件内容 real UI result。
+- 增加 X-Content-SHA256。
+- 路径穿越返回 404。
+- resultsDownloadClicked=true。

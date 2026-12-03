@@ -129,6 +129,9 @@ async function main() {
   await screenshot('click-team.png');
   await navigate(`${server.url}/results.html`);
   const resultsText = await evaluate('document.body.innerText');
+  const previewClicked = await evaluate(`(() => { const a = document.querySelector('.file a'); if (!a) return 'no-link'; a.click(); return a.href; })()`);
+  await sleep(1500);
+  const previewBody = await evaluate('document.body.innerText');
   await screenshot('click-results.png');
   await navigate(`${server.url}/requirements.html`);
   const requirementClicked = await evaluate(`(() => {
@@ -189,13 +192,14 @@ async function main() {
     workbenchShowsProject: workbenchText.includes('UI Click 项目'),
     teamShowsMembers: teamText.includes('UI 开发') && teamText.includes('UI 审查'),
     resultsShowsFile: resultsText.includes('result.txt') && resultsText.includes(sha256('real UI result')),
+    resultsDownloadClicked: String(previewClicked).includes('/preview/') && previewBody.includes('real UI result'),
     settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
   };
   check.close();
-  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
+  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
   fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'multi-3.0', 'gpt-remediation-batch3', 'UI_CLICK_E2E.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   if (!report.ok) process.exit(2);

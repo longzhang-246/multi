@@ -4,6 +4,7 @@ import { WorkerRegistry } from './core/worker/worker-registry';
 import { projectRows, taskRows, pageRows, createProjectFromInput } from './management';
 import { WorkerSupervisor } from './core/worker/worker-supervisor';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import http from 'node:http';
@@ -844,7 +845,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         if (auth.enabled && !principal) return writeJson(res, 401, { error: 'unauthorized' });
         try {
           const preview = multi3.preview.resolve(decodeURIComponent(m3Preview[1]), decodeURIComponent(m3Preview[2]));
-          res.writeHead(200, { 'content-type': preview.mime, 'content-length': preview.size, 'cache-control': 'no-store' });
+          res.writeHead(200, { 'content-type': preview.mime, 'content-length': preview.size, 'cache-control': 'no-store', 'x-content-sha256': createHash('sha256').update(preview.content).digest('hex') });
           return res.end(preview.content);
         } catch (error) {
           return writeJson(res, 404, { error: (error as Error).message });

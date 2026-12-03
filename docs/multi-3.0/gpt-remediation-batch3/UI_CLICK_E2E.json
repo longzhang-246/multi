@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "url": "http://127.0.0.1:53971",
-  "projectId": "8ef3c07f-c3f0-4373-b6aa-fd534bce04f0",
+  "url": "http://127.0.0.1:61212",
+  "projectId": "3ad3defc-a58d-4981-bd52-9ff4fb61cd31",
   "verify": {
     "projectCreated": true,
     "agents": 2,
@@ -11,10 +11,15 @@
     "workbenchShowsProject": true,
     "teamShowsMembers": true,
     "resultsShowsFile": true,
+    "resultsDownloadClicked": true,
     "settingsClicked": true,
     "projectEdited": true,
     "chatClicked": true,
     "requirementClicked": true
+  },
+  "debugPreview": {
+    "href": "http://127.0.0.1:61212/api/v3/projects/3ad3defc-a58d-4981-bd52-9ff4fb61cd31/preview/result.txt",
+    "body": "real UI result"
   },
   "screenshots": [
     "static screenshots are in SCREENSHOTS; CDP click screenshots unavailable"
