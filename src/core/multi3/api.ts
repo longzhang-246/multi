@@ -204,6 +204,17 @@ export class Multi3Api {
       if (method === 'GET' && pathname === '/api/v3/rework-requests') {
         return { status: 200, body: { reworkRequests: this.ctx.db.prepare('SELECT id,task_id AS taskId,task_run_id AS taskRunId,review_id AS reviewId,status,created_at AS createdAt FROM rework_requests ORDER BY created_at DESC LIMIT 200').all() } };
       }
+      const reworkPlan = /^\/api\/v3\/rework-requests\/([^/]+)\/plan$/.exec(pathname);
+      if (method === 'POST' && reworkPlan) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const rework = this.ctx.db.prepare('SELECT r.*,t.plan_version_id AS planVersionId FROM rework_requests r JOIN plan_tasks t ON t.id=r.task_id WHERE r.id=?').get(decodeURIComponent(reworkPlan[1])) as any;
+        if (!rework) return { status: 404, body: { error: 'REWORK_NOT_FOUND' } };
+        if (rework.status !== 'OPEN') return { status: 409, body: { error: 'REWORK_NOT_OPEN' } };
+        const version = this.ctx.db.prepare('SELECT v.snapshot_json,p.id AS planId FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(rework.planVersionId) as any;
+        if (!version) return { status: 404, body: { error: 'PLAN_VERSION_NOT_FOUND' } };
+        const proposed = this.ctx.plans.propose(version.planId, JSON.parse(version.snapshot_json));
+        return { status: 201, body: { ok: true, reworkId: rework.id, planVersionId: proposed.planVersionId, contentHash: proposed.contentHash, status: 'PROPOSED' } };
+      }
       const reworkClose = /^\/api\/v3\/rework-requests\/([^/]+)\/close$/.exec(pathname);
       if (method === 'POST' && reworkClose) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
