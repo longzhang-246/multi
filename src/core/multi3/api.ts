@@ -3,6 +3,7 @@ import { BudgetService } from './budget';
 import { PluginRegistry } from './plugins';
 import { PluginScheduler } from './plugin-scheduler';
 import { ProjectModeService } from './project-modes';
+import { transitionRow } from './state-machine';
 import { PluginExamService } from './plugin-exams';
 import { catalog } from './plugin-catalog';
 
@@ -228,6 +229,9 @@ export class Multi3Api {
         const mapping = this.ctx.db.prepare('SELECT plan_version_id AS planVersionId FROM rework_plan_versions WHERE rework_id=?').get(id) as any;
         if (!mapping) return { status: 409, body: { error: 'REWORK_PLAN_REQUIRED' } };
         this.ctx.plans.approve(mapping.planVersionId, String(req.body.approvalId));
+        const newPlan = this.ctx.db.prepare('SELECT plan_id AS planId FROM plan_versions WHERE id=?').get(mapping.planVersionId) as any;
+        const oldActive = this.ctx.db.prepare("SELECT id FROM plan_versions WHERE plan_id=? AND status='ACTIVE' AND id<>?").get(newPlan.planId, mapping.planVersionId) as any;
+        if (oldActive) transitionRow(this.ctx.db, 'Plan', 'plan_versions', oldActive.id, 'ACTIVE', 'SUPERSEDED');
         this.ctx.plans.activate(mapping.planVersionId);
         this.ctx.db.prepare("UPDATE rework_requests SET status='CLOSED' WHERE id=?").run(id);
         return { status: 200, body: { ok: true, reworkId: id, planVersionId: mapping.planVersionId, status: 'ACTIVE' } };
