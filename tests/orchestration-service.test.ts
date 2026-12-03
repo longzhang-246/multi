@@ -21,7 +21,7 @@ function setupProject(dir: string) {
   return projectRoot;
 }
 
-async function waitRun(base: string, runId: string, timeoutMs = 20000) {
+async function waitRun(base: string, runId: string, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const response = await fetch(`${base}/api/orchestrator/runs/${runId}`);

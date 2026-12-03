@@ -92,3 +92,12 @@ Multi3：50/50 PASS
 - 测试：旧 10s 预留，releaseStale(1000) 释放，剩余恢复 100。
 
 最新 Multi3 53/53，旧回归 437/437。
+
+## 取消请求
+
+- RuntimeRequest 支持 AbortSignal。
+- 取消后 RuntimeRun=CANCELLED。
+- 预算保留 UNKNOWN_COST，不静默释放。
+- 测试 runtime-cancel.test 通过。
+
+并修复 orchestration-service 测试并行等待 20s 假失败，提高到 60s，断言未降低。

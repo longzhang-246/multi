@@ -13,6 +13,7 @@ export interface RuntimeRequest {
   timeoutMs?: number;
   estimatedUsd?: number;
   modelVersion?: string;
+  signal?: AbortSignal;
 }
 
 export interface RuntimeResult {
@@ -52,6 +53,9 @@ export class RuntimeExecutor {
     let reservation: { reservationId: string; projectId: string } | undefined;
     if (request.estimatedUsd && request.estimatedUsd > 0) reservation = budget.reserveForTask(taskRunId, request.estimatedUsd);
     const controller = new AbortController();
+    const externalAbort = () => controller.abort();
+    if (request.signal) { if (request.signal.aborted) controller.abort(); else request.signal.addEventListener('abort', externalAbort, { once: true }); }
+    const abortError = () => request.signal?.aborted ? new Error('RUNTIME_CANCELLED') : new Error('RUNTIME_TIMEOUT');
     this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')
       .run(runId, taskRunId, runtime.id, runtime.provider ?? null, runtime.model ?? null, 'RUNNING', now());
     recordObjectState(this.db, 'RuntimeRun', runId, 'RUNNING');
@@ -60,7 +64,7 @@ export class RuntimeExecutor {
       const result = await Promise.race([
         runtime.run(request, controller.signal),
         new Promise<RuntimeResult>((_, reject) => {
-          controller.signal.addEventListener('abort', () => reject(new Error('RUNTIME_TIMEOUT')), { once: true });
+          controller.signal.addEventListener('abort', () => reject(abortError()), { once: true });
         }),
       ]);
       transaction(this.db, () => {
@@ -72,12 +76,14 @@ export class RuntimeExecutor {
       return result;
     } catch (error) {
       transaction(this.db, () => {
-        transitionRow(this.db, 'RuntimeRun', 'runtime_runs', runId, 'RUNNING', 'FAILED', 'ended_at=?,error_code=?', [now(), (error as Error).message]);
+        const cancelled = (error as Error).message === 'RUNTIME_CANCELLED';
+        transitionRow(this.db, 'RuntimeRun', 'runtime_runs', runId, 'RUNNING', cancelled ? 'CANCELLED' : 'FAILED', 'ended_at=?,error_code=?', [now(), (error as Error).message]);
       });
       if (reservation) budget.markUnknown(reservation.reservationId);
       throw error;
     } finally {
       clearTimeout(timer);
+      request.signal?.removeEventListener('abort', externalAbort);
     }
   }
 }
