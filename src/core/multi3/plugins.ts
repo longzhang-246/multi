@@ -71,9 +71,20 @@ export class PluginRegistry {
   }
 
   uninstall(id: string): void {
-    this.db.prepare('DELETE FROM plugin_permissions WHERE plugin_id=?').run(id);
-    const result = this.db.prepare('DELETE FROM plugins WHERE id=?').run(id);
-    if (result.changes !== 1) throw new Error('PLUGIN_NOT_FOUND');
+    this.db.transaction(() => {
+      const active = this.db.prepare("SELECT COUNT(*) AS n FROM plugin_runs WHERE plugin_id=? AND status IN ('AUTHORIZED','RUNNING','CANCEL_REQUESTED')").get(id) as any;
+      if (active.n > 0) throw new Error('PLUGIN_RUNS_ACTIVE');
+      this.db.prepare('DELETE FROM plugin_grants WHERE run_id IN (SELECT id FROM plugin_runs WHERE plugin_id=?)').run(id);
+      this.db.prepare('DELETE FROM plugin_locks WHERE run_id IN (SELECT id FROM plugin_runs WHERE plugin_id=?)').run(id);
+      this.db.prepare('DELETE FROM plugin_runs WHERE plugin_id=?').run(id);
+      this.db.prepare('DELETE FROM plugin_exams WHERE plugin_id=?').run(id);
+      this.db.prepare('DELETE FROM agent_plugin_exams WHERE plugin_id=?').run(id);
+      this.db.prepare('DELETE FROM plugin_usage WHERE plugin_id=?').run(id);
+      this.db.prepare('DELETE FROM plugin_permissions WHERE plugin_id=?').run(id);
+      this.db.prepare('DELETE FROM plugin_epochs WHERE plugin_id=?').run(id);
+      const result = this.db.prepare('DELETE FROM plugins WHERE id=?').run(id);
+      if (result.changes !== 1) throw new Error('PLUGIN_NOT_FOUND');
+    })();
   }
 
   list(): any[] { return this.db.prepare('SELECT * FROM plugins ORDER BY id').all(); }

@@ -152,3 +152,9 @@ SHA-256 与页面显示比对通过
 - PATCH /api/v3/plugins/file-tool/permissions。
 - plugin_permissions 只剩 file.read。
 - 改权限会使旧考试失效，这是安全预期；E2E 断言 pluginUiPermissions=true。
+
+## 插件卸载点击
+
+- 最后点击卸载，confirm=true。
+- 修复真实 FK 缺陷：卸载按 grants/locks/runs/exams/agent_exams/usage/permissions/epochs 顺序清理，活跃 Run 拒绝。
+- plugins 行消失，E2E 断言 pluginUiUninstalled=true。

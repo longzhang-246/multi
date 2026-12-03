@@ -307,6 +307,14 @@ async function main() {
   const claimTaskState = check.prepare("SELECT status FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1' LIMIT 1").get();
   const planArtifacts = check.prepare("SELECT COUNT(*) AS n FROM actual_artifacts WHERE delivery_id=(SELECT id FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1)").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
+  await navigate(`${server.url}/settings3.html`);
+  await sleep(800);
+  const pluginUninstallClicked = await evaluate(`(() => { window.confirm=()=>true; const b=document.querySelector('[data-plugin-uninstall]'); if(!b)return 'no-uninstall'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const pluginUninstallError = await evaluate(`document.getElementById('error').innerText`);
+  const finalCheck = openMulti3Db(path.join(dataDir, 'multi3.db'));
+  const pluginAfterUninstall = finalCheck.prepare("SELECT COUNT(*) AS n FROM plugins WHERE id='file-tool'").get();
+  finalCheck.close();
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
     agents: check.prepare('SELECT COUNT(*) AS n FROM project_agents WHERE project_id=?').get(projectId).n,
@@ -324,6 +332,7 @@ async function main() {
     pluginUiDisabled: pluginToggleClicked === 'clicked' && pluginRow?.enabled === 0,
     pluginUiRevoked: pluginRevokeClicked === 'clicked' && String(pluginRevokeText).includes('已撤销'),
     pluginUiPermissions: pluginPermClicked === 'clicked' && pluginPermissions.length === 1 && pluginPermissions[0].permission === 'file.read',
+    pluginUiUninstalled: pluginUninstallClicked === 'clicked' && pluginAfterUninstall?.n === 0,
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
@@ -335,7 +344,7 @@ async function main() {
     changeApproved: changeClicked === 'change-clicked' && changeApprovedClicked === 'approve-clicked' && changeState?.status === 'APPROVED' && changedVersion?.status === 'FROZEN',
   };
   check.close();
-  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, debugAccept: { clicked: acceptClicked, log: acceptLog }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
+  const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, debugPreview: { href: previewClicked, body: String(previewBody).slice(0, 200) }, debugFreeze: freezeError, debugPlugin: { clicked: pluginUninstallClicked, remaining: pluginAfterUninstall, error: pluginUninstallError },  debugAccept: { clicked: acceptClicked, log: acceptLog }, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
   fs.writeFileSync(path.join(__dirname, '..', '..', 'docs', 'multi-3.0', 'gpt-remediation-batch3', 'UI_CLICK_E2E.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   if (!report.ok) process.exit(2);
