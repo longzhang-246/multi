@@ -36,3 +36,10 @@ reviews 81
 ## 测试
 
 Multi3 52/52，旧回归 436/436。
+
+## 消息迁移
+
+- messages → conversations/chat_messages。
+- request_id legacy:<id> 防重复。
+- 缺失项目写 issues。
+- 测试：1 条 legacy hello 迁移成功。

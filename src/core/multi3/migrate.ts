@@ -30,7 +30,7 @@ export class LegacyMigrator {
     return {
       sourceHash: sha256(raw),
       state,
-      counts: { projects: state.projects?.length || 0, agents: state.agents?.length || 0, tasks: state.tasks?.length || 0, dependencies: state.dependencies?.length || 0, runs: state.runs?.length || 0, testResults: state.testResults?.length || 0, reviews: state.reviews?.length || 0 },
+      counts: { projects: state.projects?.length || 0, agents: state.agents?.length || 0, tasks: state.tasks?.length || 0, dependencies: state.dependencies?.length || 0, runs: state.runs?.length || 0, testResults: state.testResults?.length || 0, reviews: state.reviews?.length || 0, messages: state.messages?.length || 0 },
     };
   }
 
@@ -40,7 +40,7 @@ export class LegacyMigrator {
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO migration_batches (id,source_path,source_hash,status,dry_run,counts_json,started_at,finished_at) VALUES (?,?,?,?,?,?,?,?)')
         .run(batchId, path.resolve(statePath), inspected.sourceHash, 'DRY_RUN', 1, JSON.stringify(inspected.counts), now(), now());
-      for (const [type, rows] of [['project', inspected.state.projects || []], ['agent', inspected.state.agents || []], ['task', inspected.state.tasks || []], ['run', inspected.state.runs || []], ['testResult', inspected.state.testResults || []], ['review', inspected.state.reviews || []]] as Array<[string, any[]]>) {
+      for (const [type, rows] of [['project', inspected.state.projects || []], ['agent', inspected.state.agents || []], ['task', inspected.state.tasks || []], ['run', inspected.state.runs || []], ['testResult', inspected.state.testResults || []], ['review', inspected.state.reviews || []], ['message', inspected.state.messages || []]] as Array<[string, any[]]>) {
         for (const row of rows) {
           const hash = sha256(canonicalJson(row));
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,NULL)').run(batchId, type, String(row.id), hash);
@@ -144,6 +144,16 @@ export class LegacyMigrator {
           this.db.prepare('INSERT OR IGNORE INTO reviews (id,task_run_id,reviewer_agent_id,developer_agent_id,independent,decision,findings_json,created_at) VALUES (?,?,?,?,?,?,?,?)')
             .run(reviewId, latestRun.id, reviewer, developer, 1, review.approved ? 'APPROVED' : 'CHANGES_REQUESTED', JSON.stringify({ findings: review.findings || [], issues: review.issues || [], legacy: true }), review.createdAt ? Date.parse(review.createdAt) || now() : now());
           this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'review', review.id, sha256(canonicalJson(review)), reviewId);
+        }
+        for (const message of inspected.state.messages || []) {
+          const projectId = message.projectId;
+          if (!projectId || !projectIds.has(projectId)) { issues.push(`SKIPPED_MESSAGE:${message.id}`); continue; }
+          const conversationId = `legacy-conversation:${projectId}`;
+          this.db.prepare('INSERT OR IGNORE INTO conversations (id,project_id,name,created_at) VALUES (?,?,?,?)').run(conversationId, projectId, 'Legacy import', now());
+          const messageId = `legacy-message:${message.id}`;
+          this.db.prepare('INSERT OR IGNORE INTO chat_messages (id,conversation_id,sender_type,sender_id,content,mentioned_agent_ids_json,request_id,created_at) VALUES (?,?,?,?,?,?,?,?)')
+            .run(messageId, conversationId, message.senderType || 'AI', message.senderId || 'legacy', String(message.content || ''), JSON.stringify(message.mentionedAgentIds || []), `legacy:${message.id}`, message.createdAt ? Date.parse(message.createdAt) || now() : now());
+          this.db.prepare('INSERT INTO migration_records (batch_id,entity_type,source_id,content_hash,mapped_id) VALUES (?,?,?,?,?)').run(batchId, 'message', message.id, sha256(canonicalJson(message)), messageId);
         }
         for (const dep of inspected.state.dependencies || []) {
           const task = tasks.find(t => t.id === dep.taskId);
