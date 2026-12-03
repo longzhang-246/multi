@@ -63,3 +63,10 @@ SHA-256 与页面显示比对通过
 
 结果：settingsClicked=true，projectEdited=true。
 仍缺：需求冻结/变更、群聊发送/@、成果下载点击。CDP 点击后截图仍不可用。
+
+## 2026-12-03 群聊点击
+
+- 创建群聊点击通过。
+- 勾选成员、填写内容、发送并派发通过。
+- SQLite：conversations=1，messages=1，dispatches=1。
+- chatClicked=true。

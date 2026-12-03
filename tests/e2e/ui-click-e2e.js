@@ -132,6 +132,23 @@ async function main() {
   await screenshot('click-results.png');
   await navigate(`${server.url}/requirements.html`);
   await screenshot('click-requirements.png');
+  await navigate(`${server.url}/chat.html`);
+  const chatClicked = await evaluate(`(() => {
+    document.getElementById('convName').value = 'UI 群聊';
+    document.getElementById('createConv').click();
+    return 'conversation-clicked';
+  })()`);
+  await sleep(1200);
+  const chatSent = await evaluate(`(() => {
+    const box = document.querySelector('#mentions input');
+    if (!box) return 'no-member';
+    box.checked = true;
+    document.getElementById('content').value = 'UI 群聊真实派发';
+    document.getElementById('send').click();
+    return 'send-clicked';
+  })()`);
+  await sleep(1200);
+  await screenshot('click-chat.png');
   await navigate(`${server.url}/settings3.html`);
   const settingsClicked = await evaluate(`(() => {
     document.getElementById('globalBudgetUsd').value = '123';
@@ -155,6 +172,7 @@ async function main() {
   const check = openMulti3Db(path.join(dataDir, 'multi3.db'));
   const savedSettings = JSON.parse((check.prepare("SELECT value_json FROM runtime_settings WHERE key='runtime'").get() || { value_json: '{}' }).value_json);
   const editedProject = check.prepare('SELECT name FROM projects WHERE id=?').get(projectId);
+  const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
     agents: check.prepare('SELECT COUNT(*) AS n FROM project_agents WHERE project_id=?').get(projectId).n,
@@ -166,6 +184,7 @@ async function main() {
     resultsShowsFile: resultsText.includes('result.txt') && resultsText.includes(sha256('real UI result')),
     settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
+    chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
   };
   check.close();
   const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };

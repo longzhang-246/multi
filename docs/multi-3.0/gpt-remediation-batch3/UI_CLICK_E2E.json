@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "url": "http://127.0.0.1:64067",
-  "projectId": "614c3f00-9874-4b9a-8011-94b760696ae6",
+  "url": "http://127.0.0.1:61691",
+  "projectId": "421048de-7120-46ad-a459-e32fce6386d3",
   "verify": {
     "projectCreated": true,
     "agents": 2,
@@ -12,7 +12,8 @@
     "teamShowsMembers": true,
     "resultsShowsFile": true,
     "settingsClicked": true,
-    "projectEdited": true
+    "projectEdited": true,
+    "chatClicked": true
   },
   "screenshots": [
     "static screenshots are in SCREENSHOTS; CDP click screenshots unavailable"
