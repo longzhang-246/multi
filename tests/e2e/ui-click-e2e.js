@@ -274,6 +274,8 @@ async function main() {
   const pluginRevokeClicked = await evaluate(`(() => { window.confirm=()=>true; const b=document.querySelector('[data-plugin-revoke]'); if(!b)return 'no-revoke'; b.click(); return 'clicked'; })()`);
   await sleep(1200);
   const pluginRevokeText = await evaluate(`document.getElementById('pluginRuns').innerText`);
+  const pluginPermClicked = await evaluate(`(() => { window.prompt=()=> 'file.read'; const b=document.querySelector('[data-plugin-perms]'); if(!b)return 'no-perms'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
   await navigate(`${server.url}/projects.html`);
   const projectEditClicked = await evaluate(`(() => {
     window.prompt = () => 'UI Click 已编辑';
@@ -287,6 +289,7 @@ async function main() {
 
   const check = openMulti3Db(path.join(dataDir, 'multi3.db'));
   const pluginRow = check.prepare("SELECT enabled FROM plugins WHERE id='file-tool'").get();
+  const pluginPermissions = check.prepare("SELECT permission FROM plugin_permissions WHERE plugin_id='file-tool' ORDER BY permission").all();
   const pluginExam = check.prepare("SELECT passed FROM plugin_exams WHERE plugin_id='file-tool' ORDER BY rowid DESC LIMIT 1").get();
   const savedSettings = JSON.parse((check.prepare("SELECT value_json FROM runtime_settings WHERE key='runtime'").get() || { value_json: '{}' }).value_json);
   const editedProject = check.prepare('SELECT name FROM projects WHERE id=?').get(projectId);
@@ -320,6 +323,7 @@ async function main() {
     pluginUiExamined: pluginExam?.passed === 1,
     pluginUiDisabled: pluginToggleClicked === 'clicked' && pluginRow?.enabled === 0,
     pluginUiRevoked: pluginRevokeClicked === 'clicked' && String(pluginRevokeText).includes('已撤销'),
+    pluginUiPermissions: pluginPermClicked === 'clicked' && pluginPermissions.length === 1 && pluginPermissions[0].permission === 'file.read',
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
     requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,

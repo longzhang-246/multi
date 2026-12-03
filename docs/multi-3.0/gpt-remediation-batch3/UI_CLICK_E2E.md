@@ -145,3 +145,10 @@ SHA-256 与页面显示比对通过
 - 点击停用，plugins.enabled=0。
 - confirm=true 后点击紧急撤销，UI 显示“已撤销，取消运行”。
 - E2E 断言 pluginUiInstalled/Examined/Disabled/Revoked=true。
+
+## 插件权限点击
+
+- 点击权限按钮，prompt 返回 file.read。
+- PATCH /api/v3/plugins/file-tool/permissions。
+- plugin_permissions 只剩 file.read。
+- 改权限会使旧考试失效，这是安全预期；E2E 断言 pluginUiPermissions=true。
