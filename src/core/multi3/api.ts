@@ -170,6 +170,13 @@ export class Multi3Api {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         return { status: 200, body: { ok: true, settings: this.ctx.settings3.save(req.body || {}) } };
       }
+      const pluginToggle = /^\/api\/v3\/plugins\/([^/]+)\/(enable|disable)$/.exec(pathname);
+      if (method === 'POST' && pluginToggle) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const registry = new PluginRegistry(this.ctx.db);
+        if (pluginToggle[2] === 'enable') registry.enable(decodeURIComponent(pluginToggle[1])); else registry.disable(decodeURIComponent(pluginToggle[1]));
+        return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginToggle[1]), enabled: pluginToggle[2] === 'enable' } };
+      }
       if (method === 'GET' && pathname === '/api/v3/plugins') {
         const registry = new PluginRegistry(this.ctx.db);
         const exams = new PluginExamService(this.ctx.db);
