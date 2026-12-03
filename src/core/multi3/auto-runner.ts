@@ -1,16 +1,21 @@
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AuditLog } from './audit';
-import { Multi3Db } from './db';
+import { ApprovalCenter } from './approvals';
+import { canonicalJson, Multi3Db, sha256 } from './db';
+import { ProjectModeService } from './project-modes';
 import { TaskScheduler } from './tasks';
 
 export interface AutoRunnerConfig {
   command: string[];
-  cwd: string;
+  cwd?: string;
+  verifyCommand?: string[];
   maxTasks?: number;
   taskTimeoutMs?: number;
   pollMs?: number;
+  allowNoFileChange?: boolean;
 }
 
 export interface AutoRunnerTick {
@@ -19,9 +24,37 @@ export interface AutoRunnerTick {
   status: 'COMPLETED' | 'FAILED';
   exitCode: number | null;
   error?: string;
+  artifacts?: Array<{ path: string; size: number; sha256: string }>;
+}
+
+type FileState = Map<string, { size: number; sha256: string }>;
+
+function snapshot(root: string): FileState {
+  const state: FileState = new Map();
+  const walk = (dir: string, relative: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules', '.m3'].includes(entry.name)) continue;
+      const rel = path.posix.join(relative, entry.name); const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full, rel);
+      else if (entry.isFile()) state.set(rel, { size: fs.statSync(full).size, sha256: sha256(fs.readFileSync(full)) });
+    }
+  };
+  walk(root, '');
+  return state;
+}
+
+function changes(root: string, before: FileState, after: FileState): Array<{ path: string; size: number; sha256: string }> {
+  const result: Array<{ path: string; size: number; sha256: string }> = [];
+  for (const [relative, current] of after) {
+    const previous = before.get(relative);
+    if (!previous || previous.sha256 !== current.sha256) result.push({ path: relative, size: current.size, sha256: current.sha256 });
+  }
+  for (const [relative] of before) if (!after.has(relative)) result.push({ path: relative, size: 0, sha256: '' });
+  return result.sort((a, b) => a.path.localeCompare(b.path));
 }
 
 export class AutoRunner {
+  private readonly modes: ProjectModeService;
   constructor(
     private readonly db: Multi3Db,
     private readonly scheduler: TaskScheduler,
@@ -29,26 +62,51 @@ export class AutoRunner {
     private readonly config: AutoRunnerConfig
   ) {
     if (!config.command.length) throw new Error('AUTO_RUNNER_COMMAND_REQUIRED');
+    this.modes = new ProjectModeService(db, new ApprovalCenter(db, audit));
   }
 
   async runOnce(signal?: AbortSignal): Promise<AutoRunnerTick[]> {
-    const tasks = this.db.prepare("SELECT id,owner_agent_id AS owner FROM plan_tasks WHERE status='READY' ORDER BY rowid LIMIT ?").all(this.config.maxTasks || 1) as any[];
+    const tasks = this.db.prepare(`SELECT t.id,t.owner_agent_id AS owner,p.id AS projectId,p.root_path AS root
+      FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans pl ON pl.id=v.plan_id
+      JOIN projects p ON p.id=pl.project_id WHERE t.status='READY' ORDER BY t.rowid LIMIT ?`).all(this.config.maxTasks || 1) as any[];
     const ticks: AutoRunnerTick[] = [];
     for (const task of tasks) {
       if (signal?.aborted) break;
       const claim = this.scheduler.claim(task.id, task.owner, `auto:${task.id}:${Date.now()}`);
       this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_CLAIMED', targetType: 'TASK', targetId: task.id, result: 'OK' });
-      const result = await this.execute(task, claim, signal);
-      if (result.exitCode === 0) {
-        const evidence = this.parseEvidence(result.stdout);
+      let tick: AutoRunnerTick;
+      try {
+        this.modes.assertWritable(task.projectId);
+        const root = fs.realpathSync(task.root);
+        const before = snapshot(root);
+        const commandResult = await this.execute(task, claim, this.config.command, root, signal);
+        if (commandResult.exitCode !== 0) throw new Error(commandResult.error || `AUTO_RUNNER_EXIT_${commandResult.exitCode}`);
+        if (this.config.verifyCommand?.length) {
+          const verify = await this.execute(task, claim, this.config.verifyCommand, root, signal);
+          if (verify.exitCode !== 0) throw new Error(`AUTO_RUNNER_VERIFY_FAILED:${verify.error || verify.exitCode}`);
+        }
+        const changed = changes(root, before, snapshot(root));
+        if (!changed.length && !this.config.allowNoFileChange) throw new Error('AUTO_RUNNER_NO_FILE_CHANGES');
+        const evidence = {
+          kind: 'AUTO_RUNNER_FILE_EVIDENCE',
+          projectId: task.projectId,
+          projectRoot: root,
+          exitCode: commandResult.exitCode,
+          artifacts: changed,
+          stdoutSha256: sha256(commandResult.stdout),
+          stderrSha256: sha256(commandResult.stderr),
+          output: this.parseOutput(commandResult.stdout)
+        };
         this.scheduler.complete(task.id, claim.runId, claim.fencingToken, evidence);
-        this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_COMPLETED', targetType: 'TASK', targetId: task.id, result: 'OK' });
-        ticks.push({ taskId: task.id, runId: claim.runId, status: 'COMPLETED', exitCode: 0 });
-      } else {
-        this.scheduler.fail(task.id, claim.runId, claim.fencingToken, result.error || 'AUTO_RUNNER_COMMAND_FAILED');
+        this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_COMPLETED', targetType: 'TASK', targetId: task.id, afterHash: sha256(canonicalJson(evidence.artifacts)), result: 'OK' });
+        tick = { taskId: task.id, runId: claim.runId, status: 'COMPLETED', exitCode: 0, artifacts: changed };
+      } catch (error) {
+        const message = (error as Error).message;
+        this.scheduler.fail(task.id, claim.runId, claim.fencingToken, message);
         this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_FAILED', targetType: 'TASK', targetId: task.id, result: 'DENIED' });
-        ticks.push({ taskId: task.id, runId: claim.runId, status: 'FAILED', exitCode: result.exitCode, error: result.error });
+        tick = { taskId: task.id, runId: claim.runId, status: 'FAILED', exitCode: null, error: message };
       }
+      ticks.push(tick);
     }
     return ticks;
   }
@@ -61,51 +119,59 @@ export class AutoRunner {
     }
   }
 
-  private execute(task: any, claim: { runId: string; fencingToken: number }, signal?: AbortSignal): Promise<{ exitCode: number | null; stdout: string; stderr: string; error?: string }> {
+  private execute(task: any, claim: { runId: string; fencingToken: number }, command: string[], cwd: string, signal?: AbortSignal): Promise<{ exitCode: number | null; stdout: string; stderr: string; error?: string }> {
     return new Promise(resolve => {
-      const child = spawn(this.config.command[0], this.config.command.slice(1), {
-        cwd: this.config.cwd,
+      const child = spawn(command[0], command.slice(1), {
+        cwd,
         shell: false,
         windowsHide: true,
-        env: { ...process.env, MULTI3_TASK_ID: task.id, MULTI3_RUN_ID: claim.runId, MULTI3_FENCING_TOKEN: String(claim.fencingToken), MULTI3_PROJECT_ID: String(task.project_id || '') }
+        env: { ...process.env, MULTI3_TASK_ID: task.id, MULTI3_RUN_ID: claim.runId, MULTI3_FENCING_TOKEN: String(claim.fencingToken), MULTI3_PROJECT_ID: String(task.projectId) }
       });
       let stdout = ''; let stderr = ''; let settled = false;
       const finish = (exitCode: number | null, error?: string) => { if (settled) return; settled = true; clearTimeout(timer); resolve({ exitCode, stdout, stderr, error }); };
-      const timer = setTimeout(() => {
-        try {
-          if (process.platform === 'win32') spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true });
-          else child.kill('SIGKILL');
-        } catch {}
-        finish(null, 'AUTO_RUNNER_TIMEOUT');
-      }, this.config.taskTimeoutMs || 600000);
+      const stop = async (error: string) => {
+        if (settled) return;
+        await this.killTree(child.pid);
+        finish(null, error);
+      };
+      const timer = setTimeout(() => { void stop('AUTO_RUNNER_TIMEOUT'); }, this.config.taskTimeoutMs || 600000);
       child.stdout.on('data', chunk => { stdout += String(chunk).slice(0, 1024 * 1024); });
       child.stderr.on('data', chunk => { stderr += String(chunk).slice(0, 1024 * 1024); });
       child.on('error', error => finish(null, `AUTO_RUNNER_SPAWN_FAILED:${error.message}`));
       child.on('exit', code => finish(code, code === 0 ? undefined : `AUTO_RUNNER_EXIT_${code}`));
-      signal?.addEventListener('abort', () => {
-        try { if (process.platform === 'win32') spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }); else child.kill('SIGKILL'); } catch {}
-        finish(null, 'AUTO_RUNNER_ABORTED');
-      }, { once: true });
+      signal?.addEventListener('abort', () => { void stop('AUTO_RUNNER_ABORTED'); }, { once: true });
     });
   }
 
-  private parseEvidence(stdout: string): unknown {
-    const text = stdout.trim();
-    if (!text) return { output: '' };
+  private killTree(pid?: number): Promise<void> {
+    if (!pid) return Promise.resolve();
+    return new Promise(resolve => {
+      if (process.platform !== 'win32') { try { process.kill(pid, 'SIGKILL'); } catch {} return resolve(); }
+      const killer = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+      killer.once('close', () => resolve()); killer.once('error', () => resolve());
+      setTimeout(resolve, 5000);
+    });
+  }
+
+  private parseOutput(stdout: string): unknown {
+    const text = stdout.trim(); if (!text) return '';
     const last = text.split(/\r?\n/).pop()!;
     try { const parsed = JSON.parse(last); if (parsed && typeof parsed === 'object') return parsed; } catch {}
-    return { output: text.slice(0, 10000) };
+    return text.slice(0, 10000);
   }
 }
 
 export function loadAutoRunnerConfig(env: NodeJS.ProcessEnv, dbPath: string): AutoRunnerConfig {
   const command = (env.MULTI3_AUTO_RUNNER_COMMAND || '').trim().split(/\s+/).filter(Boolean);
+  const verifyCommand = (env.MULTI3_AUTO_RUNNER_VERIFY || '').trim().split(/\s+/).filter(Boolean);
   return {
     command,
+    verifyCommand,
     cwd: env.MULTI3_AUTO_RUNNER_CWD || path.dirname(dbPath),
     maxTasks: Number(env.MULTI3_AUTO_RUNNER_MAX_TASKS || 1),
     taskTimeoutMs: Number(env.MULTI3_AUTO_RUNNER_TIMEOUT_MS || 600000),
-    pollMs: Number(env.MULTI3_AUTO_RUNNER_POLL_MS || 1000)
+    pollMs: Number(env.MULTI3_AUTO_RUNNER_POLL_MS || 1000),
+    allowNoFileChange: env.MULTI3_AUTO_RUNNER_ALLOW_NO_CHANGE === '1'
   };
 }
 
