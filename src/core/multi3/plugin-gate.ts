@@ -88,7 +88,7 @@ export class PluginGate {
     const perm=requiredPermission(id,q.op);
     if(!JSON.parse(ctx.exam.permissions_json).includes(perm) || !this.profiles.can(ctx.s.agent_id,perm)) throw new Error('PLUGIN_PERMISSION_DENIED');
     const root=this.project(projectId);
-    if(ctx.manifest.cost && (ctx.manifest.cost.currency!=='USD' || ctx.manifest.cost.perCall!==0)) throw new Error('PAID_PLUGIN_DENIED');
+    if(ctx.manifest.cost && (ctx.manifest.cost.currency!=='USD' || !Number.isFinite(ctx.manifest.cost.perCall) || ctx.manifest.cost.perCall<0)) throw new Error('PLUGIN_PRICE_INVALID');
     const generation=this.db.prepare('SELECT generation FROM plugin_epochs WHERE plugin_id=?').get(id)?.generation??0;
     return {...ctx,perm,root,generation,api};
   }
@@ -116,7 +116,7 @@ export class PluginGate {
       const resources=['project:'+projectId];
       if(id==='git-tool') resources.push('repo:'+projectId);
       if(id==='file-tool' && q.path && q.path!=='.') resources.push('file:'+safePath(ctx.root,q.path).toLowerCase());
-      const reservation=this.budget.reserve(projectId,'plugin:'+runId,0);
+      const reservation=this.budget.reserve(projectId,'plugin:'+runId,Number(ctx.manifest.cost?.perCall||0));
       this.db.prepare("INSERT INTO plugin_runs(id,plugin_id,status,input_json,started_at) VALUES(?,?,'AUTHORIZED',?,?)").run(runId,id,canonicalJson(q),now());
       this.db.prepare('INSERT INTO plugin_grants VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,?,?,?)').run(runId,sha256(nonce),sha256(token),projectId,ctx.s.agent_id,ctx.p.version,ctx.exam.file_hash,ctx.generation,ctx.perm,sha256(canonicalJson(q)),now()+15000,reservation.reservationId,ctx.root,process.pid);
       for(const resource of resources) {
@@ -162,7 +162,7 @@ export class PluginGate {
       this.db.prepare('UPDATE plugin_runs SET status=?,output_json=?,ended_at=? WHERE id=?').run(state,JSON.stringify(output),now(),grant.runId);
       this.db.prepare('DELETE FROM plugin_locks WHERE run_id=?').run(grant.runId);
       const budget=this.db.prepare('SELECT budget_id FROM plugin_grants WHERE run_id=?').get(grant.runId);
-      this.budget.settle(budget.budget_id,0);
+      this.budget.settle(budget.budget_id,Number(ctx.manifest.cost?.perCall||0));
       this.audit.append({ projectId: project, correlationId: grant.runId, actorType: 'AI',
         actorId: ctx.s.agent_id, action: 'PLUGIN_' + q.op.toUpperCase(), targetType: id,
         targetId: ctx.root, afterHash: output.commitSha || output.after || sha256(canonicalJson(output)),
