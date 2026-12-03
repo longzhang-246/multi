@@ -710,6 +710,13 @@ CREATE TABLE IF NOT EXISTS legacy_usage (
   created_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS legacy_events (
+  id TEXT PRIMARY KEY,
+  type TEXT,
+  payload_json TEXT,
+  created_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
