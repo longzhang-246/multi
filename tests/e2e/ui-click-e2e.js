@@ -200,7 +200,7 @@ async function main() {
   const frozenChanged = planDb.prepare("SELECT id FROM requirement_versions WHERE content_json LIKE '%UI changed goal%' AND status='FROZEN' ORDER BY version DESC LIMIT 1").get();
   if (!frozenChanged) throw new Error('CHANGED_REQUIREMENT_NOT_FROZEN');
   const planAudit = new AuditLog(planDb, path.join(dataDir, 'ui-plan.anchor.json'));
-  const proposed = new PlanService(planDb, planAudit).propose('ui-plan-click', { projectId, requirementVersionId: frozenChanged.id, goal: 'UI frozen goal', tasks: [{ taskKey: 'implement', title: '实现 UI 冻结需求', ownerAgentId: 'ui-dev', dependsOn: [], acceptance: ['可运行'], outputArtifacts: ['result.txt'] }], expectedArtifacts: [{ path: 'result.txt', required: true }] });
+  const proposed = new PlanService(planDb, planAudit).propose('ui-plan-click', { projectId, requirementVersionId: frozenChanged.id, goal: 'UI frozen goal', tasks: [{ taskKey: 'implement', title: '实现 UI 冻结需求', ownerAgentId: 'ui-dev', dependsOn: [], acceptance: ['可运行'], outputArtifacts: ['result.txt'] }, { taskKey: 'reviewable', title: '可审查任务', ownerAgentId: 'ui-dev', dependsOn: [], acceptance: ['可审查'], outputArtifacts: [] }], expectedArtifacts: [{ path: 'result.txt', required: true }] });
   const planKeys = crypto.generateKeyPairSync('ed25519');
   const planPub = planKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
   planDb.prepare("INSERT OR IGNORE INTO boss_identities VALUES ('ui-plan-boss',?,'ACTIVE',?)").run(planPub, Date.now());
@@ -216,10 +216,25 @@ async function main() {
   const planVerifyClicked = await evaluate(`(() => { const b = document.querySelector('[data-plan-verify]'); if (!b) return 'no-verify'; b.click(); return 'clicked'; })()`);
   await sleep(2000);
   const actionDb = openMulti3Db(path.join(dataDir, 'multi3.db'));
-  actionDb.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id='ui-plan-click:v1'").run();
+  const reviewTask = actionDb.prepare("SELECT id FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1' AND task_key='reviewable'").get();
+  actionDb.prepare("UPDATE plan_tasks SET status='COMPLETED' WHERE id=?").run(reviewTask.id);
+  actionDb.prepare("INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES ('ui-review-run',?,1,'COMPLETED','ui-dev',1,'ui-review-run',?)").run(reviewTask.id, Date.now());
+  actionDb.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id='ui-plan-click:v1' AND task_key='implement'").run();
   actionDb.close();
   await navigate(`${server.url}/multi3.html?plan=ui-plan-click:v1`);
   await sleep(1200);
+  const reviewSelect = await evaluate(`(() => { const s=document.querySelector('#actionTask'); if(!s)return 'no-select'; const o=[...s.options].find(x=>x.text.includes('reviewable')); if(!o)return 'no-option'; s.value=o.value; return o.value; })()`);
+  await evaluate(`window.prompt = (() => { let i=0; const a=['ui-rev','APPROVED','']; return () => a[i++] || ''; })()`);
+  const reviewAssignClicked = await evaluate(`(() => { const b=document.querySelector('#assignReview'); if(!b)return 'no-assign'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const reviewStartClicked = await evaluate(`(() => { const b=document.querySelector('#startReview'); if(!b)return 'no-start'; b.click(); return 'clicked'; })()`);
+  await sleep(1200);
+  const reviewSubmitClicked = await evaluate(`(() => { const b=document.querySelector('#submitReview'); if(!b)return 'no-submit'; b.click(); return 'clicked'; })()`);
+  await sleep(1500);
+  const reviewText = await evaluate(`document.getElementById('actionResult').innerText`);
+
+  await sleep(1200);
+  await evaluate(`(() => { const s=document.querySelector('#actionTask'); const o=[...s.options].find(x=>x.text.includes('implement')); if(o) s.value=o.value; return o ? o.value : 'no-option'; })()`);
   const claimClicked = await evaluate(`(() => { const b=document.querySelector('#claimTask'); if(!b)return 'no-button'; window.prompt=()=> 'ui-dev'; b.click(); return 'clicked'; })()`);
   await sleep(1800);
   const claimText = await evaluate(`document.getElementById('actionResult').innerText`);
@@ -271,6 +286,8 @@ async function main() {
   const changedVersion = check.prepare("SELECT status FROM requirement_versions WHERE content_json LIKE '%UI changed goal%' ORDER BY version DESC LIMIT 1").get();
   const planStatus = check.prepare("SELECT status FROM plan_versions WHERE id='ui-plan-click:v1'").get();
   const planDelivery = check.prepare("SELECT status FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1").get();
+  const reviewAssignment = check.prepare("SELECT status FROM reviewer_assignments WHERE task_id=(SELECT id FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1' AND task_key='reviewable') ORDER BY rowid DESC LIMIT 1").get();
+  const reviewRow = check.prepare("SELECT decision FROM reviews WHERE task_run_id='ui-review-run' ORDER BY rowid DESC LIMIT 1").get();
   const claimRun = check.prepare("SELECT COUNT(*) AS n FROM task_runs WHERE task_id IN (SELECT id FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1')").get();
   const claimTaskState = check.prepare("SELECT status FROM plan_tasks WHERE plan_version_id='ui-plan-click:v1' LIMIT 1").get();
   const planArtifacts = check.prepare("SELECT COUNT(*) AS n FROM actual_artifacts WHERE delivery_id=(SELECT id FROM deliveries WHERE plan_version_id='ui-plan-click:v1' ORDER BY rowid DESC LIMIT 1)").get();
@@ -294,6 +311,7 @@ async function main() {
     planApprovedActivated: planApproveClicked === 'clicked' && planActivateClicked === 'clicked' && planStatus?.status === 'ACTIVE',
     deliveryVerifiedByClick: planVerifyClicked === 'clicked' && planDelivery?.status === 'PASSED' && planArtifacts?.n === 1,
     memberClaimClicked: claimClicked === 'clicked' && String(claimText).includes('领取成功') && claimRun?.n >= 1 && claimTaskState?.status === 'RUNNING',
+    memberReviewClicked: reviewAssignClicked === 'clicked' && reviewStartClicked === 'clicked' && reviewSubmitClicked === 'clicked' && reviewAssignment?.status === 'APPROVED' && reviewRow?.decision === 'APPROVED' && String(reviewText).includes('提交审查成功'),
     changeApproved: changeClicked === 'change-clicked' && changeApprovedClicked === 'approve-clicked' && changeState?.status === 'APPROVED' && changedVersion?.status === 'FROZEN',
   };
   check.close();

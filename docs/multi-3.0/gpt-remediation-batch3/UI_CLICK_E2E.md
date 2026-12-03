@@ -130,3 +130,10 @@ SHA-256 与页面显示比对通过
 - POST /api/v3/tasks/:id/claim 真实创建 Run。
 - 任务进入 RUNNING，E2E 断言 memberClaimClicked=true。
 - 不点击完成，不伪造执行结果。
+
+## 独立审查点击
+
+- 前置夹具：reviewable 任务 COMPLETED + task_run(ui-review-run)，不是点击伪造完成。
+- 选择 reviewable → 指派审查(ui-rev) → 开始审查 → 提交 APPROVED。
+- 断言 reviewer_assignments=APPROVED，reviews.decision=APPROVED。
+- E2E 断言 memberReviewClicked=true。
