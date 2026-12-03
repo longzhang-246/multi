@@ -20,7 +20,10 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     assert.equal((await request(execute,f.token,{...q,agentId:'forged'})).status,403);
     const response=await request(execute,f.token,q);
     assert.equal(response.status,200);
-    assert.deepEqual((await response.json() as any).output,{files:[]});
+    assert.deepEqual((await response.json() as any).output,{files:[]});    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    assert.equal(candidates.status,200);
+    assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
+
   } finally {app.server.closeAllConnections();await app.close();}
   f.ctx.agents.register(project,{id:'pending',name:'Pending',role:'developer',examStatus:'PENDING'});
   assert.throws(()=>f.gate.issueSession(project,'pending'),/AGENT_EXAM_REQUIRED/);
