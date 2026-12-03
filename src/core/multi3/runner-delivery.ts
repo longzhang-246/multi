@@ -73,9 +73,9 @@ export function verifyRunnerEvidence(db:Multi3Db,audit:AuditLog,runId:string,evi
   return changed;
 }
 
-export function recoverRunnerTrees(db:Multi3Db): void {
+export function recoverRunnerTrees(db:Multi3Db,audit?:AuditLog): void {
   if(process.platform!=='win32') return;
-  const rows=db.prepare("SELECT r.id,r.fencing_token,e.payload_json,p.root_path FROM task_runs r JOIN task_evidence e ON e.task_run_id=r.id AND e.kind='AUTO_RUNNER_BASELINE' JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans a ON a.id=v.plan_id JOIN projects p ON p.id=a.project_id WHERE r.status IN ('FAILED','CANCELLED') AND r.idempotency_key LIKE 'auto:%'").all();
+  const rows=db.prepare("SELECT r.id,r.fencing_token,r.task_id,e.payload_json,p.root_path,p.id AS projectId FROM task_runs r JOIN task_evidence e ON e.task_run_id=r.id AND e.kind='AUTO_RUNNER_BASELINE' JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans a ON a.id=v.plan_id JOIN projects p ON p.id=a.project_id WHERE r.status IN ('FAILED','CANCELLED') AND r.idempotency_key LIKE 'auto:%'").all();
   for (const row of rows) {
     try {
       const initial=JSON.parse(row.payload_json);
@@ -84,14 +84,28 @@ export function recoverRunnerTrees(db:Multi3Db): void {
       try { process.kill(initial.ownerPid,0); continue; }
       catch(error) { if ((error as NodeJS.ErrnoException).code!=='ESRCH') continue; }
       const latest=db.prepare("SELECT payload_json FROM task_evidence WHERE task_run_id=? AND kind='AUTO_RUNNER_PROCESS' ORDER BY rowid DESC LIMIT 1").get(row.id);
-      if (latest && JSON.parse(latest.payload_json).state!=='CLOSED') continue;
+      if (initial.leaseExpiresAt>Date.now()) continue;
+      if (db.prepare('SELECT 1 FROM task_leases WHERE task_id=? AND fencing_token=? AND lease_expires_at>?')
+        .get(row.task_id,row.fencing_token,Date.now())) continue;
+      if (latest) {
+        const worker=JSON.parse(latest.payload_json);
+        if (worker.state!=='CLOSED') {
+          if (worker.state!=='RUNNING'||!Number.isSafeInteger(worker.pid)||worker.pid<=0||typeof worker.jobName!=='string') continue;
+          try {process.kill(worker.pid,0); continue;}
+          catch(error) {if ((error as NodeJS.ErrnoException).code!=='ESRCH') continue;}
+          const launcher=path.resolve(__dirname,'../../../native/auto-runner-launcher.exe');
+          execFileSync(launcher,['--probe-job',worker.jobName],{stdio:'ignore',timeout:10000,windowsHide:true});
+        }
+      }
       const root=runnerTree(row.id);
       if (initial.worktreePath!==root || fs.realpathSync.native(root).toLowerCase()!==root.toLowerCase()) continue;
       const original=fs.realpathSync.native(row.root_path);
       const relative=path.relative(original,root);
       if (!relative || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep))) continue;
       if (snapshotHash(snapshot(root))!==snapshotHash(new Map(initial.before))) continue;
+      audit?.append({projectId:row.projectId,correlationId:row.id,actorType:'SYSTEM',action:'AUTO_RUNNER_RECOVERY_REMOVE_REQUESTED',targetType:'TASK_RUN',targetId:row.id,result:'OK'});
       execFileSync('git',['-C',original,'worktree','remove',root],{stdio:'ignore',timeout:10000,windowsHide:true});
+      audit?.append({projectId:row.projectId,correlationId:row.id,actorType:'SYSTEM',action:'AUTO_RUNNER_RECOVERY_REMOVED',targetType:'TASK_RUN',targetId:row.id,result:'OK'});
     } catch { /* Preserve an unverified or already-removed tree. */ }
   }
 }

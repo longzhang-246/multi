@@ -1417,6 +1417,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         const projectId = decodeURIComponent(softwareReleaseMatch[1]);
         const project = store.getProject(projectId);
         if (!project || !isLeadership(project)) return writeJson(res, 403, { error: '只有领导群可以批准软件发布' });
+        try { assertLegacyWrite(dataDir,project.rootPath,project.id); }
+        catch (error) { return writeJson(res,403,{error:(error as Error).message}); }
         const body = await readBody(req);
         const branch = String(body.branch || '').trim();
         const commit = String(body.commit || '').trim();

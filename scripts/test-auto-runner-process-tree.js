@@ -1,9 +1,10 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {spawn}=require('node:child_process');
+const {spawn,spawnSync}=require('node:child_process');
+const crypto=require('node:crypto');
 const fs=require('node:fs'), os=require('node:os'), path=require('node:path');
 const {once}=require('node:events');
-const launcher=path.resolve('dist/native/auto-runner-launcher.exe');
+const launcher=path.resolve(__dirname,'../dist/native/auto-runner-launcher.exe');
 const role=process.argv[2], dir=process.argv[3], mode=process.argv[4];
 const record=(name)=>fs.writeFileSync(path.join(dir,name),String(process.pid));
 if(role==='grand') {record('grand');setInterval(()=>{},500);}
@@ -13,7 +14,9 @@ else if(role==='worker') {
   else setInterval(()=>{},500);
 } else if(role==='owner') {
   record('owner');
-  const child=spawn(launcher,['--owner',String(process.pid),process.execPath,__filename,'worker',dir,mode],{stdio:'inherit'});
+  const jobName='Local\\Multi3Runner-'+crypto.randomUUID().replace(/-/g,'');
+  fs.writeFileSync(path.join(dir,'job'),jobName);
+  const child=spawn(launcher,['--owner',String(process.pid),'--job',jobName,process.execPath,__filename,'worker',dir,mode],{stdio:'inherit'});
   fs.writeFileSync(path.join(dir,'launcher'),String(child.pid));
   if(mode==='crash') {
     const poll=setInterval(()=>{if(fs.existsSync(path.join(dir,'grand'))){clearInterval(poll);process.abort();}},30);
@@ -38,12 +41,15 @@ else if(role==='worker') {
       const names=['owner','launcher','worker','grand'];
       for(let i=0;i<100&&!names.every(n=>fs.existsSync(path.join(dir,n)));i++) await sleep(30);
       const pids=names.map(n=>Number(fs.readFileSync(path.join(dir,n),'utf8')));
+      const job=fs.readFileSync(path.join(dir,'job'),'utf8');
+      if(['cancel','forced'].includes(mode)) assert.equal(spawnSync(launcher,['--probe-job',job]).status,125);
       if(mode==='cancel') fs.writeFileSync(path.join(dir,'cancel'),'cancel');
       if(mode==='forced') owner.kill('SIGKILL');
       await closed;
       for(let i=0;i<100&&pids.some(alive);i++) await sleep(30);
       assert.deepEqual(pids.filter(alive),[]);
-      console.log(JSON.stringify({mode,pids,remaining:[]}));
+      assert.equal(spawnSync(launcher,['--probe-job',job]).status,0);
+      console.log(JSON.stringify({mode,pids,job,remaining:[]}));
     }
   })().catch(e=>{console.error(e);process.exitCode=1;});
 }

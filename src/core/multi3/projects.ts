@@ -12,11 +12,13 @@ export class ProjectService {
   create(name: string, rootPath: string, description = ''): string {
     if (!name.trim()) throw new Error('PROJECT_NAME_REQUIRED');
     if (!fs.existsSync(rootPath)) throw new Error('PROJECT_ROOT_NOT_FOUND');
+    const root=fs.realpathSync.native(rootPath);
+    const fresh=!fs.lstatSync(rootPath).isSymbolicLink() && fs.readdirSync(root).length===0;
     const id = crypto.randomUUID();
     transaction(this.db, () => {
-      this.db.prepare('INSERT INTO projects (id,name,root_path,created_at) VALUES (?,?,?,?)').run(id, name.trim(), rootPath, now());
+      this.db.prepare('INSERT INTO projects (id,name,root_path,created_at) VALUES (?,?,?,?)').run(id, name.trim(), root, now());
       this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?)').run(id, description, 'ACTIVE', now());
-      this.db.prepare('INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?)').run(id, 'new', '{}', null, now());
+      this.db.prepare('INSERT INTO project_modes (project_id,mode,baseline_json,approval_id,updated_at) VALUES (?,?,?,?,?)').run(id, fresh?'new':'analyze', JSON.stringify(fresh?{emptyRootAtRegistration:root}:{}), null, now());
       this.audit.append({ projectId: id, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PROJECT_CREATED', targetType: 'PROJECT', targetId: id, result: 'OK' });
     });
     return id;

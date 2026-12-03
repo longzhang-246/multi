@@ -74,7 +74,7 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
   const controller = new AbortController();
   currentAbort = controller;
   const workspace = { path: workspacePath, fileClaims: task.fileClaims } as import('../core/types').Workspace;
-  const workspaces = new WorkspaceManager(path.dirname(workspacePath));
+  const workspaces = new WorkspaceManager(path.dirname(workspacePath),dataDir);
   const usage: unknown[] = [];
   const log = (event: unknown) => send({ type: 'task.progress', taskId: task.id, phase: 'Running', event, at: new Date().toISOString() });
   const executor = new TaskExecutor({

@@ -67,7 +67,7 @@ internal static class SuspendedLauncher
         public int dwProcessId, dwThreadId;
     }
 
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [DllImport("kernel32.dll", SetLastError = true, CharSet=CharSet.Unicode)]
     private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint length);
@@ -144,9 +144,31 @@ internal static class SuspendedLauncher
         return result.Append('\\', slashes * 2).Append('"').ToString();
     }
 
-    private static IntPtr CreateJob()
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Accounting {
+        public long User, Kernel, PeriodUser, PeriodKernel;
+        public uint Faults, Total, Active, Terminated;
+    }
+    [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)]
+    private static extern IntPtr OpenJobObject(uint access, bool inherit, string name);
+    [DllImport("kernel32.dll", SetLastError=true)]
+    private static extern bool QueryInformationJobObject(IntPtr job, int info, out Accounting accounting, int length, IntPtr actual);
+    private static bool ValidJob(string name) {
+        return System.Text.RegularExpressions.Regex.IsMatch(name,@"^Local\\Multi3Runner-[a-f0-9]{32}$");
+    }
+    private static int ProbeJob(string name) {
+        if (!ValidJob(name)) return 126;
+        IntPtr job=OpenJobObject(4,false,name);
+        if(job==IntPtr.Zero) return LastError()==2 ? 0 : 126;
+        try {
+            Accounting status;
+            if (!QueryInformationJobObject(job,1,out status,Marshal.SizeOf(typeof(Accounting)),IntPtr.Zero)) return 126;
+            return status.Active==0 ? 0 : 125;
+        } finally { CloseHandle(job); }
+    }
+    private static IntPtr CreateJob(string name)
     {
-        IntPtr job = CreateJobObject(IntPtr.Zero, null);
+        IntPtr job = CreateJobObject(IntPtr.Zero, name);
         if (job == IntPtr.Zero) throw new Exception("CreateJobObject " + LastError());
         var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
         info.BasicLimitInformation.LimitFlags =
@@ -171,6 +193,7 @@ internal static class SuspendedLauncher
             Console.Error.WriteLine("Usage: SuspendedLauncher.exe <exe> [args...]");
             return 2;
         }
+        if (args.Length==2 && args[0]=="--probe-job") return ProbeJob(args[1]);
         IntPtr owner = IntPtr.Zero;
         int first = 0;
         if (args.Length >= 3 && args[0] == "--owner") {
@@ -180,11 +203,17 @@ internal static class SuspendedLauncher
             if (owner == IntPtr.Zero) return 126;
             first = 2;
         }
+        string jobName=null;
+        if(first==2 && args.Length>=5 && args[first]=="--job") {
+            jobName=args[first+1];
+            if(!ValidJob(jobName)) {CloseHandle(owner);return 126;}
+            first+=2;
+        }
         IntPtr job = IntPtr.Zero;
         PROCESS_INFORMATION process = new PROCESS_INFORMATION();
         try
         {
-            job = CreateJob();
+            job = CreateJob(jobName);
             var startup = new STARTUPINFO
             {
                 cb = Marshal.SizeOf(typeof(STARTUPINFO)),

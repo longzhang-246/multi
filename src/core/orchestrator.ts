@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { assertLegacyWrite } from './legacy-write-guard';
 import { createHash } from 'node:crypto';
 import { planFunctionalCases, htmlFunctionalTestFiles, requiresPlanFunctionalTests } from './plan-validator';
 import { requiredNodeTestFailure, verifyChangedFiles } from './test-runner';
@@ -1681,6 +1682,7 @@ export class AutonomousOrchestrator {
           return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'RECONCILIATION_REQUIRED: file hash mismatch' };
         }
       }
+      assertLegacyWrite(this.store.dataDir,project.rootPath,project.id);
       const requiresReleaseApproval = project.projectType === 'leadership-software';
       publishing = true;
       if (!requiresReleaseApproval) {

@@ -46,8 +46,10 @@ export class ProjectModeService {
     }
     const root = fs.realpathSync(project.root_path);
     const allowedPaths = [...new Set((options.allowedPaths || []).map(normalizeAllowed))].sort();
+    if (mode==='new' && (fs.lstatSync(project.root_path).isSymbolicLink() || fs.readdirSync(root).length!==0)) throw new Error('PROJECT_NEW_MODE_REQUIRES_EMPTY_ROOT');
     const initial = this.baseline(root);
     const baseline = { ...initial, currentHash: initial.hash, allowedPaths } as any;
+    if (mode==='new') baseline.emptyRootAtRegistration=fs.realpathSync.native(root);
     if (mode === 'modify') {
       if (!options.approvalId) throw new Error('PROJECT_MODIFY_APPROVAL_REQUIRED');
       if (!this.approvals) throw new Error('PROJECT_APPROVAL_CENTER_REQUIRED');
@@ -85,6 +87,26 @@ export class ProjectModeService {
     } catch (error) {
       try { fs.rmSync(worktreePath, { recursive: true, force: true }); } catch {}
       throw new Error('PROJECT_WORKTREE_REQUIRED:create:' + (error as Error).message);
+    }
+  }
+
+  assertExternalCommandAllowed(projectId:string):void {
+    const current=this.get(projectId);
+    const project=this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId);
+    const root=fs.realpathSync.native(project.root_path);
+    if(current.mode!=='new' || current.baseline?.emptyRootAtRegistration!==root ||
+       fs.lstatSync(project.root_path).isSymbolicLink()) {
+      throw new Error('AUTO_RUNNER_MODIFY_REQUIRES_ISOLATED_WRITER');
+    }
+    const other=this.db.prepare("SELECT id,root_path FROM projects WHERE id<>?").all(projectId);
+    for(const entry of other) {
+      if(!fs.existsSync(entry.root_path)) continue;
+      const otherRoot=fs.realpathSync.native(entry.root_path);
+      const nested=(a:string,b:string)=>{
+        const relative=path.relative(a,b);
+        return !relative || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep));
+      };
+      if(nested(root,otherRoot)||nested(otherRoot,root)) throw new Error('AUTO_RUNNER_PROJECT_ROOT_OVERLAP');
     }
   }
 

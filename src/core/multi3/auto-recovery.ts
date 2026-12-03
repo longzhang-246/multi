@@ -24,7 +24,7 @@ export class AutoRecoveryService {
       }
       return { recovered, taskIds: expired.map(r => r.task_id) };
     });
-    recoverRunnerTrees(this.db);
+    recoverRunnerTrees(this.db,this.audit);
     return result;
   }
 

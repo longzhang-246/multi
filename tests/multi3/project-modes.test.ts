@@ -62,6 +62,7 @@ async function main() {
   const approved = approve(['src']);
   const modified = modes.set('p', 'modify', { approvalId: approved.approvalId, allowedPaths: ['src'] });
   assert.equal(modified.approvalId, approved.approvalId);
+  assert.throws(()=>modes.assertExternalCommandAllowed('p'),/REQUIRES_ISOLATED_WRITER/);
   const worktree = modes.executionRoot('p');
   assert.notEqual(worktree, projectRoot);
   assert.equal(fs.readFileSync(path.join(worktree, 'src', 'a.ts'), 'utf8'), 'original');

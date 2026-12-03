@@ -42,19 +42,21 @@ export class AutoRunner {
   }
 
   async runOnce(signal?: AbortSignal): Promise<AutoRunnerTick[]> {
-    recoverRunnerTrees(this.db);
+    this.scheduler.recoverExpired(true);
+    recoverRunnerTrees(this.db,this.audit);
     const tasks = this.db.prepare(`SELECT t.id,t.owner_agent_id AS owner,p.id AS projectId,p.root_path AS root
       FROM plan_tasks t JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans pl ON pl.id=v.plan_id
       JOIN projects p ON p.id=pl.project_id WHERE t.status='READY' ORDER BY t.rowid LIMIT ?`).all(this.config.maxTasks || 1) as any[];
     const ticks: AutoRunnerTick[] = [];
     for (const task of tasks) {
       if (signal?.aborted) break;
-      const claim = this.scheduler.claim(task.id, task.owner, `auto:${task.id}:${Date.now()}`);
+      const claim = this.scheduler.claim(task.id, task.owner, `auto:${task.id}:${Date.now()}`,
+        Math.max(60000,(this.config.taskTimeoutMs||600000)*(this.config.verifyCommand?.length?2:1)+30000));
       this.audit.append({ correlationId: claim.runId, actorType: 'SYSTEM', actorId: 'auto-runner', action: 'AUTO_RUNNER_CLAIMED', targetType: 'TASK', targetId: task.id, result: 'OK' });
       let tick: AutoRunnerTick; let worktree: { root: string; path: string; base: string } | undefined;
       try {
         this.modes.assertExecutionAllowed(task.projectId);
-        if (this.modes.get(task.projectId).mode==='modify') throw new Error('AUTO_RUNNER_MODIFY_REQUIRES_ISOLATED_WRITER');
+        this.modes.assertExternalCommandAllowed(task.projectId);
         const root = fs.realpathSync(task.root);
         worktree = this.prepareWorktree(task, claim, root);
         const before = snapshot(worktree.path);
@@ -137,14 +139,16 @@ export class AutoRunner {
   }
 
   private execute(task: any, claim: { runId: string; fencingToken: number }, command: string[], cwd: string, signal?: AbortSignal): Promise<{ exitCode: number | null; stdout: string; stderr: string; error?: string }> {
+    this.modes.assertExternalCommandAllowed(task.projectId);
     return new Promise(resolve => {
+      const jobName='Local\\Multi3Runner-'+crypto.randomUUID().replace(/-/g,'');
       const checkpoint=(state:string,pid?:number)=>this.db.prepare(
         'INSERT INTO task_evidence (id,task_run_id,kind,payload_json,created_at) VALUES (?,?,?,?,?)'
-      ).run(crypto.randomUUID(),claim.runId,'AUTO_RUNNER_PROCESS',JSON.stringify({state,pid}),Date.now());
+      ).run(crypto.randomUUID(),claim.runId,'AUTO_RUNNER_PROCESS',JSON.stringify({state,pid,jobName}),Date.now());
       checkpoint('STARTING');
       const windows=process.platform==='win32';
       const executable=windows ? path.resolve(__dirname,'../../../native/auto-runner-launcher.exe') : command[0];
-      const args=windows ? ['--owner',String(process.pid),...command] : command.slice(1);
+      const args=windows ? ['--owner',String(process.pid),'--job',jobName,...command] : command.slice(1);
       const child = spawn(executable, args, {
         cwd,
         shell: false,

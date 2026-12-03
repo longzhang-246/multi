@@ -128,10 +128,12 @@ export class TaskScheduler {
     });
   }
 
-  recoverExpired(): number {
+  recoverExpired(autoRunnerOnly = false): number {
     return transaction(this.db, () => {
       const recoveredAt = now();
-      const expired = this.db.prepare('SELECT * FROM task_leases WHERE lease_expires_at <= ?').all(recoveredAt) as any[];
+      const expired = this.db.prepare(`SELECT l.* FROM task_leases l WHERE l.lease_expires_at<=? AND (?=0 OR EXISTS (
+        SELECT 1 FROM task_runs r WHERE r.task_id=l.task_id AND r.fencing_token=l.fencing_token AND r.idempotency_key LIKE 'auto:%'
+      ))`).all(recoveredAt,+autoRunnerOnly) as any[];
       for (const lease of expired) {
         const run = this.db.prepare("SELECT id FROM task_runs WHERE task_id=? AND fencing_token=? AND status='RUNNING'").get(lease.task_id, lease.fencing_token);
         if (run) {
