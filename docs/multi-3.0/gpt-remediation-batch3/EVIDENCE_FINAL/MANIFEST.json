@@ -1,9 +1,9 @@
 {
   "tests": {
-    "multi3": "72/72",
+    "multi3": "73/73",
     "full": "413/413"
   },
-  "head": "45d18cc",
+  "head": "fde148c",
   "migration": {
     "usage": "TESTED",
     "messages": "TESTED",
@@ -30,5 +30,9 @@
   "autoRunner": "TESTED",
   "reworkActivate": "TESTED",
   "pluginBudget": "TESTED",
-  "r9r11": "FIXED"
+  "r9r11": "FIXED",
+  "memberUi": {
+    "claim": "TESTED",
+    "review": "TESTED"
+  }
 }
