@@ -666,6 +666,14 @@ CREATE TABLE IF NOT EXISTS mcp_sessions (
   initialized_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS plugin_assignments (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  plugin_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

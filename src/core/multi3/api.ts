@@ -199,6 +199,7 @@ export class Multi3Api {
         const taskType = String(req.body?.taskType || 'code');
         if (!['code','analysis','test','git','file'].includes(taskType)) return { status: 400, body: { error: 'INVALID_TASK_TYPE' } };
         const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId: task.ownerAgentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
+        if (candidates[0]) this.ctx.db.prepare('INSERT INTO plugin_assignments (id,plugin_id,task_id,status,created_at) VALUES (?,?,?,?,?)').run(require('node:crypto').randomUUID(), candidates[0].pluginId, taskId, 'SUGGESTED', Date.now());
         return { status: 200, body: { taskId, ownerAgentId: task.ownerAgentId, taskType, candidates } };
       }
       if (method === 'POST' && pathname === '/api/v3/plugin-candidates') {

@@ -24,7 +24,8 @@ async function main(){const f=fixture('gate',['file-tool']);const q={op:'list'};
     assert.deepEqual((await response.json() as any).output,{files:[]});
     const taskCandidates=await fetch(app.url+'/api/v3/tasks/'+earlyTask+'/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({taskType:'file'})});
     assert.equal(taskCandidates.status,200);
-    assert.ok((await taskCandidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
+    assert.ok((await taskCandidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
+    assert.ok(f.db.prepare("SELECT COUNT(*) AS n FROM plugin_assignments WHERE task_id=? AND status='SUGGESTED'").get(earlyTask).n>0);    const candidates=await fetch(app.url+'/api/v3/plugin-candidates',{method:'POST',headers:{authorization:'Bearer '+admin,'content-type':'application/json'},body:JSON.stringify({agentId:'dev',taskType:'file'})});
     assert.equal(candidates.status,200);
     assert.ok((await candidates.json() as any).candidates.some((c:any)=>c.pluginId==='file-tool'));
 
