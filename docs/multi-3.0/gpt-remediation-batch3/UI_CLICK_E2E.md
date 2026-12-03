@@ -70,3 +70,9 @@ SHA-256 与页面显示比对通过
 - 勾选成员、填写内容、发送并派发通过。
 - SQLite：conversations=1，messages=1，dispatches=1。
 - chatClicked=true。
+
+## 2026-12-03 需求创建点击
+
+- 需求页填写原始需求并点击创建。
+- SQLite requirements.original_text 核验通过。
+- requirementClicked=true。

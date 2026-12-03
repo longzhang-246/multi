@@ -131,6 +131,12 @@ async function main() {
   const resultsText = await evaluate('document.body.innerText');
   await screenshot('click-results.png');
   await navigate(`${server.url}/requirements.html`);
+  const requirementClicked = await evaluate(`(() => {
+    document.getElementById('text').value = 'UI 真实需求：创建一个小工具';
+    document.getElementById('create').click();
+    return 'clicked';
+  })()`);
+  await sleep(1200);
   await screenshot('click-requirements.png');
   await navigate(`${server.url}/chat.html`);
   const chatClicked = await evaluate(`(() => {
@@ -172,6 +178,7 @@ async function main() {
   const check = openMulti3Db(path.join(dataDir, 'multi3.db'));
   const savedSettings = JSON.parse((check.prepare("SELECT value_json FROM runtime_settings WHERE key='runtime'").get() || { value_json: '{}' }).value_json);
   const editedProject = check.prepare('SELECT name FROM projects WHERE id=?').get(projectId);
+  const requirement = check.prepare("SELECT COUNT(*) AS n FROM requirements WHERE original_text='UI 真实需求：创建一个小工具'").get();
   const chat = { conversations: check.prepare('SELECT COUNT(*) AS n FROM conversations WHERE project_id=?').get(projectId).n, messages: check.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE content='UI 群聊真实派发'").get().n, dispatches: check.prepare("SELECT COUNT(*) AS n FROM chat_dispatches").get().n };
   const verify = {
     projectCreated: check.prepare("SELECT COUNT(*) AS n FROM projects WHERE id=?").get(projectId).n === 1,
@@ -185,6 +192,7 @@ async function main() {
     settingsClicked: settingsClicked === 'clicked' && savedSettings.globalBudgetUsd === 123 && savedSettings.maxConcurrency === 4,
     projectEdited: projectEditClicked === 'clicked' && editedProject?.name === 'UI Click 已编辑',
     chatClicked: chatClicked === 'conversation-clicked' && chatSent === 'send-clicked' && chat.conversations === 1 && chat.messages === 1 && chat.dispatches === 1,
+    requirementClicked: requirementClicked === 'clicked' && requirement.n === 1,
   };
   check.close();
   const report = { ok: create === 'clicked' && Object.values(verify).every(Boolean), url: server.url, projectId, verify, screenshots: ['static screenshots are in SCREENSHOTS; CDP click screenshots unavailable'] };
