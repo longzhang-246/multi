@@ -20,6 +20,13 @@ export class McpRegistry {
     if (result.changes !== 1) throw new Error('MCP_SERVER_NOT_FOUND');
   }
 
+  health(serverId: string): { serverId: string; enabled: boolean; tools: number; lastCallStatus: string | null } {
+    const server = this.db.prepare('SELECT * FROM mcp_servers WHERE id=?').get(serverId) as any;
+    if (!server) throw new Error('MCP_SERVER_NOT_FOUND');
+    const last = this.db.prepare('SELECT status FROM mcp_calls WHERE server_id=? ORDER BY started_at DESC LIMIT 1').get(serverId) as any;
+    return { serverId, enabled: Boolean(server.enabled), tools: JSON.parse(server.tools_json).length, lastCallStatus: last?.status || null };
+  }
+
   list(): any[] { return this.db.prepare('SELECT id,name,url,enabled,tools_json,permissions_json FROM mcp_servers ORDER BY id').all().map((r: any) => ({ ...r, tools: JSON.parse(r.tools_json), permissions: JSON.parse(r.permissions_json), enabled: Boolean(r.enabled) })); }
 
   async callWithRetry(serverId: string, toolName: string, args: unknown, grantedPermissions: string[] = [], timeoutMs = 10000, attempts = 2): Promise<unknown> {
