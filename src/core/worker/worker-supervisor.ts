@@ -267,24 +267,27 @@ export class WorkerSupervisor extends EventEmitter {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
+    const child=this.child, instanceId=this.instanceId;
     this.hostPid = this.child.pid;
     this.recordIpc({ type: 'worker.spawn', workerPid: this.hostPid, instanceId: this.instanceId, generation: this.generation });
-    this.child.stdout?.on('data', (chunk: Buffer) => this.onStdout(chunk.toString('utf8')));
-    this.child.stderr?.on('data', (chunk: Buffer) => {
+    child.stdout?.on('data', (chunk: Buffer) => this.onStdout(chunk.toString('utf8')));
+    child.stderr?.on('data', (chunk: Buffer) => {
       this.stderr += chunk.toString('utf8');
       if (this.stderr.length > 16000) this.stderr = this.stderr.slice(-16000);
     });
-    this.child.stdin?.on('error', (error) => { this.lastError = error.message; });
-    this.child.on('error', (error) => {
+    child.stdin?.on('error', (error) => { this.lastError = error.message; });
+    child.on('error', (error) => {
+      if(this.child!==child||this.instanceId!==instanceId) return;
       this.fail(error.message);
     });
-    this.child.stdin?.write(`${JSON.stringify({
+    child.stdin?.write(`${JSON.stringify({
       type: 'init',
       workerId: this.options.workerId,
       runId: this.options.runId,
       taskId: this.options.taskId,
     })}\n`);
-    this.child.on('close', (code) => {
+    child.on('close', (code) => {
+      if (this.child!==child||this.instanceId!==instanceId) return;
       if (this.exited) return;
       this.exited = true;
       this.recordIpc({ type: 'worker.exit', workerPid: this.workerPid, code, instanceId: this.instanceId, generation: this.generation });
@@ -302,6 +305,7 @@ export class WorkerSupervisor extends EventEmitter {
       const timer = setTimeout(() => reject(new Error('worker ready timeout')), this.options.readyTimeoutMs ?? 15000);
       const onReady = (message: WorkerMessage) => {
         if (message.type !== 'ready') return;
+        if (this.child!==child||this.instanceId!==instanceId) return;
         clearTimeout(timer);
         this.off('message', onReady);
         this.workerPid = message.pid;
@@ -313,7 +317,7 @@ export class WorkerSupervisor extends EventEmitter {
       };
       this.on('message', onReady);
     });
-    this.child.on('exit', () => { /* close handles */ });
+    child.on('exit', () => { /* close handles */ });
   }
 
   private send(message: Record<string, unknown>, timeoutMs: number): Promise<WorkerMessage> {
