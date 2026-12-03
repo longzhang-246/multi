@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,8 +34,25 @@ async function main(){
     assert.equal(fs.readFileSync(path.join(other,'out.txt'),'utf8'),'independent');
     const runtime=new AgentRuntime(app.store,workspaces,{runsDir:path.join(baseDir,'runs'),workspacesDir:workspaces.workspacesDir});
     await assert.rejects(()=>runtime.execute({projectId:legacy.id} as any,{} as any,new AbortController().signal),/LEGACY_MULTI3_WRITE_DENIED/);
+    const worker=spawn(process.execPath,[path.resolve(__dirname,'../../src/worker/worker-main.js')],{
+      env:{...process.env,MDC_LEGACY_DATA_DIR:dataDir},stdio:['pipe','pipe','inherit'],
+    });
+    const closed=once(worker,'exit');
+    const lines=createInterface({input:worker.stdout});
+    const denied=new Promise<any>((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('legacy worker did not reply')),5000);
+      lines.on('line',line=>{
+        const message=JSON.parse(line);
+        if(message.type==='task.error'){clearTimeout(timer);resolve(message);}
+      });
+    });
+    worker.stdin.write(JSON.stringify({type:'executeTask',id:'request',task:{id:'legacy-task',projectId:legacy.id},workspacePath:root,artifactDir:path.join(baseDir,'worker-output'),provider:'scripted'})+'\n');
+    try {
+      assert.equal((await denied).summary,'LEGACY_MULTI3_WRITE_DENIED');
+      assert.equal(fs.existsSync(path.join(baseDir,'worker-output')),false);
+    } finally { worker.stdin.end(); await closed; }
     assert.deepEqual(fs.readdirSync(root),[]);
-    console.log(JSON.stringify({legacyApi:403,workspace:'denied',agentRuntime:'denied',independent:'wrote file',original:'unchanged'}));
+    console.log(JSON.stringify({legacyApi:403,workspace:'denied',agentRuntime:'denied',worker:'denied',independent:'wrote file',original:'unchanged'}));
   } finally {app.server.closeAllConnections();await app.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
