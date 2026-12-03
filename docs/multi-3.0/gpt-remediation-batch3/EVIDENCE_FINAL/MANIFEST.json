@@ -1,9 +1,10 @@
 {
   "tests": {
-    "multi3": "73/73",
-    "full": "413/413"
+    "multi3": "78/78",
+    "full": "413/413",
+    "e2e": "28/28"
   },
-  "head": "a586053",
+  "head": "d16a1d9",
   "migration": {
     "usage": "TESTED",
     "messages": "TESTED",
@@ -19,9 +20,10 @@
   "blocked": [
     "real AI joint exam",
     "Windows VM install",
+    "network sandbox explicit denial",
     "code signing",
-    "GPT/BOSS acceptance",
-    "formal 2.2.85 copy migration"
+    "formal 2.2.85 copy migration",
+    "GPT/BOSS acceptance"
   ],
   "delivery": {
     "verify": "TESTED",
@@ -47,9 +49,27 @@
   },
   "localFunctionalWork": "CLOSED",
   "sourceArchive": {
-    "commit": "a586053",
-    "file": "SOURCE_a586053.zip",
-    "sha256": "5b63a34d035ab44826bc403218d1deacdaeb84a1b43e61c5de9d8ad878c91a06",
-    "scope": "src,tests,dashboard,scripts,plugins,manifests,docs status"
+    "commit": "731c742",
+    "file": "SOURCE_731c742.zip",
+    "sha256": "c0b63f3fb9025f0967452d05526b1bfa2226a8167566cbfc985c46d1d706e5f4",
+    "scope": "src,tests,dashboard,scripts,plugins,native,manifests,report,status"
+  },
+  "reportCommit": "731c742",
+  "remediation": {
+    "p001": "TESTED",
+    "p002": "TESTED",
+    "p003": "TESTED",
+    "p101": "PARTIAL",
+    "p102": "PARTIAL",
+    "p103": "TESTED",
+    "p104": "PARTIAL",
+    "p105": "TESTED",
+    "p106": "TESTED",
+    "p107": "TESTED",
+    "p108": "PARTIAL",
+    "p2Budget": "TESTED",
+    "p2Usage": "TESTED",
+    "p2Revoke": "TESTED",
+    "p2OwnerPid": "PARTIAL"
   }
 }
