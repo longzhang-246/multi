@@ -1,36 +1,38 @@
 ﻿{
     "known":  [
                   "CDP screenshots unavailable",
-                  "Auto Runner real CLI not successful (external tool)",
-                  "R9/R11 worker tests require serial isolation"
+                  "Auto Runner external tool real CLI not successful",
+                  "R9/R11 worker tests require serial isolation",
+                  "member execute/review click chain not completed"
               ],
+    "tested":  [
+                   "six-object state registry/history/consistency",
+                   "worker concurrency/timeout/retry/lease recovery",
+                   "budget reserve/settle/unknown/auto-pause/stale cleanup",
+                   "provider/model token pricing",
+                   "runtime identity credential binding",
+                   "context resolve/resume through worker",
+                   "provider create/test/disable",
+                   "requirement create/freeze/change approved UI",
+                   "plan approve/activate UI",
+                   "chat create/send/@ UI",
+                   "results preview/download SHA UI",
+                   "delivery BOSS accept UI",
+                   "legacy migration projects/agents/tasks/runs/tests/reviews/messages"
+               ],
     "blocked":  [
-                    "real paid provider/AI E2E",
+                    "real paid Provider and A/B/C real AI projects",
                     "provider cryptographic model identity",
                     "isolated Windows VM install/upgrade/rollback",
-                    "A/B/C real projects",
-                    "MSI signing/release",
-                    "GPT/BOSS final acceptance"
+                    "trusted code-signing certificate / MSI release",
+                    "GPT independent acceptance and BOSS final approval"
                 ],
-    "completed":  [
-                      "P1 six-object state audit",
-                      "Worker concurrency/timeout/retry/lease recovery",
-                      "budget reserve/settle/unknown/pause/stale cleanup",
-                      "token pricing",
-                      "runtime identity binding",
-                      "context resolve+resume through worker",
-                      "provider create/test/disable UI",
-                      "plan approve/activate UI click",
-                      "requirement freeze UI click",
-                      "results download SHA click",
-                      "chat send/@ click",
-                      "legacy migration projects/agents/tasks/runs/tests/reviews/messages"
-                  ],
     "branch":  "feature/multi-3.0",
-    "head":  "a6bfb9020a524ed9a681b4cc88c76788a0b09ed0",
+    "head":  "7bcc8eaa5747e72f5e66a8b80b4bcf84e49e60ba",
     "tests":  {
-                  "legacy":  "437/437 serial",
-                  "multi3":  "57/57"
+                  "multi3":  "58/58",
+                  "uiClick":  "PASS core flows",
+                  "legacy":  "437/437 serial"
               },
-    "generatedAt":  "2026-12-03T10:07:28.7842875+08:00"
+    "generatedAt":  "2026-12-03T10:57:00.7791966+08:00"
 }

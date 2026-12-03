@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "url": "http://127.0.0.1:54013",
-  "projectId": "40ed151b-6b31-4e91-b818-dfc4efcb1fc4",
+  "url": "http://127.0.0.1:50096",
+  "projectId": "0a9def08-e4d8-4c2d-a972-924611b5eb8a",
   "verify": {
     "projectCreated": true,
     "agents": 2,
@@ -11,19 +11,36 @@
     "workbenchShowsProject": true,
     "teamShowsMembers": true,
     "resultsShowsFile": true,
+    "deliveryAccepted": true,
     "resultsDownloadClicked": true,
     "settingsClicked": true,
     "projectEdited": true,
     "chatClicked": true,
     "requirementClicked": true,
     "requirementFrozen": true,
-    "planApprovedActivated": true
+    "planApprovedActivated": true,
+    "changeApproved": true
   },
   "debugPreview": {
-    "href": "http://127.0.0.1:54013/api/v3/projects/40ed151b-6b31-4e91-b818-dfc4efcb1fc4/preview/result.txt",
+    "href": "http://127.0.0.1:50096/api/v3/projects/0a9def08-e4d8-4c2d-a972-924611b5eb8a/preview/result.txt",
     "body": "real UI result"
   },
   "debugFreeze": "",
+  "debugAccept": {
+    "clicked": "clicked",
+    "log": [
+      {
+        "url": "/api/v3/deliveries/ui-delivery/accept",
+        "status": 200,
+        "body": "{\"ok\":true,\"deliveryId\":\"ui-delivery\",\"status\":\"DELIVERED\"}"
+      },
+      {
+        "url": "/api/v3/projects/0a9def08-e4d8-4c2d-a972-924611b5eb8a/results",
+        "status": 200,
+        "body": "{\"results\":[{\"id\":\"ui-delivery\",\"planVersionId\":\"ui-pv\",\"status\":\"DELIVERED\",\"acceptedBy\":\"ui-delivery-boss\",\"acceptedAt"
+      }
+    ]
+  },
   "screenshots": [
     "static screenshots are in SCREENSHOTS; CDP click screenshots unavailable"
   ]
