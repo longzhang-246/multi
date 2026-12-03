@@ -80,10 +80,19 @@ export function fileOperation(root: string, q: any, approveDelete: () => void) {
     fs.writeFileSync(temp, content, { flag: 'wx' });
     if (sha256(bytes(temp)) !== expected) throw new Error('PLUGIN_WRITE_VERIFY_FAILED');
     fs.renameSync(temp, file);
-    if (sha256(bytes(file)) !== expected) {
-      if (previous === null) fs.unlinkSync(file);
-      else { fs.writeFileSync(temp, previous, { flag: 'wx' }); fs.renameSync(temp, file); }
-      throw new Error('PLUGIN_WRITE_VERIFY_FAILED');
+    try {
+      if (sha256(bytes(file)) !== expected) throw new Error('PLUGIN_WRITE_VERIFY_FAILED');
+    } catch (error) {
+      try {
+        if (previous === null) fs.unlinkSync(file);
+        else {
+          fs.writeFileSync(temp, previous, { flag: 'wx' });
+          fs.renameSync(temp, file);
+        }
+      } catch (rollbackError) {
+        throw new AggregateError([error, rollbackError], 'PLUGIN_WRITE_ROLLBACK_FAILED');
+      }
+      throw error;
     }
     return { before, after: expected, size: content.length };
   } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
