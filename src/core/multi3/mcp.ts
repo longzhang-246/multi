@@ -29,6 +29,9 @@ export class McpRegistry {
     const tools = JSON.parse(server.tools_json) as Array<{ name: string; permission?: string }>;
     const tool = tools.find(t => t.name === toolName);
     if (!tool) throw new Error('MCP_TOOL_NOT_FOUND');
+    const required = Array.isArray((tool as any).inputSchema?.required) ? (tool as any).inputSchema.required : [];
+    const missing = required.filter((key: string) => !args || typeof args !== 'object' || !(key in (args as any)));
+    if (missing.length) throw new Error(`MCP_INVALID_ARGUMENTS:${missing.join(',')}`);
     if (tool.permission && !grantedPermissions.includes(tool.permission)) throw new Error(`MCP_PERMISSION_DENIED:${tool.permission}`);
     const runId = crypto.randomUUID();
     this.db.prepare('INSERT INTO mcp_calls (id,server_id,tool,status,args_json,started_at) VALUES (?,?,?,?,?,?)').run(runId, serverId, toolName, 'RUNNING', JSON.stringify(args ?? null), now());
