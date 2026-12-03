@@ -29,6 +29,7 @@ import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
+import { PluginRoutes } from './core/multi3/plugin-routes';
 import { Multi3Api } from './core/multi3/api';
 import { DynamicPlanner } from './core/planner';
 import { ContextManager } from './core/context-manager';
@@ -306,6 +307,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   }
   const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'));
   const multi3Api = new Multi3Api(multi3);
+  const pluginRoutes = new PluginRoutes(multi3);
   const store = new StateStore(dataDir, { writerLease: true });
   store.load();
   if (scriptedOnly) {
@@ -850,6 +852,12 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         } catch (error) {
           return writeJson(res, 404, { error: (error as Error).message });
         }
+      }
+      if (pathname.startsWith('/api/v3/plugins/')) {
+        const token = extractToken(req.headers) || '';
+        const result = await pluginRoutes.handle(req.method || 'GET', pathname,
+          req.method === 'POST' ? await readBody(req) : {}, token, auth.verify(token)?.role === 'admin');
+        return writeJson(res,result.status,result.body);
       }
       if (pathname.startsWith('/api/v3/')) {
         const principal = auth.verify(extractToken(req.headers));

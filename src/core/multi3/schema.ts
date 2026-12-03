@@ -607,6 +607,30 @@ CREATE TABLE IF NOT EXISTS agent_plugin_exams (
   created_at INTEGER NOT NULL
 );
 
+-- Additive migration; legacy exam rows remain as historical evidence.
+CREATE TABLE IF NOT EXISTS plugin_epochs (plugin_id TEXT PRIMARY KEY, generation INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS plugin_roots (project_id TEXT PRIMARY KEY REFERENCES projects(id), directory TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS plugin_sessions (
+ token_hash TEXT PRIMARY KEY, agent_id TEXT NOT NULL, project_id TEXT NOT NULL, credential_id TEXT NOT NULL,
+ task_run_id TEXT, expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS plugin_grants (
+ run_id TEXT PRIMARY KEY REFERENCES plugin_runs(id), nonce_hash TEXT NOT NULL UNIQUE, session_hash TEXT NOT NULL,
+ project_id TEXT NOT NULL, agent_id TEXT NOT NULL, package_version TEXT NOT NULL, package_hash TEXT NOT NULL,
+ generation INTEGER NOT NULL, permission TEXT NOT NULL, request_hash TEXT NOT NULL,
+ expires_at INTEGER NOT NULL, consumed_at INTEGER, budget_id TEXT NOT NULL, repo_root TEXT NOT NULL, owner_pid INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS plugin_locks (resource TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES plugin_runs(id));
+CREATE TABLE IF NOT EXISTS plugin_challenges (
+ id TEXT PRIMARY KEY, session_hash TEXT NOT NULL, plugin_id TEXT NOT NULL, exam_id TEXT NOT NULL,
+ scenario TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER
+);
+CREATE TRIGGER IF NOT EXISTS plugin_epoch_update AFTER UPDATE OF manifest_json, enabled ON plugins
+WHEN OLD.manifest_json <> NEW.manifest_json OR (OLD.enabled=1 AND NEW.enabled=0)
+BEGIN
+ INSERT INTO plugin_epochs VALUES(NEW.id,1) ON CONFLICT(plugin_id) DO UPDATE SET generation=generation+1;
+ UPDATE plugin_runs SET status='CANCEL_REQUESTED' WHERE plugin_id=NEW.id AND status IN ('AUTHORIZED','RUNNING');
+END;
 CREATE TABLE IF NOT EXISTS state_registry (
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,

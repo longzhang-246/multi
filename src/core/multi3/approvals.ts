@@ -34,7 +34,7 @@ export class ApprovalCenter {
       const row = this.db.prepare(`SELECT a.*, b.public_key_pem, b.status AS boss_status,
         s.expires_at AS session_expires, s.revoked_at
         FROM boss_approvals a JOIN boss_identities b ON b.boss_id=a.boss_id
-        JOIN boss_sessions s ON s.session_id=a.session_id WHERE a.approval_id=?`).get(approvalId) as any;
+        JOIN boss_sessions s ON s.session_id=a.session_id AND s.boss_id=a.boss_id WHERE a.approval_id=?`).get(approvalId) as any;
       if (!row) throw new Error('APPROVAL_NOT_FOUND');
       if (row.consumed_at) throw new Error('APPROVAL_CONSUMED');
       if (row.boss_status !== 'ACTIVE') throw new Error('BOSS_REVOKED');

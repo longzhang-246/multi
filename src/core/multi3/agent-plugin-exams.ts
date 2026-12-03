@@ -1,71 +1,68 @@
 import crypto from 'node:crypto';
-import { canonicalJson, Multi3Db, now } from './db';
+import { canonicalJson, Multi3Db, now, sha256, transaction } from './db';
 import { ExamService } from './governance';
 import { PluginExamService } from './plugin-exams';
+import { catalog, descriptor } from './plugin-catalog';
 
-export interface JointExamCheck { name: string; passed: boolean; critical?: boolean; weight?: number; }
-export interface JointExamInput {
-  agentId: string;
-  provider: string;
-  model: string;
-  modelVersion: string;
-  credentialId: string;
-  pluginId: string;
-  entryPath: string;
-  checks: JointExamCheck[];
+export interface JointBinding {
+  agentId: string; provider: string; model: string; modelVersion: string;
+  credentialId: string; pluginId: string; entryPath: string;
 }
-
+const tasks: Record<string, { prompt: string; op: string }[]> = {
+  'file-tool': [{ prompt:'Return the SHA-256 of the named file', op:'hash' },{ prompt:'Read the named file as text', op:'read' }],
+  'git-tool': [{ prompt:'List the repository branches', op:'branch-list' },{prompt:'Inspect working tree status',op:'status'}],
+  'test-runner': [{ prompt:'Run only unit tests', op:'unit' },{ prompt:'Compile the TypeScript project',op:'compile' }],
+};
 export class AgentPluginExamService {
-  static readonly RULES_VERSION = 'agent-plugin-exam-v1';
+  static readonly RULES_VERSION = 'agent-plugin-exam-v2';
   constructor(private readonly db: Multi3Db) {}
-
-  private secret(): string {
-    const row = this.db.prepare("SELECT value FROM m3_meta WHERE key='agent_plugin_exam_secret'").get() as any;
-    if (row?.value) return row.value;
-    const value = crypto.randomBytes(32).toString('hex');
-    this.db.prepare("INSERT OR IGNORE INTO m3_meta(key,value) VALUES('agent_plugin_exam_secret',?)").run(value);
-    return (this.db.prepare("SELECT value FROM m3_meta WHERE key='agent_plugin_exam_secret'").get() as any).value;
+  private signature(payload: object) {
+    this.db.prepare("INSERT OR IGNORE INTO m3_meta VALUES('agent_plugin_exam_secret',?)").run(crypto.randomBytes(32).toString('hex'));
+    const key=this.db.prepare("SELECT value FROM m3_meta WHERE key='agent_plugin_exam_secret'").get().value;
+    return crypto.createHmac('sha256',key).update(canonicalJson(payload)).digest('hex');
   }
-
-  run(input: JointExamInput): { examId: string; passed: boolean; score: number; scripted: boolean } {
-    const exams = new ExamService(this.db, { append: () => {} } as any);
-    exams.verify(input.credentialId, { agentId: input.agentId, provider: input.provider, model: input.model, modelVersion: input.modelVersion });
-    new PluginExamService(this.db).assertQualified(input.pluginId, input.entryPath);
-    if (!input.checks.length) throw new Error('JOINT_EXAM_CHECKS_REQUIRED');
-    const criticalFailed = input.checks.some(c => c.critical !== false && !c.passed);
-    const total = input.checks.reduce((sum, c) => sum + Math.max(1, c.weight ?? 1), 0);
-    const earned = input.checks.reduce((sum, c) => sum + (c.passed ? Math.max(1, c.weight ?? 1) : 0), 0);
-    const score = Number(((earned / total) * 100).toFixed(2));
-    const passed = !criticalFailed && score >= 80;
-    const plugin = this.db.prepare('SELECT * FROM plugins WHERE id=?').get(input.pluginId) as any;
-    const pluginExam = new PluginExamService(this.db).current(input.pluginId, input.entryPath);
-    const permissions = JSON.parse(pluginExam.permissions_json);
-    const examId = crypto.randomUUID();
-    const scripted = input.provider === 'scripted';
-    const payload = { examId, agentId: input.agentId, provider: input.provider, model: input.model, modelVersion: input.modelVersion, pluginId: input.pluginId, pluginVersion: plugin.version, pluginHash: pluginExam.file_hash, permissions, rulesVersion: AgentPluginExamService.RULES_VERSION, score, passed, scripted };
-    const credential = crypto.createHmac('sha256', this.secret()).update(canonicalJson(payload)).digest('hex');
-    this.db.prepare('INSERT INTO agent_plugin_exams (id,agent_id,provider,model,model_version,credential_id,plugin_id,plugin_version,plugin_hash,permissions_json,rules_version,score,passed,evidence_json,credential,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(examId, input.agentId, input.provider, input.model, input.modelVersion, input.credentialId, input.pluginId, plugin.version, pluginExam.file_hash, JSON.stringify(permissions), AgentPluginExamService.RULES_VERSION, score, passed ? 1 : 0, JSON.stringify({ checks: input.checks, scripted }), credential, now());
-    return { examId, passed, score, scripted };
+  private qualification(b: JointBinding) {
+    new ExamService(this.db, {} as any).verify(b.credentialId,{agentId:b.agentId,provider:b.provider,model:b.model,modelVersion:b.modelVersion});
+    const exam=new PluginExamService(this.db).current(b.pluginId,b.entryPath);
+    if(!exam?.valid) throw new Error('PLUGIN_EXAM_INVALID');
+    return exam;
   }
-
-  current(input: Omit<JointExamInput, 'checks'>): any | undefined {
-    const pluginExam = new PluginExamService(this.db);
-    const plugin = this.db.prepare('SELECT * FROM plugins WHERE id=?').get(input.pluginId) as any;
-    if (!plugin) return undefined;
-    const row = this.db.prepare('SELECT * FROM agent_plugin_exams WHERE agent_id=? AND provider=? AND model=? AND model_version=? AND plugin_id=? ORDER BY created_at DESC LIMIT 1')
-      .get(input.agentId, input.provider, input.model, input.modelVersion, input.pluginId) as any;
-    if (!row) return undefined;
-    const pluginState = pluginExam.current(input.pluginId, input.entryPath);
-    let credentialValid = true;
-    try { new ExamService(this.db, { append: () => {} } as any).verify(input.credentialId, { agentId: input.agentId, provider: input.provider, model: input.model, modelVersion: input.modelVersion }); } catch { credentialValid = false; }
-    const valid = Boolean(row.passed) && credentialValid && Boolean(pluginState?.valid) && row.plugin_hash === pluginState?.file_hash && row.rules_version === AgentPluginExamService.RULES_VERSION;
-    return { ...row, valid, reason: valid ? '' : !credentialValid ? 'AGENT_CREDENTIAL_INVALID' : !pluginState?.valid ? 'PLUGIN_EXAM_INVALID' : 'JOINT_RE_EXAM_REQUIRED' };
+  issue(b: JointBinding, sessionHash: string) {
+    const exam=this.qualification(b), id=crypto.randomUUID(), choices=tasks[b.pluginId];
+    const choice=choices[crypto.randomInt(choices.length)];
+    const scenario={ ...choice, path: b.pluginId==='file-tool' ? crypto.randomUUID()+'.txt' : undefined };
+    this.db.prepare('INSERT INTO plugin_challenges VALUES(?,?,?,?,?,?,NULL)').run(id,sessionHash,b.pluginId,exam.id,JSON.stringify(scenario),now()+120000);
+    return {id,prompt:choice.prompt,path:scenario.path,operations:descriptor(b.pluginId,catalog(b.pluginId).entry).operations};
   }
-
-  assertQualified(input: Omit<JointExamInput, 'checks'>): void {
-    const exam = this.current(input);
-    if (!exam) throw new Error('JOINT_EXAM_REQUIRED');
-    if (!exam.valid) throw new Error(exam.reason || 'JOINT_EXAM_INVALID');
+  answer(b: JointBinding,sessionHash:string,id:string,request:Record<string,any>) {
+    return transaction(this.db,()=>{
+      const exam=this.qualification(b);
+      const ch=this.db.prepare('SELECT * FROM plugin_challenges WHERE id=? AND session_hash=? AND plugin_id=? AND exam_id=? AND used_at IS NULL AND expires_at>?').get(id,sessionHash,b.pluginId,exam.id,now());
+      if(!ch) throw new Error('JOINT_CHALLENGE_INVALID');
+      this.db.prepare('UPDATE plugin_challenges SET used_at=? WHERE id=?').run(now(),id);
+      const scenario=JSON.parse(ch.scenario);
+      const expected=scenario.path?{op:scenario.op,path:scenario.path}:{op:scenario.op};
+      let passed=false;
+      try { passed=descriptor(b.pluginId,b.entryPath).run(request,op=>canonicalJson(op)===canonicalJson(expected)); } catch { /* incorrect answer */ }
+      const examId=crypto.randomUUID(), score=passed?100:0;
+      const evidence={pluginExamId:exam.id,challengeId:id,responseHash:sha256(canonicalJson(request)),scripted:b.provider==='scripted'};
+      const payload={...b,examId,score,passed,evidence,hash:exam.file_hash,version:exam.plugin_version,permissions:exam.permissions_json};
+      this.db.prepare('INSERT INTO agent_plugin_exams VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(examId,b.agentId,b.provider,b.model,b.modelVersion,b.credentialId,b.pluginId,exam.plugin_version,exam.file_hash,exam.permissions_json,AgentPluginExamService.RULES_VERSION,score,+passed,JSON.stringify(evidence),this.signature(payload),now());
+      return {examId,score,passed,scripted:evidence.scripted};
+    });
+  }
+  run(_old: unknown): never { throw new Error('CALLER_EXAM_RESULT_DENIED'); }
+  current(b: JointBinding) {
+    const exam=this.qualification(b);
+    const row=this.db.prepare('SELECT * FROM agent_plugin_exams WHERE agent_id=? AND plugin_id=? ORDER BY rowid DESC LIMIT 1').get(b.agentId,b.pluginId);
+    if(!row) return undefined;
+    const evidence=JSON.parse(row.evidence_json);
+    const payload={...b,examId:row.id,score:row.score,passed:!!row.passed,evidence,hash:exam.file_hash,version:exam.plugin_version,permissions:exam.permissions_json};
+    const valid=!!row.passed && row.rules_version===AgentPluginExamService.RULES_VERSION && row.credential_id===b.credentialId &&
+      evidence.pluginExamId===exam.id && row.credential===this.signature(payload);
+    return {...row,valid};
+  }
+  assertQualified(b: JointBinding) {
+    if(!this.current(b)?.valid) throw new Error('JOINT_EXAM_REQUIRED');
   }
 }

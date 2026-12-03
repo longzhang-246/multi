@@ -1,2 +1,3 @@
 recovery/release-source/** -text
 recovery/candidate/** -text
+plugins/*/index.js text eol=lf

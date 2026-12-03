@@ -1,33 +1,27 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { runPluginProcess } from '../../src/core/multi3/plugin-host';
-
-async function main() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-git-plugin-'));
-  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root, shell: false });
-  execFileSync('git', ['config', 'user.name', 'plugin-test'], { cwd: root, shell: false });
-  execFileSync('git', ['config', 'user.email', 'plugin@test'], { cwd: root, shell: false });
-  fs.writeFileSync(path.join(root, 'a.txt'), 'hello');
-  execFileSync('git', ['add', 'a.txt'], { cwd: root, shell: false });
-  execFileSync('git', ['commit', '-q', '-m', 'base'], { cwd: root, shell: false });
-  fs.writeFileSync(path.join(root, 'a.txt'), 'hello v2');
-  const entry = path.resolve(__dirname, '../../../plugins/git-tool/index.js');
-  const status = await runPluginProcess(entry, { root, op: 'status' }, 5000);
-  assert.equal(status.ok, true); assert.match((status.output as any).output, /M a\.txt/);
-  const branch = await runPluginProcess(entry, { root, op: 'branch-create', name: 'feature/test' }, 5000);
-  assert.equal(branch.ok, true);
-  await runPluginProcess(entry, { root, op: 'add', files: ['a.txt'] }, 5000);
-  const commit = await runPluginProcess(entry, { root, op: 'commit', message: 'add a' }, 5000);
-  assert.equal(commit.ok, true);
-  const log = await runPluginProcess(entry, { root, op: 'log', limit: 5 }, 5000);
-  assert.match((log.output as any).output, /add a/);
-  const branches = await runPluginProcess(entry, { root, op: 'branch-list' }, 5000);
-  assert.match((branches.output as any).output, /feature\/test/);
-  const denied = await runPluginProcess(entry, { root, op: 'push' }, 5000);
-  assert.equal(denied.ok, false); assert.match(denied.error || '', /GIT_OP_UNSUPPORTED/);
-  console.log(JSON.stringify({ ok: true, status: (status.output as any).output, commit: true, branch: true, pushDenied: true }, null, 2));
+import { fixture,checked,rejected } from './plugin-fixture';
+async function main(){
+  const f=fixture('B-git',['file-tool','git-tool']), git=(q:any)=>f.run('git-tool',q);
+  const file=(q:any)=>f.run('file-tool',q);
+  const first=await file({op:'create',path:'sum.js',content:'exports.sum=(a,b)=>a-b;\n'});
+  assert.match((await git({op:'status'})).output,/sum.js/);
+  await git({op:'add',files:['sum.js']});
+  const initial=await git({op:'commit',message:'Initial calculator'});
+  const branch=await git({op:'branch-create',name:'feature/math'});assert.equal(branch.commitSha,initial.commitSha);
+  assert.match((await git({op:'branch-list'})).output,/feature\/math/);
+  await file({op:'modify',path:'sum.js',expectedSha256:first.after,content:'exports.sum=(a,b)=>a+b;\n'});
+  assert.match((await git({op:'diff'})).output,/a\+b/);
+  await git({op:'add',files:['sum.js']});assert.match((await git({op:'diff',staged:true})).output,/a\+b/);
+  const result=await git({op:'commit',message:'Correct addition'});
+  assert.notEqual(result.commitSha,initial.commitSha);assert.match((await git({op:'log'})).output,/Correct addition/);
+  assert.equal((await git({op:'conflicts'})).conflict,false);
+  await rejected('11 push',()=>git({op:'push'}),/OPERATION_DENIED/);
+  await rejected('11 merge main',()=>git({op:'merge',name:'main'}),/OPERATION_DENIED/);
+  await rejected('11 repo override',()=>git({op:'status',root:f.base}),/FIELD_DENIED/);
+  await rejected('11 external path',()=>git({op:'add',files:['../outside']}),/PATH/);
+  assert.match(fs.readFileSync(path.join(f.root,'.git'),'utf8'),/plugin-state/);
+  checked('B independently addressable commit',result);f.db.close();
 }
-main().catch(error => { console.error(error); process.exit(1); });
+main().catch(e=>{console.error(e);process.exitCode=1;});

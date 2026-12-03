@@ -1,0 +1,12 @@
+'use strict';
+const path = require('node:path');
+const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
+if (process.platform === 'win32') {
+  const root = path.resolve(__dirname, '..');
+  const output = path.join(root, 'dist/native/plugin-sandbox.exe');
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  const compiler = path.join(process.env.SystemRoot, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
+  execFileSync(compiler, ['/nologo', '/platform:x64', '/optimize+', '/out:' + output,
+    path.join(root, 'native/plugin-sandbox/Launcher.cs')], { stdio: 'inherit', shell: false });
+}

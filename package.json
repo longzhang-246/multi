@@ -9,7 +9,7 @@
         "node": ">=20 <21"
     },
     "scripts": {
-        "build": "tsc -p tsconfig.json",
+        "build": "tsc -p tsconfig.json && node scripts/build-plugin-sandbox.js",
         "test": "npm run build && node scripts/test-stable.js",
         "doctor": "npm run build && node dist/src/cli.js doctor",
         "demo": "npm run build && node dist/src/cli.js demo",
