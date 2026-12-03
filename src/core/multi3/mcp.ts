@@ -39,6 +39,7 @@ export class McpRegistry {
       const type = schema?.type;
       const ok = type === 'string' ? typeof value === 'string' : type === 'number' ? typeof value === 'number' : type === 'boolean' ? typeof value === 'boolean' : type === 'array' ? Array.isArray(value) : type === 'object' ? value !== null && typeof value === 'object' && !Array.isArray(value) : true;
       if (!ok) throw new Error(`MCP_ARGUMENT_TYPE:${key}:${type}`);
+      if (Array.isArray(schema?.enum) && !schema.enum.includes(value)) throw new Error(`MCP_ARGUMENT_ENUM:${key}`);
     }
     if (tool.permission && !grantedPermissions.includes(tool.permission)) throw new Error(`MCP_PERMISSION_DENIED:${tool.permission}`);
     const runId = crypto.randomUUID();
