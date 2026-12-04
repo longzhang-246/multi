@@ -10,6 +10,7 @@ export interface ExecutionNodeRegistration {
   isolationEvidenceSha256: string;
   capabilities: string[];
   projectId?: string;
+  workerPackageSha256?: string;
 }
 
 export class ExecutionNodeRegistry {
@@ -35,6 +36,7 @@ export class ExecutionNodeRegistry {
         !/^([A-F0-9]{2}:){31}[A-F0-9]{2}$/.test(input.certificateFingerprint) ||
         !/^[0-9a-f]{64}$/.test(input.isolationEvidenceSha256) ||
         !Array.isArray(input.capabilities) || !input.capabilities.length ||
+        (input.workerPackageSha256 !== undefined && !/^[0-9a-f]{64}$/.test(input.workerPackageSha256)) ||
         !input.capabilities.every(value => typeof value === 'string' && value.length > 0)) {
       throw new Error('EXECUTION_NODE_CONFIGURATION_INVALID');
     }

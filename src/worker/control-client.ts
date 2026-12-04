@@ -4,6 +4,8 @@ import type { AuthorizedExecution } from '../core/isolated-executor';
 import { canonicalJson, sha256 } from '../core/multi3/json-hash';
 import type { WorkerTaskOffer, WorkerTransferChunk } from '../core/multi3/worker-task-queue';
 import type { WorkerSnapshotFile } from './snapshot-transfer';
+import type { ObservedNodeExit } from './observed-agent';
+import { nodeExitEvidence } from './exit-evidence';
 
 export class WorkerControlError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
@@ -32,6 +34,12 @@ export class WorkerControlClient {
   async heartbeat(nodeId: string, signal?: AbortSignal): Promise<void> {
     const reply = await this.send('/heartbeat', { nodeId }, signal);
     if (reply?.ok !== true) throw new WorkerControlError('WORKER_HEARTBEAT_RECEIPT_INVALID');
+  }
+
+  async reportExit(nodeId:string,receipt:ObservedNodeExit,signal?:AbortSignal):Promise<void> {
+    const evidence=nodeExitEvidence(receipt);
+    const reply=await this.send('/node-exit',{nodeId,evidence},signal);
+    if(reply?.receiptSha256!==sha256(canonicalJson(evidence)))throw new WorkerControlError('WORKER_EXIT_RECEIPT_HASH_MISMATCH');
   }
 
   async authorize(grant: AuthorizedExecution, signal?: AbortSignal): Promise<string> {

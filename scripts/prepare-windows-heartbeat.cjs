@@ -40,6 +40,10 @@ function prepare(destination, host) {
   }
   const files = [
     ['dist/src/worker/node-agent.js','app/worker/node-agent.js'],
+    ['dist/src/worker/process-lock.js','app/worker/process-lock.js'],
+    ['dist/src/worker/observed-agent.js','app/worker/observed-agent.js'],
+    ['dist/src/worker/exit-evidence.js','app/worker/exit-evidence.js'],
+    ['dist/native/auto-runner-launcher.exe','native/auto-runner-launcher.exe'],
     ['dist/src/worker/control-client.js','app/worker/control-client.js'],
     ['dist/src/worker/task-receiver.js','app/worker/task-receiver.js'],
     ['dist/src/worker/task-journal.js','app/worker/task-journal.js'],

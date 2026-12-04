@@ -27,7 +27,7 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       const fingerprint = socket.getPeerCertificate().fingerprint256;
       if (!socket.authorized || !fingerprint) return reply(401, {error: 'WORKER_CERTIFICATE_REQUIRED'});
       if (request.method !== 'POST') return reply(405, {error: 'METHOD_NOT_ALLOWED'});
-      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk', '/start'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
+      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk', '/start', '/node-exit'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
       let size = 0;
       const chunks: Buffer[] = [];
       for await (const chunk of request) {
@@ -41,6 +41,10 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       }
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       if (!body || typeof body !== 'object') return reply(400, {error: 'WORKER_REQUEST_INVALID'});
+      if (request.url === '/node-exit') {
+        if (typeof body.nodeId !== 'string') return reply(400,{error:'NODE_ID_REQUIRED'});
+        return reply(200,context.workerExitReceipts.record(body.nodeId,body.evidence,fingerprint));
+      }
       if (request.url === '/heartbeat') {
         if (typeof body.nodeId !== 'string') return reply(400, {error: 'NODE_ID_REQUIRED'});
         context.executionNodes.heartbeat(body.nodeId, fingerprint);

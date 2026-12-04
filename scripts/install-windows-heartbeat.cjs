@@ -2,7 +2,15 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const {execFileSync,spawn}=require('node:child_process');
+const {execFileSync}=require('node:child_process');
+
+function verifyFile(root,file) {
+  const target=path.join(root,file.path);
+  const stat=fs.lstatSync(target);
+  if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1||
+     fs.realpathSync.native(target).toLowerCase()!==target.toLowerCase()||
+     crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex')!==file.sha256) throw new Error('PACKAGE_HASH_MISMATCH');
+}
 
 async function main() {
   if(process.platform!=='win32') throw new Error('WINDOWS_GUEST_REQUIRED');
@@ -21,26 +29,49 @@ async function main() {
       throw new Error('PACKAGE_PATH_INVALID');
     }
     seen.add(file.path.toLowerCase());
-    const source=path.join(__dirname,file.path);
-    const stat=fs.lstatSync(source);
-    if(!stat.isFile()||stat.isSymbolicLink()||
-       crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex')!==file.sha256) throw new Error('PACKAGE_HASH_MISMATCH');
+    verifyFile(__dirname,file);
+  }
+  for(const required of ['private-directory-helper.exe','native/auto-runner-launcher.exe','app/worker/node-agent.js',
+    'app/worker/process-lock.js','app/worker/observed-agent.js','node-configuration.json','node.pem','node.key','ca.pem']) {
+    if(!seen.has(required))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   }
   const root=path.join(process.env.LOCALAPPDATA,'MultiWorker-Deployments',manifest.nodeId);
-  if(fs.existsSync(root)) throw new Error('DEPLOYMENT_ALREADY_INSTALLED: preserve the existing directory');
+  const installed=fs.existsSync(root);
   fs.mkdirSync(path.dirname(root),{recursive:true});
   execFileSync(path.join(__dirname,'private-directory-helper.exe'),['--private-dir',root],{windowsHide:true,shell:false});
-  for(const file of manifest.files) {
-    const target=path.join(root,file.path);fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.copyFileSync(path.join(__dirname,file.path),target,fs.constants.COPYFILE_EXCL);
-    if(crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex')!==file.sha256) throw new Error('INSTALLED_HASH_MISMATCH');
+  if(installed) {
+    const packageBytes=fs.readFileSync(path.join(__dirname,'package-manifest.json'));
+    verifyFile(root,{path:'package-manifest.json',sha256:crypto.createHash('sha256').update(packageBytes).digest('hex')});
+    for(const file of manifest.files)verifyFile(root,file);
+    console.log('Existing installation verified. Resuming without replacing files.');
+  } else {
+    for(const file of manifest.files) {
+      const target=path.join(root,file.path);fs.mkdirSync(path.dirname(target),{recursive:true});
+      fs.copyFileSync(path.join(__dirname,file.path),target,fs.constants.COPYFILE_EXCL);
+      verifyFile(root,file);
+    }
+    fs.copyFileSync(path.join(__dirname,'package-manifest.json'),path.join(root,'package-manifest.json'),fs.constants.COPYFILE_EXCL);
   }
-  fs.copyFileSync(path.join(__dirname,'package-manifest.json'),path.join(root,'package-manifest.json'),fs.constants.COPYFILE_EXCL);
   console.log('Installed dedicated heartbeat node. No project tasks or arbitrary commands are enabled.');
   console.log('Node logs: '+path.join(process.env.LOCALAPPDATA,'MultiWorker-Node',manifest.nodeId));
-  const child=spawn(process.execPath,[path.join(root,'app/worker/node-agent.js'),path.join(root,'node-configuration.json')],
-    {cwd:root,stdio:'inherit',windowsHide:true,shell:false});
-  const exit=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);});
-  if(exit!==0) throw new Error('NODE_STOPPED_WITH_ERROR: '+exit);
+  const {observeNodeAgent}=require(path.join(root,'app/worker/observed-agent.js'));
+  const receipt=await observeNodeAgent(path.join(root,'node-configuration.json'));
+  const configuration=JSON.parse(fs.readFileSync(path.join(root,'node-configuration.json'),'utf8'));
+  const {WorkerControlClient}=require(path.join(root,'app/worker/control-client.js'));
+  const connection=new WorkerControlClient({endpoint:configuration.controllerUrl,
+    certificateFingerprint:configuration.controllerFingerprint,
+    cert:fs.readFileSync(path.join(root,configuration.certificateFile),'utf8'),
+    key:fs.readFileSync(path.join(root,configuration.privateKeyFile),'utf8'),
+    ca:fs.readFileSync(path.join(root,configuration.caFile),'utf8')});
+  if(receipt.nodeExitVerified) {
+    try {await connection.reportExit(configuration.nodeId,receipt);console.log('Controller received the process exit receipt.');}
+    catch(error) {console.error('Exit receipt delivery failed: '+error.message);}
+  }
+  console.log('Observed node exit code: '+receipt.exitCode);
+  console.log('Node exit independently observed: '+receipt.nodeExitVerified);
+  if(receipt.authorizationDenialObserved&&receipt.nodeExitVerified) {
+    console.log('Authorization was denied and the node process exited. This is not an overall project acceptance result.');
+  }
+  if(!receipt.processCloseObserved||!receipt.jobClosedAndEmpty||receipt.exitCode!==0) throw new Error('NODE_STOPPED: see the saved process receipt');
 }
 if(require.main===module) main().catch(error=>{console.error(error.message);process.exitCode=1;});

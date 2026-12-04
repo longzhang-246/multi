@@ -40,6 +40,7 @@ async function main() {
     context.plans.createSession('stage9-deployment-session','stage9-delegated-heartbeat-operator',expiresAt);
     const hash=context.executionNodes.register({id:deployment.nodeId,endpoint:'https://'+deployment.host+':9443',
       certificateFingerprint:deployment.nodeFingerprint,capabilities:['heartbeat'],
+      workerPackageSha256:deployment.manifestSha256,
       isolationEvidenceSha256:sha256(deployment.scope)});
     const approval={approvalId:crypto.randomUUID(),bossId:'stage9-delegated-heartbeat-operator',
       sessionId:'stage9-deployment-session',targetType:'EXECUTION_NODE',targetId:deployment.nodeId,
@@ -52,13 +53,17 @@ async function main() {
   } finally {context.db.close();}
   // This local deployment does not start or configure any Provider or gateway.
   process.env.MDC_WORKBUDDY_GATEWAY='0';
-  const server=await startServer({baseDir:root,dataDir,port:0,authToken:crypto.randomBytes(32).toString('hex'),
+  const adminToken=crypto.randomBytes(32).toString('hex');
+  const server=await startServer({baseDir:root,dataDir,port:0,authToken:adminToken,
     dashboardDir:path.join(source,'dashboard'),enableLeadershipGroup:false,
     workerControl:{host:deployment.host,port:deployment.port,tls:{cert,key,ca}}});
   let stopping=false;
+  let revokeTimer;
+  let revocationScheduled=false;
   const stop=async(reason)=>{
     if(stopping)return;stopping=true;
     clearTimeout(timer);
+    clearTimeout(revokeTimer);
     log('STOPPING',{reason});
     await server.close();
     fs.closeSync(lockFile);
@@ -76,7 +81,23 @@ async function main() {
       fingerprint:socket.getPeerCertificate().fingerprint256});
   });
   server.workerControl.on('request',(request,response)=>{
-    response.once('finish',()=>log('NODE_REQUEST',{route:request.url,status:response.statusCode,remoteAddress:request.socket.remoteAddress}));
+    response.once('finish',()=>{
+      log('NODE_REQUEST',{route:request.url,status:response.statusCode,remoteAddress:request.socket.remoteAddress});
+      if(process.argv.includes('--verify-revocation') && !revocationScheduled && request.url==='/heartbeat' &&
+          response.statusCode===200 && request.socket.remoteAddress!==deployment.host) {
+        revocationScheduled=true;
+        log('GUEST_REVOCATION_TEST_SCHEDULED',{delayMs:10000});
+        revokeTimer=setTimeout(async()=>{
+          try {
+            const result=await fetch(server.url+'/api/v3/execution-nodes/'+encodeURIComponent(deployment.nodeId)+'/revoke',{
+              method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
+            if(result.status!==200)throw new Error('NODE_REVOKE_HTTP_'+result.status);
+            log('GUEST_NODE_REVOKED_FOR_TEST');
+          }catch(error){log('GUEST_REVOCATION_TEST_FAILED',{error:error.message});}
+        },10000);
+      }
+      if(request.url==='/node-exit'&&response.statusCode===200)log('NODE_EXIT_EVIDENCE_RECEIVED');
+    });
   });
   log('LISTENING',{nodeId:deployment.nodeId,host:deployment.host,port:deployment.port,taskExecutionEnabled:false,
     mainService:'loopback-only; private authentication token not logged'});

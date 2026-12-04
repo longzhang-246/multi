@@ -22,12 +22,14 @@ import { RoadmapService } from './roadmap';
 import { ExecutionNodeRegistry } from './execution-nodes';
 import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
 import { WorkerTaskQueue } from './worker-task-queue';
+import { WorkerExitReceipts } from './worker-exit-receipts';
 
 export interface Multi3Context {
   db: any;
   executionNodes: ExecutionNodeRegistry;
   workerDispatch: WorkerDispatchAuthorization;
   workerTasks: WorkerTaskQueue;
+  workerExitReceipts: WorkerExitReceipts;
   audit: AuditLog;
   plans: PlanService;
   agents: AgentRegistry;
@@ -75,6 +77,7 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     executionNodes,
     workerDispatch: new WorkerDispatchAuthorization({ db, audit, approvals, executionNodes }),
     workerTasks: new WorkerTaskQueue({ db, audit, approvals, executionNodes }),
+    workerExitReceipts: new WorkerExitReceipts({db,audit,approvals}),
     assignments: new AssignmentService(db, agents, audit),
     exams: new ExamService(db, audit),
     scheduler,

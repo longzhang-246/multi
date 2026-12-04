@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WorkerControlClient, WorkerControlError } from './control-client';
 import { receiveApprovedWorkerTask } from './task-receiver';
+import { NodeProcessLock } from './process-lock';
 
 interface NodeAgentConfiguration {
   nodeId: string;
@@ -38,20 +38,19 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
   });
   const root = path.join(process.env.LOCALAPPDATA || os.homedir(),'MultiWorker-Node',configuration.nodeId);
   fs.mkdirSync(root,{recursive:true});
-  const lock = path.join(root,'node.lock');
-  const session = crypto.randomUUID();
-  const handle = fs.openSync(lock,'wx');
-  const owner = JSON.stringify({session,pid:process.pid,startedAt:new Date().toISOString()});
-  fs.writeFileSync(handle,owner);fs.fsyncSync(handle);
+  const lock = new NodeProcessLock(root);
+  const session = lock.session;
   const logPath = path.join(root,session+'.jsonl');
   const log = (state: string, detail?: string) => {
-    const entry = {at:new Date().toISOString(),session,nodeId:configuration.nodeId,state,detail,
+    const entry = {at:new Date().toISOString(),session,nodeId:configuration.nodeId,pid:process.pid,
+      processStartFileTime:lock.startFileTime,state,detail,
       supportedOperations:configuration.receiveTasks===true ? ['heartbeat','receive-approved-copy'] : ['heartbeat'],taskExecutionEnabled:false};
     fs.appendFileSync(logPath,JSON.stringify(entry)+'\n');
     console.log(JSON.stringify(entry));
   };
   try {
     log('STARTING');
+    if (lock.recoveredSession) log('PREVIOUS_OWNER_EXIT_CONFIRMED',lock.recoveredSession);
     let failures=0;
     while (!signal.aborted) {
       try {
@@ -81,8 +80,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
     }
     log('STOPPED');
   } finally {
-    fs.closeSync(handle);
-    if (fs.readFileSync(lock,'utf8')===owner) fs.unlinkSync(lock);
+    lock.release();
   }
 }
 
