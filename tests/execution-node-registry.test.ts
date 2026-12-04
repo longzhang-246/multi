@@ -43,6 +43,17 @@ test('node approval binds configuration, consumes signed BOSS approval and persi
     assert.throws(() => registry.heartbeat('vm-a', 'wrong-cert'), /AUTHENTICATION_DENIED/);
     registry.heartbeat('vm-a', fingerprint);
     assert.equal(registry.requireOnline('vm-a').id, 'vm-a');
+    context.db.prepare("UPDATE boss_identities SET status='REVOKED' WHERE boss_id='boss'").run();
+    assert.throws(() => registry.requireOnline('vm-a'), /BOSS_REVOKED/);
+    assert.throws(() => registry.heartbeat('vm-a', fingerprint), /BOSS_REVOKED/);
+    context.db.prepare("UPDATE boss_identities SET status='ACTIVE' WHERE boss_id='boss'").run();
+    context.db.prepare("UPDATE boss_approvals SET expires_at=? WHERE approval_id='approval'").run(Date.now() - 1);
+    assert.throws(() => registry.requireOnline('vm-a'), /APPROVAL_EXPIRED/);
+    context.db.prepare("UPDATE boss_approvals SET expires_at=? WHERE approval_id='approval'").run(payload.expiresAt);
+    const configuration = context.db.prepare("SELECT configuration_json FROM execution_nodes WHERE id='vm-a'").get().configuration_json;
+    context.db.prepare("UPDATE execution_nodes SET configuration_json='{}' WHERE id='vm-a'").run();
+    assert.throws(() => registry.requireOnline('vm-a'), /CONFIGURATION_CHANGED/);
+    context.db.prepare("UPDATE execution_nodes SET configuration_json=? WHERE id='vm-a'").run(configuration);
     assert.throws(() => registry.approve('vm-a', 'approval'), /NOT_PENDING/);
     registry.revoke('vm-a');
     const reopened = new ExecutionNodeRegistry(context.db, context.approvals, context.audit);

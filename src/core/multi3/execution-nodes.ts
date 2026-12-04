@@ -22,6 +22,10 @@ export class ExecutionNodeRegistry {
       status TEXT NOT NULL CHECK(status IN ('PENDING','APPROVED','REVOKED')),
       last_seen_at INTEGER, created_at INTEGER NOT NULL
     )`);
+    const columns = db.prepare('PRAGMA table_info(execution_nodes)').all() as Array<{ name: string }>;
+    if (!columns.some(column => column.name === 'approval_id')) {
+      db.exec('ALTER TABLE execution_nodes ADD COLUMN approval_id TEXT');
+    }
   }
 
   register(input: ExecutionNodeRegistration): string {
@@ -36,7 +40,7 @@ export class ExecutionNodeRegistry {
     const configuration = canonicalJson(input);
     const hash = sha256(configuration);
     transaction(this.db, () => {
-      this.db.prepare('INSERT INTO execution_nodes VALUES (?,?,?, ?,NULL,?)')
+      this.db.prepare('INSERT INTO execution_nodes (id,configuration_json,configuration_hash,status,last_seen_at,created_at) VALUES (?,?,?, ?,NULL,?)')
         .run(input.id, configuration, hash, 'PENDING', Date.now());
       this.record(input.id, 'EXECUTION_NODE_REGISTERED', hash);
     });
@@ -47,11 +51,12 @@ export class ExecutionNodeRegistry {
     transaction(this.db, () => {
       const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
       if (!row || row.status !== 'PENDING') throw new Error('EXECUTION_NODE_NOT_PENDING');
+      if (sha256(row.configuration_json) !== row.configuration_hash) throw new Error('EXECUTION_NODE_CONFIGURATION_CHANGED');
       this.approvals.consume(approvalId, {
         targetType: 'EXECUTION_NODE', targetId: id,
         targetHash: row.configuration_hash, purpose: 'ENABLE_ISOLATED_EXECUTION',
       }, () => {
-        this.db.prepare("UPDATE execution_nodes SET status='APPROVED' WHERE id=?").run(id);
+        this.db.prepare("UPDATE execution_nodes SET status='APPROVED',approval_id=? WHERE id=?").run(approvalId, id);
         this.record(id, 'EXECUTION_NODE_APPROVED', row.configuration_hash);
       });
     });
@@ -59,8 +64,9 @@ export class ExecutionNodeRegistry {
 
   heartbeat(id: string, authenticatedFingerprint: string): void {
     const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
-    if (!row || row.status !== 'APPROVED' ||
-        JSON.parse(row.configuration_json).certificateFingerprint !== authenticatedFingerprint) {
+    if (!row || row.status !== 'APPROVED') throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
+    const configuration = this.verifyApproved(row);
+    if (configuration.certificateFingerprint !== authenticatedFingerprint) {
       throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
     }
     this.db.prepare("UPDATE execution_nodes SET last_seen_at=? WHERE id=? AND status='APPROVED'")
@@ -69,11 +75,12 @@ export class ExecutionNodeRegistry {
 
   requireOnline(id: string): ExecutionNodeRegistration {
     const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
+    const configuration = this.verifyApproved(row);
     if (!row || row.status !== 'APPROVED' || !row.last_seen_at ||
         row.last_seen_at > Date.now() || Date.now() - row.last_seen_at > 30000) {
       throw new Error('EXECUTION_NODE_UNAVAILABLE');
     }
-    return JSON.parse(row.configuration_json);
+    return configuration;
   }
 
   revoke(id: string): void {
@@ -89,5 +96,15 @@ export class ExecutionNodeRegistry {
       correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action,
       targetType: 'EXECUTION_NODE', targetId: id, afterHash, result: 'OK',
     });
+  }
+
+  private verifyApproved(row: any): ExecutionNodeRegistration {
+    if (!row || row.status !== 'APPROVED' || !row.approval_id) throw new Error('EXECUTION_NODE_UNAVAILABLE');
+    if (sha256(row.configuration_json) !== row.configuration_hash) throw new Error('EXECUTION_NODE_CONFIGURATION_CHANGED');
+    this.approvals.verify(row.approval_id, {
+      targetType: 'EXECUTION_NODE', targetId: row.id,
+      targetHash: row.configuration_hash, purpose: 'ENABLE_ISOLATED_EXECUTION',
+    });
+    return JSON.parse(row.configuration_json);
   }
 }
