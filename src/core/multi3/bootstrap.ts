@@ -20,10 +20,12 @@ import { FileReservationService } from './reservations';
 import { ReviewService, TaskScheduler } from './tasks';
 import { RoadmapService } from './roadmap';
 import { ExecutionNodeRegistry } from './execution-nodes';
+import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
 
 export interface Multi3Context {
   db: any;
   executionNodes: ExecutionNodeRegistry;
+  workerDispatch: WorkerDispatchAuthorization;
   audit: AuditLog;
   plans: PlanService;
   agents: AgentRegistry;
@@ -65,9 +67,11 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
   const scheduler = new TaskScheduler(db, audit);
   const reservations = new FileReservationService(db, audit);
   const selfcheck = new SelfCheckService(db, audit, scheduler);
+  const executionNodes = new ExecutionNodeRegistry(db, approvals, audit);
   return {
     db, audit, plans, agents,
-    executionNodes: new ExecutionNodeRegistry(db, approvals, audit),
+    executionNodes,
+    workerDispatch: new WorkerDispatchAuthorization({ db, audit, approvals, executionNodes }),
     assignments: new AssignmentService(db, agents, audit),
     exams: new ExamService(db, audit),
     scheduler,

@@ -1,0 +1,58 @@
+import https from 'node:https';
+import { TLSSocket } from 'node:tls';
+import type { Multi3Context } from './bootstrap';
+import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
+
+export interface WorkerControlTls {
+  cert: string;
+  key: string;
+  ca: string;
+}
+
+/** Separate mutual-TLS listener. Peer identity always comes from the TLS socket. */
+export function createWorkerControlServer(context: Multi3Context, tls: WorkerControlTls): https.Server {
+  if (!tls.cert || !tls.key || !tls.ca) throw new Error('WORKER_CONTROL_TLS_REQUIRED');
+  const dispatch = new WorkerDispatchAuthorization(context);
+  const server = https.createServer({
+    ...tls, requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.2',
+  }, async (request, response) => {
+    const reply = (status: number, body: unknown) => {
+      if (response.destroyed || response.headersSent) return;
+      response.writeHead(status, {'content-type': 'application/json', 'cache-control': 'no-store'});
+      response.end(JSON.stringify(body));
+    };
+    try {
+      const socket = request.socket as TLSSocket;
+      const fingerprint = socket.getPeerCertificate().fingerprint256;
+      if (!socket.authorized || !fingerprint) return reply(401, {error: 'WORKER_CERTIFICATE_REQUIRED'});
+      if (request.method !== 'POST') return reply(405, {error: 'METHOD_NOT_ALLOWED'});
+      if (!['/heartbeat', '/authorize'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
+      let size = 0;
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) {
+        size += chunk.length;
+        if (size > 32 * 1024) {
+          reply(413, {error: 'WORKER_REQUEST_TOO_LARGE'});
+          request.destroy();
+          return;
+        }
+        chunks.push(Buffer.from(chunk));
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (!body || typeof body !== 'object') return reply(400, {error: 'WORKER_REQUEST_INVALID'});
+      if (request.url === '/heartbeat') {
+        if (typeof body.nodeId !== 'string') return reply(400, {error: 'NODE_ID_REQUIRED'});
+        context.executionNodes.heartbeat(body.nodeId, fingerprint);
+        return reply(200, {ok: true});
+      }
+      if (!body.grant || typeof body.grant !== 'object') return reply(400, {error: 'WORKER_GRANT_REQUIRED'});
+      return reply(200, dispatch.authorize(body.grant, fingerprint));
+    } catch (error) {
+      reply(error instanceof SyntaxError ? 400 : 403, {error: (error as Error).message});
+    }
+  });
+  server.requestTimeout = 10000;
+  server.headersTimeout = 10000;
+  server.setTimeout(15000, socket => socket.destroy());
+  return server;
+}

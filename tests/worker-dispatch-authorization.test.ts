@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { createMulti3Context } from '../src/core/multi3/bootstrap';
+import { canonicalJson, sha256 } from '../src/core/multi3/db';
+import { WorkerDispatchAuthorization } from '../src/core/multi3/worker-dispatch-authorization';
+import { AgentProfileService } from '../src/core/multi3/agent-profiles';
+import { ExamService } from '../src/core/multi3/governance';
+import { AuthorizedExecution } from '../src/core/isolated-executor';
+import https from 'node:https';
+import { createWorkerControlServer } from '../src/core/multi3/worker-control-server';
+
+test('worker dispatch binds the live run, certificate, signed approval and one-time budget reservation', async () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'m3-worker-auth-'));
+  const ctx=createMulti3Context(path.join(folder,'db.sqlite'));
+  try {
+    const keys=crypto.generateKeyPairSync('ed25519');
+    ctx.plans.createBoss('boss', keys.publicKey.export({type:'spki',format:'pem'}).toString());
+    ctx.plans.createSession('session','boss',Date.now()+600000);
+    function approval(id:string,type:string,target:string,hash:string,purpose:string) {
+      const payload={approvalId:id,bossId:'boss',sessionId:'session',targetType:type,targetId:target,
+        targetHash:hash,purpose,decision:'APPROVED' as const,nonce:crypto.randomUUID(),
+        issuedAt:Date.now(),expiresAt:Date.now()+600000};
+      ctx.approvals.create({...payload,signature:crypto.sign(null,Buffer.from(canonicalJson(payload)),keys.privateKey).toString('base64')});
+    }
+    const cert=fs.readFileSync(path.resolve('tests/fixtures/executor-tls/cert.pem'),'utf8');
+    const key=fs.readFileSync(path.resolve('tests/fixtures/executor-tls/key.pem'),'utf8');
+    const fingerprint=new crypto.X509Certificate(cert).fingerprint256;
+    const hash=ctx.executionNodes.register({id:'node',endpoint:'https://node.invalid/execute',
+      certificateFingerprint:fingerprint,isolationEvidenceSha256:'a'.repeat(64),capabilities:['node']});
+    approval('enable','EXECUTION_NODE','node',hash,'ENABLE_ISOLATED_EXECUTION');
+    ctx.executionNodes.approve('node','enable');
+    ctx.executionNodes.heartbeat('node',fingerprint);
+    ctx.db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('project','P',folder,Date.now());
+    ctx.db.prepare("INSERT INTO agents VALUES ('agent','A','developer','PENDING','[]')").run();
+    ctx.db.prepare("INSERT INTO project_agents VALUES ('project','agent')").run();
+    const exam=new ExamService(ctx.db,ctx.audit).record('agent','developer',ExamService.PASS_ANSWERS,
+      {provider:'scripted',model:'fixture',modelVersion:'1'});
+    new AgentProfileService(ctx.db,ctx.audit).save({agentId:'agent',credentialId:exam.credentialId!});
+    ctx.db.prepare("INSERT INTO requirements VALUES ('requirement','project','goal',?)").run(Date.now());
+    const snapshot={projectId:'project',requirementVersionId:'rv',goal:'goal',
+      tasks:[{taskKey:'T',title:'Task',ownerAgentId:'agent',dependsOn:[],acceptance:['tested'],outputArtifacts:['out.txt']}],
+      expectedArtifacts:[{path:'out.txt',required:true}]};
+    ctx.db.prepare("INSERT INTO requirement_versions VALUES ('rv','requirement',1,?,?,'FROZEN',?)")
+      .run(sha256(canonicalJson(snapshot)),canonicalJson(snapshot),Date.now());
+    const plan=ctx.plans.propose('plan',snapshot);
+    approval('plan-approval','PLAN',plan.planVersionId,plan.contentHash,'PLAN_APPROVAL');
+    ctx.plans.approve(plan.planVersionId,'plan-approval');
+    ctx.plans.activate(plan.planVersionId);
+    ctx.scheduler.refreshReady(plan.planVersionId);
+    const taskId=ctx.db.prepare('SELECT id FROM plan_tasks WHERE plan_version_id=?').get(plan.planVersionId).id;
+    const claimed=ctx.scheduler.claim(taskId,'node','worker-fixture',600000);
+    const grant:AuthorizedExecution={projectId:'project',taskId,runId:claimed.runId,agentId:'agent',
+      planVersion:plan.planVersionId,approvalId:'execute',nodeId:'node',fencingToken:String(claimed.fencingToken),
+      snapshotSha256:'b'.repeat(64),allowedPaths:['src/**'],network:'deny',budgetCents:0,timeoutMs:1000,
+      executable:'node',args:['--test']};
+    const service=new WorkerDispatchAuthorization(ctx);
+    assert.throws(()=>service.authorize(grant,'wrong'),/IDENTITY_MISMATCH/);
+    assert.throws(()=>service.authorize({...grant,projectId:'other'},fingerprint),/RUN_BINDING_INVALID/);
+    assert.throws(()=>service.authorize(grant,fingerprint),/APPROVAL_NOT_FOUND/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
+    approval('execute','WORKER_RUN',grant.runId,sha256(canonicalJson(grant)),'EXECUTE_ISOLATED_TASK');
+    assert.throws(()=>service.authorize({...grant,args:['--eval','unsafe']},fingerprint),/BINDING_MISMATCH/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
+    assert.equal(service.authorize(grant,fingerprint).grantHash,sha256(canonicalJson(grant)));
+    assert.throws(()=>service.authorize(grant,fingerprint),/ALREADY_AUTHORIZED/);
+    const control=createWorkerControlServer(ctx,{cert,key,ca:cert});
+    await new Promise<void>(resolve=>control.listen(0,'127.0.0.1',resolve));
+    async function rpc(route:string,body:unknown,includeCertificate=true):Promise<{status:number;body:any}> {
+      const port=(control.address() as import('node:net').AddressInfo).port;
+      return new Promise((resolve,reject)=>{
+        const req=https.request({hostname:'localhost',port,path:route,method:'POST',ca:cert,
+          ...(includeCertificate?{cert,key}:{}),agent:false},res=>{
+          let data='';res.on('data',chunk=>{data+=chunk;});
+          res.on('end',()=>resolve({status:res.statusCode!,body:JSON.parse(data)}));
+          res.on('error',reject);
+        });
+        req.on('error',reject);req.end(JSON.stringify(body));
+      });
+    }
+    try {
+      assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,200);
+      assert.equal((await rpc('/heartbeat',{nodeId:'unknown',certificateFingerprint:fingerprint})).status,403);
+      await assert.rejects(rpc('/heartbeat',{nodeId:'node'},false));
+      const repeated=await rpc('/authorize',{grant});
+      assert.equal(repeated.status,403);
+      assert.match(repeated.body.error,/ALREADY_AUTHORIZED/);
+      ctx.executionNodes.revoke('node');
+      assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,403);
+    } finally {
+      await new Promise<void>((resolve,reject)=>control.close(error=>error?reject(error):resolve()));
+    }
+    assert.throws(()=>service.authorize(grant,fingerprint),/UNAVAILABLE/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_dispatch_authorizations').get().n,1);
+  } finally {
+    ctx.db.close();
+    fs.rmSync(folder,{recursive:true});
+  }
+});
+
