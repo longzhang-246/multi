@@ -29,6 +29,7 @@ import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
+import { createWorkerControlServer, WorkerControlTls } from './core/multi3/worker-control-server';
 import { assertLegacyExternalExecution, HOST_EXECUTION_DENIED } from './core/external-execution-policy';
 import { assertLegacyWrite } from './core/legacy-write-guard';
 import { PluginRoutes } from './core/multi3/plugin-routes';
@@ -79,6 +80,7 @@ import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, E
 import { randomUUID } from 'node:crypto';
 
 export interface ServerOptions {
+  workerControl?: { tls: WorkerControlTls; host: string; port: number };
   port?: number;
   baseDir?: string;
   dataDir?: string;
@@ -98,6 +100,7 @@ export interface ServerOptions {
 }
 
 export interface ConsoleServer {
+  workerControl?: ReturnType<typeof createWorkerControlServer>;
   server: http.Server;
   url: string;
   store: StateStore;
@@ -4438,12 +4441,17 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const address = server.address();
   const actualPort = typeof address === 'object' && address ? address.port : port;
 
-  return {
+  let workerControl: ReturnType<typeof createWorkerControlServer> | undefined;
+  const consoleService: ConsoleServer = {
     server,
     url: `http://127.0.0.1:${actualPort}`,
     store,
     visual,
     close: async () => {
+      if (workerControl?.listening) {
+        workerControl.closeAllConnections();
+        await new Promise<void>((resolve, reject) => workerControl!.close(error => error ? reject(error) : resolve()));
+      }
       clearInterval(previewHistoryTimer);
       for (const stream of eventStreams) stream.end();
       let safeToRelease = false;
@@ -4463,5 +4471,19 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       }
     },
   };
+  if (options.workerControl) {
+    try {
+      workerControl = createWorkerControlServer(multi3, options.workerControl.tls);
+      consoleService.workerControl = workerControl;
+      await new Promise<void>((resolve, reject) => {
+        workerControl!.once('error', reject);
+        workerControl!.listen(options.workerControl!.port, options.workerControl!.host, resolve);
+      });
+    } catch (error) {
+      await consoleService.close();
+      throw error;
+    }
+  }
+  return consoleService;
 }
 
