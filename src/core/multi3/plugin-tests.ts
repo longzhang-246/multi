@@ -61,6 +61,10 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
   if(isTest){const preload=path.join(stage,'plugin-test-preload.cjs');fs.writeFileSync(preload,TEST_PRELOAD_SOURCE);env.M3_TEST_KEY=testKey;env.M3_TEST_RUN_ID=path.basename(folder);launchArgs=['--require',preload,...args];}
   const cancel=()=>{ if(!fs.existsSync(receipt+'.cancel')) fs.writeFileSync(receipt+'.cancel','cancel'); };
   try {
+    if(Date.now()>=deadline) {
+      timedOut=true;
+      problem='TEST_DEADLINE_EXPIRED_BEFORE_SPAWN';
+    } else {
     const child=spawn(nativeLauncher,[stage,receipt,'1',...launchArgs],{stdio:['ignore',out,err],env,windowsHide:true,shell:false});
     if(isTest && child.pid) onWorkerPid?.(child.pid);
     const timer=setInterval(()=>{
@@ -69,8 +73,12 @@ async function launch(stage:string, folder:string, args:string[], isTest:boolean
       if(fs.statSync(stdout).size+fs.statSync(stderr).size>32*1024*1024) {problem='TEST_LOG_SIZE_LIMIT';cancel();}
       if(fs.existsSync(receipt+'.cancel') && Date.now()-fs.statSync(receipt+'.cancel').mtimeMs>5000) child.kill();
     },50);
-    try { helperExit=await new Promise<number|null>((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);}); }
+    try { helperExit=await new Promise<number|null>((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);});
+      // The close callback may run before a due interval tick. Enforce the same deadline here as well.
+      if(Date.now()>=deadline)timedOut=true;
+    }
     finally { clearInterval(timer); }
+    }
   } finally {fs.closeSync(out);fs.closeSync(err);}
   const sandbox=fs.existsSync(receipt)?JSON.parse(fs.readFileSync(receipt,'utf8')):null;
   const exitCode:number|null=sandbox?.exitCode??null;

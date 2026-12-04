@@ -21,10 +21,12 @@ const fakeCount = `const {test}=require('node:test');for(let i=0;i<50;i++)test('
 const registeredHang = `const {test}=require('node:test');test('never resolves',()=>new Promise(()=>{}));setInterval(()=>{},1000);`;
 const nestedNormal = `const {test}=require('node:test');const assert=require('node:assert');test('parent',async(t)=>{await t.test('child',()=>assert.ok(true));assert.ok(true);});`;
 const nestedOrphan = `const {test}=require('node:test');const assert=require('node:assert');test('parent',(t)=>{t.test('child',async()=>{await new Promise(r=>setTimeout(r,50));assert.ok(true);});});`;
-const nestedHang = `const {test}=require('node:test');test('parent',(t)=>{t.test('child',()=>new Promise(()=>{}));});`;
+// Keep the original detached-subtest fixture: Node may cancel it and exit instead of hanging.
+const nestedDetached = `const {test}=require('node:test');test('parent',(t)=>{t.test('child',()=>new Promise(()=>{}));});`;
+const nestedHang = `const {test}=require('node:test');test('parent',async(t)=>{await t.test('child',()=>new Promise(()=>{}));});setInterval(()=>{},1000);`;
 const killed = `setTimeout(()=>process.kill(process.pid,'SIGKILL'),50);`;
 const hang = `setInterval(()=>{},1000);`;
-for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'registered-exit.test.js': registeredExit, 'partial-exit.test.js': partialExit, 'fake-count.test.js': fakeCount, 'nested.test.js': nestedNormal, 'nested-orphan.test.js': nestedOrphan, 'nested-hang.test.js': nestedHang, 'registered-hang.test.js': registeredHang, 'hang.test.js': hang })) write(name, body);
+for (const [name, body] of Object.entries({ 'real.test.js': real, 'fail.test.js': fail, 'noassert.test.js': noAssert, 'fakev8.test.js': fakeV8, 'early.test.js': earlyExit, 'fakereceipt.test.js': fakeReceipt, 'killed.test.js': killed, 'registered-exit.test.js': registeredExit, 'partial-exit.test.js': partialExit, 'fake-count.test.js': fakeCount, 'nested.test.js': nestedNormal, 'nested-orphan.test.js': nestedOrphan, 'nested-detached.test.js': nestedDetached, 'nested-hang.test.js': nestedHang, 'registered-hang.test.js': registeredHang, 'hang.test.js': hang })) write(name, body);
 
 async function run(file: string, timeoutMs = 30000, signal = new AbortController().signal, onWorkerPid?: (pid: number) => void) {
   return runTests(root, path.join(logs, file.replace(/\W/g, '_') + '-' + Date.now()), { op: 'file', path: file, timeoutMs }, signal, onWorkerPid);
@@ -43,6 +45,8 @@ async function main() {
   assert.equal(nested.passed, 2);
   const orphan = await run('nested-orphan.test.js');
   assert.notEqual(orphan.status, 'PASS');
+  const detached = await run('nested-detached.test.js');
+  assert.notEqual(detached.status,'PASS');
 
   const failed = await run('fail.test.js');
   assert.equal(failed.status, 'FAIL');
@@ -59,6 +63,22 @@ async function main() {
   assert.equal(registeredTimed.status, 'TIMEOUT');
   const timed = await run('hang.test.js', 600);
   assert.equal(timed.status, 'TIMEOUT');
+
+  // Real setup-delay injection: expiration while copying the runtime must prevent process creation.
+  const copyFile=fs.copyFileSync;
+  let deadlineWorkerStarted=false;
+  let beforeSpawn;
+  try {
+    fs.copyFileSync=((source:any,destination:any,flags?:number)=>{
+      if(String(source)===process.execPath)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,200);
+      return copyFile(source,destination,flags);
+    }) as typeof fs.copyFileSync;
+    beforeSpawn=await run('real.test.js',100,undefined,()=>{deadlineWorkerStarted=true;});
+  } finally {fs.copyFileSync=copyFile;}
+  assert.equal(beforeSpawn.status,'TIMEOUT');
+  assert.equal(deadlineWorkerStarted,false);
+  assert.equal(beforeSpawn.steps[0].sandbox,null);
+  assert.match(beforeSpawn.steps[0].problem,/DEADLINE_EXPIRED_BEFORE_SPAWN/);
 
   const controller = new AbortController();
   setTimeout(() => controller.abort(), 100);
