@@ -109,6 +109,7 @@ test('standalone node process authenticates, prevents duplicate startup and exit
     assert.equal(context.db.prepare('SELECT COUNT(*) AS n FROM worker_node_exit_receipts').get().n,0);
     await client.reportExit('node',receipt);
     await assert.rejects(client.reportExit('node',receipt),/RECEIPT_REPLAY/);
+    await assert.rejects(client.reportExit('node',{...receipt,receiptId:crypto.randomUUID()}),/RECEIPT_REPLAY/);
     await assert.rejects(client.heartbeat('node'),/AUTHENTICATION_DENIED/);
     assert.equal(context.db.prepare("SELECT status FROM execution_nodes WHERE id='node'").get().status,'REVOKED');
     assert.equal(context.db.prepare('SELECT COUNT(*) AS n FROM worker_node_exit_receipts').get().n,1);

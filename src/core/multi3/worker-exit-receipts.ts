@@ -8,6 +8,7 @@ export class WorkerExitReceipts {
       receipt_id TEXT PRIMARY KEY,node_id TEXT NOT NULL REFERENCES execution_nodes(id),
       evidence_json TEXT NOT NULL,evidence_sha256 TEXT NOT NULL,received_at INTEGER NOT NULL
     )`);
+    context.db.exec('CREATE INDEX IF NOT EXISTS worker_exit_receipts_node_time ON worker_node_exit_receipts(node_id,received_at)');
   }
 
   record(nodeId:string,evidence:any,fingerprint:string):{receiptSha256:string} {
@@ -47,6 +48,12 @@ export class WorkerExitReceipts {
       if(this.context.db.prepare('SELECT 1 FROM worker_node_exit_receipts WHERE receipt_id=?').get(normalized.receiptId)) {
         throw new Error('WORKER_EXIT_RECEIPT_REPLAY');
       }
+      if(this.context.db.prepare(`SELECT 1 FROM worker_node_exit_receipts WHERE node_id=?
+        AND json_extract(evidence_json,'$.nodePid')=? AND json_extract(evidence_json,'$.nodeStartFileTime')=?`)
+        .get(nodeId,normalized.nodePid,normalized.nodeStartFileTime))throw new Error('WORKER_EXIT_RECEIPT_REPLAY');
+      const recent=this.context.db.prepare('SELECT COUNT(*) AS n FROM worker_node_exit_receipts WHERE node_id=? AND received_at>?')
+        .get(nodeId,Date.now()-3600000).n;
+      if(recent>=32)throw new Error('WORKER_EXIT_RECEIPT_RATE_LIMIT');
       this.context.db.prepare('INSERT INTO worker_node_exit_receipts VALUES (?,?,?,?,?)')
         .run(normalized.receiptId,nodeId,serialized,receiptSha256,Date.now());
       this.context.audit.append({correlationId:normalized.receiptId,actorType:'SYSTEM',actorId:nodeId,
