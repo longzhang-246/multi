@@ -5,6 +5,7 @@ import readline from 'node:readline';
 import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { buildSafeEnv, redactSecrets } from '../security';
+import { assertHostExecutionDisabled } from '../external-execution-policy';
 
 export interface TerminalOptions {
   shell?: string;
@@ -68,6 +69,7 @@ export class ConPtyTerminal extends EventEmitter {
 
   constructor(options: TerminalOptions) {
     super();
+    assertHostExecutionDisabled();
     this.shell = options.shell || process.env.ComSpec || 'cmd.exe';
     this.cwd = fs.existsSync(options.cwd) ? options.cwd : process.cwd();
     this.maxHistoryChars = options.maxHistoryChars ?? 1024 * 1024;
