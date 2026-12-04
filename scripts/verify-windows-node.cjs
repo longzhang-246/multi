@@ -13,6 +13,16 @@ function inspectEvents(raw) {
     commands.some(item => item.exit_code !== 0 || item.status !== 'completed') };
 }
 
+function buildProbeArguments(wrapper, model, threadId) {
+  const args=[wrapper,'exec','--model',model,
+    '--config','approval_policy="on-request"',
+    '--config','approvals_reviewer="auto_review"',
+    '--json','--sandbox','workspace-write'];
+  if(threadId) args.push('resume',threadId);
+  args.push('-');
+  return args;
+}
+
 async function main() {
   if (process.platform !== 'win32') throw new Error('WINDOWS_GUEST_REQUIRED');
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname,'probe-manifest.json'),'utf8'));
@@ -25,6 +35,7 @@ async function main() {
   fs.mkdirSync(repo,{recursive:true});
   const report = { status:'IN_PROGRESS',scope:'Temporary guest CLI probe; Multi3 Worker integration remains unverified',
     sourceHead:manifest.sourceHead,requestedModel:'gpt-6.1-sol',actualModel:'UNPROVEN',
+    requestedApprovalPolicy:'on-request',requestedApprovalsReviewer:'auto_review',
     cost:'UNAVAILABLE',startedAt:new Date().toISOString(),root,rounds:[] };
   const save = () => fs.writeFileSync(path.join(root,'report.json'),JSON.stringify(report,null,2));
   save();
@@ -88,6 +99,7 @@ async function main() {
       const prompt=[
         'Perform this execution probe only inside the current temporary Git repository.',
         'Use real command tools. Do not access credentials or change system settings.',
+        'Use normal sandboxed permissions. If review denies an action or sandbox execution is unavailable, stop and report it. Do not request escalated permissions or change approval/sandbox settings.',
         'Run git rev-parse HEAD.',
         'Run node -e "console.log(\''+marker+'\')".',
         'Create '+file+' containing exactly these UTF-8 bytes, with no BOM or newline: '+content,
@@ -95,16 +107,25 @@ async function main() {
         'Leave README.md and Git history unchanged. Do not make commits.',
       ].join('\n');
       fs.writeFileSync(path.join(root,'round-'+round+'.prompt.txt'),prompt);
-      const args=round===1?[wrapper,'exec','--model',report.requestedModel,'--json','--sandbox','workspace-write','-']:
-        [wrapper,'exec','--model',report.requestedModel,'--json','--sandbox','workspace-write','resume',report.threadId,'-'];
+      const args=buildProbeArguments(wrapper,report.requestedModel,round===2?report.threadId:undefined);
       const result=await run('codex-round-'+round,process.execPath,args,prompt,300000);
+      const roundReport={round,file,outerExitCode:result.exitCode,timedOut:result.timedOut,
+        usage:null,commandCount:0,threadId:null};
+      report.rounds.push(roundReport);
+      save();
       requireSuccess(result);
       const observed=inspectEvents(result.stdout);
+      roundReport.commandCount=observed.commands.length;
+      roundReport.commands=observed.commands.map(item=>({status:item.status,exitCode:item.exit_code}));
+      roundReport.eventTypes=[...new Set(observed.events.map(event=>event.type))];
+      roundReport.usage=observed.events.find(event=>event.type==='turn.completed')?.usage||null;
       const started=observed.events.find(event=>event.type==='thread.started');
       if(round===1) {
         if(!started?.thread_id || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(started.thread_id)) throw new Error('THREAD_ID_MISSING');
         report.threadId=started.thread_id;
       } else if(started?.thread_id && started.thread_id!==report.threadId) throw new Error('RESUMED_THREAD_MISMATCH');
+      roundReport.threadId=report.threadId;
+      save();
       const completed=observed.events.find(event=>event.type==='turn.completed');
       if(observed.failed || !completed || !observed.commands.length) throw new Error('COMMAND_EXECUTION_NOT_PROVEN');
       const output=observed.commands.map(item=>item.aggregated_output||'').join('\n');
@@ -112,8 +133,7 @@ async function main() {
       const bytes=fs.readFileSync(path.join(repo,file));
       const hash=crypto.createHash('sha256').update(bytes).digest('hex');
       if(bytes.toString('utf8')!==content || !output.toLowerCase().includes(hash)) throw new Error('FILE_PROOF_MISMATCH');
-      report.rounds.push({round,file,sha256:hash,usage:completed.usage||null,
-        commandCount:observed.commands.length,outerExitCode:result.exitCode,threadId:report.threadId});
+      roundReport.sha256=hash;
       save();
     }
     const finalHead=await run('final-head',git,['rev-parse','HEAD']);requireSuccess(finalHead);
@@ -131,5 +151,5 @@ async function main() {
   }
 }
 
-module.exports={inspectEvents};
+module.exports={inspectEvents,buildProbeArguments};
 if(require.main===module) main().catch(error=>{console.error(error.message);process.exitCode=1;});
