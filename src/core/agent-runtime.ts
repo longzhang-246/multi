@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { assertLegacyExternalExecution } from './external-execution-policy';
 import { assertLegacyWrite } from './legacy-write-guard';
 import path from 'node:path';
 import { StateStore, newId, nowIso } from './store';
@@ -357,6 +358,7 @@ export class AgentRuntime {
             fs.rmSync(safety.absolute, { force: false });
           },
           runCommand: async (command, args = []) => {
+            assertLegacyExternalExecution(this.store.dataDir);
             const commandText = [command, ...args].join(' ');
             this.permission(task, agent, runId, 'terminal', commandText, workspace.path, commandText);
             return execFileSync(command, args, { cwd: workspace.path, encoding: 'utf8', timeout: Math.min(task.timeoutMs || 60000, 60000), windowsHide: true, maxBuffer: 1024 * 1024 });
@@ -499,6 +501,7 @@ export class AgentRuntime {
 
       this.store.updateRun(runId, { status: 'testing' });
       this.appendLog(logPath, { type: 'test.started', command: task.acceptance.display });
+      assertLegacyExternalExecution(this.store.dataDir);
       const acceptance = await runAcceptance(
         task.id,
         workspace,
@@ -861,6 +864,7 @@ export class AgentRuntime {
             fs.rmSync(safety.absolute, { force: false });
           },
           runCommand: async (command, args = []) => {
+            assertLegacyExternalExecution(this.store.dataDir);
             const commandText = [command, ...args].join(' ');
             this.permission(task, agent, runId, 'terminal', commandText, workspace!.path, commandText);
             return execFileSync(command, args, { cwd: workspace!.path, encoding: 'utf8', timeout: Math.min(task.timeoutMs || 60000, 60000), windowsHide: true, maxBuffer: 1024 * 1024 });
@@ -871,9 +875,12 @@ export class AgentRuntime {
             return { status: response.status, body: (await response.text()).slice(0, 100_000) };
           },
           verifyChangedFiles: () => verifyChangedFiles(workspace as Workspace, this.workspaces, task.acceptance.allowTestEdits === true),
-          runAcceptance: (abortSignal) => runAcceptance(
-            task.id, workspace as Workspace, runId, this.store, this.workspaces, artifactDir, abortSignal, task.acceptance,
-          ),
+          runAcceptance: (abortSignal) => {
+            assertLegacyExternalExecution(this.store.dataDir);
+            return runAcceptance(
+              task.id, workspace as Workspace, runId, this.store, this.workspaces, artifactDir, abortSignal, task.acceptance,
+            );
+          },
           commit: () => {
             return this.workspaces.commit(workspace as Workspace, `feat(${task.taskKey}): ${task.title}`);
           },

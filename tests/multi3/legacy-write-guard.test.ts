@@ -1,3 +1,5 @@
+import { assertLegacyExternalExecution } from '../../src/core/external-execution-policy';
+import { VisualSessionManager } from '../../src/core/visual/session-manager';
 import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -23,6 +25,15 @@ async function main(){
     const db=openMulti3Db(path.join(dataDir,'multi3.db'));
     db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('different-id','managed',root,Date.now());
     db.close();
+    const visual=new VisualSessionManager({
+      runsDir:path.join(baseDir,'terminal-logs'),
+      assertExternalExecution:()=>assertLegacyExternalExecution(dataDir),
+    });
+    await assert.rejects(()=>visual.create({identity:{agentId:'independent',agentName:'Independent',provider:'scripted',cwd:other}}),
+      /EXTERNAL_EXECUTION_REQUIRES_OS_ISOLATION/);
+    assert.equal(visual.list().length,0);
+    console.log('Legacy terminal refused before process creation even from an independent project');
+
     const response=await fetch(app.url+'/api/projects/'+legacy.id+'/plans/continue',{
       method:'POST',headers:{authorization:'Bearer '+authToken,'content-type':'application/json'},body:'{}'});
     assert.equal(response.status,403);

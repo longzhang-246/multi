@@ -29,6 +29,7 @@ import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
+import { assertLegacyExternalExecution } from './core/external-execution-policy';
 import { assertLegacyWrite } from './core/legacy-write-guard';
 import { PluginRoutes } from './core/multi3/plugin-routes';
 import { PluginGate } from './core/multi3/plugin-gate';
@@ -812,6 +813,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     .map((entry) => entry.trim())
     .filter(Boolean);
   const visual = new VisualSessionManager({
+    assertExternalExecution:()=>assertLegacyExternalExecution(dataDir),
     runsDir: path.join(baseDir, 'runs'),
     defaultCwd: baseDir,
     workspaceRoot: baseDir,

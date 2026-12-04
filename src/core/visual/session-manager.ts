@@ -28,6 +28,7 @@ interface InternalSession {
 export interface VisualSessionManagerOptions {
   runsDir: string;
   defaultCwd?: string;
+  assertExternalExecution?: () => void;
   shell?: string;
   cols?: number;
   rows?: number;
@@ -69,6 +70,7 @@ export class VisualSessionManager extends EventEmitter {
   }
 
   async create(spec: VisualSessionSpec): Promise<VisualSession> {
+    this.options.assertExternalExecution?.();
     const agentId = spec.identity.agentId;
     const existing = [...this.sessions.values()].find(
       (entry) => entry.session.identity.agentId === agentId && entry.session.state !== 'stopped' && entry.session.state !== 'failed',
@@ -227,7 +229,9 @@ export class VisualSessionManager extends EventEmitter {
     data: string,
     source: 'agent' | 'human' = 'human',
     sensitive = false,
-  ): void {    const entry = this.require(sessionId);
+  ): void {
+    this.options.assertExternalExecution?.();
+    const entry = this.require(sessionId);
     if (entry.session.state === 'stopped') throw new VisualSessionError('会话已停止', 'stopped');
     if (source === 'agent' && this.pausedAgents.has(entry.session.identity.agentId)) {
       throw new VisualSessionError('人工接管期间禁止 Agent 自动输入', 'agent_paused');

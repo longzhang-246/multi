@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { assertNoProtectedProjects } from '../external-execution-policy';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
@@ -98,16 +99,7 @@ export class ProjectModeService {
        fs.lstatSync(project.root_path).isSymbolicLink()) {
       throw new Error('AUTO_RUNNER_MODIFY_REQUIRES_ISOLATED_WRITER');
     }
-    const other=this.db.prepare("SELECT id,root_path FROM projects WHERE id<>?").all(projectId);
-    for(const entry of other) {
-      if(!fs.existsSync(entry.root_path)) continue;
-      const otherRoot=fs.realpathSync.native(entry.root_path);
-      const nested=(a:string,b:string)=>{
-        const relative=path.relative(a,b);
-        return !relative || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep));
-      };
-      if(nested(root,otherRoot)||nested(otherRoot,root)) throw new Error('AUTO_RUNNER_PROJECT_ROOT_OVERLAP');
-    }
+    assertNoProtectedProjects(this.db,projectId);
   }
 
   assertExecutionAllowed(projectId: string): void { this.checkAuthorization(projectId); }

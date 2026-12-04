@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline';
 import fs from 'node:fs';
+import { assertLegacyExternalExecution } from '../core/external-execution-policy';
 import { assertLegacyWrite } from '../core/legacy-write-guard';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -94,6 +95,7 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
         fs.rmSync(safety.absolute, { force: false });
       },
       runCommand: async (executable, args = []) => {
+        assertLegacyExternalExecution(dataDir);
         const text = [executable, ...args].join(' ');
         permission('terminal', text, text);
         return spawnSync(executable, args, { cwd: workspacePath, encoding: 'utf8', timeout: Math.min(Number(task.timeoutMs) || 60000, 60000), shell: false, windowsHide: true }).stdout;
@@ -109,6 +111,7 @@ async function executeTask(command: Extract<WorkerCommand, { type: 'executeTask'
         assertCommandAllowed({ file, args });
         const startedAt = new Date().toISOString();
         const start = Date.now();
+        assertLegacyExternalExecution(dataDir);
         const acceptance = runProcess({ file, args, display }, { cwd: workspacePath, signal, timeoutMs: timeoutMs ?? 120000 });
         activeAcceptance = acceptance;
         const test = await acceptance.finally(() => { activeAcceptance = undefined; });
