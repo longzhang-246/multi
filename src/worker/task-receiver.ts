@@ -37,3 +37,12 @@ export async function receiveApprovedWorkerTask(
   journal.record('RECEIVED',{directoryRelative:'copies/'+path.basename(received.directory),manifestSha256:received.manifestSha256});
   return {directory:received.directory,journal,reused:false};
 }
+
+/** Last filesystem and authorization check, then a persisted one-use start. No command is spawned here. */
+export async function requestApprovedWorkerStart(
+  client: WorkerControlClient, offer: WorkerTaskOffer, taskRoot: string, signal?: AbortSignal,
+): Promise<{directory:string; journal:NodeTaskJournal; attemptId:string; jobObjectId:string}> {
+  const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
+  const started=await received.journal.requestStart(client,signal);
+  return {...received,...started};
+}

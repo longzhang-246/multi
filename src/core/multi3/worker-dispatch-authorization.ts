@@ -41,9 +41,9 @@ export class WorkerDispatchAuthorization {
   }
 
   /** Recheck an existing authorization without consuming it again or reserving a second budget. */
-  verifyAuthorized(grant: AuthorizedExecution, peerFingerprint: string): void {
+  verifyAuthorized(grant: AuthorizedExecution, peerFingerprint: string, minimumLeaseRemainingMs = 0): void {
     const {db, approvals} = this.context;
-    this.assertCurrent(grant, peerFingerprint, 0);
+    this.assertCurrent(grant, peerFingerprint, minimumLeaseRemainingMs);
     const hash = sha256(canonicalJson(grant));
     const row = db.prepare('SELECT * FROM worker_dispatch_authorizations WHERE run_id=?').get(grant.runId);
     if (!row || row.node_id !== grant.nodeId || row.approval_id !== grant.approvalId || row.grant_hash !== hash) {

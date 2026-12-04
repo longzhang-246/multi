@@ -48,6 +48,14 @@ export class WorkerControlClient {
     if (reply?.grantHash !== sha256(canonicalJson(grant))) throw new WorkerControlError('WORKER_GRANT_HASH_MISMATCH');
   }
 
+  async start(offer: WorkerTaskOffer, attemptId: string, signal?: AbortSignal): Promise<void> {
+    this.validateOffer(offer,offer?.grant?.nodeId);
+    const reply=await this.send('/start',{nodeId:offer.grant.nodeId,runId:offer.grant.runId,attemptId},signal);
+    if (reply?.grantHash !== offer.grantHash || reply?.attemptId !== attemptId) {
+      throw new WorkerControlError('WORKER_EXECUTION_START_RECEIPT_INVALID');
+    }
+  }
+
   async claim(nodeId: string, signal?: AbortSignal): Promise<WorkerTaskOffer | null> {
     const reply = await this.send('/claim', {nodeId}, signal);
     if (reply?.offer === null) return null;

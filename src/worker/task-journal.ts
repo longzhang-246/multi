@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import type { WorkerTaskOffer } from '../core/multi3/worker-task-queue';
+import type { WorkerControlClient } from './control-client';
 import { canonicalJson, sha256 } from '../core/multi3/json-hash';
 
 export type NodeTaskPhase = 'RECEIVED' | 'STARTING' | 'FINISHED' | 'RETURNED';
@@ -66,6 +68,16 @@ export class NodeTaskJournal {
 
   assertMayStart(): void {
     if (this.phase !== 'RECEIVED') throw new Error('NODE_TASK_REPLAY_OR_UNCERTAIN_EXECUTION');
+  }
+
+  async requestStart(client: WorkerControlClient, signal?: AbortSignal): Promise<{attemptId:string;jobObjectId:string}> {
+    this.assertMayStart();
+    const attemptId=crypto.randomUUID();
+    const jobObjectId='Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-','');
+    // Persist before asking for the one-use start. A missing network reply must never cause a retry/spawn.
+    this.record('STARTING',{attemptId,jobObjectId});
+    await client.start(this.offer,attemptId,signal);
+    return {attemptId,jobObjectId};
   }
 
   private canTransition(next: NodeTaskPhase): boolean {

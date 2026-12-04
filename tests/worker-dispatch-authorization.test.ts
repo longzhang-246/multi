@@ -15,7 +15,7 @@ import { createWorkerControlServer } from '../src/core/multi3/worker-control-ser
 import { WorkerControlClient } from '../src/worker/control-client';
 import { receiveWorkerSnapshot } from '../src/worker/snapshot-transfer';
 import { WorkerTaskQueue } from '../src/core/multi3/worker-task-queue';
-import { receiveApprovedWorkerTask } from '../src/worker/task-receiver';
+import { receiveApprovedWorkerTask, requestApprovedWorkerStart } from '../src/worker/task-receiver';
 
 test('worker dispatch binds the live run, certificate, signed approval and one-time budget reservation', async () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'m3-worker-auth-'));
@@ -143,7 +143,16 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       assert.equal(repeatedCopy.directory,taskCopy.directory);
       fs.writeFileSync(path.join(taskCopy.directory,'unexpected.txt'),'unapproved');
       await assert.rejects(receiveApprovedWorkerTask(client,offer,tasksRoot),/COPY_CHANGED/);
+      await assert.rejects(requestApprovedWorkerStart(client,offer,tasksRoot),/COPY_CHANGED/);
+      assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_starts').get().n,0);
       assert.equal(fs.readFileSync(path.join(taskCopy.directory,'unexpected.txt'),'utf8'),'unapproved');
+      fs.renameSync(path.join(taskCopy.directory,'unexpected.txt'),path.join(folder,'preserved-unexpected-file.txt'));
+      const start=await requestApprovedWorkerStart(client,offer,tasksRoot);
+      assert.match(start.jobObjectId,/^Local\\Multi3Runner-[0-9a-f]{32}$/);
+      await assert.rejects(requestApprovedWorkerStart(client,offer,tasksRoot),/REQUIRES_RECOVERY_REVIEW/);
+      await assert.rejects(client.start(offer,start.attemptId),/ALREADY_STARTED/);
+      await assert.rejects(client.start(offer,crypto.randomUUID()),/ALREADY_STARTED/);
+      assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_starts').get().n,1);
       assert.throws(()=>service.authorize(grant,fingerprint),/ALREADY_AUTHORIZED/);
       assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,200);
       assert.equal((await rpc('/heartbeat',{nodeId:'unknown',certificateFingerprint:fingerprint})).status,403);

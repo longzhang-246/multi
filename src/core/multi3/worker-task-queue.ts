@@ -33,6 +33,11 @@ export class WorkerTaskQueue {
       status TEXT NOT NULL CHECK(status IN ('QUEUED','DISPATCHED','CANCELLED')),
       created_at INTEGER NOT NULL, dispatched_at INTEGER
     )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_execution_starts (
+      run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),
+      attempt_id TEXT NOT NULL UNIQUE, node_id TEXT NOT NULL, grant_hash TEXT NOT NULL,
+      started_at INTEGER NOT NULL
+    )`);
   }
 
   /** Trusted controller-only entry. There is deliberately no worker HTTP endpoint for enqueue. */
@@ -118,6 +123,30 @@ export class WorkerTaskQueue {
       this.context.db.prepare("UPDATE worker_task_queue SET status='CANCELLED' WHERE run_id=?").run(runId);
       this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',
         action:'WORKER_DISPATCH_CANCELLED',targetType:'TASK_RUN',targetId:runId,result:'OK'});
+    });
+  }
+
+  /** A lost reply is uncertain execution; a second start is denied rather than replayed. */
+  start(nodeId: string, runId: string, attemptId: string, fingerprint: string): {grantHash:string;attemptId:string} {
+    return transaction(this.context.db, () => {
+      this.requireNode(nodeId,fingerprint);
+      if (typeof attemptId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(attemptId)) {
+        throw new Error('WORKER_EXECUTION_ATTEMPT_INVALID');
+      }
+      const row = this.context.db.prepare('SELECT grant_json,grant_hash,status FROM worker_task_queue WHERE run_id=? AND node_id=?')
+        .get(runId,nodeId);
+      if (!row || row.status !== 'DISPATCHED') throw new Error('WORKER_EXECUTION_NOT_DISPATCHED');
+      const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
+      if (row.grant_hash !== sha256(canonicalJson(grant))) throw new Error('WORKER_QUEUED_GRANT_CHANGED');
+      this.authorization.verifyAuthorized(grant,fingerprint,grant.timeoutMs);
+      if (this.context.db.prepare('SELECT 1 FROM worker_execution_starts WHERE run_id=?').get(runId)) {
+        throw new Error('WORKER_EXECUTION_ALREADY_STARTED');
+      }
+      this.context.db.prepare('INSERT INTO worker_execution_starts VALUES (?,?,?,?,?)')
+        .run(runId,attemptId,nodeId,row.grant_hash,Date.now());
+      this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',actorId:nodeId,
+        action:'WORKER_EXECUTION_START_ISSUED',targetType:'TASK_RUN',targetId:runId,afterHash:row.grant_hash,result:'OK'});
+      return {grantHash:row.grant_hash,attemptId};
     });
   }
 
