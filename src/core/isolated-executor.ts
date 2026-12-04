@@ -81,6 +81,7 @@ export class MtlsIsolatedExecutor implements IsolatedExecutor {
         headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
       }, (response) => {
         response.on('error', reject);
+        response.on('aborted', () => reject(new Error('ISOLATED_NODE_RESPONSE_ABORTED')));
         if (response.statusCode !== 200) {
           response.destroy();
           reject(new Error('ISOLATED_NODE_REJECTED_EXECUTION'));
@@ -99,9 +100,9 @@ export class MtlsIsolatedExecutor implements IsolatedExecutor {
         response.on('end', () => {
           try {
             const receipt = JSON.parse(Buffer.concat(chunks).toString('utf8')) as ExecutionReceipt;
-            if (receipt.requestId !== requestId || receipt.runId !== grant.runId ||
+            if (!receipt || typeof receipt !== 'object' || receipt.requestId !== requestId || receipt.runId !== grant.runId ||
                 receipt.fencingToken !== grant.fencingToken || !Number.isSafeInteger(receipt.exitCode) ||
-                (receipt.artifactSha256 !== null && !digest.test(receipt.artifactSha256))) {
+                (receipt.artifactSha256 !== null && (typeof receipt.artifactSha256 !== 'string' || !digest.test(receipt.artifactSha256)))) {
               throw new Error('ISOLATED_NODE_INVALID_RECEIPT');
             }
             resolve(receipt);
