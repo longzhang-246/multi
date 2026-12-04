@@ -32,6 +32,12 @@ export class Multi3Api {
     try {
       const method = req.method.toUpperCase();
       const pathname = req.pathname.replace(/\/+$/, '') || '/';
+      if(method==='POST'&&pathname==='/api/v3/worker-tasks') {
+        if(req.actor?.role!=='BOSS')return {status:403,body:{error:'BOSS_REQUIRED'}};
+        if(!req.body?.grant||!Array.isArray(req.body.files))return {status:400,body:{error:'WORKER_TASK_PACKAGE_REQUIRED'}};
+        this.ctx.workerTasks.enqueue(req.body.grant,req.body.files);
+        return {status:201,body:{queued:true,runId:req.body.grant.runId}};
+      }
       if (method === 'POST' && pathname === '/api/v3/execution-nodes') {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         if (!req.body) return { status: 400, body: { error: 'NODE_CONFIGURATION_REQUIRED' } };

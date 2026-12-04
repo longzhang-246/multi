@@ -31,7 +31,7 @@ export class WorkerDispatchAuthorization {
       );
       approvals.consume(grant.approvalId, {
         targetType: 'WORKER_RUN', targetId: grant.runId,
-        targetHash: grantHash, purpose: 'EXECUTE_ISOLATED_TASK',
+        targetHash: grantHash, purpose: this.purpose(grant),
       }, () => {
         db.prepare('INSERT INTO worker_dispatch_authorizations VALUES (?,?,?,?,?,?)')
           .run(grant.runId, grant.approvalId, grant.nodeId, grantHash, reservation.reservationId, Date.now());
@@ -50,7 +50,7 @@ export class WorkerDispatchAuthorization {
       throw new Error('WORKER_AUTHORIZATION_NOT_FOUND');
     }
     approvals.verify(grant.approvalId, {
-      targetType:'WORKER_RUN', targetId:grant.runId, targetHash:hash, purpose:'EXECUTE_ISOLATED_TASK',
+      targetType:'WORKER_RUN', targetId:grant.runId, targetHash:hash, purpose:this.purpose(grant),
     });
     const reservation = db.prepare('SELECT status FROM budget_reservations WHERE id=?').get(row.reservation_id);
     if (reservation?.status !== 'RESERVED') throw new Error('WORKER_BUDGET_RESERVATION_NOT_ACTIVE');
@@ -59,7 +59,7 @@ export class WorkerDispatchAuthorization {
   verifyPending(grant: AuthorizedExecution, peerFingerprint: string): void {
     this.assertCurrent(grant, peerFingerprint, grant.timeoutMs);
     const row = this.context.approvals.verify(grant.approvalId, {
-      targetType:'WORKER_RUN', targetId:grant.runId, targetHash:sha256(canonicalJson(grant)), purpose:'EXECUTE_ISOLATED_TASK',
+      targetType:'WORKER_RUN', targetId:grant.runId, targetHash:sha256(canonicalJson(grant)), purpose:this.purpose(grant),
     });
     if (row.consumed_at) throw new Error('APPROVAL_CONSUMED');
   }
@@ -68,7 +68,9 @@ export class WorkerDispatchAuthorization {
       const {db, audit, executionNodes} = this.context;
       const node = executionNodes.requireOnline(grant.nodeId);
       if (node.certificateFingerprint !== peerFingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
-      if (!node.capabilities.includes('execution.windows-vm')) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
+      if (grant.operation!==undefined && !['execute','receive-only'].includes(grant.operation)) throw new Error('WORKER_GRANT_INVALID');
+      const copyOnly=grant.operation==='receive-only';
+      if (!node.capabilities.includes(copyOnly?'snapshot.receive':'execution.windows-vm')) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
       if (node.projectId !== grant.projectId) throw new Error('WORKER_NODE_PROJECT_MISMATCH');
       if (!Number.isSafeInteger(grant.timeoutMs) || grant.timeoutMs <= 0 || grant.timeoutMs > 86400000 ||
           !Number.isSafeInteger(grant.budgetCents) || grant.budgetCents < 0 ||
@@ -76,9 +78,12 @@ export class WorkerDispatchAuthorization {
           !['deny', 'approved-only'].includes(grant.network) ||
           !Array.isArray(grant.allowedPaths) || !grant.allowedPaths.length ||
           !grant.allowedPaths.every(value => typeof value === 'string' && value.length > 0) ||
-          typeof grant.executable !== 'string' || !grant.executable ||
+          typeof grant.executable !== 'string' || (!copyOnly && !grant.executable) ||
           !Array.isArray(grant.args) || !grant.args.every(value => typeof value === 'string')) {
         throw new Error('WORKER_GRANT_INVALID');
+      }
+      if(copyOnly && (grant.executable!=='' || grant.args.length!==0 || grant.budgetCents!==0 || grant.network!=='deny')) {
+        throw new Error('WORKER_COPY_ONLY_COMMAND_DENIED');
       }
       const run = db.prepare(`SELECT r.*,t.plan_version_id,t.owner_agent_id,t.status AS task_status,
         v.status AS plan_status,p.project_id,l.fencing_token AS lease_token,l.lease_expires_at,l.owner AS lease_owner,
@@ -101,5 +106,9 @@ export class WorkerDispatchAuthorization {
             .get(grant.projectId, grant.agentId)) {
         throw new Error('WORKER_AGENT_AUTHORIZATION_INVALID');
       }
+  }
+
+  private purpose(grant:AuthorizedExecution):string {
+    return grant.operation==='receive-only' ? 'RECEIVE_PROJECT_COPY' : 'EXECUTE_ISOLATED_TASK';
   }
 }

@@ -71,6 +71,7 @@ export class NodeTaskJournal {
   }
 
   async requestStart(client: WorkerControlClient, signal?: AbortSignal): Promise<{attemptId:string;jobObjectId:string}> {
+    if(this.offer.grant.operation==='receive-only') throw new Error('WORKER_COPY_ONLY_EXECUTION_DENIED');
     this.assertMayStart();
     const attemptId=crypto.randomUUID();
     const jobObjectId='Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-','');

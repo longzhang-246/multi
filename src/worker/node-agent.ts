@@ -62,6 +62,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
           if (offer) {
             const taskRoot=path.join(root,'tasks');fs.mkdirSync(taskRoot,{recursive:true});
             const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
+            await client.acknowledgeSnapshot(offer,signal);
             log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
           }
         }

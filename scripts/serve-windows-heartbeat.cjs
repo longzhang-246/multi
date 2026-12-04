@@ -7,6 +7,7 @@ const {execFileSync}=require('node:child_process');
 const {createMulti3Context}=require('../dist/src/core/multi3/bootstrap');
 const {canonicalJson,sha256}=require('../dist/src/core/multi3/json-hash');
 const {startServer}=require('../dist/src/server');
+const {createWorkerCopyFixture}=require('./create-worker-copy-fixture.cjs');
 
 async function main() {
   const root=path.resolve(process.argv[2]);
@@ -14,7 +15,8 @@ async function main() {
   const source=path.resolve(__dirname,'..');
   const head=execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8',windowsHide:true}).trim();
   if(head!==deployment.sourceHead) throw new Error('DEPLOYMENT_SOURCE_HEAD_CHANGED');
-  if(deployment.scope!=='HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') throw new Error('DEPLOYMENT_SCOPE_INVALID');
+  const copyOnly=deployment.scope==='PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN';
+  if(!copyOnly&&deployment.scope!=='HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') throw new Error('DEPLOYMENT_SCOPE_INVALID');
   const lock=path.join(root,'controller.lock');
   const lockFile=fs.openSync(lock,'wx');
   fs.writeFileSync(lockFile,JSON.stringify({pid:process.pid,startedAt:new Date().toISOString(),sourceHead:head}));
@@ -33,13 +35,15 @@ async function main() {
   };
   const expiresAt=Date.now()+45*60*1000;
   const context=createMulti3Context(path.join(dataDir,'multi3.db'),path.join(dataDir,'multi3.audit.anchor.json'));
+  let copyFixture;
   try {
     // This operator key is delegated only for this requested heartbeat deployment. It grants no task or examination status.
     const keys=crypto.generateKeyPairSync('ed25519');
     context.plans.createBoss('stage9-delegated-heartbeat-operator',keys.publicKey.export({type:'spki',format:'pem'}).toString());
     context.plans.createSession('stage9-deployment-session','stage9-delegated-heartbeat-operator',expiresAt);
-    const hash=context.executionNodes.register({id:deployment.nodeId,endpoint:'https://'+deployment.host+':9443',
-      certificateFingerprint:deployment.nodeFingerprint,capabilities:['heartbeat'],
+    const hash=context.executionNodes.register({id:deployment.nodeId,endpoint:'https://'+deployment.host+':'+deployment.port,
+      certificateFingerprint:deployment.nodeFingerprint,capabilities:copyOnly?['heartbeat','snapshot.receive']:['heartbeat'],
+      ...(copyOnly?{projectId:deployment.projectId}:{}),
       workerPackageSha256:deployment.manifestSha256,
       isolationEvidenceSha256:sha256(deployment.scope)});
     const approval={approvalId:crypto.randomUUID(),bossId:'stage9-delegated-heartbeat-operator',
@@ -48,7 +52,17 @@ async function main() {
       issuedAt:Date.now(),expiresAt};
     context.approvals.create({...approval,signature:crypto.sign(null,Buffer.from(canonicalJson(approval)),keys.privateKey).toString('base64')});
     context.executionNodes.approve(deployment.nodeId,approval.approvalId);
-    log('HEARTBEAT_ENROLLMENT_ONLY',{nodeId:deployment.nodeId,capabilities:['heartbeat'],taskExecutionEnabled:false,
+    if(copyOnly) {
+      const approve=(targetType,targetId,targetHash,purpose,approvalId=crypto.randomUUID())=>{
+        const signed={approvalId,bossId:'stage9-delegated-heartbeat-operator',sessionId:'stage9-deployment-session',
+          targetType,targetId,targetHash,purpose,decision:'APPROVED',nonce:crypto.randomUUID(),issuedAt:Date.now(),expiresAt};
+        context.approvals.create({...signed,signature:crypto.sign(null,Buffer.from(canonicalJson(signed)),keys.privateKey).toString('base64')});
+        return approvalId;
+      };
+      copyFixture=createWorkerCopyFixture(context,root,deployment,approve,expiresAt);
+    }
+    log(copyOnly?'PROJECT_COPY_ONLY_ENROLLMENT':'HEARTBEAT_ENROLLMENT_ONLY',{nodeId:deployment.nodeId,
+      capabilities:copyOnly?['heartbeat','snapshot.receive']:['heartbeat'],taskExecutionEnabled:false,
       isolation:'UNPROVEN',activationBasis:deployment.activationBasis,expiresAt});
   } finally {context.db.close();}
   // This local deployment does not start or configure any Provider or gateway.
@@ -60,6 +74,13 @@ async function main() {
   let stopping=false;
   let revokeTimer;
   let revocationScheduled=false;
+  let copyEnqueued=false,copyAcknowledged=false;
+  const revoke=async()=>{
+    const result=await fetch(server.url+'/api/v3/execution-nodes/'+encodeURIComponent(deployment.nodeId)+'/revoke',{
+      method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
+    if(result.status!==200)throw new Error('NODE_REVOKE_HTTP_'+result.status);
+    log('GUEST_NODE_REVOKED_FOR_TEST');
+  };
   const stop=async(reason)=>{
     if(stopping)return;stopping=true;
     clearTimeout(timer);
@@ -83,16 +104,27 @@ async function main() {
   server.workerControl.on('request',(request,response)=>{
     response.once('finish',()=>{
       log('NODE_REQUEST',{route:request.url,status:response.statusCode,remoteAddress:request.socket.remoteAddress});
+      if(copyFixture&&!copyEnqueued&&request.url==='/heartbeat'&&response.statusCode===200&&request.socket.remoteAddress!==deployment.host) {
+        copyEnqueued=true;
+        fetch(server.url+'/api/v3/worker-tasks',{method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},
+          body:JSON.stringify({grant:copyFixture.grant,files:copyFixture.files}),signal:AbortSignal.timeout(10000)})
+          .then(response=>{if(response.status!==201)throw new Error('COPY_QUEUE_HTTP_'+response.status);log('COPY_ONLY_TASK_QUEUED',{runId:copyFixture.grant.runId});})
+          .catch(error=>log('COPY_ONLY_QUEUE_FAILED',{error:error.message}));
+      }
+      if(copyFixture&&!copyAcknowledged&&request.url==='/snapshot-received'&&response.statusCode===200) {
+        copyAcknowledged=true;
+        const originalUnchanged=copyFixture.verifyOriginal();
+        log('COPY_ONLY_RECEIPT_RECEIVED',{runId:copyFixture.grant.runId,originalFixtureUnchanged:originalUnchanged,
+          scope:'Transport mechanism only; not real AI software development or OS isolation acceptance'});
+        if(process.argv.includes('--verify-project-copy'))revoke().catch(error=>log('COPY_ONLY_REVOKE_FAILED',{error:error.message}));
+      }
       if(process.argv.includes('--verify-revocation') && !revocationScheduled && request.url==='/heartbeat' &&
           response.statusCode===200 && request.socket.remoteAddress!==deployment.host) {
         revocationScheduled=true;
         log('GUEST_REVOCATION_TEST_SCHEDULED',{delayMs:10000});
         revokeTimer=setTimeout(async()=>{
           try {
-            const result=await fetch(server.url+'/api/v3/execution-nodes/'+encodeURIComponent(deployment.nodeId)+'/revoke',{
-              method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
-            if(result.status!==200)throw new Error('NODE_REVOKE_HTTP_'+result.status);
-            log('GUEST_NODE_REVOKED_FOR_TEST');
+            await revoke();
           }catch(error){log('GUEST_REVOCATION_TEST_FAILED',{error:error.message});}
         },10000);
       }

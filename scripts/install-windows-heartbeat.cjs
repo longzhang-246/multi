@@ -20,7 +20,8 @@ async function main() {
     {encoding:'utf8',windowsHide:true,shell:false}));
   if(system.Manufacturer!=='Microsoft Corporation'||system.Model!=='Virtual Machine') throw new Error('HYPERV_GUEST_REQUIRED');
   const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'package-manifest.json'),'utf8'));
-  if(manifest.scope!=='HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') throw new Error('PACKAGE_SCOPE_INVALID');
+  if(!['HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
+    'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN'].includes(manifest.scope)) throw new Error('PACKAGE_SCOPE_INVALID');
   if(!/^[a-zA-Z0-9._-]{1,80}$/.test(manifest.nodeId)) throw new Error('NODE_ID_INVALID');
   const seen=new Set();
   for(const file of manifest.files) {
@@ -52,7 +53,7 @@ async function main() {
     }
     fs.copyFileSync(path.join(__dirname,'package-manifest.json'),path.join(root,'package-manifest.json'),fs.constants.COPYFILE_EXCL);
   }
-  console.log('Installed dedicated heartbeat node. No project tasks or arbitrary commands are enabled.');
+  console.log('Installed node. Arbitrary command execution is disabled. Approved copy-only tasks may be received.');
   console.log('Node logs: '+path.join(process.env.LOCALAPPDATA,'MultiWorker-Node',manifest.nodeId));
   const {observeNodeAgent}=require(path.join(root,'app/worker/observed-agent.js'));
   const receipt=await observeNodeAgent(path.join(root,'node-configuration.json'));

@@ -27,7 +27,7 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       const fingerprint = socket.getPeerCertificate().fingerprint256;
       if (!socket.authorized || !fingerprint) return reply(401, {error: 'WORKER_CERTIFICATE_REQUIRED'});
       if (request.method !== 'POST') return reply(405, {error: 'METHOD_NOT_ALLOWED'});
-      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk', '/start', '/node-exit'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
+      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk', '/snapshot-received', '/start', '/node-exit'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
       let size = 0;
       const chunks: Buffer[] = [];
       for await (const chunk of request) {
@@ -50,10 +50,11 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
         context.executionNodes.heartbeat(body.nodeId, fingerprint);
         return reply(200, {ok: true});
       }
-      if (request.url === '/claim' || request.url === '/snapshot-chunk' || request.url === '/start') {
+      if (request.url === '/claim' || request.url === '/snapshot-chunk' || request.url === '/start' || request.url==='/snapshot-received') {
         if (typeof body.nodeId !== 'string') return reply(400, {error:'NODE_ID_REQUIRED'});
         if (request.url === '/claim') return reply(200, {offer:context.workerTasks.claim(body.nodeId,fingerprint)});
         if (typeof body.runId !== 'string') return reply(400, {error:'RUN_ID_REQUIRED'});
+        if(request.url==='/snapshot-received')return reply(200,context.workerTasks.acknowledge(body.nodeId,body.runId,body.grantHash,body.snapshotSha256,fingerprint));
         if (request.url === '/start') return reply(200,context.workerTasks.start(body.nodeId,body.runId,body.attemptId,fingerprint));
         return reply(200, context.workerTasks.chunk(body.nodeId,body.runId,body.index,fingerprint));
       }

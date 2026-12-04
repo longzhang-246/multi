@@ -38,6 +38,10 @@ export class WorkerTaskQueue {
       attempt_id TEXT NOT NULL UNIQUE, node_id TEXT NOT NULL, grant_hash TEXT NOT NULL,
       started_at INTEGER NOT NULL
     )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_snapshot_receipts (
+      run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),node_id TEXT NOT NULL,
+      receipt_json TEXT NOT NULL,receipt_sha256 TEXT NOT NULL,received_at INTEGER NOT NULL
+    )`);
   }
 
   /** Trusted controller-only entry. There is deliberately no worker HTTP endpoint for enqueue. */
@@ -126,6 +130,32 @@ export class WorkerTaskQueue {
     });
   }
 
+  acknowledge(nodeId:string,runId:string,grantHash:string,snapshotSha256:string,fingerprint:string):{receiptSha256:string} {
+    return transaction(this.context.db,()=>{
+      this.requireNode(nodeId,fingerprint);
+      const row=this.context.db.prepare('SELECT grant_json,grant_hash,status FROM worker_task_queue WHERE run_id=? AND node_id=?')
+        .get(runId,nodeId);
+      if(!row||row.status!=='DISPATCHED')throw new Error('WORKER_TRANSFER_NOT_AUTHORIZED');
+      const grant=JSON.parse(row.grant_json) as AuthorizedExecution;
+      if(row.grant_hash!==sha256(canonicalJson(grant))||grantHash!==row.grant_hash||snapshotSha256!==grant.snapshotSha256) {
+        throw new Error('WORKER_SNAPSHOT_RECEIPT_MISMATCH');
+      }
+      this.authorization.verifyAuthorized(grant,fingerprint);
+      const receipt=canonicalJson({projectId:grant.projectId,taskId:grant.taskId,runId,nodeId,grantHash,snapshotSha256});
+      const receiptSha256=sha256(receipt);
+      const existing=this.context.db.prepare('SELECT receipt_sha256 FROM worker_snapshot_receipts WHERE run_id=?').get(runId);
+      if(existing) {
+        if(existing.receipt_sha256!==receiptSha256)throw new Error('WORKER_SNAPSHOT_RECEIPT_MISMATCH');
+        return {receiptSha256};
+      }
+      this.context.db.prepare('INSERT INTO worker_snapshot_receipts VALUES (?,?,?,?,?)')
+        .run(runId,nodeId,receipt,receiptSha256,Date.now());
+      this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',actorId:nodeId,
+        action:'WORKER_PROJECT_COPY_RECEIVED',targetType:'TASK_RUN',targetId:runId,afterHash:snapshotSha256,result:'OK'});
+      return {receiptSha256};
+    });
+  }
+
   /** A lost reply is uncertain execution; a second start is denied rather than replayed. */
   start(nodeId: string, runId: string, attemptId: string, fingerprint: string): {grantHash:string;attemptId:string} {
     return transaction(this.context.db, () => {
@@ -137,6 +167,7 @@ export class WorkerTaskQueue {
         .get(runId,nodeId);
       if (!row || row.status !== 'DISPATCHED') throw new Error('WORKER_EXECUTION_NOT_DISPATCHED');
       const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
+      if (grant.operation==='receive-only') throw new Error('WORKER_COPY_ONLY_EXECUTION_DENIED');
       if (row.grant_hash !== sha256(canonicalJson(grant))) throw new Error('WORKER_QUEUED_GRANT_CHANGED');
       this.authorization.verifyAuthorized(grant,fingerprint,grant.timeoutMs);
       if (this.context.db.prepare('SELECT 1 FROM worker_execution_starts WHERE run_id=?').get(runId)) {
@@ -153,6 +184,8 @@ export class WorkerTaskQueue {
   private requireNode(nodeId: string, fingerprint: string): void {
     const node = this.context.executionNodes.requireOnline(nodeId);
     if (node.certificateFingerprint !== fingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
-    if (!node.capabilities.includes('execution.windows-vm') || !node.projectId) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
+    if (!node.capabilities.some(capability=>['execution.windows-vm','snapshot.receive'].includes(capability)) || !node.projectId) {
+      throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
+    }
   }
 }

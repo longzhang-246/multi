@@ -3,6 +3,7 @@ import { request } from 'node:https';
 import { randomUUID } from 'node:crypto';
 
 export interface AuthorizedExecution {
+  operation?: 'execute' | 'receive-only';
   projectId: string;
   taskId: string;
   runId: string;
@@ -49,7 +50,7 @@ export class MtlsIsolatedExecutor implements IsolatedExecutor {
   async execute(grant: AuthorizedExecution, signal?: AbortSignal): Promise<ExecutionReceipt> {
     const { node } = this;
     const digest = /^[0-9a-f]{64}$/;
-    if (node.endpoint.protocol !== 'https:' || node.endpoint.username || node.endpoint.password ||
+    if (grant.operation === 'receive-only' || node.endpoint.protocol !== 'https:' || node.endpoint.username || node.endpoint.password ||
         !/^([A-F0-9]{2}:){31}[A-F0-9]{2}$/.test(node.fingerprint256) ||
         !digest.test(node.isolationEvidenceSha256) || !node.clientCert || !node.clientKey || !node.ca ||
         grant.nodeId !== node.id || !grant.projectId || !grant.taskId || !grant.runId ||

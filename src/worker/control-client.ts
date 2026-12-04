@@ -72,6 +72,15 @@ export class WorkerControlClient {
     return offer;
   }
 
+  async acknowledgeSnapshot(offer:WorkerTaskOffer,signal?:AbortSignal):Promise<string> {
+    this.validateOffer(offer,offer?.grant?.nodeId);
+    const {projectId,taskId,runId,nodeId,snapshotSha256}=offer.grant;
+    const receipt={projectId,taskId,runId,nodeId,grantHash:offer.grantHash,snapshotSha256};
+    const reply=await this.send('/snapshot-received',receipt,signal);
+    if(reply?.receiptSha256!==sha256(canonicalJson(receipt)))throw new WorkerControlError('WORKER_SNAPSHOT_RECEIPT_HASH_MISMATCH');
+    return reply.receiptSha256;
+  }
+
   private validateOffer(offer: WorkerTaskOffer, nodeId: string): void {
     if (!offer?.grant || offer.grant.nodeId !== nodeId || offer.grantHash !== sha256(canonicalJson(offer.grant)) ||
         !/^[0-9a-f]{64}$/.test(offer.transferSha256) || !Number.isSafeInteger(offer.totalBytes) ||

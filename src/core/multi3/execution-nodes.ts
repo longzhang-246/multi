@@ -40,7 +40,7 @@ export class ExecutionNodeRegistry {
         !input.capabilities.every(value => typeof value === 'string' && value.length > 0)) {
       throw new Error('EXECUTION_NODE_CONFIGURATION_INVALID');
     }
-    if (input.capabilities.includes('execution.windows-vm') &&
+    if (input.capabilities.some(capability=>['execution.windows-vm','snapshot.receive'].includes(capability)) &&
         (typeof input.projectId !== 'string' || !input.projectId)) {
       throw new Error('EXECUTION_NODE_PROJECT_REQUIRED');
     }

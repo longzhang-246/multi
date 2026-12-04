@@ -6,8 +6,9 @@ const crypto = require('node:crypto');
 const net = require('node:net');
 const {execFileSync} = require('node:child_process');
 
-function prepare(destination, host) {
+function prepare(destination, host, copyOnly=false, port=9443) {
   if (process.platform !== 'win32' || net.isIP(host) !== 4) throw new Error('WINDOWS_IPV4_REQUIRED');
+  if(!Number.isInteger(port)||port<1024||port>65535)throw new Error('DEPLOYMENT_PORT_INVALID');
   const root = path.resolve(destination);
   if (fs.existsSync(root)) throw new Error('DEPLOYMENT_DESTINATION_EXISTS');
   const source = path.resolve(__dirname,'..');
@@ -62,16 +63,17 @@ function prepare(destination, host) {
   }
   const controllerCert=fs.readFileSync(path.join(pki,'controller.pem'),'utf8');
   const nodeCert=fs.readFileSync(path.join(pki,'node.pem'),'utf8');
-  const configuration={nodeId,controllerUrl:'https://'+host+':9443',
+  const configuration={nodeId,controllerUrl:'https://'+host+':'+port,
     controllerFingerprint:new crypto.X509Certificate(controllerCert).fingerprint256,
     certificateFile:'node.pem',privateKeyFile:'node.key',caFile:'ca.pem'};
+  if(copyOnly)configuration.receiveTasks=true;
   fs.writeFileSync(path.join(media,'node-configuration.json'),JSON.stringify(configuration,null,2),{flag:'wx'});
   fs.writeFileSync(path.join(media,'Start-Worker-Node.cmd'),[
     '@echo off','"%ProgramFiles%\\nodejs\\node.exe" "%~dp0install-windows-heartbeat.cjs"',
     'echo Node exit code: %ERRORLEVEL%','pause','',
   ].join('\r\n'),{flag:'wx'});
   const head=execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8',windowsHide:true}).trim();
-  const manifest={sourceHead:head,nodeId,scope:'HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
+  const manifest={sourceHead:head,nodeId,scope:copyOnly?'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':'HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
     files:[]};
   function scan(directory,relative='') {
     for(const entry of fs.readdirSync(directory,{withFileTypes:true})) {
@@ -82,14 +84,17 @@ function prepare(destination, host) {
   }
   scan(media);
   fs.writeFileSync(path.join(media,'package-manifest.json'),JSON.stringify(manifest,null,2),{flag:'wx'});
-  const metadata={sourceHead:head,nodeId,host,port:9443,preparedAt:new Date().toISOString(),
+  const metadata={sourceHead:head,nodeId,host,port,preparedAt:new Date().toISOString(),
+    ...(copyOnly?{projectId:'transport-'+crypto.randomUUID()}:{}),
     nodeFingerprint:new crypto.X509Certificate(nodeCert).fingerprint256,
-    scope:manifest.scope,activationBasis:'User Stage9 deployment instruction; heartbeat only. Not independent acceptance.',
+    scope:manifest.scope,activationBasis:copyOnly?'User Stage9 approved project-copy transport test; no code execution or real AI acceptance.':'User Stage9 deployment instruction; heartbeat only. Not independent acceptance.',
     manifestSha256:crypto.createHash('sha256').update(JSON.stringify(manifest,null,2)).digest('hex')};
   fs.writeFileSync(path.join(root,'deployment.json'),JSON.stringify(metadata,null,2),{flag:'wx'});
   console.log(JSON.stringify({root,media,...metadata},null,2));
 }
 if(require.main===module) {
-  try {prepare(process.argv[2],process.argv[3]);} catch(error) {console.error(error.message);process.exitCode=1;}
+  try {const portArg=process.argv.find(arg=>arg.startsWith('--port='));
+    prepare(process.argv[2],process.argv[3],process.argv.includes('--copy-only'),portArg?Number(portArg.slice(7)):9443);
+  } catch(error) {console.error(error.message);process.exitCode=1;}
 }
 module.exports={prepare};
