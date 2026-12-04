@@ -13,6 +13,9 @@ import { AuthorizedExecution } from '../src/core/isolated-executor';
 import https from 'node:https';
 import { createWorkerControlServer } from '../src/core/multi3/worker-control-server';
 import { WorkerControlClient } from '../src/worker/control-client';
+import { receiveWorkerSnapshot } from '../src/worker/snapshot-transfer';
+import { WorkerTaskQueue } from '../src/core/multi3/worker-task-queue';
+import { receiveApprovedWorkerTask } from '../src/worker/task-receiver';
 
 test('worker dispatch binds the live run, certificate, signed approval and one-time budget reservation', async () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'m3-worker-auth-'));
@@ -55,9 +58,12 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
     ctx.scheduler.refreshReady(plan.planVersionId);
     const taskId=ctx.db.prepare('SELECT id FROM plan_tasks WHERE plan_version_id=?').get(plan.planVersionId).id;
     const claimed=ctx.scheduler.claim(taskId,'node','worker-fixture',600000);
+    const content=Buffer.from('Real project copy \u4e2d\u6587\n'.repeat(1500));
+    const files=[{path:'src/main.txt',size:content.length,sha256:sha256(content),base64:content.toString('base64')}];
+    const snapshotHash=sha256(canonicalJson(files.map(({path,size,sha256})=>({path,size,sha256}))));
     const grant:AuthorizedExecution={projectId:'project',taskId,runId:claimed.runId,agentId:'agent',
       planVersion:plan.planVersionId,approvalId:'execute',nodeId:'node',fencingToken:String(claimed.fencingToken),
-      snapshotSha256:'b'.repeat(64),allowedPaths:['src/**'],network:'deny',budgetCents:0,timeoutMs:1000,
+      snapshotSha256:snapshotHash,allowedPaths:['src/**'],network:'deny',budgetCents:0,timeoutMs:1000,
       executable:'node',args:['--test']};
     const service=new WorkerDispatchAuthorization(ctx);
     const heartbeatHash=ctx.executionNodes.register({id:'heartbeat-only',endpoint:'https://heartbeat.invalid',
@@ -73,6 +79,11 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
     assert.throws(()=>service.authorize(grant,fingerprint),/APPROVAL_NOT_FOUND/);
     assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
     approval('execute','WORKER_RUN',grant.runId,sha256(canonicalJson(grant)),'EXECUTE_ISOLATED_TASK');
+    assert.throws(()=>ctx.workerTasks.enqueue(grant,[{...files[0],base64:'AAAA'}]),/HASH_MISMATCH/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_task_queue').get().n,0);
+    ctx.workerTasks.enqueue(grant,files);
+    assert.throws(()=>ctx.workerTasks.enqueue(grant,files),/UNIQUE/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
     assert.throws(()=>service.authorize({...grant,args:['--eval','unsafe']},fingerprint),/BINDING_MISMATCH/);
     assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
     const control=createWorkerControlServer(ctx,{cert,key,ca:cert});
@@ -95,7 +106,44 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
         certificateFingerprint:fingerprint,cert,key,ca:cert,
       });
       await client.heartbeat('node');
-      assert.equal(await client.authorize(grant),sha256(canonicalJson(grant)));
+      const offer=await client.claim('node');
+      assert.ok(offer);
+      assert.equal(offer.grantHash,sha256(canonicalJson(grant)));
+      assert.ok(offer.totalChunks>1);
+      assert.deepEqual(await client.claim('node'),offer,'lost response must redeliver the same immutable task, not consume another approval');
+      const resumed=new WorkerTaskQueue(ctx);
+      assert.deepEqual(resumed.claim('node',fingerprint),offer,'queue survives service reconstruction');
+      assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,1);
+      assert.throws(()=>resumed.chunk('node',grant.runId,-1,fingerprint),/INDEX_INVALID/);
+      assert.throws(()=>resumed.chunk('heartbeat-only',grant.runId,0,fingerprint),/CAPABILITY_REQUIRED/);
+      assert.throws(()=>resumed.chunk('node',grant.runId,0,'wrong'),/IDENTITY_MISMATCH/);
+      ctx.db.prepare('UPDATE task_leases SET fencing_token=fencing_token+1 WHERE task_id=?').run(taskId);
+      await assert.rejects(client.receiveSnapshot(offer),/RUN_BINDING_INVALID/);
+      ctx.db.prepare('UPDATE task_leases SET fencing_token=fencing_token-1 WHERE task_id=?').run(taskId);
+      ctx.db.prepare("UPDATE task_leases SET owner='other-node' WHERE task_id=?").run(taskId);
+      await assert.rejects(client.receiveSnapshot(offer),/RUN_BINDING_INVALID/);
+      ctx.db.prepare("UPDATE task_leases SET owner='node' WHERE task_id=?").run(taskId);
+      const payload=ctx.db.prepare('SELECT payload FROM worker_task_queue WHERE run_id=?').get(grant.runId).payload;
+      const tampered=Buffer.from(payload);tampered[0]^=1;
+      ctx.db.prepare('UPDATE worker_task_queue SET payload=? WHERE run_id=?').run(tampered,grant.runId);
+      await assert.rejects(client.receiveSnapshot(offer),/TRANSFER_HASH_MISMATCH/);
+      ctx.db.prepare('UPDATE worker_task_queue SET payload=? WHERE run_id=?').run(payload,grant.runId);
+      const transferred=await client.receiveSnapshot(offer);
+      assert.deepEqual(transferred,files);
+      const receive=path.join(folder,'receive');fs.mkdirSync(receive);
+      const copied=receiveWorkerSnapshot(receive,transferred,grant.snapshotSha256);
+      assert.deepEqual(fs.readFileSync(path.join(copied.directory,'src/main.txt')),content);
+      assert.equal(fs.existsSync(path.join(folder,'src/main.txt')),false,'the source directory is never overwritten');
+      const tasksRoot=path.join(folder,'node-tasks');fs.mkdirSync(tasksRoot);
+      const taskCopy=await receiveApprovedWorkerTask(client,offer,tasksRoot);
+      assert.equal(taskCopy.reused,false);
+      assert.deepEqual(fs.readFileSync(path.join(taskCopy.directory,'src/main.txt')),content);
+      const repeatedCopy=await receiveApprovedWorkerTask(client,offer,tasksRoot);
+      assert.equal(repeatedCopy.reused,true);
+      assert.equal(repeatedCopy.directory,taskCopy.directory);
+      fs.writeFileSync(path.join(taskCopy.directory,'unexpected.txt'),'unapproved');
+      await assert.rejects(receiveApprovedWorkerTask(client,offer,tasksRoot),/COPY_CHANGED/);
+      assert.equal(fs.readFileSync(path.join(taskCopy.directory,'unexpected.txt'),'utf8'),'unapproved');
       assert.throws(()=>service.authorize(grant,fingerprint),/ALREADY_AUTHORIZED/);
       assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,200);
       assert.equal((await rpc('/heartbeat',{nodeId:'unknown',certificateFingerprint:fingerprint})).status,403);
@@ -104,6 +152,10 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       assert.equal(repeated.status,403);
       assert.match(repeated.body.error,/ALREADY_AUTHORIZED/);
       await assert.rejects(client.authorize(grant),/ALREADY_AUTHORIZED/);
+      ctx.workerTasks.cancel(grant.runId);
+      await assert.rejects(client.receiveSnapshot(offer),/TRANSFER_NOT_AUTHORIZED/);
+      await assert.rejects(receiveApprovedWorkerTask(client,offer,tasksRoot),/TRANSFER_NOT_AUTHORIZED/);
+      assert.equal(await client.claim('node'),null);
       ctx.executionNodes.revoke('node');
       assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,403);
       await assert.rejects(client.heartbeat('node'),/AUTHENTICATION_DENIED/);

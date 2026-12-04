@@ -4,6 +4,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WorkerControlClient, WorkerControlError } from './control-client';
+import { receiveApprovedWorkerTask } from './task-receiver';
 
 interface NodeAgentConfiguration {
   nodeId: string;
@@ -12,6 +13,7 @@ interface NodeAgentConfiguration {
   certificateFile: string;
   privateKeyFile: string;
   caFile: string;
+  receiveTasks?: boolean;
 }
 
 export async function runNodeAgent(configurationFile: string, signal: AbortSignal): Promise<void> {
@@ -44,7 +46,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
   const logPath = path.join(root,session+'.jsonl');
   const log = (state: string, detail?: string) => {
     const entry = {at:new Date().toISOString(),session,nodeId:configuration.nodeId,state,detail,
-      supportedOperations:['heartbeat'],taskExecutionEnabled:false};
+      supportedOperations:configuration.receiveTasks===true ? ['heartbeat','receive-approved-copy'] : ['heartbeat'],taskExecutionEnabled:false};
     fs.appendFileSync(logPath,JSON.stringify(entry)+'\n');
     console.log(JSON.stringify(entry));
   };
@@ -56,6 +58,14 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
         await client.heartbeat(configuration.nodeId,signal);
         failures=0;
         log('ONLINE_IDLE');
+        if (configuration.receiveTasks === true) {
+          const offer=await client.claim(configuration.nodeId,signal);
+          if (offer) {
+            const taskRoot=path.join(root,'tasks');fs.mkdirSync(taskRoot,{recursive:true});
+            const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
+            log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
+          }
+        }
       } catch (error) {
         if (signal.aborted) break;
         if (error instanceof WorkerControlError && error.status === 403) {

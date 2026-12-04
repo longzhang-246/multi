@@ -2,6 +2,7 @@ import https from 'node:https';
 import { TLSSocket } from 'node:tls';
 import type { Multi3Context } from './bootstrap';
 import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
+import { canonicalJson, sha256 } from './json-hash';
 
 export interface WorkerControlTls {
   cert: string;
@@ -26,7 +27,7 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       const fingerprint = socket.getPeerCertificate().fingerprint256;
       if (!socket.authorized || !fingerprint) return reply(401, {error: 'WORKER_CERTIFICATE_REQUIRED'});
       if (request.method !== 'POST') return reply(405, {error: 'METHOD_NOT_ALLOWED'});
-      if (!['/heartbeat', '/authorize'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
+      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
       let size = 0;
       const chunks: Buffer[] = [];
       for await (const chunk of request) {
@@ -45,7 +46,19 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
         context.executionNodes.heartbeat(body.nodeId, fingerprint);
         return reply(200, {ok: true});
       }
+      if (request.url === '/claim' || request.url === '/snapshot-chunk') {
+        if (typeof body.nodeId !== 'string') return reply(400, {error:'NODE_ID_REQUIRED'});
+        if (request.url === '/claim') return reply(200, {offer:context.workerTasks.claim(body.nodeId,fingerprint)});
+        if (typeof body.runId !== 'string') return reply(400, {error:'RUN_ID_REQUIRED'});
+        return reply(200, context.workerTasks.chunk(body.nodeId,body.runId,body.index,fingerprint));
+      }
       if (!body.grant || typeof body.grant !== 'object') return reply(400, {error: 'WORKER_GRANT_REQUIRED'});
+      if (request.url === '/check') {
+        dispatch.verifyAuthorized(body.grant,fingerprint);
+        const queued=context.db.prepare('SELECT status FROM worker_task_queue WHERE run_id=?').get(body.grant.runId);
+        if (queued?.status === 'CANCELLED') throw new Error('WORKER_TRANSFER_NOT_AUTHORIZED');
+        return reply(200,{grantHash:sha256(canonicalJson(body.grant))});
+      }
       return reply(200, dispatch.authorize(body.grant, fingerprint));
     } catch (error) {
       reply(error instanceof SyntaxError ? 400 : 403, {error: (error as Error).message});

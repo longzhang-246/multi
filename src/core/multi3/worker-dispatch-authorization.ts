@@ -19,42 +19,9 @@ export class WorkerDispatchAuthorization {
   }
 
   authorize(grant: AuthorizedExecution, peerFingerprint: string): { grantHash: string } {
-    const { db, audit, approvals, executionNodes } = this.context;
+    const { db, audit, approvals } = this.context;
     return transaction(db, () => {
-      const node = executionNodes.requireOnline(grant.nodeId);
-      if (node.certificateFingerprint !== peerFingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
-      if (!node.capabilities.includes('execution.windows-vm')) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
-      if (node.projectId !== grant.projectId) throw new Error('WORKER_NODE_PROJECT_MISMATCH');
-      if (!Number.isSafeInteger(grant.timeoutMs) || grant.timeoutMs <= 0 ||
-          !Number.isSafeInteger(grant.budgetCents) || grant.budgetCents < 0 ||
-          !/^[0-9a-f]{64}$/.test(grant.snapshotSha256) ||
-          !['deny', 'approved-only'].includes(grant.network) ||
-          !Array.isArray(grant.allowedPaths) || !grant.allowedPaths.length ||
-          !grant.allowedPaths.every(value => typeof value === 'string' && value.length > 0) ||
-          typeof grant.executable !== 'string' || !grant.executable ||
-          !Array.isArray(grant.args) || !grant.args.every(value => typeof value === 'string')) {
-        throw new Error('WORKER_GRANT_INVALID');
-      }
-      const run = db.prepare(`SELECT r.*,t.plan_version_id,t.owner_agent_id,t.status AS task_status,
-        v.status AS plan_status,p.project_id,l.fencing_token AS lease_token,l.lease_expires_at,
-        c.credential_id FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id
-        JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id
-        JOIN task_leases l ON l.task_id=t.id JOIN task_run_credentials c ON c.task_run_id=r.id
-        WHERE r.id=? AND r.task_id=?`).get(grant.runId, grant.taskId);
-      if (!run || run.project_id !== grant.projectId || run.plan_version_id !== grant.planVersion ||
-          run.developer_agent_id !== grant.agentId || run.owner_agent_id !== grant.agentId ||
-          run.status !== 'RUNNING' || run.task_status !== 'RUNNING' || run.plan_status !== 'ACTIVE' ||
-          String(run.fencing_token) !== grant.fencingToken || run.lease_token !== run.fencing_token ||
-          run.lease_expires_at <= Date.now() + grant.timeoutMs) {
-        throw new Error('WORKER_RUN_BINDING_INVALID');
-      }
-      const credential = new AgentProfileService(db, audit).activeCredential(grant.agentId);
-      if (!credential || credential.credentialId !== run.credential_id ||
-          !ROLE_PERMISSIONS[credential.role]?.includes('task.execute') ||
-          !db.prepare('SELECT 1 FROM project_agents WHERE project_id=? AND agent_id=?')
-            .get(grant.projectId, grant.agentId)) {
-        throw new Error('WORKER_AGENT_AUTHORIZATION_INVALID');
-      }
+      this.assertCurrent(grant, peerFingerprint, grant.timeoutMs);
       if (db.prepare('SELECT 1 FROM worker_dispatch_authorizations WHERE run_id=?').get(grant.runId)) {
         throw new Error('WORKER_RUN_ALREADY_AUTHORIZED');
       }
@@ -71,5 +38,68 @@ export class WorkerDispatchAuthorization {
       });
       return { grantHash };
     });
+  }
+
+  /** Recheck an existing authorization without consuming it again or reserving a second budget. */
+  verifyAuthorized(grant: AuthorizedExecution, peerFingerprint: string): void {
+    const {db, approvals} = this.context;
+    this.assertCurrent(grant, peerFingerprint, 0);
+    const hash = sha256(canonicalJson(grant));
+    const row = db.prepare('SELECT * FROM worker_dispatch_authorizations WHERE run_id=?').get(grant.runId);
+    if (!row || row.node_id !== grant.nodeId || row.approval_id !== grant.approvalId || row.grant_hash !== hash) {
+      throw new Error('WORKER_AUTHORIZATION_NOT_FOUND');
+    }
+    approvals.verify(grant.approvalId, {
+      targetType:'WORKER_RUN', targetId:grant.runId, targetHash:hash, purpose:'EXECUTE_ISOLATED_TASK',
+    });
+    const reservation = db.prepare('SELECT status FROM budget_reservations WHERE id=?').get(row.reservation_id);
+    if (reservation?.status !== 'RESERVED') throw new Error('WORKER_BUDGET_RESERVATION_NOT_ACTIVE');
+  }
+
+  verifyPending(grant: AuthorizedExecution, peerFingerprint: string): void {
+    this.assertCurrent(grant, peerFingerprint, grant.timeoutMs);
+    const row = this.context.approvals.verify(grant.approvalId, {
+      targetType:'WORKER_RUN', targetId:grant.runId, targetHash:sha256(canonicalJson(grant)), purpose:'EXECUTE_ISOLATED_TASK',
+    });
+    if (row.consumed_at) throw new Error('APPROVAL_CONSUMED');
+  }
+
+  private assertCurrent(grant: AuthorizedExecution, peerFingerprint: string, remainingMs: number): void {
+      const {db, audit, executionNodes} = this.context;
+      const node = executionNodes.requireOnline(grant.nodeId);
+      if (node.certificateFingerprint !== peerFingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
+      if (!node.capabilities.includes('execution.windows-vm')) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
+      if (node.projectId !== grant.projectId) throw new Error('WORKER_NODE_PROJECT_MISMATCH');
+      if (!Number.isSafeInteger(grant.timeoutMs) || grant.timeoutMs <= 0 || grant.timeoutMs > 86400000 ||
+          !Number.isSafeInteger(grant.budgetCents) || grant.budgetCents < 0 ||
+          !/^[0-9a-f]{64}$/.test(grant.snapshotSha256) ||
+          !['deny', 'approved-only'].includes(grant.network) ||
+          !Array.isArray(grant.allowedPaths) || !grant.allowedPaths.length ||
+          !grant.allowedPaths.every(value => typeof value === 'string' && value.length > 0) ||
+          typeof grant.executable !== 'string' || !grant.executable ||
+          !Array.isArray(grant.args) || !grant.args.every(value => typeof value === 'string')) {
+        throw new Error('WORKER_GRANT_INVALID');
+      }
+      const run = db.prepare(`SELECT r.*,t.plan_version_id,t.owner_agent_id,t.status AS task_status,
+        v.status AS plan_status,p.project_id,l.fencing_token AS lease_token,l.lease_expires_at,l.owner AS lease_owner,
+        c.credential_id FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id
+        JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id
+        JOIN task_leases l ON l.task_id=t.id JOIN task_run_credentials c ON c.task_run_id=r.id
+        WHERE r.id=? AND r.task_id=?`).get(grant.runId, grant.taskId);
+      if (!run || run.project_id !== grant.projectId || run.plan_version_id !== grant.planVersion ||
+          run.developer_agent_id !== grant.agentId || run.owner_agent_id !== grant.agentId ||
+          run.status !== 'RUNNING' || run.task_status !== 'RUNNING' || run.plan_status !== 'ACTIVE' ||
+          run.lease_owner !== grant.nodeId ||
+          String(run.fencing_token) !== grant.fencingToken || run.lease_token !== run.fencing_token ||
+          run.lease_expires_at <= Date.now() + remainingMs) {
+        throw new Error('WORKER_RUN_BINDING_INVALID');
+      }
+      const credential = new AgentProfileService(db, audit).activeCredential(grant.agentId);
+      if (!credential || credential.credentialId !== run.credential_id ||
+          !ROLE_PERMISSIONS[credential.role]?.includes('task.execute') ||
+          !db.prepare('SELECT 1 FROM project_agents WHERE project_id=? AND agent_id=?')
+            .get(grant.projectId, grant.agentId)) {
+        throw new Error('WORKER_AGENT_AUTHORIZATION_INVALID');
+      }
   }
 }

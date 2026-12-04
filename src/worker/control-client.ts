@@ -2,6 +2,8 @@ import https from 'node:https';
 import { checkServerIdentity } from 'node:tls';
 import type { AuthorizedExecution } from '../core/isolated-executor';
 import { canonicalJson, sha256 } from '../core/multi3/json-hash';
+import type { WorkerTaskOffer, WorkerTransferChunk } from '../core/multi3/worker-task-queue';
+import type { WorkerSnapshotFile } from './snapshot-transfer';
 
 export class WorkerControlError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
@@ -39,6 +41,60 @@ export class WorkerControlClient {
     }
     if (reply.grantHash !== sha256(canonicalJson(grant))) throw new WorkerControlError('WORKER_GRANT_HASH_MISMATCH');
     return reply.grantHash;
+  }
+
+  async verifyAuthorization(grant: AuthorizedExecution, signal?: AbortSignal): Promise<void> {
+    const reply=await this.send('/check',{grant},signal);
+    if (reply?.grantHash !== sha256(canonicalJson(grant))) throw new WorkerControlError('WORKER_GRANT_HASH_MISMATCH');
+  }
+
+  async claim(nodeId: string, signal?: AbortSignal): Promise<WorkerTaskOffer | null> {
+    const reply = await this.send('/claim', {nodeId}, signal);
+    if (reply?.offer === null) return null;
+    const offer = reply?.offer as WorkerTaskOffer;
+    this.validateOffer(offer, nodeId);
+    return offer;
+  }
+
+  private validateOffer(offer: WorkerTaskOffer, nodeId: string): void {
+    if (!offer?.grant || offer.grant.nodeId !== nodeId || offer.grantHash !== sha256(canonicalJson(offer.grant)) ||
+        !/^[0-9a-f]{64}$/.test(offer.transferSha256) || !Number.isSafeInteger(offer.totalBytes) ||
+        offer.totalBytes <= 0 || offer.totalBytes > 96 * 1024 * 1024 ||
+        offer.totalChunks !== Math.ceil(offer.totalBytes / 8192)) {
+      throw new WorkerControlError('WORKER_OFFER_INVALID');
+    }
+  }
+
+  /** Re-fetching an immutable block is safe; materialization happens once after complete validation. */
+  async receiveSnapshot(offer: WorkerTaskOffer, signal?: AbortSignal): Promise<WorkerSnapshotFile[]> {
+    this.validateOffer(offer, offer?.grant?.nodeId);
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for (let index = 0; index < offer.totalChunks; index++) {
+      const chunk = await this.send('/snapshot-chunk', {
+        nodeId:offer.grant.nodeId,runId:offer.grant.runId,index,
+      }, signal) as WorkerTransferChunk;
+      if (!chunk || chunk.index !== index || chunk.runId !== offer.grant.runId ||
+          chunk.totalChunks !== offer.totalChunks || chunk.transferSha256 !== offer.transferSha256 ||
+          typeof chunk.base64 !== 'string' || chunk.base64.length > 11000) {
+        throw new WorkerControlError('WORKER_TRANSFER_CHUNK_INVALID');
+      }
+      const bytes = Buffer.from(chunk.base64,'base64');
+      if (bytes.toString('base64') !== chunk.base64 || sha256(bytes) !== chunk.sha256 ||
+          bytes.length !== Math.min(8192,offer.totalBytes - size)) {
+        throw new WorkerControlError('WORKER_TRANSFER_CHUNK_HASH_MISMATCH');
+      }
+      chunks.push(bytes); size += bytes.length;
+    }
+    const payload = Buffer.concat(chunks);
+    if (size !== offer.totalBytes || sha256(payload) !== offer.transferSha256) {
+      throw new WorkerControlError('WORKER_TRANSFER_HASH_MISMATCH');
+    }
+    const files: WorkerSnapshotFile[] = JSON.parse(payload.toString('utf8'));
+    if (!Array.isArray(files)) throw new WorkerControlError('WORKER_SNAPSHOT_INVALID');
+    const manifest = files.map(({path,size,sha256})=>({path,size,sha256})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+    if (sha256(canonicalJson(manifest)) !== offer.grant.snapshotSha256) throw new WorkerControlError('WORKER_SNAPSHOT_MANIFEST_MISMATCH');
+    return files;
   }
 
   private async send(route: string, value: unknown, signal?: AbortSignal): Promise<any> {

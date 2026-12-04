@@ -1,0 +1,129 @@
+import type { Multi3Context } from './bootstrap';
+import type { AuthorizedExecution } from '../isolated-executor';
+import type { WorkerSnapshotFile } from '../../worker/snapshot-transfer';
+import { canonicalJson, sha256, transaction } from './db';
+import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
+
+export const WORKER_TRANSFER_CHUNK_BYTES = 8192;
+export interface WorkerTaskOffer {
+  grant: AuthorizedExecution;
+  grantHash: string;
+  transferSha256: string;
+  totalBytes: number;
+  totalChunks: number;
+}
+export interface WorkerTransferChunk {
+  runId: string;
+  index: number;
+  totalChunks: number;
+  transferSha256: string;
+  sha256: string;
+  base64: string;
+}
+
+/** Durable, project-bound outbound copies. This service never writes a user's project files. */
+export class WorkerTaskQueue {
+  private readonly authorization: WorkerDispatchAuthorization;
+  constructor(private readonly context: Pick<Multi3Context,'db'|'audit'|'approvals'|'executionNodes'>) {
+    this.authorization = new WorkerDispatchAuthorization(context);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_task_queue (
+      run_id TEXT PRIMARY KEY REFERENCES task_runs(id), node_id TEXT NOT NULL REFERENCES execution_nodes(id),
+      grant_json TEXT NOT NULL, grant_hash TEXT NOT NULL, transfer_sha256 TEXT NOT NULL,
+      payload BLOB NOT NULL, total_bytes INTEGER NOT NULL, total_chunks INTEGER NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('QUEUED','DISPATCHED','CANCELLED')),
+      created_at INTEGER NOT NULL, dispatched_at INTEGER
+    )`);
+  }
+
+  /** Trusted controller-only entry. There is deliberately no worker HTTP endpoint for enqueue. */
+  enqueue(grant: AuthorizedExecution, files: WorkerSnapshotFile[]): void {
+    transaction(this.context.db, () => {
+      const node = this.context.executionNodes.requireOnline(grant.nodeId);
+      this.authorization.verifyPending(grant, node.certificateFingerprint);
+      if (!Array.isArray(files) || files.length > 10000) throw new Error('WORKER_SNAPSHOT_INVALID');
+      let total = 0;
+      const names = new Set<string>();
+      for (const file of files) {
+        if (!file || typeof file.path !== 'string' || !file.path || file.path.includes('\\') ||
+            file.path.split('/').some(part => !part || part === '.' || part === '..' ||
+              /[<>:"|?*~\x00-\x1f]|[. ]$/.test(part) || /^\.git(?:$|attributes$|modules$)/i.test(part)) ||
+            !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.base64 !== 'string' ||
+            !/^[0-9a-f]{64}$/.test(file.sha256) || names.has(file.path.toLowerCase())) {
+          throw new Error('WORKER_SNAPSHOT_INVALID');
+        }
+        names.add(file.path.toLowerCase());
+        total += file.size;
+        if (total > 64 * 1024 * 1024 || file.base64.length > 90 * 1024 * 1024) throw new Error('WORKER_SNAPSHOT_SIZE_LIMIT');
+        const bytes = Buffer.from(file.base64, 'base64');
+        if (bytes.length !== file.size || bytes.toString('base64') !== file.base64 || sha256(bytes) !== file.sha256) {
+          throw new Error('WORKER_SNAPSHOT_FILE_HASH_MISMATCH');
+        }
+      }
+      const manifest = files.map(({path,size,sha256}) => ({path,size,sha256}))
+        .sort((a,b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      if (sha256(canonicalJson(manifest)) !== grant.snapshotSha256) throw new Error('WORKER_SNAPSHOT_MANIFEST_MISMATCH');
+      const payload = Buffer.from(canonicalJson(files));
+      if (payload.length > 96 * 1024 * 1024) throw new Error('WORKER_SNAPSHOT_SIZE_LIMIT');
+      const serializedGrant = canonicalJson(grant);
+      if (Buffer.byteLength(serializedGrant) > 8 * 1024) throw new Error('WORKER_GRANT_TOO_LARGE');
+      this.context.db.prepare('INSERT INTO worker_task_queue VALUES (?,?,?,?,?,?,?,?,?,?,NULL)')
+        .run(grant.runId,grant.nodeId,serializedGrant,sha256(serializedGrant),sha256(payload),payload,
+          payload.length,Math.ceil(payload.length/WORKER_TRANSFER_CHUNK_BYTES),'QUEUED',Date.now());
+      this.context.audit.append({projectId:grant.projectId,correlationId:grant.runId,actorType:'SYSTEM',
+        action:'WORKER_TASK_QUEUED',targetType:'TASK_RUN',targetId:grant.runId,afterHash:sha256(serializedGrant),result:'OK'});
+    });
+  }
+
+  claim(nodeId: string, fingerprint: string): WorkerTaskOffer | null {
+    return transaction(this.context.db, () => {
+      this.requireNode(nodeId, fingerprint);
+      const row = this.context.db.prepare(`SELECT run_id,grant_json,grant_hash,transfer_sha256,total_bytes,total_chunks,status
+        FROM worker_task_queue WHERE node_id=? AND status IN ('QUEUED','DISPATCHED')
+        ORDER BY CASE status WHEN 'DISPATCHED' THEN 0 ELSE 1 END,created_at,run_id LIMIT 1`).get(nodeId);
+      if (!row) return null;
+      const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
+      if (row.grant_hash !== sha256(canonicalJson(grant))) throw new Error('WORKER_QUEUED_GRANT_CHANGED');
+      if (row.status === 'QUEUED') {
+        this.authorization.authorize(grant, fingerprint);
+        this.context.db.prepare("UPDATE worker_task_queue SET status='DISPATCHED',dispatched_at=? WHERE run_id=? AND status='QUEUED'")
+          .run(Date.now(),row.run_id);
+      } else this.authorization.verifyAuthorized(grant, fingerprint);
+      return {grant,grantHash:row.grant_hash,transferSha256:row.transfer_sha256,
+        totalBytes:row.total_bytes,totalChunks:row.total_chunks};
+    });
+  }
+
+  chunk(nodeId: string, runId: string, index: number, fingerprint: string): WorkerTransferChunk {
+    return transaction(this.context.db, () => {
+      this.requireNode(nodeId, fingerprint);
+      const row = this.context.db.prepare(`SELECT grant_json,grant_hash,transfer_sha256,total_chunks,status
+        FROM worker_task_queue WHERE run_id=? AND node_id=?`).get(runId,nodeId);
+      if (!row || row.status !== 'DISPATCHED') throw new Error('WORKER_TRANSFER_NOT_AUTHORIZED');
+      const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
+      if (row.grant_hash !== sha256(canonicalJson(grant))) throw new Error('WORKER_QUEUED_GRANT_CHANGED');
+      this.authorization.verifyAuthorized(grant,fingerprint);
+      if (!Number.isSafeInteger(index) || index < 0 || index >= row.total_chunks) throw new Error('WORKER_CHUNK_INDEX_INVALID');
+      const bytes = this.context.db.prepare('SELECT substr(payload,?,?) AS bytes FROM worker_task_queue WHERE run_id=?')
+        .get(index*WORKER_TRANSFER_CHUNK_BYTES+1,WORKER_TRANSFER_CHUNK_BYTES,runId).bytes as Buffer;
+      return {runId,index,totalChunks:row.total_chunks,transferSha256:row.transfer_sha256,
+        sha256:sha256(bytes),base64:bytes.toString('base64')};
+    });
+  }
+
+  cancel(runId: string): void {
+    transaction(this.context.db, () => {
+      const row = this.context.db.prepare('SELECT grant_json FROM worker_task_queue WHERE run_id=?').get(runId);
+      if (!row) throw new Error('WORKER_QUEUED_TASK_NOT_FOUND');
+      const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
+      this.context.db.prepare("UPDATE worker_task_queue SET status='CANCELLED' WHERE run_id=?").run(runId);
+      this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',
+        action:'WORKER_DISPATCH_CANCELLED',targetType:'TASK_RUN',targetId:runId,result:'OK'});
+    });
+  }
+
+  private requireNode(nodeId: string, fingerprint: string): void {
+    const node = this.context.executionNodes.requireOnline(nodeId);
+    if (node.certificateFingerprint !== fingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
+    if (!node.capabilities.includes('execution.windows-vm') || !node.projectId) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
+  }
+}

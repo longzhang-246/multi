@@ -41,7 +41,11 @@ function prepare(destination, host) {
   const files = [
     ['dist/src/worker/node-agent.js','app/worker/node-agent.js'],
     ['dist/src/worker/control-client.js','app/worker/control-client.js'],
+    ['dist/src/worker/task-receiver.js','app/worker/task-receiver.js'],
+    ['dist/src/worker/task-journal.js','app/worker/task-journal.js'],
+    ['dist/src/worker/snapshot-transfer.js','app/worker/snapshot-transfer.js'],
     ['dist/src/core/multi3/json-hash.js','app/core/multi3/json-hash.js'],
+    ['dist/src/core/multi3/plugin-resources.js','app/core/multi3/plugin-resources.js'],
     ['dist/native/plugin-sandbox.exe','private-directory-helper.exe'],
     ['scripts/install-windows-heartbeat.cjs','install-windows-heartbeat.cjs'],
   ];
