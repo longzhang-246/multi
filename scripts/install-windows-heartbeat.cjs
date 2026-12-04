@@ -21,7 +21,8 @@ async function main() {
   if(system.Manufacturer!=='Microsoft Corporation'||system.Model!=='Virtual Machine') throw new Error('HYPERV_GUEST_REQUIRED');
   const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'package-manifest.json'),'utf8'));
   if(!['HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
-    'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN'].includes(manifest.scope)) throw new Error('PACKAGE_SCOPE_INVALID');
+    'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
+    'ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN'].includes(manifest.scope)) throw new Error('PACKAGE_SCOPE_INVALID');
   if(!/^[a-zA-Z0-9._-]{1,80}$/.test(manifest.nodeId)) throw new Error('NODE_ID_INVALID');
   const seen=new Set();
   for(const file of manifest.files) {
@@ -36,6 +37,8 @@ async function main() {
     'app/worker/process-lock.js','app/worker/observed-agent.js','node-configuration.json','node.pem','node.key','ca.pem']) {
     if(!seen.has(required))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   }
+  if(manifest.scope==='ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN' &&
+     !seen.has('native/worker-inspection.exe'))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   const root=path.join(process.env.LOCALAPPDATA,'MultiWorker-Deployments',manifest.nodeId);
   const installed=fs.existsSync(root);
   fs.mkdirSync(path.dirname(root),{recursive:true});
@@ -55,8 +58,6 @@ async function main() {
   }
   console.log('Installed node. Arbitrary command execution is disabled. Approved copy-only tasks may be received.');
   console.log('Node logs: '+path.join(process.env.LOCALAPPDATA,'MultiWorker-Node',manifest.nodeId));
-  const {observeNodeAgent}=require(path.join(root,'app/worker/observed-agent.js'));
-  const receipt=await observeNodeAgent(path.join(root,'node-configuration.json'));
   const configuration=JSON.parse(fs.readFileSync(path.join(root,'node-configuration.json'),'utf8'));
   const {WorkerControlClient}=require(path.join(root,'app/worker/control-client.js'));
   const connection=new WorkerControlClient({endpoint:configuration.controllerUrl,
@@ -64,6 +65,33 @@ async function main() {
     cert:fs.readFileSync(path.join(root,configuration.certificateFile),'utf8'),
     key:fs.readFileSync(path.join(root,configuration.privateKeyFile),'utf8'),
     ca:fs.readFileSync(path.join(root,configuration.caFile),'utf8')});
+  if(manifest.scope==='ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') {
+    await connection.heartbeat(configuration.nodeId);
+    const folder=path.join(root,'environment-'+crypto.randomUUID());fs.mkdirSync(folder);
+    const stdout=path.join(folder,'stdout.json'),stderr=path.join(folder,'stderr.log');
+    const err=fs.openSync(stderr,'wx');
+    const tool=path.join(root,'native/worker-inspection.exe');
+    let output,exitCode=0;
+    const startedAt=new Date().toISOString();
+    try {
+      output=execFileSync(path.join(root,'native/auto-runner-launcher.exe'),['--owner',String(process.pid),'--job',
+        'Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-',''),tool,'--inspect'],
+        {cwd:root,windowsHide:true,shell:false,timeout:20000,stdio:['ignore','pipe',err]});
+    }catch(error){exitCode=typeof error.status==='number'?error.status:null;output=error.stdout||Buffer.alloc(0);}
+    finally{fs.closeSync(err);}
+    fs.writeFileSync(stdout,output,{flag:'wx'});
+    fs.writeFileSync(path.join(folder,'process.json'),JSON.stringify({tool,args:['--inspect'],startedAt,
+      endedAt:new Date().toISOString(),exitCode,stdoutSha256:crypto.createHash('sha256').update(output).digest('hex')},null,2),{flag:'wx'});
+    if(exitCode!==0)throw new Error('READ_ONLY_ENVIRONMENT_INSPECTION_FAILED');
+    const report={sourceHead:manifest.sourceHead,packageManifestSha256:crypto.createHash('sha256')
+      .update(fs.readFileSync(path.join(root,'package-manifest.json'))).digest('hex'),
+      inspectionToolSha256:manifest.files.find(file=>file.path==='native/worker-inspection.exe').sha256,
+      facts:JSON.parse(output.toString('utf8'))};
+    await connection.reportEnvironment(configuration.nodeId,report);
+    console.log('Controller received Windows API environment observations. No execution was authorized.');
+  }
+  const {observeNodeAgent}=require(path.join(root,'app/worker/observed-agent.js'));
+  const receipt=await observeNodeAgent(path.join(root,'node-configuration.json'));
   if(receipt.nodeExitVerified) {
     try {await connection.reportExit(configuration.nodeId,receipt);console.log('Controller received the process exit receipt.');}
     catch(error) {console.error('Exit receipt delivery failed: '+error.message);}

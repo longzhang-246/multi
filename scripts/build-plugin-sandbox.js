@@ -11,4 +11,7 @@ if (process.platform === 'win32') {
     path.join(root, 'native/plugin-sandbox/Launcher.cs')], { stdio: 'inherit', shell: false });
   execFileSync(compiler, ['/nologo', '/platform:x64', '/optimize+', '/out:' + path.join(root,'dist/native/auto-runner-launcher.exe'),
     path.join(root,'tools/SuspendedLauncher/SuspendedLauncher.cs')], { stdio: 'inherit', shell: false });
+  execFileSync(compiler, ['/nologo','/platform:x64','/optimize+','/r:System.Management.dll','/r:System.Web.Extensions.dll',
+    '/out:'+path.join(root,'dist/native/worker-inspection.exe'),path.join(root,'native/worker-inspection/Inspect.cs')],
+    {stdio:'inherit',shell:false});
 }

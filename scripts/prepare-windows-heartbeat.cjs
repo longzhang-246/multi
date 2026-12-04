@@ -6,9 +6,10 @@ const crypto = require('node:crypto');
 const net = require('node:net');
 const {execFileSync} = require('node:child_process');
 
-function prepare(destination, host, copyOnly=false, port=9443) {
+function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false) {
   if (process.platform !== 'win32' || net.isIP(host) !== 4) throw new Error('WINDOWS_IPV4_REQUIRED');
   if(!Number.isInteger(port)||port<1024||port>65535)throw new Error('DEPLOYMENT_PORT_INVALID');
+  if(copyOnly&&inspectOnly)throw new Error('DEPLOYMENT_SCOPE_CONFLICT');
   const root = path.resolve(destination);
   if (fs.existsSync(root)) throw new Error('DEPLOYMENT_DESTINATION_EXISTS');
   const source = path.resolve(__dirname,'..');
@@ -44,6 +45,8 @@ function prepare(destination, host, copyOnly=false, port=9443) {
     ['dist/src/worker/process-lock.js','app/worker/process-lock.js'],
     ['dist/src/worker/observed-agent.js','app/worker/observed-agent.js'],
     ['dist/src/worker/exit-evidence.js','app/worker/exit-evidence.js'],
+    ['dist/src/worker/environment-evidence.js','app/worker/environment-evidence.js'],
+    ['dist/native/worker-inspection.exe','native/worker-inspection.exe'],
     ['dist/native/auto-runner-launcher.exe','native/auto-runner-launcher.exe'],
     ['dist/src/worker/control-client.js','app/worker/control-client.js'],
     ['dist/src/worker/task-receiver.js','app/worker/task-receiver.js'],
@@ -73,7 +76,9 @@ function prepare(destination, host, copyOnly=false, port=9443) {
     'echo Node exit code: %ERRORLEVEL%','pause','',
   ].join('\r\n'),{flag:'wx'});
   const head=execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8',windowsHide:true}).trim();
-  const manifest={sourceHead:head,nodeId,scope:copyOnly?'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':'HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
+  const scope=inspectOnly?'ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':
+    copyOnly?'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':'HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN';
+  const manifest={sourceHead:head,nodeId,scope,
     files:[]};
   function scan(directory,relative='') {
     for(const entry of fs.readdirSync(directory,{withFileTypes:true})) {
@@ -87,14 +92,17 @@ function prepare(destination, host, copyOnly=false, port=9443) {
   const metadata={sourceHead:head,nodeId,host,port,preparedAt:new Date().toISOString(),
     ...(copyOnly?{projectId:'transport-'+crypto.randomUUID()}:{}),
     nodeFingerprint:new crypto.X509Certificate(nodeCert).fingerprint256,
-    scope:manifest.scope,activationBasis:copyOnly?'User Stage9 approved project-copy transport test; no code execution or real AI acceptance.':'User Stage9 deployment instruction; heartbeat only. Not independent acceptance.',
+    scope:manifest.scope,activationBasis:copyOnly?'User Stage9 approved project-copy transport test; no code execution or real AI acceptance.':
+      inspectOnly?'User Stage9 authorized read-only Windows environment inspection; no security settings changed or execution approved.':
+        'User Stage9 deployment instruction; heartbeat only. Not independent acceptance.',
+    ...(inspectOnly?{inspectionToolSha256:manifest.files.find(file=>file.path==='native/worker-inspection.exe').sha256}:{}),
     manifestSha256:crypto.createHash('sha256').update(JSON.stringify(manifest,null,2)).digest('hex')};
   fs.writeFileSync(path.join(root,'deployment.json'),JSON.stringify(metadata,null,2),{flag:'wx'});
   console.log(JSON.stringify({root,media,...metadata},null,2));
 }
 if(require.main===module) {
   try {const portArg=process.argv.find(arg=>arg.startsWith('--port='));
-    prepare(process.argv[2],process.argv[3],process.argv.includes('--copy-only'),portArg?Number(portArg.slice(7)):9443);
+    prepare(process.argv[2],process.argv[3],process.argv.includes('--copy-only'),portArg?Number(portArg.slice(7)):9443,process.argv.includes('--inspect-only'));
   } catch(error) {console.error(error.message);process.exitCode=1;}
 }
 module.exports={prepare};

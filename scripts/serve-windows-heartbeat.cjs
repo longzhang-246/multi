@@ -16,7 +16,8 @@ async function main() {
   const head=execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8',windowsHide:true}).trim();
   if(head!==deployment.sourceHead) throw new Error('DEPLOYMENT_SOURCE_HEAD_CHANGED');
   const copyOnly=deployment.scope==='PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN';
-  if(!copyOnly&&deployment.scope!=='HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') throw new Error('DEPLOYMENT_SCOPE_INVALID');
+  const inspectOnly=deployment.scope==='ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN';
+  if(!copyOnly&&!inspectOnly&&deployment.scope!=='HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') throw new Error('DEPLOYMENT_SCOPE_INVALID');
   const lock=path.join(root,'controller.lock');
   const lockFile=fs.openSync(lock,'wx');
   fs.writeFileSync(lockFile,JSON.stringify({pid:process.pid,startedAt:new Date().toISOString(),sourceHead:head}));
@@ -42,9 +43,11 @@ async function main() {
     context.plans.createBoss('stage9-delegated-heartbeat-operator',keys.publicKey.export({type:'spki',format:'pem'}).toString());
     context.plans.createSession('stage9-deployment-session','stage9-delegated-heartbeat-operator',expiresAt);
     const hash=context.executionNodes.register({id:deployment.nodeId,endpoint:'https://'+deployment.host+':'+deployment.port,
-      certificateFingerprint:deployment.nodeFingerprint,capabilities:copyOnly?['heartbeat','snapshot.receive']:['heartbeat'],
+      certificateFingerprint:deployment.nodeFingerprint,capabilities:copyOnly?['heartbeat','snapshot.receive']:
+        inspectOnly?['heartbeat','environment.inspect']:['heartbeat'],
       ...(copyOnly?{projectId:deployment.projectId}:{}),
       workerPackageSha256:deployment.manifestSha256,
+      ...(inspectOnly?{inspectionToolSha256:deployment.inspectionToolSha256}:{}),
       isolationEvidenceSha256:sha256(deployment.scope)});
     const approval={approvalId:crypto.randomUUID(),bossId:'stage9-delegated-heartbeat-operator',
       sessionId:'stage9-deployment-session',targetType:'EXECUTION_NODE',targetId:deployment.nodeId,
@@ -61,8 +64,8 @@ async function main() {
       };
       copyFixture=createWorkerCopyFixture(context,root,deployment,approve,expiresAt);
     }
-    log(copyOnly?'PROJECT_COPY_ONLY_ENROLLMENT':'HEARTBEAT_ENROLLMENT_ONLY',{nodeId:deployment.nodeId,
-      capabilities:copyOnly?['heartbeat','snapshot.receive']:['heartbeat'],taskExecutionEnabled:false,
+    log(copyOnly?'PROJECT_COPY_ONLY_ENROLLMENT':inspectOnly?'ENVIRONMENT_INSPECTION_ONLY_ENROLLMENT':'HEARTBEAT_ENROLLMENT_ONLY',{nodeId:deployment.nodeId,
+      capabilities:copyOnly?['heartbeat','snapshot.receive']:inspectOnly?['heartbeat','environment.inspect']:['heartbeat'],taskExecutionEnabled:false,
       isolation:'UNPROVEN',activationBasis:deployment.activationBasis,expiresAt});
   } finally {context.db.close();}
   // This local deployment does not start or configure any Provider or gateway.
@@ -129,6 +132,10 @@ async function main() {
         },10000);
       }
       if(request.url==='/node-exit'&&response.statusCode===200)log('NODE_EXIT_EVIDENCE_RECEIVED');
+      if(request.url==='/node-environment'&&response.statusCode===200) {
+        log('NODE_ENVIRONMENT_OBSERVATIONS_RECEIVED',{executionAuthorized:false,isolation:'UNPROVEN'});
+        if(process.argv.includes('--verify-environment'))revoke().catch(error=>log('ENVIRONMENT_REVOKE_FAILED',{error:error.message}));
+      }
     });
   });
   log('LISTENING',{nodeId:deployment.nodeId,host:deployment.host,port:deployment.port,taskExecutionEnabled:false,

@@ -6,6 +6,7 @@ import type { WorkerTaskOffer, WorkerTransferChunk } from '../core/multi3/worker
 import type { WorkerSnapshotFile } from './snapshot-transfer';
 import type { ObservedNodeExit } from './observed-agent';
 import { nodeExitEvidence } from './exit-evidence';
+import { normalizedEnvironmentReport } from './environment-evidence';
 
 export class WorkerControlError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
@@ -40,6 +41,14 @@ export class WorkerControlClient {
     const evidence=nodeExitEvidence(receipt);
     const reply=await this.send('/node-exit',{nodeId,evidence},signal);
     if(reply?.receiptSha256!==sha256(canonicalJson(evidence)))throw new WorkerControlError('WORKER_EXIT_RECEIPT_HASH_MISMATCH');
+  }
+
+  async reportEnvironment(nodeId:string,report:unknown,signal?:AbortSignal):Promise<string> {
+    const reply=await this.send('/node-environment',{nodeId,report},signal);
+    if(reply?.reportSha256!==sha256(canonicalJson(normalizedEnvironmentReport(report)))) {
+      throw new WorkerControlError('WORKER_ENVIRONMENT_RECEIPT_INVALID');
+    }
+    return reply.reportSha256;
   }
 
   async authorize(grant: AuthorizedExecution, signal?: AbortSignal): Promise<string> {

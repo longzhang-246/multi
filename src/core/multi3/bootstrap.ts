@@ -23,6 +23,7 @@ import { ExecutionNodeRegistry } from './execution-nodes';
 import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
 import { WorkerTaskQueue } from './worker-task-queue';
 import { WorkerExitReceipts } from './worker-exit-receipts';
+import { WorkerEnvironmentReports } from './worker-environment-reports';
 
 export interface Multi3Context {
   db: any;
@@ -30,6 +31,7 @@ export interface Multi3Context {
   workerDispatch: WorkerDispatchAuthorization;
   workerTasks: WorkerTaskQueue;
   workerExitReceipts: WorkerExitReceipts;
+  workerEnvironmentReports: WorkerEnvironmentReports;
   audit: AuditLog;
   plans: PlanService;
   agents: AgentRegistry;
@@ -78,6 +80,7 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     workerDispatch: new WorkerDispatchAuthorization({ db, audit, approvals, executionNodes }),
     workerTasks: new WorkerTaskQueue({ db, audit, approvals, executionNodes }),
     workerExitReceipts: new WorkerExitReceipts({db,audit,approvals}),
+    workerEnvironmentReports: new WorkerEnvironmentReports({db,audit,executionNodes}),
     assignments: new AssignmentService(db, agents, audit),
     exams: new ExamService(db, audit),
     scheduler,
