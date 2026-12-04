@@ -32,6 +32,24 @@ export class Multi3Api {
     try {
       const method = req.method.toUpperCase();
       const pathname = req.pathname.replace(/\/+$/, '') || '/';
+      if (method === 'POST' && pathname === '/api/v3/execution-nodes') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body) return { status: 400, body: { error: 'NODE_CONFIGURATION_REQUIRED' } };
+        const configurationHash = this.ctx.executionNodes.register(req.body);
+        return { status: 201, body: { configurationHash, status: 'PENDING' } };
+      }
+      const nodeAction = /^\/api\/v3\/execution-nodes\/([^/]+)\/(approve|revoke)$/.exec(pathname);
+      if (method === 'POST' && nodeAction) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const id = decodeURIComponent(nodeAction[1]);
+        if (nodeAction[2] === 'approve') {
+          if (typeof req.body?.approvalId !== 'string') return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+          this.ctx.executionNodes.approve(id, req.body.approvalId);
+        } else {
+          this.ctx.executionNodes.revoke(id);
+        }
+        return { status: 200, body: { ok: true } };
+      }
       if (method === 'GET' && pathname === '/api/v3/health') {
         const audit = this.ctx.audit.verify();
         const counts = {

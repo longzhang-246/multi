@@ -7,12 +7,16 @@ import path from 'node:path';
 import { createMulti3Context } from '../src/core/multi3/bootstrap';
 import { canonicalJson } from '../src/core/multi3/db';
 import { ExecutionNodeRegistry } from '../src/core/multi3/execution-nodes';
+import { Multi3Api } from '../src/core/multi3/api';
 
 test('node approval binds configuration, consumes signed BOSS approval and persists revocation', () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-node-registry-'));
   const context = createMulti3Context(path.join(folder, 'db.sqlite'));
   try {
     const registry = new ExecutionNodeRegistry(context.db, context.approvals, context.audit);
+    const api = new Multi3Api(context);
+    assert.equal(api.handle({ method: 'POST', pathname: '/api/v3/execution-nodes',
+      actor: { type: 'AI', id: 'agent', role: 'AGENT' }, body: {} }).status, 403);
     const fingerprint = Array(32).fill('AB').join(':');
     const hash = registry.register({
       id: 'vm-a', endpoint: 'https://vm-a.invalid/execute', certificateFingerprint: fingerprint,
@@ -21,6 +25,8 @@ test('node approval binds configuration, consumes signed BOSS approval and persi
     assert.throws(() => registry.requireOnline('vm-a'), /UNAVAILABLE/);
     assert.throws(() => registry.heartbeat('vm-a', fingerprint), /AUTHENTICATION_DENIED/);
     assert.throws(() => registry.approve('vm-a', 'forged'), /APPROVAL_NOT_FOUND/);
+    assert.equal(api.handle({ method: 'POST', pathname: '/api/v3/execution-nodes/vm-a/approve',
+      actor: { type: 'AI', id: 'agent', role: 'AGENT' }, body: { approvalId: 'forged' } }).status, 403);
     const keys = crypto.generateKeyPairSync('ed25519');
     context.plans.createBoss('boss', keys.publicKey.export({type:'spki',format:'pem'}).toString());
     context.plans.createSession('session', 'boss', Date.now() + 60000);
@@ -48,3 +54,4 @@ test('node approval binds configuration, consumes signed BOSS approval and persi
     fs.rmSync(folder, {recursive:true});
   }
 });
+
