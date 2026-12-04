@@ -1,0 +1,93 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { WorkerControlClient, WorkerControlError } from './control-client';
+
+interface NodeAgentConfiguration {
+  nodeId: string;
+  controllerUrl: string;
+  controllerFingerprint: string;
+  certificateFile: string;
+  privateKeyFile: string;
+  caFile: string;
+}
+
+export async function runNodeAgent(configurationFile: string, signal: AbortSignal): Promise<void> {
+  if (process.platform !== 'win32') throw new Error('WINDOWS_NODE_REQUIRED');
+  const configPath = path.resolve(configurationFile);
+  const configuration = JSON.parse(fs.readFileSync(configPath,'utf8')) as NodeAgentConfiguration;
+  if (!configuration || typeof configuration.nodeId !== 'string' ||
+      !/^[a-zA-Z0-9._-]{1,80}$/.test(configuration.nodeId)) throw new Error('NODE_ID_INVALID');
+  function certificate(file: string): string {
+    if (typeof file !== 'string' || !file) throw new Error('NODE_CERTIFICATE_FILE_REQUIRED');
+    const target = path.resolve(path.dirname(configPath),file);
+    const stat = fs.lstatSync(target);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.size > 1024 * 1024) {
+      throw new Error('NODE_CERTIFICATE_FILE_INVALID');
+    }
+    return fs.readFileSync(target,'utf8');
+  }
+  const client = new WorkerControlClient({
+    endpoint: configuration.controllerUrl, certificateFingerprint: configuration.controllerFingerprint,
+    cert: certificate(configuration.certificateFile), key: certificate(configuration.privateKeyFile),
+    ca: certificate(configuration.caFile),
+  });
+  const root = path.join(process.env.LOCALAPPDATA || os.homedir(),'MultiWorker-Node',configuration.nodeId);
+  fs.mkdirSync(root,{recursive:true});
+  const lock = path.join(root,'node.lock');
+  const session = crypto.randomUUID();
+  const handle = fs.openSync(lock,'wx');
+  const owner = JSON.stringify({session,pid:process.pid,startedAt:new Date().toISOString()});
+  fs.writeFileSync(handle,owner);fs.fsyncSync(handle);
+  const logPath = path.join(root,session+'.jsonl');
+  const log = (state: string, detail?: string) => {
+    const entry = {at:new Date().toISOString(),session,nodeId:configuration.nodeId,state,detail,
+      supportedOperations:['heartbeat'],taskExecutionEnabled:false};
+    fs.appendFileSync(logPath,JSON.stringify(entry)+'\n');
+    console.log(JSON.stringify(entry));
+  };
+  try {
+    log('STARTING');
+    let failures=0;
+    while (!signal.aborted) {
+      try {
+        await client.heartbeat(configuration.nodeId,signal);
+        failures=0;
+        log('ONLINE_IDLE');
+      } catch (error) {
+        if (signal.aborted) break;
+        if (error instanceof WorkerControlError && error.status === 403) {
+          log('AUTHORIZATION_DENIED',error.message);
+          throw error;
+        }
+        failures++;
+        log('CONNECTION_FAILED',(error as Error).message);
+        if (failures>=5) throw new Error('NODE_RETRY_LIMIT_REACHED');
+      }
+      try { await sleep(Math.min(30000,5000*2**failures),undefined,{signal}); }
+      catch (error) { if (!signal.aborted) throw error; }
+    }
+    log('STOPPED');
+  } finally {
+    fs.closeSync(handle);
+    if (fs.readFileSync(lock,'utf8')===owner) fs.unlinkSync(lock);
+  }
+}
+
+if (require.main===module) {
+  const configurationFile=process.argv[2];
+  if (!configurationFile) {
+    console.error('Usage: node node-agent.js <node-configuration.json>');
+    process.exitCode=2;
+  } else {
+    const controller=new AbortController();
+    process.once('SIGINT',()=>controller.abort());
+    process.once('SIGTERM',()=>controller.abort());
+    runNodeAgent(configurationFile,controller.signal).catch(error=>{
+      console.error((error as Error).message);
+      process.exitCode=1;
+    });
+  }
+}

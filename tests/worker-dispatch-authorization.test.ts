@@ -12,6 +12,7 @@ import { ExamService } from '../src/core/multi3/governance';
 import { AuthorizedExecution } from '../src/core/isolated-executor';
 import https from 'node:https';
 import { createWorkerControlServer } from '../src/core/multi3/worker-control-server';
+import { WorkerControlClient } from '../src/worker/control-client';
 
 test('worker dispatch binds the live run, certificate, signed approval and one-time budget reservation', async () => {
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'m3-worker-auth-'));
@@ -65,8 +66,6 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
     approval('execute','WORKER_RUN',grant.runId,sha256(canonicalJson(grant)),'EXECUTE_ISOLATED_TASK');
     assert.throws(()=>service.authorize({...grant,args:['--eval','unsafe']},fingerprint),/BINDING_MISMATCH/);
     assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
-    assert.equal(service.authorize(grant,fingerprint).grantHash,sha256(canonicalJson(grant)));
-    assert.throws(()=>service.authorize(grant,fingerprint),/ALREADY_AUTHORIZED/);
     const control=createWorkerControlServer(ctx,{cert,key,ca:cert});
     await new Promise<void>(resolve=>control.listen(0,'127.0.0.1',resolve));
     async function rpc(route:string,body:unknown,includeCertificate=true):Promise<{status:number;body:any}> {
@@ -82,14 +81,23 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       });
     }
     try {
+      const client = new WorkerControlClient({
+        endpoint:'https://localhost:'+(control.address() as import('node:net').AddressInfo).port,
+        certificateFingerprint:fingerprint,cert,key,ca:cert,
+      });
+      await client.heartbeat('node');
+      assert.equal(await client.authorize(grant),sha256(canonicalJson(grant)));
+      assert.throws(()=>service.authorize(grant,fingerprint),/ALREADY_AUTHORIZED/);
       assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,200);
       assert.equal((await rpc('/heartbeat',{nodeId:'unknown',certificateFingerprint:fingerprint})).status,403);
       await assert.rejects(rpc('/heartbeat',{nodeId:'node'},false));
       const repeated=await rpc('/authorize',{grant});
       assert.equal(repeated.status,403);
       assert.match(repeated.body.error,/ALREADY_AUTHORIZED/);
+      await assert.rejects(client.authorize(grant),/ALREADY_AUTHORIZED/);
       ctx.executionNodes.revoke('node');
       assert.equal((await rpc('/heartbeat',{nodeId:'node'})).status,403);
+      await assert.rejects(client.heartbeat('node'),/AUTHENTICATION_DENIED/);
     } finally {
       await new Promise<void>((resolve,reject)=>control.close(error=>error?reject(error):resolve()));
     }

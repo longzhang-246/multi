@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { sha256 } from './db';
+import { sha256 } from './json-hash';
 
 export const nativeLauncher = path.resolve(__dirname, '../../../native/plugin-sandbox.exe');
 export function privateStore(dbFile: string) {

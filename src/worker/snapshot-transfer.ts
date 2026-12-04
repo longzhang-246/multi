@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { canonicalJson, sha256 } from '../core/multi3/db';
+import { canonicalJson, sha256 } from '../core/multi3/json-hash';
 import { safePath } from '../core/multi3/plugin-resources';
 
 export interface WorkerSnapshotFile {
