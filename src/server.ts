@@ -29,7 +29,7 @@ import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
-import { assertLegacyExternalExecution } from './core/external-execution-policy';
+import { assertLegacyExternalExecution, HOST_EXECUTION_DENIED } from './core/external-execution-policy';
 import { assertLegacyWrite } from './core/legacy-write-guard';
 import { PluginRoutes } from './core/multi3/plugin-routes';
 import { PluginGate } from './core/multi3/plugin-gate';
@@ -4424,7 +4424,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
       if (req.method === 'GET') return serveStatic(res, dashboardDir, pathname);
       res.writeHead(405).end('method not allowed');
     } catch (error) {
-      if (!res.headersSent) writeJson(res, 500, { error: (error as Error).message });
+      const message = (error as Error).message;
+      if (!res.headersSent) writeJson(res, message === HOST_EXECUTION_DENIED ? 403 : 500, { error: message });
       else if (!res.writableEnded) res.end();
     }
   });
