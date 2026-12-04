@@ -1,0 +1,93 @@
+import crypto from 'node:crypto';
+import { ApprovalCenter } from './approvals';
+import { AuditLog } from './audit';
+import { canonicalJson, Multi3Db, sha256, transaction } from './db';
+
+export interface ExecutionNodeRegistration {
+  id: string;
+  endpoint: string;
+  certificateFingerprint: string;
+  isolationEvidenceSha256: string;
+  capabilities: string[];
+}
+
+export class ExecutionNodeRegistry {
+  constructor(
+    private readonly db: Multi3Db,
+    private readonly approvals: ApprovalCenter,
+    private readonly audit: AuditLog,
+  ) {
+    db.exec(`CREATE TABLE IF NOT EXISTS execution_nodes (
+      id TEXT PRIMARY KEY, configuration_json TEXT NOT NULL, configuration_hash TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('PENDING','APPROVED','REVOKED')),
+      last_seen_at INTEGER, created_at INTEGER NOT NULL
+    )`);
+  }
+
+  register(input: ExecutionNodeRegistration): string {
+    const endpoint = new URL(input.endpoint);
+    if (!input.id || endpoint.protocol !== 'https:' || endpoint.username || endpoint.password ||
+        !/^([A-F0-9]{2}:){31}[A-F0-9]{2}$/.test(input.certificateFingerprint) ||
+        !/^[0-9a-f]{64}$/.test(input.isolationEvidenceSha256) ||
+        !Array.isArray(input.capabilities) || !input.capabilities.length ||
+        !input.capabilities.every(value => typeof value === 'string' && value.length > 0)) {
+      throw new Error('EXECUTION_NODE_CONFIGURATION_INVALID');
+    }
+    const configuration = canonicalJson(input);
+    const hash = sha256(configuration);
+    transaction(this.db, () => {
+      this.db.prepare('INSERT INTO execution_nodes VALUES (?,?,?, ?,NULL,?)')
+        .run(input.id, configuration, hash, 'PENDING', Date.now());
+      this.record(input.id, 'EXECUTION_NODE_REGISTERED', hash);
+    });
+    return hash;
+  }
+
+  approve(id: string, approvalId: string): void {
+    transaction(this.db, () => {
+      const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
+      if (!row || row.status !== 'PENDING') throw new Error('EXECUTION_NODE_NOT_PENDING');
+      this.approvals.consume(approvalId, {
+        targetType: 'EXECUTION_NODE', targetId: id,
+        targetHash: row.configuration_hash, purpose: 'ENABLE_ISOLATED_EXECUTION',
+      }, () => {
+        this.db.prepare("UPDATE execution_nodes SET status='APPROVED' WHERE id=?").run(id);
+        this.record(id, 'EXECUTION_NODE_APPROVED', row.configuration_hash);
+      });
+    });
+  }
+
+  heartbeat(id: string, authenticatedFingerprint: string): void {
+    const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
+    if (!row || row.status !== 'APPROVED' ||
+        JSON.parse(row.configuration_json).certificateFingerprint !== authenticatedFingerprint) {
+      throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
+    }
+    this.db.prepare("UPDATE execution_nodes SET last_seen_at=? WHERE id=? AND status='APPROVED'")
+      .run(Date.now(), id);
+  }
+
+  requireOnline(id: string): ExecutionNodeRegistration {
+    const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
+    if (!row || row.status !== 'APPROVED' || !row.last_seen_at ||
+        row.last_seen_at > Date.now() || Date.now() - row.last_seen_at > 30000) {
+      throw new Error('EXECUTION_NODE_UNAVAILABLE');
+    }
+    return JSON.parse(row.configuration_json);
+  }
+
+  revoke(id: string): void {
+    transaction(this.db, () => {
+      const result = this.db.prepare("UPDATE execution_nodes SET status='REVOKED',last_seen_at=NULL WHERE id=?").run(id);
+      if (!result.changes) throw new Error('EXECUTION_NODE_NOT_FOUND');
+      this.record(id, 'EXECUTION_NODE_REVOKED');
+    });
+  }
+
+  private record(id: string, action: string, afterHash?: string): void {
+    this.audit.append({
+      correlationId: crypto.randomUUID(), actorType: 'SYSTEM', action,
+      targetType: 'EXECUTION_NODE', targetId: id, afterHash, result: 'OK',
+    });
+  }
+}

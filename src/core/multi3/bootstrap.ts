@@ -19,9 +19,11 @@ import { StartupRecoveryService } from './recovery';
 import { FileReservationService } from './reservations';
 import { ReviewService, TaskScheduler } from './tasks';
 import { RoadmapService } from './roadmap';
+import { ExecutionNodeRegistry } from './execution-nodes';
 
 export interface Multi3Context {
   db: any;
+  executionNodes: ExecutionNodeRegistry;
   audit: AuditLog;
   plans: PlanService;
   agents: AgentRegistry;
@@ -65,6 +67,7 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
   const selfcheck = new SelfCheckService(db, audit, scheduler);
   return {
     db, audit, plans, agents,
+    executionNodes: new ExecutionNodeRegistry(db, approvals, audit),
     assignments: new AssignmentService(db, agents, audit),
     exams: new ExamService(db, audit),
     scheduler,
