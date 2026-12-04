@@ -18,6 +18,11 @@ test('node approval binds configuration, consumes signed BOSS approval and persi
     assert.equal(api.handle({ method: 'POST', pathname: '/api/v3/execution-nodes',
       actor: { type: 'AI', id: 'agent', role: 'AGENT' }, body: {} }).status, 403);
     const fingerprint = Array(32).fill('AB').join(':');
+    assert.throws(() => registry.register({
+      id: 'unscoped-vm', endpoint: 'https://vm.invalid/execute', certificateFingerprint: fingerprint,
+      isolationEvidenceSha256: 'a'.repeat(64), capabilities: ['execution.windows-vm'],
+    }), /EXECUTION_NODE_PROJECT_REQUIRED/);
+    assert.equal(context.db.prepare("SELECT COUNT(*) AS n FROM execution_nodes WHERE id='unscoped-vm'").get().n, 0);
     const hash = registry.register({
       id: 'vm-a', endpoint: 'https://vm-a.invalid/execute', certificateFingerprint: fingerprint,
       isolationEvidenceSha256: 'a'.repeat(64), capabilities: ['node'],

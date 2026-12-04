@@ -9,6 +9,7 @@ export interface ExecutionNodeRegistration {
   certificateFingerprint: string;
   isolationEvidenceSha256: string;
   capabilities: string[];
+  projectId?: string;
 }
 
 export class ExecutionNodeRegistry {
@@ -36,6 +37,10 @@ export class ExecutionNodeRegistry {
         !Array.isArray(input.capabilities) || !input.capabilities.length ||
         !input.capabilities.every(value => typeof value === 'string' && value.length > 0)) {
       throw new Error('EXECUTION_NODE_CONFIGURATION_INVALID');
+    }
+    if (input.capabilities.includes('execution.windows-vm') &&
+        (typeof input.projectId !== 'string' || !input.projectId)) {
+      throw new Error('EXECUTION_NODE_PROJECT_REQUIRED');
     }
     const configuration = canonicalJson(input);
     const hash = sha256(configuration);

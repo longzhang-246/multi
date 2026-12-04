@@ -31,7 +31,8 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
     const key=fs.readFileSync(path.resolve('tests/fixtures/executor-tls/key.pem'),'utf8');
     const fingerprint=new crypto.X509Certificate(cert).fingerprint256;
     const hash=ctx.executionNodes.register({id:'node',endpoint:'https://node.invalid/execute',
-      certificateFingerprint:fingerprint,isolationEvidenceSha256:'a'.repeat(64),capabilities:['node']});
+      certificateFingerprint:fingerprint,isolationEvidenceSha256:'a'.repeat(64),
+      capabilities:['heartbeat','execution.windows-vm'],projectId:'project'});
     approval('enable','EXECUTION_NODE','node',hash,'ENABLE_ISOLATED_EXECUTION');
     ctx.executionNodes.approve('node','enable');
     ctx.executionNodes.heartbeat('node',fingerprint);
@@ -59,8 +60,16 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       snapshotSha256:'b'.repeat(64),allowedPaths:['src/**'],network:'deny',budgetCents:0,timeoutMs:1000,
       executable:'node',args:['--test']};
     const service=new WorkerDispatchAuthorization(ctx);
+    const heartbeatHash=ctx.executionNodes.register({id:'heartbeat-only',endpoint:'https://heartbeat.invalid',
+      certificateFingerprint:fingerprint,isolationEvidenceSha256:'a'.repeat(64),capabilities:['heartbeat']});
+    approval('heartbeat-enable','EXECUTION_NODE','heartbeat-only',heartbeatHash,'ENABLE_ISOLATED_EXECUTION');
+    ctx.executionNodes.approve('heartbeat-only','heartbeat-enable');
+    ctx.executionNodes.heartbeat('heartbeat-only',fingerprint);
+    assert.throws(()=>service.authorize({...grant,nodeId:'heartbeat-only'},fingerprint),/EXECUTION_CAPABILITY_REQUIRED/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_dispatch_authorizations').get().n,0);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
     assert.throws(()=>service.authorize(grant,'wrong'),/IDENTITY_MISMATCH/);
-    assert.throws(()=>service.authorize({...grant,projectId:'other'},fingerprint),/RUN_BINDING_INVALID/);
+    assert.throws(()=>service.authorize({...grant,projectId:'other'},fingerprint),/NODE_PROJECT_MISMATCH/);
     assert.throws(()=>service.authorize(grant,fingerprint),/APPROVAL_NOT_FOUND/);
     assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM budget_reservations').get().n,0);
     approval('execute','WORKER_RUN',grant.runId,sha256(canonicalJson(grant)),'EXECUTE_ISOLATED_TASK');

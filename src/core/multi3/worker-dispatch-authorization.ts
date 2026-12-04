@@ -23,6 +23,8 @@ export class WorkerDispatchAuthorization {
     return transaction(db, () => {
       const node = executionNodes.requireOnline(grant.nodeId);
       if (node.certificateFingerprint !== peerFingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
+      if (!node.capabilities.includes('execution.windows-vm')) throw new Error('WORKER_EXECUTION_CAPABILITY_REQUIRED');
+      if (node.projectId !== grant.projectId) throw new Error('WORKER_NODE_PROJECT_MISMATCH');
       if (!Number.isSafeInteger(grant.timeoutMs) || grant.timeoutMs <= 0 ||
           !Number.isSafeInteger(grant.budgetCents) || grant.budgetCents < 0 ||
           !/^[0-9a-f]{64}$/.test(grant.snapshotSha256) ||
