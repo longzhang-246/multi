@@ -125,6 +125,25 @@ internal static class SuspendedLauncher
         }
     }
 
+    [DllImport("kernel32.dll", SetLastError=true)]
+    private static extern bool GetProcessTimes(IntPtr process,out long creation,out long exit,out long kernel,out long user);
+
+    private static int PrintProcessStart(string input) {
+        int pid;
+        if (!int.TryParse(input,out pid)||pid<=0) return 126;
+        var process=OpenProcess(0x1000,false,pid);
+        if(process==IntPtr.Zero) return LastError()==87?3:126;
+        try {
+            uint code;
+            if(!GetExitCodeProcess(process,out code)) return 126;
+            if(code!=259) return 3;
+            long creation,exit,kernel,user;
+            if(!GetProcessTimes(process,out creation,out exit,out kernel,out user)) return 126;
+            Console.WriteLine(creation);
+            return 0;
+        } finally { CloseHandle(process); }
+    }
+
     private static int LastError()
     {
         return Marshal.GetLastWin32Error();
@@ -199,6 +218,7 @@ internal static class SuspendedLauncher
             return 2;
         }
         if (args.Length==2 && args[0]=="--probe-job") return ProbeJob(args[1]);
+        if (args.Length==2 && args[0]=="--process-start") return PrintProcessStart(args[1]);
         IntPtr owner = IntPtr.Zero;
         int first = 0;
         if (args.Length >= 3 && args[0] == "--owner") {

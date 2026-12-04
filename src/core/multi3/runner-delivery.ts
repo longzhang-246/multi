@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -73,6 +73,15 @@ export function verifyRunnerEvidence(db:Multi3Db,audit:AuditLog,runId:string,evi
   return changed;
 }
 
+export function windowsProcessStart(pid:number): string|null|undefined {
+  if(process.platform!=='win32' || !Number.isSafeInteger(pid) || pid<=0) return undefined;
+  const launcher=path.resolve(__dirname,'../../../native/auto-runner-launcher.exe');
+  const result=spawnSync(launcher,['--process-start',String(pid)],{encoding:'utf8',timeout:5000,windowsHide:true});
+  if(result.status===3) return null;
+  const started=result.stdout?.trim();
+  return result.status===0 && /^\d+$/.test(started||'') ? started : undefined;
+}
+
 export function recoverRunnerTrees(db:Multi3Db,audit?:AuditLog): void {
   if(process.platform!=='win32') return;
   const rows=db.prepare("SELECT r.id,r.fencing_token,r.task_id,e.payload_json,p.root_path,p.id AS projectId FROM task_runs r JOIN task_evidence e ON e.task_run_id=r.id AND e.kind='AUTO_RUNNER_BASELINE' JOIN plan_tasks t ON t.id=r.task_id JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans a ON a.id=v.plan_id JOIN projects p ON p.id=a.project_id WHERE r.status IN ('FAILED','CANCELLED') AND r.idempotency_key LIKE 'auto:%'").all();
@@ -86,8 +95,11 @@ export function recoverRunnerTrees(db:Multi3Db,audit?:AuditLog): void {
       const initial=JSON.parse(row.payload_json);
       if (initial.fencingToken!==row.fencing_token) { blocked('FENCE'); continue; }
       if (!Number.isSafeInteger(initial.ownerPid) || initial.ownerPid<=0) { blocked('OWNER_IDENTITY'); continue; }
-      try { process.kill(initial.ownerPid,0); continue; }
-      catch(error) { if ((error as NodeJS.ErrnoException).code!=='ESRCH') continue; }
+      const ownerStart=windowsProcessStart(initial.ownerPid);
+      if (ownerStart===undefined || (ownerStart!==null && ownerStart!==initial.ownerStartFileTime)) {
+        blocked('OWNER_IDENTITY'); continue;
+      }
+      if(ownerStart!==null) continue;
       const latest=db.prepare("SELECT payload_json FROM task_evidence WHERE task_run_id=? AND kind='AUTO_RUNNER_PROCESS' ORDER BY rowid DESC LIMIT 1").get(row.id);
       if (initial.leaseExpiresAt>Date.now()) continue;
       if (db.prepare('SELECT 1 FROM task_leases WHERE task_id=? AND fencing_token=? AND lease_expires_at>?')
@@ -96,8 +108,11 @@ export function recoverRunnerTrees(db:Multi3Db,audit?:AuditLog): void {
         const worker=JSON.parse(latest.payload_json);
         if (worker.state!=='CLOSED') {
           if (worker.state!=='RUNNING'||!Number.isSafeInteger(worker.pid)||worker.pid<=0||typeof worker.jobName!=='string') continue;
-          try {process.kill(worker.pid,0); continue;}
-          catch(error) {if ((error as NodeJS.ErrnoException).code!=='ESRCH') continue;}
+          const workerStart=windowsProcessStart(worker.pid);
+          if(workerStart===undefined || (workerStart!==null && workerStart!==worker.startFileTime)) {
+            blocked('WORKER_IDENTITY'); continue;
+          }
+          if(workerStart!==null) continue;
           const launcher=path.resolve(__dirname,'../../../native/auto-runner-launcher.exe');
           execFileSync(launcher,['--probe-job',worker.jobName],{stdio:'ignore',timeout:10000,windowsHide:true});
         }

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { assertNoProtectedProjects } from '../external-execution-policy';
+import { assertHostExecutionDisabled } from '../external-execution-policy';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
@@ -99,7 +99,7 @@ export class ProjectModeService {
        fs.lstatSync(project.root_path).isSymbolicLink()) {
       throw new Error('AUTO_RUNNER_MODIFY_REQUIRES_ISOLATED_WRITER');
     }
-    assertNoProtectedProjects(this.db,projectId);
+    assertHostExecutionDisabled();
   }
 
   assertExecutionAllowed(projectId: string): void { this.checkAuthorization(projectId); }

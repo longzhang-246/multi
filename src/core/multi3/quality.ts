@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { HOST_EXECUTION_DENIED } from '../external-execution-policy';
 import { Multi3Db, now } from './db';
 
 export interface TestRunResult {
@@ -13,21 +13,8 @@ export interface TestRunResult {
 }
 
 export class TestRunner {
-  run(command: string, args: string[], cwd: string, timeoutMs = 120000): Promise<TestRunResult> {
-    return new Promise((resolve, reject) => {
-      const started = Date.now();
-      const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-      let stdout = '';
-      let stderr = '';
-      const timer = setTimeout(() => { child.kill(); reject(new Error('TEST_TIMEOUT')); }, timeoutMs);
-      child.stdout.on('data', chunk => { stdout += String(chunk); });
-      child.stderr.on('data', chunk => { stderr += String(chunk); });
-      child.on('error', error => { clearTimeout(timer); reject(error); });
-      child.on('close', code => {
-        clearTimeout(timer);
-        resolve({ command: [command, ...args].join(' '), cwd, exitCode: code ?? -1, passed: code === 0, stdout, stderr, durationMs: Date.now() - started });
-      });
-    });
+  async run(command: string,args: string[],cwd: string,_timeoutMs = 120000): Promise<TestRunResult> {
+    return { command:[command,...args].join(' '),cwd,exitCode:126,passed:false,stdout:'',stderr:HOST_EXECUTION_DENIED,durationMs:0 };
   }
 
   record(db: Multi3Db, result: TestRunResult, taskRunId?: string): string {

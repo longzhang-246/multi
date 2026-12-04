@@ -52,10 +52,10 @@ async function main() {
   assert.ok(joint.passed && joint.scripted);
   const modes = new ProjectModeService(db, ctx.approvals);
   const baseline = modes.get(projectId).baseline || modes.set(projectId, 'analyze').baseline;
-  const targetHash = projectModificationHash(projectId, fs.realpathSync(root), baseline.hash, ['a.txt','math.js','math.ts','index.ts']);
+  const targetHash = projectModificationHash(projectId, fs.realpathSync(root), baseline.hash, ['a.txt','math.js','math.test.js','math.ts','index.ts']);
   const payload = { approvalId: crypto.randomUUID(), bossId: 'boss', sessionId: 'boss-session', targetType: 'PROJECT_MODIFY', targetId: projectId, targetHash, purpose: 'PROJECT_MODIFICATION', decision: 'APPROVED' as const, nonce: crypto.randomUUID(), issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
   ctx.approvals.create({ ...payload, signature: crypto.sign(null, Buffer.from(canonicalJson(payload)), keys.privateKey).toString('base64') });
-  modes.set(projectId, 'modify', { approvalId: payload.approvalId, allowedPaths: ['a.txt','math.js','math.ts','index.ts'] });
+  modes.set(projectId, 'modify', { approvalId: payload.approvalId, allowedPaths: ['a.txt','math.js','math.test.js','math.ts','index.ts'] });
   const worktree = modes.executionRoot(projectId);
   assert.notEqual(worktree, root);
   const result = await gate.execute(token, projectId, 'file-tool', { op: 'write', path: 'a.txt', expectedSha256: sha256('original existing file'), content: 'written in worktree' });
@@ -76,6 +76,35 @@ async function main() {
   const after=await gate.execute(token,projectId,'test-runner',{op:'file',path:'math.test.js'});
   assert.equal(after.output.status,'PASS');
   assert.equal(sha256(fs.readFileSync(path.join(root,'math.js'))),sha256(buggy));
+  const b=gate.createWorkspace('second real project');
+  execFileSync('git',['init'],{cwd:b.root,stdio:'ignore'});
+  ctx.agents.register(b.projectId,{id:'dev-b',name:'B',role:'developer',examStatus:'PENDING'});
+  const bCred=new ExamService(db,ctx.audit).record('dev-b','developer',ExamService.PASS_ANSWERS,{provider:'scripted',model:'fixture',modelVersion:'1'}).credentialId!;
+  new AgentProfileService(db,ctx.audit).save({agentId:'dev-b',credentialId:bCred});
+  const bToken=gate.issueSession(b.projectId,'dev-b');
+  const bChallenge=gate.challenge(bToken,b.projectId,'file-tool');
+  const bOperation=bChallenge.prompt.includes('SHA-256')?'hash':'read';
+  assert.ok(gate.answer(bToken,b.projectId,'file-tool',bChallenge.id,{op:bOperation,path:bChallenge.path}).passed);
+  await Promise.all([
+    gate.execute(token,projectId,'file-tool',{op:'read',path:'math.js'}),
+    gate.execute(bToken,b.projectId,'file-tool',{op:'create',path:'b.txt',content:'B private'}),
+  ]);
+  const bFile=path.join(b.root,'b.txt'),bHash=sha256(fs.readFileSync(bFile));
+  await Promise.all([
+    assert.rejects(()=>gate.execute(token,b.projectId,'file-tool',{op:'read',path:'b.txt'}),/IDENTITY_DENIED/),
+    assert.rejects(()=>gate.execute(token,b.projectId,'file-tool',{op:'write',path:'b.txt',content:'bad',expectedSha256:bHash}),/IDENTITY_DENIED/),
+    assert.rejects(()=>gate.execute(token,b.projectId,'file-tool',{op:'delete',path:'b.txt',expectedSha256:bHash}),/IDENTITY_DENIED/),
+    assert.rejects(()=>gate.execute(bToken,projectId,'file-tool',{op:'read',path:'math.js'}),/IDENTITY_DENIED/),
+    assert.rejects(()=>gate.execute(token,projectId,'file-tool',{op:'read',path:bFile}),/PLUGIN_PATH_INVALID/),
+    gate.execute(bToken,b.projectId,'file-tool',{op:'create',path:'b-after.txt',content:'B still works'}),
+  ]);
+  assert.equal(sha256(fs.readFileSync(bFile)),bHash);
+  if(process.platform==='win32'){
+    fs.symlinkSync(b.root,path.join(worktree,'cross-junction'),'junction');
+    await assert.rejects(()=>gate.execute(token,projectId,'file-tool',{op:'read',path:'cross-junction/b.txt'}),/PLUGIN_PATH_ESCAPE/);
+    fs.rmdirSync(path.join(worktree,'cross-junction'));
+  }
+  console.log(JSON.stringify({singleDatabase:db.name,projects:[projectId,b.projectId],crossReadWriteDeleteDenied:true,independentProgress:true}));
   const diff=execFileSync('git',['diff','--','math.js'],{cwd:worktree,encoding:'utf8'});
   assert.match(diff,/a\+b/);
   const priorCompile=await gate.execute(token,projectId,'test-runner',{op:'compile'});
@@ -91,7 +120,19 @@ async function main() {
   const compile=await gate.execute(token,projectId,'test-runner',{op:'compile'});
   assert.equal(compile.output.status,'PASS');
   assert.equal(fs.readFileSync(path.join(root,'index.ts'),'utf8'),"export {add} from './math';");
-  console.log(JSON.stringify({featureCompiled:true,files:Object.keys(featureSources),compile:compile.output}));
+  const runtimeFeature={
+    'math.js':fixed+'exports.multiply=(a,b)=>a*b;\n',
+    'math.test.js':fs.readFileSync(path.join(worktree,'math.test.js'),'utf8')+
+      "\nrequire('node:test')('multiplication',()=>require('node:assert/strict').equal(require('./math').multiply(2,3),6));",
+  };
+  for(const [name,content] of Object.entries(runtimeFeature)){
+    const expectedSha256=sha256(fs.readFileSync(path.join(worktree,name)));
+    await gate.execute(token,projectId,'file-tool',{op:'write',path:name,expectedSha256,content});
+  }
+  const feature=await gate.execute(token,projectId,'test-runner',{op:'file',path:'math.test.js'});
+  assert.equal(feature.output.status,'PASS');
+  assert.equal(feature.output.passed,2);
+  console.log(JSON.stringify({featureCompiled:true,featureTests:feature.output,files:Object.keys(featureSources),compile:compile.output}));
   console.log(JSON.stringify({ok:true,worktree,originalUnchanged:true,originalHash:sha256(buggy),before:before.output,after:after.output,diff},null,2));
   db.close();
 }

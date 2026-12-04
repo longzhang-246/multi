@@ -1,3 +1,4 @@
+import { assertHostExecutionDisabled } from './external-execution-policy';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -145,6 +146,7 @@ export async function runAcceptance(
         let settled = false;
         let child: ReturnType<typeof spawn>;
         try {
+          assertHostExecutionDisabled();
           child = spawn(full, [], { cwd: workspace.path, stdio: 'ignore', windowsHide: true });
         } catch { resolve(false); return; }
         const finish = (value: boolean) => {
