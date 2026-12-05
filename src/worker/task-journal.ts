@@ -73,6 +73,7 @@ export class NodeTaskJournal {
   async requestStart(client: WorkerControlClient, signal?: AbortSignal): Promise<{attemptId:string;jobObjectId:string}> {
     if(this.offer.grant.operation==='receive-only') throw new Error('WORKER_COPY_ONLY_EXECUTION_DENIED');
     this.assertMayStart();
+    await client.acknowledgeSnapshot(this.offer,signal);
     const attemptId=crypto.randomUUID();
     const jobObjectId='Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-','');
     // Persist before asking for the one-use start. A missing network reply must never cause a retry/spawn.

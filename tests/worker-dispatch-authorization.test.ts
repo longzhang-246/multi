@@ -147,7 +147,13 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_starts').get().n,0);
       assert.equal(fs.readFileSync(path.join(taskCopy.directory,'unexpected.txt'),'utf8'),'unapproved');
       fs.renameSync(path.join(taskCopy.directory,'unexpected.txt'),path.join(folder,'preserved-unexpected-file.txt'));
+      await assert.rejects(client.start(offer,crypto.randomUUID()),/WORKER_SNAPSHOT_RECEIPT_REQUIRED/);
+      assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_starts').get().n,0);
       const start=await requestApprovedWorkerStart(client,offer,tasksRoot);
+      assert.deepEqual(ctx.workerTasks.status(grant.runId),{
+        runId:grant.runId,dispatchStatus:'DISPATCHED',snapshotReceived:true,startIssued:true,
+      });
+      assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_snapshot_receipts').get().n,1);
       assert.match(start.jobObjectId,/^Local\\Multi3Runner-[0-9a-f]{32}$/);
       await assert.rejects(requestApprovedWorkerStart(client,offer,tasksRoot),/REQUIRES_RECOVERY_REVIEW/);
       await assert.rejects(client.start(offer,start.attemptId),/ALREADY_STARTED/);
@@ -162,6 +168,10 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       assert.match(repeated.body.error,/ALREADY_AUTHORIZED/);
       await assert.rejects(client.authorize(grant),/ALREADY_AUTHORIZED/);
       ctx.workerTasks.cancel(grant.runId);
+      const reservationAfterStart=ctx.db.prepare(
+        'SELECT r.status FROM budget_reservations r JOIN worker_dispatch_authorizations a ON a.reservation_id=r.id WHERE a.run_id=?',
+      ).get(grant.runId);
+      assert.equal(reservationAfterStart.status,'RESERVED','an issued start still requires cost reconciliation');
       await assert.rejects(client.receiveSnapshot(offer),/TRANSFER_NOT_AUTHORIZED/);
       await assert.rejects(receiveApprovedWorkerTask(client,offer,tasksRoot),/TRANSFER_NOT_AUTHORIZED/);
       assert.equal(await client.claim('node'),null);

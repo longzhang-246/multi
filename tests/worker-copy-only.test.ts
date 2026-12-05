@@ -72,14 +72,23 @@ test('copy-only node receives an approved binary project copy without acquiring 
     assert.equal(context.db.prepare('SELECT COUNT(*) AS n FROM worker_task_queue').get().n,0);
     assert.equal(api.handle({method:'POST',pathname:'/api/v3/worker-tasks',body:{grant,files},
       actor:{type:'BOSS',id:'boss',role:'BOSS'}}).status,201);
+    const boss={type:'BOSS',id:'boss',role:'BOSS'} as const;
+    const statusPath='/api/v3/worker-tasks/'+encodeURIComponent(run.runId);
+    const readStatus=()=>api.handle({method:'GET',pathname:statusPath,actor:boss});
+    assert.equal(api.handle({method:'GET',pathname:statusPath}).status,403);
+    assert.deepEqual(readStatus(),{status:200,body:{runId:run.runId,dispatchStatus:'QUEUED',snapshotReceived:false,startIssued:false}});
     const client=new WorkerControlClient({endpoint:'https://localhost:'+(server.address() as AddressInfo).port,
       certificateFingerprint:fingerprint,cert,key,ca:cert});
     const offer=await client.claim('copy-node');assert.ok(offer);
+    assert.deepEqual(readStatus().body,{runId:run.runId,dispatchStatus:'DISPATCHED',snapshotReceived:false,startIssued:false});
     const incoming=path.join(root,'incoming');fs.mkdirSync(incoming);
     const received=await receiveApprovedWorkerTask(client,offer,incoming);
     assert.deepEqual(fs.readFileSync(path.join(received.directory,'src/数据.bin')),bytes);
+    assert.deepEqual(await client.claim('copy-node'),offer,'an unacknowledged copy is offered again');
     const acknowledgement=await client.acknowledgeSnapshot(offer);
+    assert.deepEqual(readStatus().body,{runId:run.runId,dispatchStatus:'DISPATCHED',snapshotReceived:true,startIssued:false});
     assert.equal(await client.acknowledgeSnapshot(offer),acknowledgement);
+    assert.equal(await client.claim('copy-node'),null,'an acknowledged copy must not block later work');
     assert.equal(context.db.prepare('SELECT COUNT(*) AS n FROM worker_snapshot_receipts').get().n,1);
     assert.throws(()=>context.workerTasks.acknowledge('copy-node',run.runId,offer.grantHash,'0'.repeat(64),fingerprint),/RECEIPT_MISMATCH/);
     await assert.rejects(requestApprovedWorkerStart(client,offer,incoming),/COPY_ONLY_EXECUTION_DENIED/);
@@ -92,7 +101,20 @@ test('copy-only node receives an approved binary project copy without acquiring 
     await assert.rejects(executor.execute(grant),/AUTHORIZATION_REQUIRED/);
     assert.deepEqual(fs.readFileSync(original),bytes);
     assert.equal(context.db.prepare('SELECT status FROM task_runs WHERE id=?').get(run.runId).status,'RUNNING','copy receipt must not complete the task');
-    context.workerTasks.cancel(run.runId);
+    const reservationStatus=()=>context.db.prepare(
+      'SELECT r.status FROM budget_reservations r JOIN worker_dispatch_authorizations a ON a.reservation_id=r.id WHERE a.run_id=?',
+    ).get(run.runId).status;
+    assert.equal(reservationStatus(),'RESERVED');
+    const cancel={method:'POST',pathname:'/api/v3/worker-tasks/'+encodeURIComponent(run.runId)+'/cancel'};
+    assert.equal(api.handle(cancel).status,403);
+    assert.equal(api.handle({...cancel,actor:{type:'AI',id:'fixture-agent',role:'AGENT'}}).status,403);
+    assert.equal(reservationStatus(),'RESERVED');
+    assert.equal(api.handle({...cancel,pathname:'/api/v3/worker-tasks/unknown/cancel',actor:boss}).status,404);
+    const cancelled={status:200,body:{runId:run.runId,dispatchStatus:'CANCELLED'}};
+    assert.deepEqual(api.handle({...cancel,actor:boss}),cancelled);
+    assert.deepEqual(api.handle({...cancel,actor:boss}),cancelled);
+    assert.equal(reservationStatus(),'RELEASED');
+    assert.deepEqual(readStatus().body,{runId:run.runId,dispatchStatus:'CANCELLED',snapshotReceived:true,startIssued:false});
     await assert.rejects(client.receiveSnapshot(offer),/TRANSFER_NOT_AUTHORIZED/);
     await assert.rejects(client.acknowledgeSnapshot(offer),/TRANSFER_NOT_AUTHORIZED/);
   } finally {

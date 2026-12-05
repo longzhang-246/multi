@@ -55,7 +55,6 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
     while (!signal.aborted) {
       try {
         await client.heartbeat(configuration.nodeId,signal);
-        failures=0;
         log('ONLINE_IDLE');
         if (configuration.receiveTasks === true) {
           const offer=await client.claim(configuration.nodeId,signal);
@@ -66,6 +65,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
             log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
           }
         }
+        failures=0;
       } catch (error) {
         if (signal.aborted) break;
         if (error instanceof WorkerControlError && error.status === 403) {

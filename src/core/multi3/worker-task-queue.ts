@@ -2,6 +2,7 @@ import type { Multi3Context } from './bootstrap';
 import type { AuthorizedExecution } from '../isolated-executor';
 import type { WorkerSnapshotFile } from '../../worker/snapshot-transfer';
 import { canonicalJson, sha256, transaction } from './db';
+import { BudgetService } from './budget';
 import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
 
 export const WORKER_TRANSFER_CHUNK_BYTES = 8192;
@@ -88,6 +89,10 @@ export class WorkerTaskQueue {
       this.requireNode(nodeId, fingerprint);
       const row = this.context.db.prepare(`SELECT run_id,grant_json,grant_hash,transfer_sha256,total_bytes,total_chunks,status
         FROM worker_task_queue WHERE node_id=? AND status IN ('QUEUED','DISPATCHED')
+        AND NOT EXISTS (
+          SELECT 1 FROM worker_snapshot_receipts receipt
+          WHERE receipt.run_id=worker_task_queue.run_id AND json_extract(worker_task_queue.grant_json,'$.operation')='receive-only'
+        )
         ORDER BY CASE status WHEN 'DISPATCHED' THEN 0 ELSE 1 END,created_at,run_id LIMIT 1`).get(nodeId);
       if (!row) return null;
       const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
@@ -119,14 +124,38 @@ export class WorkerTaskQueue {
     });
   }
 
-  cancel(runId: string): void {
+  status(runId: string): {
+    runId: string;
+    dispatchStatus: 'QUEUED' | 'DISPATCHED' | 'CANCELLED';
+    snapshotReceived: boolean;
+    startIssued: boolean;
+  } {
+    const row=this.context.db.prepare(`SELECT q.status,
+      EXISTS(SELECT 1 FROM worker_snapshot_receipts r WHERE r.run_id=q.run_id) AS snapshot_received,
+      EXISTS(SELECT 1 FROM worker_execution_starts s WHERE s.run_id=q.run_id) AS start_issued
+      FROM worker_task_queue q WHERE q.run_id=?`).get(runId);
+    if (!row) throw new Error('WORKER_QUEUED_TASK_NOT_FOUND');
+    return {runId,dispatchStatus:row.status,snapshotReceived:row.snapshot_received===1,startIssued:row.start_issued===1};
+  }
+
+  cancel(runId: string, bossId?: string): void {
     transaction(this.context.db, () => {
-      const row = this.context.db.prepare('SELECT grant_json FROM worker_task_queue WHERE run_id=?').get(runId);
+      const {db} = this.context;
+      const row = db.prepare(`SELECT q.grant_json,q.status,r.id AS reservation_id,r.status AS reservation_status,
+        s.attempt_id FROM worker_task_queue q
+        LEFT JOIN worker_dispatch_authorizations a ON a.run_id=q.run_id
+        LEFT JOIN budget_reservations r ON r.id=a.reservation_id
+        LEFT JOIN worker_execution_starts s ON s.run_id=q.run_id
+        WHERE q.run_id=?`).get(runId);
       if (!row) throw new Error('WORKER_QUEUED_TASK_NOT_FOUND');
+      if (row.status !== 'QUEUED' && !row.attempt_id && row.reservation_status === 'RESERVED') {
+        new BudgetService(db).release(row.reservation_id);
+      }
+      if (row.status === 'CANCELLED') return;
       const grant = JSON.parse(row.grant_json) as AuthorizedExecution;
-      this.context.db.prepare("UPDATE worker_task_queue SET status='CANCELLED' WHERE run_id=?").run(runId);
-      this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',
-        action:'WORKER_DISPATCH_CANCELLED',targetType:'TASK_RUN',targetId:runId,result:'OK'});
+      db.prepare("UPDATE worker_task_queue SET status='CANCELLED' WHERE run_id=?").run(runId);
+      this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:bossId===undefined?'SYSTEM':'BOSS',
+        actorId:bossId,action:'WORKER_DISPATCH_CANCELLED',targetType:'TASK_RUN',targetId:runId,result:'OK'});
     });
   }
 
@@ -141,7 +170,7 @@ export class WorkerTaskQueue {
         throw new Error('WORKER_SNAPSHOT_RECEIPT_MISMATCH');
       }
       this.authorization.verifyAuthorized(grant,fingerprint);
-      const receipt=canonicalJson({projectId:grant.projectId,taskId:grant.taskId,runId,nodeId,grantHash,snapshotSha256});
+      const receipt=this.snapshotReceipt(grant,grantHash);
       const receiptSha256=sha256(receipt);
       const existing=this.context.db.prepare('SELECT receipt_sha256 FROM worker_snapshot_receipts WHERE run_id=?').get(runId);
       if(existing) {
@@ -173,12 +202,24 @@ export class WorkerTaskQueue {
       if (this.context.db.prepare('SELECT 1 FROM worker_execution_starts WHERE run_id=?').get(runId)) {
         throw new Error('WORKER_EXECUTION_ALREADY_STARTED');
       }
+      const receipt=this.context.db.prepare('SELECT receipt_json,receipt_sha256 FROM worker_snapshot_receipts WHERE run_id=? AND node_id=?')
+        .get(runId,nodeId);
+      const expectedReceipt=this.snapshotReceipt(grant,row.grant_hash);
+      if (!receipt) throw new Error('WORKER_SNAPSHOT_RECEIPT_REQUIRED');
+      if (receipt.receipt_json!==expectedReceipt || receipt.receipt_sha256!==sha256(expectedReceipt)) {
+        throw new Error('WORKER_SNAPSHOT_RECEIPT_MISMATCH');
+      }
       this.context.db.prepare('INSERT INTO worker_execution_starts VALUES (?,?,?,?,?)')
         .run(runId,attemptId,nodeId,row.grant_hash,Date.now());
       this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',actorId:nodeId,
         action:'WORKER_EXECUTION_START_ISSUED',targetType:'TASK_RUN',targetId:runId,afterHash:row.grant_hash,result:'OK'});
       return {grantHash:row.grant_hash,attemptId};
     });
+  }
+
+  private snapshotReceipt(grant: AuthorizedExecution, grantHash: string): string {
+    const {projectId,taskId,runId,nodeId,snapshotSha256}=grant;
+    return canonicalJson({projectId,taskId,runId,nodeId,grantHash,snapshotSha256});
   }
 
   private requireNode(nodeId: string, fingerprint: string): void {

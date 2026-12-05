@@ -38,6 +38,18 @@ export class Multi3Api {
         this.ctx.workerTasks.enqueue(req.body.grant,req.body.files);
         return {status:201,body:{queued:true,runId:req.body.grant.runId}};
       }
+      const workerDispatch = /^\/api\/v3\/worker-tasks\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && workerDispatch) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: this.ctx.workerTasks.status(decodeURIComponent(workerDispatch[1])) };
+      }
+      const workerDispatchCancel = /^\/api\/v3\/worker-tasks\/([^/]+)\/cancel$/.exec(pathname);
+      if (method === 'POST' && workerDispatchCancel) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const runId = decodeURIComponent(workerDispatchCancel[1]);
+        this.ctx.workerTasks.cancel(runId, req.actor.id);
+        return { status: 200, body: { runId, dispatchStatus: 'CANCELLED' } };
+      }
       if (method === 'POST' && pathname === '/api/v3/execution-nodes') {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         if (!req.body) return { status: 400, body: { error: 'NODE_CONFIGURATION_REQUIRED' } };

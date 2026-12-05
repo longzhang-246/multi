@@ -14,6 +14,16 @@
     <div id="tasks" class="ui-table-wrap"><div class="ui-loading">读取任务…</div></div>
   </section>
   <section class="ui-card" style="margin-top:16px"><h2>Run 执行记录</h2><p class="ui-sub">OrchestrationRun 的真实状态；队列、暂停和失败原因均不在前端伪造。</p><div id="runs" class="ui-table-wrap"></div></section>
+  <section class="ui-card" style="margin-top:16px">
+    <h2>执行节点派发</h2>
+    <form id="workerDispatchForm" class="ui-actions">
+      <label for="workerRunId">派发 Run ID</label>
+      <input id="workerRunId" class="ui-input" required maxlength="128">
+      <button class="ui-btn" type="submit">查询派发</button>
+      <button class="ui-btn danger" type="button" id="cancelWorkerDispatch" hidden>取消派发</button>
+    </form>
+    <div id="workerDispatchResult" role="status"></div>
+  </section>
 </main>
 <dialog class="ui-drawer" id="taskDrawer" aria-labelledby="taskDrawerTitle">
   <div class="ui-drawer-head"><div><span class="eyebrow">TASK DETAIL</span><h2 id="taskDrawerTitle">任务详情</h2><p id="taskDrawerSub"></p></div><button class="close" id="taskDrawerClose" type="button" aria-label="关闭">×</button></div>
@@ -78,6 +88,70 @@
     try { state = await window.mdcApi('/api/state'); render(); }
     catch (error) { $('#tasks').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
   }
+  const dispatchForm = $('#workerDispatchForm');
+  const dispatchInput = $('#workerRunId');
+  const dispatchResult = $('#workerDispatchResult');
+  const cancelDispatch = $('#cancelWorkerDispatch');
+  const queryDispatch = dispatchForm.querySelector('button[type="submit"]');
+  let selectedDispatch = null;
+  function clearDispatch() {
+    selectedDispatch = null;
+    cancelDispatch.hidden = true;
+  }
+  function showDispatch(row) {
+    const labels = { QUEUED: '排队中', DISPATCHED: '已派发', CANCELLED: '派发已取消' };
+    const copy = row.snapshotReceived ? '副本已签收' : '副本未签收';
+    const start = row.startIssued ? '启动凭证已发放' : '启动凭证未发放';
+    dispatchResult.textContent = [labels[row.dispatchStatus] || '状态未知', copy, start].join(' · ');
+    selectedDispatch = row;
+    cancelDispatch.hidden = row.startIssued || !['QUEUED', 'DISPATCHED'].includes(row.dispatchStatus);
+  }
+  function setDispatchBusy(busy) {
+    dispatchInput.disabled = busy;
+    queryDispatch.disabled = busy;
+    cancelDispatch.disabled = busy;
+  }
+  dispatchInput.addEventListener('input', () => {
+    clearDispatch();
+    dispatchResult.textContent = '';
+  });
+  dispatchForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const runId = dispatchInput.value.trim();
+    if (!runId || queryDispatch.disabled) return;
+    clearDispatch();
+    setDispatchBusy(true);
+    dispatchResult.textContent = '正在查询派发…';
+    try {
+      showDispatch(await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(runId)));
+    } catch (error) {
+      if (error.status === 404) dispatchResult.textContent = '没有找到此 Run 的节点派发记录。';
+      else if (error.status === 401 || error.status === 403) dispatchResult.textContent = '请使用 BOSS 账号查询。';
+      else dispatchResult.textContent = '读取派发状态失败。';
+    } finally {
+      setDispatchBusy(false);
+    }
+  });
+  cancelDispatch.addEventListener('click', async () => {
+    const row = selectedDispatch;
+    if (!row || cancelDispatch.hidden || cancelDispatch.disabled || row.runId !== dispatchInput.value.trim()) return;
+    if (!confirm('确认取消 Run ' + row.runId + ' 的派发？此操作只取消派发。')) return;
+    const path = '/api/v3/worker-tasks/' + encodeURIComponent(row.runId);
+    clearDispatch();
+    setDispatchBusy(true);
+    dispatchResult.textContent = '正在取消派发…';
+    try {
+      await window.mdcApi(path + '/cancel', { method: 'POST' });
+      dispatchResult.textContent = '派发已取消。';
+      try { showDispatch(await window.mdcApi(path)); } catch { /* The cancellation was already confirmed. */ }
+    } catch (error) {
+      dispatchResult.textContent = error.status === 401 || error.status === 403
+        ? '请使用 BOSS 账号取消派发。'
+        : '取消结果未确认，请重新查询此 Run。';
+    } finally {
+      setDispatchBusy(false);
+    }
+  });
   $('#refresh').addEventListener('click', load); load();
 })();
 </script>

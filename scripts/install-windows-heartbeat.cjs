@@ -20,9 +20,13 @@ async function main() {
     {encoding:'utf8',windowsHide:true,shell:false}));
   if(system.Manufacturer!=='Microsoft Corporation'||system.Model!=='Virtual Machine') throw new Error('HYPERV_GUEST_REQUIRED');
   const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'package-manifest.json'),'utf8'));
-  if(!['HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
-    'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',
-    'ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN'].includes(manifest.scope)) throw new Error('PACKAGE_SCOPE_INVALID');
+  const modes=new Map([
+    ['HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',{message:'Heartbeat only.'}],
+    ['PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',{message:'Approved project copies may be received.',receiveTasks:true}],
+    ['ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',{message:'Read-only environment inspection.',inspect:true}],
+  ]);
+  const mode=modes.get(manifest.scope);
+  if(!mode) throw new Error('PACKAGE_SCOPE_INVALID');
   if(!/^[a-zA-Z0-9._-]{1,80}$/.test(manifest.nodeId)) throw new Error('NODE_ID_INVALID');
   const seen=new Set();
   for(const file of manifest.files) {
@@ -37,8 +41,11 @@ async function main() {
     'app/worker/process-lock.js','app/worker/observed-agent.js','node-configuration.json','node.pem','node.key','ca.pem']) {
     if(!seen.has(required))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   }
-  if(manifest.scope==='ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN' &&
-     !seen.has('native/worker-inspection.exe'))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
+  if(mode.inspect && !seen.has('native/worker-inspection.exe'))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
+  const configuration=JSON.parse(fs.readFileSync(path.join(__dirname,'node-configuration.json'),'utf8'));
+  if(configuration?.nodeId!==manifest.nodeId || (configuration.receiveTasks===true)!==(mode.receiveTasks===true)) {
+    throw new Error('PACKAGE_CONFIGURATION_SCOPE_MISMATCH');
+  }
   const root=path.join(process.env.LOCALAPPDATA,'MultiWorker-Deployments',manifest.nodeId);
   const installed=fs.existsSync(root);
   fs.mkdirSync(path.dirname(root),{recursive:true});
@@ -56,16 +63,15 @@ async function main() {
     }
     fs.copyFileSync(path.join(__dirname,'package-manifest.json'),path.join(root,'package-manifest.json'),fs.constants.COPYFILE_EXCL);
   }
-  console.log('Installed node. Arbitrary command execution is disabled. Approved copy-only tasks may be received.');
+  console.log('Installed node. Task execution is disabled. '+mode.message);
   console.log('Node logs: '+path.join(process.env.LOCALAPPDATA,'MultiWorker-Node',manifest.nodeId));
-  const configuration=JSON.parse(fs.readFileSync(path.join(root,'node-configuration.json'),'utf8'));
   const {WorkerControlClient}=require(path.join(root,'app/worker/control-client.js'));
   const connection=new WorkerControlClient({endpoint:configuration.controllerUrl,
     certificateFingerprint:configuration.controllerFingerprint,
     cert:fs.readFileSync(path.join(root,configuration.certificateFile),'utf8'),
     key:fs.readFileSync(path.join(root,configuration.privateKeyFile),'utf8'),
     ca:fs.readFileSync(path.join(root,configuration.caFile),'utf8')});
-  if(manifest.scope==='ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN') {
+  if(mode.inspect) {
     await connection.heartbeat(configuration.nodeId);
     const folder=path.join(root,'environment-'+crypto.randomUUID());fs.mkdirSync(folder);
     const stdout=path.join(folder,'stdout.json'),stderr=path.join(folder,'stderr.log');

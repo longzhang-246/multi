@@ -14,4 +14,8 @@ if (process.platform === 'win32') {
   execFileSync(compiler, ['/nologo','/platform:x64','/optimize+','/r:System.Management.dll','/r:System.Web.Extensions.dll',
     '/out:'+path.join(root,'dist/native/worker-inspection.exe'),path.join(root,'native/worker-inspection/Inspect.cs')],
     {stdio:'inherit',shell:false});
+  execFileSync(compiler, ['/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
+    '/r:System.Management.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
+    '/out:'+path.join(root,'dist/native/prepare-worker-account.exe'),path.join(root,'native/worker-inspection/PrepareAccount.cs')],
+    {stdio:'inherit',shell:false});
 }
