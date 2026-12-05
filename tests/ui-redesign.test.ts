@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const root = path.resolve(__dirname, '..', '..');
 const dashboard = path.join(root, 'dashboard');
@@ -47,4 +48,61 @@ test('start-task entry remains wired to a real run, not a chat-only confirmation
   assert.ok(fs.existsSync(path.join(dashboard, 'team-drawer.js')));
   assert.match(js, /\/api\/autonomous\/run/);
   assert.match(js, /isConfirmOnly/);
+});
+
+
+test('task center binds each rendered run action and restores its label after failure', async () => {
+  const html = fs.readFileSync(path.join(dashboard, 'task-center.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script);
+  const elements = new Map<string, object>();
+  const requests: string[] = [];
+  interface RunButton {
+    textContent: string;
+    disabled: boolean;
+    dataset: { runId: string; runAction: string };
+    addEventListener(type: string, listener: () => Promise<void>): void;
+    click?: () => Promise<void>;
+  }
+  let button: RunButton | undefined;
+  function select(id: string) {
+    const existing = elements.get(id);
+    if (existing) return existing;
+    const element = {
+      textContent: '', value: '', querySelector: select,
+      addEventListener() {},
+      querySelectorAll: () => id === '#runs' && button ? [button] : [],
+    };
+    if (id === '#runs') Object.defineProperty(element, 'innerHTML', {
+      set(markup: string) {
+        assert.match(markup, /data-run-action="pause"/);
+        button = {
+          textContent: '暂停', disabled: false,
+          dataset: { runId: 'run/1', runAction: 'pause' },
+          addEventListener(type, listener) {
+            if (type === 'click') this.click = listener;
+          },
+        };
+      },
+    });
+    elements.set(id, element);
+    return element;
+  }
+  runInNewContext(script, {
+    document: { querySelector: select },
+    window: { mdcEscape: String, mdcTime: String, async mdcApi(url: string) {
+      if (url === '/api/state') return { orchestrationRuns: [{ id: 'run/1', status: 'running' }] };
+      requests.push(url);
+      if (requests.length === 1) throw new Error('fixture failure');
+      return {};
+    } },
+  });
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.ok(button?.click, 'new run buttons must have a click handler');
+  await button.click();
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, '暂停');
+  await button.click();
+  assert.deepEqual(requests, Array(2).fill('/api/orchestrator/runs/run%2F1/pause'));
+  assert.ok(button?.click, 'refreshed run buttons must have a click handler');
 });
