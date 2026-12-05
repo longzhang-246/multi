@@ -115,6 +115,7 @@ test('copy-only node receives an approved binary project copy without acquiring 
     assert.deepEqual(api.handle({...cancel,actor:boss}),cancelled);
     assert.equal(reservationStatus(),'RELEASED');
     assert.deepEqual(readStatus().body,{runId:run.runId,dispatchStatus:'CANCELLED',snapshotReceived:true,startIssued:false});
+    await assert.rejects(client.verifyAuthorization(offer.grant),/TRANSFER_NOT_AUTHORIZED/);
     await assert.rejects(client.receiveSnapshot(offer),/TRANSFER_NOT_AUTHORIZED/);
     await assert.rejects(client.acknowledgeSnapshot(offer),/TRANSFER_NOT_AUTHORIZED/);
   } finally {

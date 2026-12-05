@@ -60,9 +60,15 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
           const offer=await client.claim(configuration.nodeId,signal);
           if (offer) {
             const taskRoot=path.join(root,'tasks');fs.mkdirSync(taskRoot,{recursive:true});
-            const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
-            await client.acknowledgeSnapshot(offer,signal);
-            log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
+            try {
+              const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
+              await client.acknowledgeSnapshot(offer,signal);
+              log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
+            } catch (error) {
+              if (!(error instanceof WorkerControlError) || error.status !== 403 ||
+                  error.message !== 'WORKER_TRANSFER_NOT_AUTHORIZED') throw error;
+              log('TASK_COPY_AUTHORIZATION_ENDED',offer.grant.runId);
+            }
           }
         }
         failures=0;

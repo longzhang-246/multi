@@ -64,10 +64,14 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       }
       if (!body.grant || typeof body.grant !== 'object') return reply(400, {error: 'WORKER_GRANT_REQUIRED'});
       if (request.url === '/check') {
-        dispatch.verifyAuthorized(body.grant,fingerprint);
-        const queued=context.db.prepare('SELECT status FROM worker_task_queue WHERE run_id=?').get(body.grant.runId);
+        const grantHash=sha256(canonicalJson(body.grant));
+        const node=context.executionNodes.requireOnline(body.grant.nodeId);
+        if (node.certificateFingerprint !== fingerprint) throw new Error('WORKER_NODE_IDENTITY_MISMATCH');
+        const queued=context.db.prepare('SELECT status FROM worker_task_queue WHERE run_id=? AND node_id=? AND grant_hash=?')
+          .get(body.grant.runId,body.grant.nodeId,grantHash);
         if (queued?.status === 'CANCELLED') throw new Error('WORKER_TRANSFER_NOT_AUTHORIZED');
-        return reply(200,{grantHash:sha256(canonicalJson(body.grant))});
+        dispatch.verifyAuthorized(body.grant,fingerprint);
+        return reply(200,{grantHash});
       }
       return reply(200, dispatch.authorize(body.grant, fingerprint));
     } catch (error) {
