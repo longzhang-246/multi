@@ -1,0 +1,35 @@
+﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Multi 3.0" Manufacturer="Multi AI Studio" Version="3.0.0.0" UpgradeCode="{7B4E7B2E-6F6A-4C1A-9E42-2D3B1A8C5F70}" Scope="perUser" Language="2052">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Multi 3.0 is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="MultiIcon" SourceFile="$(var.StageDir)\multi.ico" />
+    <Property Id="ARPPRODUCTICON" Value="MultiIcon" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Multi 3.0" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="Multi 3.0" />
+    </StandardDirectory>
+    <Feature Id="Main" Title="Multi 3.0" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)\**" />
+    </ComponentGroup>
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="{A3C0F1C2-91B7-4A2E-9C0D-1E2F3A4B5C60}">
+      <Shortcut Id="DesktopShortcut" Name="Multi 3.0" Description="Multi 3.0 内测版" Target="[SystemFolder]wscript.exe" Arguments="&quot;[INSTALLFOLDER]launch-multi3.vbs&quot;" WorkingDirectory="INSTALLFOLDER" Icon="MultiIcon" />
+      <RegistryValue Root="HKCU" Key="Software\Multi3" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="StartMenuShortcut" Directory="AppMenuFolder" Guid="{B4D1A2C3-02C8-4B3F-AD1E-2F3A4B5C6D71}">
+      <Shortcut Id="StartMenuShortcut" Name="Multi 3.0" Description="Multi 3.0 内测版" Target="[SystemFolder]wscript.exe" Arguments="&quot;[INSTALLFOLDER]launch-multi3.vbs&quot;" WorkingDirectory="INSTALLFOLDER" Icon="MultiIcon" />
+      <RemoveFolder Id="RemoveAppMenuFolder" Directory="AppMenuFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Multi3" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>
+
