@@ -142,6 +142,8 @@ export class PlanService {
     transaction(this.db, () => {
       const plan = this.db.prepare('SELECT * FROM plan_versions WHERE id=?').get(planVersionId) as any;
       if (!plan || plan.status !== 'APPROVED') throw new Error('PLAN_NOT_APPROVED');
+      const frozen = this.db.prepare('SELECT rv.status FROM plans p JOIN requirement_versions rv ON rv.id=p.requirement_version_id WHERE p.id=?').get(plan.plan_id) as any;
+      if (frozen?.status !== 'FROZEN') throw new Error('REQUIREMENT_NOT_FROZEN');
       const approval = this.db.prepare('SELECT expected_hash FROM plan_approvals WHERE plan_version_id=?').get(planVersionId) as any;
       if (!approval || approval.expected_hash !== plan.content_hash) throw new Error('PLAN_APPROVAL_HASH_MISMATCH');
       transitionRow(this.db, 'Plan', 'plan_versions', planVersionId, 'APPROVED', 'ACTIVE');
