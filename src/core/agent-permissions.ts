@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ROLE_CATALOG } from './role-catalog';
 
 export type AgentOperation = 'project.read' | 'file.read' | 'file.write' | 'file.delete' | 'git' | 'terminal' | 'network' | 'task.create' | 'task.integrate';
 
@@ -51,6 +52,18 @@ export const ROLE_PERMISSION_CAPS: Record<string, AgentOperation[]> = {
   tester: ['project.read', 'file.read', 'terminal'],
   integrator: ['project.read', 'file.read', 'file.write', 'git', 'terminal', 'task.integrate'],
 };
+
+// User-facing jobs use their catalog permissions, filtered through the hard
+// operation vocabulary. A renamed job never receives wider permissions.
+const KNOWN_OPERATIONS = new Set<AgentOperation>([
+  'project.read', 'file.read', 'file.write', 'file.delete', 'git',
+  'terminal', 'network', 'task.create', 'task.integrate',
+]);
+for (const role of ROLE_CATALOG) {
+  ROLE_PERMISSION_CAPS[role.id] = role.permissions.filter(
+    (permission): permission is AgentOperation => KNOWN_OPERATIONS.has(permission as AgentOperation),
+  );
+}
 
 export function effectiveRolePermissions(role: string | undefined, permissions: string[] | undefined): string[] | undefined {
   if (!Array.isArray(permissions)) return permissions;

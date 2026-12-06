@@ -14,6 +14,17 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   docs: ['project.read', 'file.read', 'docs.write'],
   analyst: ['project.read', 'file.read', 'analysis.write'],
   assistant: ['project.read', 'file.read'],
+  planner: ['project.read', 'plan.read', 'task.assign', 'agent.read'],
+  worker: ['project.read', 'file.read', 'file.write', 'task.execute', 'git.worktree', 'test.execute'],
+  fixer: ['project.read', 'file.read', 'file.write', 'task.execute', 'git.worktree', 'test.execute'],
+  ui_designer: ['project.read', 'file.read', 'file.write'],
+  clerk: ['project.read', 'file.read'],
+  documentation: ['project.read', 'file.read', 'docs.write'],
+  librarian: ['project.read', 'file.read'],
+  project_manager: ['project.read', 'plan.read', 'task.assign', 'agent.read'],
+  lead_developer: ['project.read', 'file.read', 'file.write', 'task.execute', 'git.worktree', 'test.execute'],
+  assistant_developer: ['project.read', 'file.read', 'file.write', 'task.execute', 'test.execute'],
+  bug_fixer: ['project.read', 'file.read', 'file.write', 'task.execute', 'git.worktree', 'test.execute'],
 };
 
 export interface AgentInput {

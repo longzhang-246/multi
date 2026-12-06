@@ -159,6 +159,8 @@ export const ROLE_DEFINITIONS = [
   { roleId: 'project_manager', label: '项目管理人员', dimensions: ['requirements', 'task_split', 'collaboration'], minimum: 55 },
   { roleId: 'documentation', label: '文档工程师', dimensions: ['documentation', 'collaboration'], minimum: 55 },
   { roleId: 'librarian', label: '资料管理员', dimensions: ['documentation', 'long_task'], minimum: 45 },
+  { roleId: 'ui_designer', label: 'UI 设计师', dimensions: ['documentation', 'collaboration', 'development'], minimum: 55 },
+  { roleId: 'clerk', label: '文员', dimensions: ['documentation', 'collaboration'], minimum: 45 },
 ] as const;
 
 export function validateExamBank(bank: ExamQuestion[] = BASE_EXAM_BANK): void {

@@ -5,12 +5,12 @@ import { ProviderKind, Team, TeamMember, TeamRoleAssignment } from './types';
 import { modelFor } from './model-config';
 import { EXAM_DIMENSIONS, ExamDimension } from './ai-exam';
 import { defaultPublicSkills, PublicSkill } from './public-skills';
+import { ROLE_CATALOG, ROLE_IDS } from './role-catalog';
 
 export type CapabilityAccess = 'allowed' | 'limited' | 'denied';
-const roleCapability: Record<string, ExamDimension> = {
-  planner: 'task_split', worker: 'development', fixer: 'bug_fix',
-  reviewer: 'independent_review', tester: 'testing', integrator: 'collaboration',
-};
+const roleCapability: Record<string, ExamDimension> = Object.fromEntries(
+  ROLE_CATALOG.map((role) => [role.id, role.examDimensions[0] as ExamDimension]),
+);
 
 export type AgentLifecycle = 'DRAFT' | 'VALIDATING' | 'READY' | 'ENABLED' | 'DISABLED';
 export type AgentPermission = 'project.read' | 'file.read' | 'file.write' | 'git' | 'terminal' | 'network' | 'task.create' | 'task.integrate';
@@ -127,7 +127,7 @@ export interface AppSettings {
 
 const now = () => new Date().toISOString();
 const id = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
-const roles = ['planner', 'worker', 'reviewer', 'fixer', 'tester', 'integrator'];
+const roles = [...ROLE_IDS];
 const permissionSet = new Set<AgentPermission>(['project.read', 'file.read', 'file.write', 'git', 'terminal', 'network', 'task.create', 'task.integrate']);
 
 /** Windows DPAPI-backed secret storage. The plaintext never leaves this process or enters settings.json. */
