@@ -165,6 +165,12 @@ export class WorkerTaskQueue {
     return {...base,result:{exitCode,artifactSha256,receiptSha256:row.receipt_sha256}};
   }
 
+  cancelRequested(runId: string, nodeId: string, fingerprint: string): boolean {
+    this.requireNode(nodeId, fingerprint);
+    const row = this.context.db.prepare('SELECT status FROM worker_task_queue WHERE run_id=? AND node_id=?').get(runId, nodeId) as any;
+    return row?.status === 'CANCELLED';
+  }
+
   cancel(runId: string, bossId?: string): void {
     transaction(this.context.db, () => {
       const {db} = this.context;

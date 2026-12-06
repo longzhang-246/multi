@@ -73,6 +73,11 @@ export class WorkerControlClient {
     }
   }
 
+  async cancelRequested(nodeId: string, runId: string, signal?: AbortSignal): Promise<boolean> {
+    const reply = await this.send('/cancel-check', { nodeId, runId }, signal);
+    return reply.cancelled === true;
+  }
+
   async reportResult(result: WorkerExecutionResult, signal?: AbortSignal): Promise<string> {
     const reply=await this.send('/result',result,signal);
     if (reply?.receiptSha256!==sha256(canonicalJson(result))) throw new WorkerControlError('WORKER_RESULT_RECEIPT_INVALID');

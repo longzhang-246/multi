@@ -69,7 +69,14 @@ export async function runApprovedJob(
   const launcher = safePath(nativeRoot, 'auto-runner-launcher.exe');
   const { jobObjectId } = await journal.requestStart(client, signal);
   const deadline = AbortSignal.timeout(offer.grant.timeoutMs);
-  const executionSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  const cancelController = new AbortController();
+  const cancelPoll = setInterval(() => {
+    if (!(client as any).cancelRequested) return;
+    void (client as any).cancelRequested(offer.grant.nodeId, offer.grant.runId).then((cancelled: boolean) => {
+      if (cancelled) cancelController.abort();
+    }).catch(() => { /* connection failure is handled by the execution timeout */ });
+  }, 500);
+  const executionSignal = AbortSignal.any([signal || new AbortController().signal, deadline, cancelController.signal]);
   let artifact: Buffer;
   let exitCode = 0;
   try {
@@ -94,7 +101,7 @@ export async function runApprovedJob(
     }), 'utf8');
   } catch (error) {
     const detail = error as { code?: unknown; stdout?: unknown; stderr?: unknown; message?: unknown };
-    exitCode = typeof detail.code === 'number' ? detail.code : 1;
+    exitCode = cancelController.signal.aborted ? 125 : typeof detail.code === 'number' ? detail.code : 1;
     artifact = Buffer.from(JSON.stringify({
       exitCode,
       message: String(detail.message || error).slice(0, 1000),
@@ -102,6 +109,7 @@ export async function runApprovedJob(
       stderr: String(detail.stderr || '').slice(-4000),
     }), 'utf8');
   }
+  clearInterval(cancelPoll);
   if (artifact.length > 16384) artifact = artifact.subarray(0, 16384);
   journal.recordFinished(exitCode, artifact);
   return journal.returnFinished(client, signal);
