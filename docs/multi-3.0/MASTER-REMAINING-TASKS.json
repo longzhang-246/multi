@@ -251,14 +251,15 @@
       "id": "M3-06C",
       "section": "06",
       "title": "大型构建/EXE 产物分块回传与下载",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-06B"
       ],
       "acceptance": [
         "节点分块上传 EXE/构建产物并校验 SHA-256",
         "控制端支持断点/重放保护与下载",
-        "task-center 能预览或下载真实 EXE"
+        "task-center 能预览或下载真实 EXE",
+        "上传失败后再次执行只补传 artifact，不重跑 Job"
       ]
     }
   ]

@@ -42,6 +42,7 @@ const selected = [
   'worker-job-build-e2e.test.js',
   'worker-job-test-run-e2e.test.js',
   'worker-job-node-e2e.test.js',
+  'worker-job-resume-e2e.test.js',
   'worker-dispatch-authorization.test.js',
   'worker-copy-only.test.js',
   'worker-snapshot-transfer.test.js',
