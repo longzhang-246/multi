@@ -97,6 +97,17 @@ export class PluginRegistry {
     this.install({id,name:id,version:'2.0.0',description:'Multi 3.0',entry:spec.entry,permissions:[...spec.permissions]});
   }
 
+  /** Install built-in plugins once, leaving them disabled until they pass exams. */
+  ensureDefaults(ids: string[] = ['file-tool', 'git-tool', 'test-runner']): string[] {
+    const installed: string[] = [];
+    for (const id of ids) {
+      if (this.get(id)) continue;
+      this.installBuiltin(id);
+      installed.push(id);
+    }
+    return installed;
+  }
+
   async invokeProcessed(_id:string,_input:unknown,_permissions?:string[],_timeout?:number):Promise<unknown> {
     throw new Error('PLUGIN_AUTHORIZATION_REQUIRED');
   }

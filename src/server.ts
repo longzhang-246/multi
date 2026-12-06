@@ -33,6 +33,7 @@ import { createWorkerControlServer, WorkerControlTls } from './core/multi3/worke
 import { assertLegacyExternalExecution, HOST_EXECUTION_DENIED } from './core/external-execution-policy';
 import { assertLegacyWrite } from './core/legacy-write-guard';
 import { PluginRoutes } from './core/multi3/plugin-routes';
+import { PluginRegistry } from './core/multi3/plugins';
 import { PluginGate } from './core/multi3/plugin-gate';
 import { Multi3Api } from './core/multi3/api';
 import { DynamicPlanner } from './core/planner';
@@ -312,6 +313,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
   const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'));
+  new PluginRegistry(multi3.db).ensureDefaults();
   const multi3Api = new Multi3Api(multi3);
   const pluginRoutes = new PluginRoutes(multi3);
   const store = new StateStore(dataDir, { writerLease: true });
