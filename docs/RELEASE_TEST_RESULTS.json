@@ -8,52 +8,52 @@
     {
       "file": "dist/tests/multi3/action-ui.test.js",
       "status": 0,
-      "durationMs": 40
+      "durationMs": 38
     },
     {
       "file": "dist/tests/multi3/agent-plugin-exams.test.js",
       "status": 0,
-      "durationMs": 1051
+      "durationMs": 1053
     },
     {
       "file": "dist/tests/multi3/agent-profiles.test.js",
       "status": 0,
-      "durationMs": 494
+      "durationMs": 490
     },
     {
       "file": "dist/tests/multi3/agents.test.js",
       "status": 0,
-      "durationMs": 558
+      "durationMs": 560
     },
     {
       "file": "dist/tests/multi3/api-routes.test.js",
       "status": 0,
-      "durationMs": 324
+      "durationMs": 295
     },
     {
       "file": "dist/tests/multi3/api.test.js",
       "status": 0,
-      "durationMs": 535
+      "durationMs": 494
     },
     {
       "file": "dist/tests/multi3/approval_exam.test.js",
       "status": 0,
-      "durationMs": 459
+      "durationMs": 487
     },
     {
       "file": "dist/tests/multi3/audit-anchor.test.js",
       "status": 0,
-      "durationMs": 1880
+      "durationMs": 1823
     },
     {
       "file": "dist/tests/multi3/auto-recovery.test.js",
       "status": 0,
-      "durationMs": 982
+      "durationMs": 987
     },
     {
       "file": "dist/tests/multi3/auto-runner.test.js",
       "status": 0,
-      "durationMs": 304
+      "durationMs": 278
     },
     {
       "file": "dist/tests/multi3/batch2-crash.test.js",
@@ -63,237 +63,237 @@
     {
       "file": "dist/tests/multi3/batch2-delivery.test.js",
       "status": 0,
-      "durationMs": 293
+      "durationMs": 265
     },
     {
       "file": "dist/tests/multi3/batch2-projects.test.js",
       "status": 0,
-      "durationMs": 321
+      "durationMs": 324
     },
     {
       "file": "dist/tests/multi3/batch2-requirements.test.js",
       "status": 0,
-      "durationMs": 297
+      "durationMs": 312
     },
     {
       "file": "dist/tests/multi3/batch2-ui.test.js",
       "status": 0,
-      "durationMs": 1650
+      "durationMs": 1016
     },
     {
       "file": "dist/tests/multi3/bootstrap.test.js",
       "status": 0,
-      "durationMs": 331
+      "durationMs": 321
     },
     {
       "file": "dist/tests/multi3/brain-planner.test.js",
       "status": 0,
-      "durationMs": 291
+      "durationMs": 255
     },
     {
       "file": "dist/tests/multi3/budget.test.js",
       "status": 0,
-      "durationMs": 199
+      "durationMs": 200
     },
     {
       "file": "dist/tests/multi3/chat-routes.test.js",
       "status": 0,
-      "durationMs": 334
+      "durationMs": 360
     },
     {
       "file": "dist/tests/multi3/chat.test.js",
       "status": 0,
-      "durationMs": 290
+      "durationMs": 282
     },
     {
       "file": "dist/tests/multi3/closeout-boundary.test.js",
       "status": 0,
-      "durationMs": 479
+      "durationMs": 462
     },
     {
       "file": "dist/tests/multi3/closeout-isolation.test.js",
       "status": 0,
-      "durationMs": 308
+      "durationMs": 313
     },
     {
       "file": "dist/tests/multi3/continuation-execute.test.js",
       "status": 0,
-      "durationMs": 515
+      "durationMs": 497
     },
     {
       "file": "dist/tests/multi3/continuity.test.js",
       "status": 0,
-      "durationMs": 283
+      "durationMs": 275
     },
     {
       "file": "dist/tests/multi3/core.test.js",
       "status": 0,
-      "durationMs": 504
+      "durationMs": 498
     },
     {
       "file": "dist/tests/multi3/delivery-accept.test.js",
       "status": 0,
-      "durationMs": 334
+      "durationMs": 314
     },
     {
       "file": "dist/tests/multi3/delivery-flow.test.js",
       "status": 0,
-      "durationMs": 327
+      "durationMs": 314
     },
     {
       "file": "dist/tests/multi3/delivery.test.js",
       "status": 0,
-      "durationMs": 505
+      "durationMs": 520
     },
     {
       "file": "dist/tests/multi3/e2e.test.js",
       "status": 0,
-      "durationMs": 641
+      "durationMs": 598
     },
     {
       "file": "dist/tests/multi3/exam-credentials.test.js",
       "status": 0,
-      "durationMs": 874
+      "durationMs": 865
     },
     {
       "file": "dist/tests/multi3/file-plugin.test.js",
       "status": 0,
-      "durationMs": 2915
+      "durationMs": 2946
     },
     {
       "file": "dist/tests/multi3/git-plugin.test.js",
       "status": 0,
-      "durationMs": 2143
+      "durationMs": 2022
     },
     {
       "file": "dist/tests/multi3/git.test.js",
       "status": 0,
-      "durationMs": 764
+      "durationMs": 769
     },
     {
       "file": "dist/tests/multi3/governance.test.js",
       "status": 0,
-      "durationMs": 543
+      "durationMs": 504
     },
     {
       "file": "dist/tests/multi3/host-execution-policy.test.js",
       "status": 0,
-      "durationMs": 756
+      "durationMs": 745
     },
     {
       "file": "dist/tests/multi3/http.test.js",
       "status": 0,
-      "durationMs": 1046
+      "durationMs": 954
     },
     {
       "file": "dist/tests/multi3/legacy-write-guard.test.js",
       "status": 0,
-      "durationMs": 789
+      "durationMs": 747
     },
     {
       "file": "dist/tests/multi3/lifecycle.test.js",
       "status": 0,
-      "durationMs": 567
+      "durationMs": 550
     },
     {
       "file": "dist/tests/multi3/mcp.test.js",
       "status": 0,
-      "durationMs": 2117
+      "durationMs": 2104
     },
     {
       "file": "dist/tests/multi3/migrate.test.js",
       "status": 0,
-      "durationMs": 210
+      "durationMs": 200
     },
     {
       "file": "dist/tests/multi3/monitoring.test.js",
       "status": 0,
-      "durationMs": 279
+      "durationMs": 265
     },
     {
       "file": "dist/tests/multi3/operations.test.js",
       "status": 0,
-      "durationMs": 545
+      "durationMs": 551
     },
     {
       "file": "dist/tests/multi3/os-worker.test.js",
       "status": 0,
-      "durationMs": 1019
+      "durationMs": 990
     },
     {
       "file": "dist/tests/multi3/p0-gates.test.js",
       "status": 0,
-      "durationMs": 536
+      "durationMs": 482
     },
     {
       "file": "dist/tests/multi3/phase3-core.test.js",
       "status": 0,
-      "durationMs": 333
+      "durationMs": 295
     },
     {
       "file": "dist/tests/multi3/plugin-defaults.test.js",
       "status": 0,
-      "durationMs": 86
+      "durationMs": 79
     },
     {
       "file": "dist/tests/multi3/plugin-exams.test.js",
       "status": 0,
-      "durationMs": 985
+      "durationMs": 994
     },
     {
       "file": "dist/tests/multi3/plugin-fs.test.js",
       "status": 0,
-      "durationMs": 57
+      "durationMs": 60
     },
     {
       "file": "dist/tests/multi3/plugin-host.test.js",
       "status": 0,
-      "durationMs": 42
+      "durationMs": 45
     },
     {
       "file": "dist/tests/multi3/plugin-http-defaults.test.js",
       "status": 0,
-      "durationMs": 1775
+      "durationMs": 1102
     },
     {
       "file": "dist/tests/multi3/plugin-release-config.test.js",
       "status": 0,
-      "durationMs": 2067
+      "durationMs": 1899
     },
     {
       "file": "dist/tests/multi3/plugin-routes.test.js",
       "status": 0,
-      "durationMs": 996
+      "durationMs": 985
     },
     {
       "file": "dist/tests/multi3/plugin-scheduler.test.js",
       "status": 0,
-      "durationMs": 988
+      "durationMs": 943
     },
     {
       "file": "dist/tests/multi3/plugin-test-trust.test.js",
       "status": 0,
-      "durationMs": 15763
+      "durationMs": 15293
     },
     {
       "file": "dist/tests/multi3/plugins.test.js",
       "status": 0,
-      "durationMs": 1601
+      "durationMs": 1586
     },
     {
       "file": "dist/tests/multi3/preview-route.test.js",
       "status": 0,
-      "durationMs": 1038
+      "durationMs": 1066
     },
     {
       "file": "dist/tests/multi3/preview.test.js",
       "status": 0,
-      "durationMs": 77
+      "durationMs": 74
     },
     {
       "file": "dist/tests/multi3/pricing.test.js",
       "status": 0,
-      "durationMs": 464
+      "durationMs": 466
     },
     {
       "file": "dist/tests/multi3/project-gate.test.js",
@@ -303,197 +303,197 @@
     {
       "file": "dist/tests/multi3/project-modes.test.js",
       "status": 0,
-      "durationMs": 644
+      "durationMs": 675
     },
     {
       "file": "dist/tests/multi3/project-worktree-plugin.test.js",
       "status": 0,
-      "durationMs": 7643
+      "durationMs": 7974
     },
     {
       "file": "dist/tests/multi3/provider-runtime.test.js",
       "status": 0,
-      "durationMs": 55
+      "durationMs": 57
     },
     {
       "file": "dist/tests/multi3/quality.test.js",
       "status": 0,
-      "durationMs": 72
+      "durationMs": 74
     },
     {
       "file": "dist/tests/multi3/recovery_anchor.test.js",
       "status": 0,
-      "durationMs": 302
+      "durationMs": 312
     },
     {
       "file": "dist/tests/multi3/release-manifest.test.js",
       "status": 0,
-      "durationMs": 55
+      "durationMs": 58
     },
     {
       "file": "dist/tests/multi3/requirements.test.js",
       "status": 0,
-      "durationMs": 298
+      "durationMs": 301
     },
     {
       "file": "dist/tests/multi3/reservations.test.js",
       "status": 0,
-      "durationMs": 326
+      "durationMs": 317
     },
     {
       "file": "dist/tests/multi3/review-run-binding.test.js",
       "status": 0,
-      "durationMs": 493
+      "durationMs": 538
     },
     {
       "file": "dist/tests/multi3/rework-activate.test.js",
       "status": 0,
-      "durationMs": 569
+      "durationMs": 526
     },
     {
       "file": "dist/tests/multi3/runtime-budget.test.js",
       "status": 0,
-      "durationMs": 1103
+      "durationMs": 1089
     },
     {
       "file": "dist/tests/multi3/runtime-cancel.test.js",
       "status": 0,
-      "durationMs": 200
+      "durationMs": 185
     },
     {
       "file": "dist/tests/multi3/runtime-identity.test.js",
       "status": 0,
-      "durationMs": 465
+      "durationMs": 488
     },
     {
       "file": "dist/tests/multi3/settings-retry.test.js",
       "status": 0,
-      "durationMs": 2520
+      "durationMs": 2519
     },
     {
       "file": "dist/tests/multi3/settings-runtime.test.js",
       "status": 0,
-      "durationMs": 506
+      "durationMs": 479
     },
     {
       "file": "dist/tests/multi3/state-consistency.test.js",
       "status": 0,
-      "durationMs": 283
+      "durationMs": 272
     },
     {
       "file": "dist/tests/multi3/state-machine.test.js",
       "status": 0,
-      "durationMs": 345
+      "durationMs": 329
     },
     {
       "file": "dist/tests/multi3/summary-quality.test.js",
       "status": 0,
-      "durationMs": 73
+      "durationMs": 72
     },
     {
       "file": "dist/tests/multi3/tasks.test.js",
       "status": 0,
-      "durationMs": 592
+      "durationMs": 536
     },
     {
       "file": "dist/tests/multi3/test-plugin.test.js",
       "status": 0,
-      "durationMs": 12046
+      "durationMs": 12134
     },
     {
       "file": "dist/tests/multi3/ui.test.js",
       "status": 0,
-      "durationMs": 1335
+      "durationMs": 1500
     },
     {
       "file": "dist/tests/multi3/update.test.js",
       "status": 0,
-      "durationMs": 51
+      "durationMs": 55
     },
     {
       "file": "dist/tests/multi3/worker-timeout-default.test.js",
       "status": 0,
-      "durationMs": 1311
+      "durationMs": 1302
     },
     {
       "file": "dist/tests/multi3/worker-timeout.test.js",
       "status": 0,
-      "durationMs": 1743
+      "durationMs": 1745
     },
     {
       "file": "dist/tests/multi3/worker.test.js",
       "status": 0,
-      "durationMs": 509
+      "durationMs": 531
     },
     {
       "file": "dist/tests/orchestration-service.test.js",
       "status": 0,
-      "durationMs": 13896
+      "durationMs": 14150
     },
     {
       "file": "dist/tests/plan-validator.test.js",
       "status": 0,
-      "durationMs": 54
+      "durationMs": 53
     },
     {
       "file": "dist/tests/public-skills.test.js",
       "status": 0,
-      "durationMs": 62
+      "durationMs": 63
     },
     {
       "file": "dist/tests/public-skills-http.test.js",
       "status": 0,
-      "durationMs": 1229
+      "durationMs": 923
     },
     {
       "file": "dist/tests/role-catalog.test.js",
       "status": 0,
-      "durationMs": 60
+      "durationMs": 59
     },
     {
       "file": "dist/tests/execution-entry-inventory.test.js",
       "status": 0,
-      "durationMs": 71
+      "durationMs": 73
     },
     {
       "file": "dist/tests/jobkeeper.test.js",
       "status": 0,
-      "durationMs": 3007
+      "durationMs": 3033
     },
     {
       "file": "dist/tests/worker-api-nodes.test.js",
       "status": 0,
-      "durationMs": 299
+      "durationMs": 309
     },
     {
       "file": "dist/tests/worker-codex-failure.test.js",
       "status": 0,
-      "durationMs": 98
+      "durationMs": 99
     },
     {
       "file": "dist/tests/worker-node-agent.test.js",
       "status": 0,
-      "durationMs": 6445
+      "durationMs": 6357
     },
     {
       "file": "dist/tests/worker-job-runner.test.js",
       "status": 0,
-      "durationMs": 69
+      "durationMs": 58
     },
     {
       "file": "dist/tests/worker-job-runner-e2e.test.js",
       "status": 0,
-      "durationMs": 497
+      "durationMs": 444
     },
     {
       "file": "dist/tests/worker-job-cancel-e2e.test.js",
       "status": 0,
-      "durationMs": 589
+      "durationMs": 603
     },
     {
       "file": "dist/tests/worker-dispatch-authorization.test.js",
       "status": 0,
-      "durationMs": 1194
+      "durationMs": 1178
     },
     {
       "file": "dist/tests/worker-copy-only.test.js",
@@ -503,22 +503,22 @@
     {
       "file": "dist/tests/worker-snapshot-transfer.test.js",
       "status": 0,
-      "durationMs": 69
+      "durationMs": 68
     },
     {
       "file": "dist/tests/worker-task-journal.test.js",
       "status": 0,
-      "durationMs": 82
+      "durationMs": 81
     },
     {
       "file": "dist/tests/worker-control-lifecycle.test.js",
       "status": 0,
-      "durationMs": 990
+      "durationMs": 1574
     },
     {
       "file": "dist/tests/ui05-settings.test.js",
       "status": 0,
-      "durationMs": 4618
+      "durationMs": 4577
     },
     {
       "file": "dist/tests/terminal-execution-boundary.test.js",
@@ -528,22 +528,22 @@
     {
       "file": "dist/tests/terminal-http-boundary.test.js",
       "status": 0,
-      "durationMs": 1046
+      "durationMs": 1410
     },
     {
       "file": "dist/tests/execution-node-registry.test.js",
       "status": 0,
-      "durationMs": 317
+      "durationMs": 338
     },
     {
       "file": "dist/tests/artifact-preview.test.js",
       "status": 0,
-      "durationMs": 1009
+      "durationMs": 1211
     },
     {
       "file": "dist/tests/preview-media.test.js",
       "status": 0,
-      "durationMs": 59
+      "durationMs": 56
     }
   ]
 }
