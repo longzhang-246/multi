@@ -21,9 +21,9 @@
 
 ```text
 子任务：17
-CLOSED：8
+CLOSED：9
 TODO：4
-PARTIAL：4
+PARTIAL：3
 BLOCKED_PARTIAL：1
 ```
 
@@ -41,7 +41,7 @@ BLOCKED_PARTIAL：1
 |---|---|---|---|
 | M3-06C | 大型产物分块/断点续传 | PARTIAL | 真分块、断点、>64MB、重放保护 |
 | M3-07B | 软件运行预览/构建产物 | TODO | 真实运行窗口/EXE 预览、阶段更新 |
-| M3-07C | 节点断线/崩溃恢复/环境重置 | PARTIAL | 自动重派、重复崩溃、Worktree 恢复 |
+| M3-07C | 节点断线/崩溃恢复/环境重置 | CLOSED | 自动回队/人工审查/环境重置 |
 | M3-09 | 受控工具行为级证明 | PARTIAL | 每个工具超时/输出/路径测试、CI 防绕过 |
 | M3-10 | 真实 AI 开发闭环 | BLOCKED_PARTIAL | 付费凭据/额度；真实改码/编译/测试/运行 |
 | M3-11 | 现有软件二次开发 | TODO | 导入项目→WIP→BUG→多文件→测试→审查→应用→回滚 |
