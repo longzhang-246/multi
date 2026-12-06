@@ -33,7 +33,7 @@
       "id": "M3-06B",
       "section": "06",
       "title": "构建/测试/运行/EXE 任务模板",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-06A",
         "M3-07A"
@@ -244,7 +244,7 @@
       "id": "M3-06C",
       "section": "06",
       "title": "大型构建/EXE 产物分块回传与下载",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [
         "M3-06B"
       ],

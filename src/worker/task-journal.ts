@@ -89,27 +89,43 @@ export class NodeTaskJournal {
     const attemptId=(this.lastDetail as {attemptId?:string})?.attemptId;
     if (!attemptId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(attemptId) ||
         !Number.isInteger(exitCode) || exitCode < -2147483648 || exitCode > 4294967295 ||
-        (artifact!==null && (!Buffer.isBuffer(artifact) || !artifact.length || artifact.length>16384))) {
+        (artifact!==null && (!Buffer.isBuffer(artifact) || !artifact.length || artifact.length>64*1024*1024))) {
       throw new Error('NODE_TASK_RESULT_INVALID');
     }
-    this.record('FINISHED',{attemptId,exitCode,artifactSha256:artifact===null?null:sha256(artifact),
-      artifactBase64:artifact===null?null:artifact.toString('base64')});
+    if (artifact && artifact.length > 16384) {
+      if (artifact.length > 64 * 1024 * 1024) throw new Error('NODE_TASK_RESULT_ARTIFACT_TOO_LARGE');
+      const name = 'artifact.bin';
+      const target = path.join(this.directory, name);
+      const digest = sha256(artifact);
+      fs.writeFileSync(target, artifact, { flag: 'wx' });
+      if (sha256(fs.readFileSync(target)) !== digest) throw new Error('NODE_TASK_RESULT_ARTIFACT_WRITE_FAILED');
+      this.record('FINISHED',{attemptId,exitCode,artifactSha256:digest,artifactFile:name,artifactSize:artifact.length,artifactBase64:null});
+    } else {
+      this.record('FINISHED',{attemptId,exitCode,artifactSha256:artifact===null?null:sha256(artifact),
+        artifactBase64:artifact===null?null:artifact.toString('base64')});
+    }
   }
 
   async returnFinished(client: WorkerControlClient, signal?: AbortSignal): Promise<string> {
     if (this.phase!=='FINISHED' || this.offer.grant.operation==='receive-only') {
       throw new Error('NODE_TASK_RESULT_REQUIRES_FINISHED_EXECUTION');
     }
-    const detail=this.lastDetail as (Partial<WorkerExecutionResult> & {artifactBase64?:string|null}) | null;
+    const detail=this.lastDetail as (Partial<WorkerExecutionResult> & {artifactBase64?:string|null;artifactFile?:string;artifactSize?:number}) | null;
     const start=this.entries.find(entry=>entry.phase==='STARTING')?.detail as {attemptId?:string} | null;
     if (!detail?.attemptId || detail.attemptId!==start?.attemptId || !Number.isInteger(detail.exitCode) ||
         (detail.artifactSha256!==null && !/^[0-9a-f]{64}$/.test(detail.artifactSha256 ?? ''))) {
       throw new Error('NODE_TASK_RESULT_INVALID');
     }
-    const artifact=typeof detail.artifactBase64==='string' && detail.artifactBase64.length<=21848
+    let artifact = typeof detail.artifactBase64==='string' && detail.artifactBase64.length<=21848
       ? Buffer.from(detail.artifactBase64,'base64') : null;
-    if (detail.artifactSha256!==null && (!artifact || !artifact.length || artifact.length>16384 ||
-        artifact.toString('base64')!==detail.artifactBase64 || sha256(artifact)!==detail.artifactSha256)) {
+    if (detail.artifactFile === 'artifact.bin') {
+      const target = path.join(this.directory, 'artifact.bin');
+      artifact = fs.readFileSync(target);
+      if (artifact.length !== Number(detail.artifactSize) || sha256(artifact) !== detail.artifactSha256) throw new Error('NODE_TASK_RESULT_ARTIFACT_INVALID');
+    }
+    const inlineArtifact = detail.artifactFile !== 'artifact.bin';
+    if (detail.artifactSha256!==null && (!artifact || !artifact.length || artifact.length>64*1024*1024 ||
+        (inlineArtifact && artifact.toString('base64')!==detail.artifactBase64) || sha256(artifact)!==detail.artifactSha256)) {
       throw new Error('NODE_TASK_RESULT_ARTIFACT_REQUIRES_REVIEW');
     }
     const {nodeId,runId}=this.offer.grant;

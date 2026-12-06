@@ -108,12 +108,13 @@ export async function runApprovedJob(
     });
     const result = changesWithin(directory, before, offer.grant.allowedPaths);
     if (result.violations.length) throw new Error('WORKER_JOB_OUTSIDE_DECLARED_PATHS:' + result.violations.slice(0, 10).join(','));
-    artifact = Buffer.from(JSON.stringify({
-      exitCode: 0,
-      changed: result.changed,
-      stdout: stdout.slice(-4000),
-      stderr: stderr.slice(-4000),
-    }), 'utf8');
+    let largest: {relative:string;size:number} | null = null;
+    for (const relative of result.changed) {
+      try { const size = fs.statSync(safePath(directory, relative)).size; if (!largest || size > largest.size) largest = { relative, size }; } catch { /* skip */ }
+    }
+    artifact = largest && largest.size > 16384
+      ? fs.readFileSync(safePath(directory, largest.relative))
+      : Buffer.from(JSON.stringify({ exitCode: 0, changed: result.changed, stdout: stdout.slice(-4000), stderr: stderr.slice(-4000) }), 'utf8');
   } catch (error) {
     const detail = error as { code?: unknown; stdout?: unknown; stderr?: unknown; message?: unknown };
     exitCode = cancelController.signal.aborted ? 125 : typeof detail.code === 'number' ? detail.code : 1;
@@ -126,7 +127,7 @@ export async function runApprovedJob(
   }
   clearInterval(cancelPoll);
   await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'FINISHED', { exitCode, cancelled: cancelController.signal.aborted }, signal).catch(() => {});
-  if (artifact.length > 16384) artifact = artifact.subarray(0, 16384);
+  if (artifact.length > 64 * 1024 * 1024) throw new Error('WORKER_JOB_ARTIFACT_TOO_LARGE');
   journal.recordFinished(exitCode, artifact);
   const receipt = await journal.returnFinished(client, signal);
   if (resetAfterJob) fs.rmSync(path.join(taskRoot, offer.grant.runId), { recursive: true, force: true });

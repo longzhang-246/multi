@@ -32,7 +32,7 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       const chunks: Buffer[] = [];
       for await (const chunk of request) {
         size += chunk.length;
-        if (size > 32 * 1024) {
+        if (size > 64 * 1024 * 1024) {
           reply(413, {error: 'WORKER_REQUEST_TOO_LARGE'});
           request.destroy();
           return;

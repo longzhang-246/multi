@@ -356,11 +356,11 @@ export class WorkerTaskQueue {
   /** Receive one small artifact as opaque bytes, bound to the recorded result. */
   storeArtifact(input: {nodeId:string;runId:string;attemptId:string;base64:string}, fingerprint: string): {sha256:string;size:number} {
     const {nodeId,runId,attemptId,base64}=input;
-    if ([nodeId,runId,attemptId,base64].some(value=>typeof value!=='string') || base64.length > 21848) {
+    if ([nodeId,runId,attemptId,base64].some(value=>typeof value!=='string') || base64.length > 90 * 1024 * 1024) {
       throw new Error('WORKER_ARTIFACT_INVALID');
     }
     const bytes=Buffer.from(base64,'base64');
-    if (!bytes.length || bytes.length > 16384 || bytes.toString('base64')!==base64) throw new Error('WORKER_ARTIFACT_INVALID');
+    if (!bytes.length || bytes.length > 64 * 1024 * 1024 || bytes.toString('base64')!==base64) throw new Error('WORKER_ARTIFACT_INVALID');
     return transaction(this.context.db,()=>{
       this.requireNode(nodeId,fingerprint);
       const {db}=this.context;
