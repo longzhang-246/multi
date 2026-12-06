@@ -143,14 +143,15 @@
       "id": "M3-12",
       "section": "12",
       "title": "多项目并行与 OS 级隔离",
-      "status": "BLOCKED_PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-07C"
       ],
       "acceptance": [
         "两个真实项目并行，Task/Run/审批/目录/进度/成果隔离",
         "一个项目失败不影响另一个",
-        "OS 级越权读写测试通过"
+        "OS 级越权读写测试通过",
+        "VM 内 m3alpha/m3beta 双账号 ACL 隔离：跨项目读取拒绝"
       ],
       "blockedReason": "Hyper-V/图形节点需要管理员权限"
     },

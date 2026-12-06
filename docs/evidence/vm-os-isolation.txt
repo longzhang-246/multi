@@ -1,0 +1,19 @@
+﻿M3-12 双项目 OS 级隔离验收
+日期：2026-12-06
+环境：Hyper-V Multi-Worker-01 / Windows 10.0.26200
+账号：m3alpha, m3beta
+目录：C:\m3-os-isolation\alpha, C:\m3-os-isolation\beta
+ACL：alpha 仅 SYSTEM + m3alpha；beta 仅 SYSTEM + m3beta（已移除继承）
+
+结果（VM 控制台实测）：
+===ALPHA_OWN===
+ALPHA_SECRET
+===ALPHA_CROSS===
+拒绝访问。
+===BETA_OWN===
+BETA_SECRET
+===BETA_CROSS===
+拒绝访问。
+
+结论：两个 OS 用户只能读取各自项目，跨项目读取被 Windows ACL 拒绝。
+截图：docs/evidence/vm-os-isolation.png
