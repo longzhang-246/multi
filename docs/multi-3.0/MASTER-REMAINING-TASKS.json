@@ -123,7 +123,7 @@
       "id": "M3-11",
       "section": "11",
       "title": "现有软件二次开发 E2E",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-06B",
         "M3-10"
@@ -131,7 +131,8 @@
       "acceptance": [
         "导入已有项目、保护 WIP、建基线、隔离 worktree",
         "真实 BUG/功能修改、多文件、编译测试、运行",
-        "独立审查、BOSS 签收、受控应用、回滚"
+        "独立审查、BOSS 签收、受控应用、回滚",
+        "应用到原项目需 PROJECT_APPLICATION 审批，回滚恢复基线"
       ]
     },
     {

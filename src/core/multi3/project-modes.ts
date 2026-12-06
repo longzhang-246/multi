@@ -20,6 +20,15 @@ export function projectModificationHash(projectId: string, rootPath: string, bas
   })).digest('hex');
 }
 
+export function projectApplicationHash(projectId: string, rootPath: string, baselineHash: string, applyPaths: string[]): string {
+  const root = fs.existsSync(rootPath) ? fs.realpathSync(rootPath) : path.resolve(rootPath);
+  return crypto.createHash('sha256').update(canonicalJson({
+    projectId, rootPath: root, baselineHash,
+    applyPaths: [...new Set(applyPaths.map(item => normalizeAllowed(item)))].sort(),
+    purpose: 'PROJECT_APPLICATION'
+  })).digest('hex');
+}
+
 function normalizeAllowed(value: string): string {
   const normalized = String(value || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
   if (!normalized || path.isAbsolute(normalized) || normalized.split('/').includes('..')) throw new Error('PROJECT_PATH_INVALID');
@@ -171,6 +180,33 @@ export class ProjectModeService {
     const ok = Boolean(expected) && expected === actual;
     if (!ok) throw new Error('PROJECT_BASELINE_DRIFT');
     return { ok, expected, actual };
+  }
+
+  apply(projectId: string, approvalId: string, applyPaths: string[]): { applied: string[] } {
+    if (!this.approvals) throw new Error('PROJECT_APPROVAL_REQUIRED');
+    const current = this.get(projectId) as any;
+    if (current.mode !== 'modify') throw new Error('PROJECT_APPLY_REQUIRES_MODIFY');
+    const paths = [...new Set(applyPaths.map(normalizeAllowed))];
+    if (!paths.length) throw new Error('PROJECT_APPLY_SCOPE_REQUIRED');
+    const allowed = new Set((current.baseline?.allowedPaths || []).map(normalizeAllowed));
+    if (paths.some((item) => !allowed.has(item))) throw new Error('PROJECT_APPLY_OUT_OF_SCOPE');
+    const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const root = fs.realpathSync(project.root_path);
+    const worktree = this.executionRoot(projectId);
+    const targetHash = projectApplicationHash(projectId, root, current.baseline.hash, paths);
+    this.approvals.consume(approvalId, { targetType: 'PROJECT_APPLICATION', targetId: projectId, targetHash, purpose: 'PROJECT_APPLICATION' }, () => {
+      for (const relative of paths) {
+        const source = path.join(worktree, relative); const target = path.join(root, relative);
+        if (!fs.existsSync(source)) throw new Error('PROJECT_APPLY_SOURCE_MISSING');
+        const stat = fs.lstatSync(source);
+        if (!stat.isFile() && !stat.isDirectory()) throw new Error('PROJECT_APPLY_SOURCE_INVALID');
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.cpSync(source, target, { recursive: true, force: true });
+      }
+    });
+    this.markWritten(projectId);
+    return { applied: paths };
   }
 
   rollback(projectId: string): { restored: string[] } {

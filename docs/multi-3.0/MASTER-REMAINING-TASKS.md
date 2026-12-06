@@ -44,7 +44,7 @@ BLOCKED_PARTIAL：1
 | M3-07C | 节点断线/崩溃恢复/环境重置 | CLOSED | 自动回队/人工审查/环境重置 |
 | M3-09 | 受控工具行为级证明 | PARTIAL | 每个工具超时/输出/路径测试、CI 防绕过 |
 | M3-10 | 真实 AI 开发闭环 | BLOCKED_PARTIAL | 付费凭据/额度；真实改码/编译/测试/运行 |
-| M3-11 | 现有软件二次开发 | PARTIAL | 已有导入/基线/Worktree/BUG/功能/编译/测试；缺应用/回滚 |
+| M3-11 | 现有软件二次开发 | CLOSED | 导入/基线/Worktree/BUG/功能/编译/测试/审批应用/回滚 |
 | M3-12 | 多项目并行/OS 隔离 | PARTIAL | 两项目应用隔离已测；缺 OS 级隔离 |
 | M3-13 | 完整崩溃恢复 | PARTIAL | PID 重用、Job Object、lease/fencing、并发重启 |
 | M3-14 | 大脑跨模型稳定性/三关口 | CLOSED | 冻结/变更审批/计划激活/交付证据门禁/跨模型一致 |

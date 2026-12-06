@@ -7,7 +7,7 @@ import { AgentProfileService } from '../../src/core/multi3/agent-profiles';
 import { createMulti3Context } from '../../src/core/multi3/bootstrap';
 import { canonicalJson, sha256 } from '../../src/core/multi3/db';
 import { ExamService } from '../../src/core/multi3/governance';
-import { ProjectModeService, projectModificationHash } from '../../src/core/multi3/project-modes';
+import { ProjectModeService, projectApplicationHash, projectModificationHash } from '../../src/core/multi3/project-modes';
 import { PluginGate } from '../../src/core/multi3/plugin-gate';
 import { PluginRegistry } from '../../src/core/multi3/plugins';
 import { PluginExamService } from '../../src/core/multi3/plugin-exams';
@@ -133,6 +133,13 @@ async function main() {
   assert.equal(feature.output.status,'PASS');
   assert.equal(feature.output.passed,2);
   console.log(JSON.stringify({featureCompiled:true,featureTests:feature.output,files:Object.keys(featureSources),compile:compile.output}));
+  const applyHash=projectApplicationHash(projectId, root, baseline.hash, ['math.js']);
+  const applyPayload={ approvalId:crypto.randomUUID(), bossId:'boss', sessionId:'boss-session', targetType:'PROJECT_APPLICATION', targetId:projectId, targetHash:applyHash, purpose:'PROJECT_APPLICATION', decision:'APPROVED' as const, nonce:crypto.randomUUID(), issuedAt:Date.now(), expiresAt:Date.now()+60000 };
+  ctx.approvals.create({ ...applyPayload, signature:crypto.sign(null,Buffer.from(canonicalJson(applyPayload)),keys.privateKey).toString('base64') });
+  modes.apply(projectId, applyPayload.approvalId, ['math.js']);
+  assert.match(fs.readFileSync(path.join(root,'math.js'),'utf8'),/multiply/);
+  modes.rollback(projectId);
+  assert.equal(sha256(fs.readFileSync(path.join(root,'math.js'))),sha256(buggy));
   console.log(JSON.stringify({ok:true,worktree,originalUnchanged:true,originalHash:sha256(buggy),before:before.output,after:after.output,diff},null,2));
   db.close();
 }
