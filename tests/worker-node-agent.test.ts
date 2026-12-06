@@ -14,7 +14,7 @@ import { WorkerControlClient } from '../src/worker/control-client';
 
 function sourceHead(): string {
   try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', windowsHide: true }).trim(); }
-  catch { return 'source-archive'; }
+  catch { return crypto.createHash('sha256').update('source-archive').digest('hex').slice(0, 40); }
 }
 
 test('standalone node process authenticates, prevents duplicate startup and exits after revocation', {timeout:30000}, async () => {
