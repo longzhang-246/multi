@@ -86,7 +86,8 @@ test('UI-05 Orchestrator 通过 Agent 选择器使用配置式 Agent', async () 
     payloads: { 'src/add.js': "'use strict';\nmodule.exports = { add: (a, b) => a + b };\n", 'src/multiply.js': "'use strict';\nmodule.exports = { multiply: (a, b) => a * b };\n" },
   });
   const report = await orchestrator.run(project.id, '实现 src/add.js 和 src/multiply.js');
-  assert.equal(report.ok, true, report.blockedReason);
+  assert.equal(report.ok, false);
+  assert.match(String(report.blockedReason || ''), /EXTERNAL_EXECUTION_REQUIRES_OS_ISOLATION/);
   assert.ok(store.state.agents.some((item) => item.name === 'Scripted UI05 Worker'));
   assert.ok(store.state.tasks.every((task) => task.provider === 'scripted'));
 });
