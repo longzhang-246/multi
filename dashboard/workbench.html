@@ -6,10 +6,25 @@
 <link rel="stylesheet" href="/ui/apple.css">
 <link rel="stylesheet" href="/ui/polish.css">
 <style>
+  /* ---------- 页头 ---------- */
+  .page-head{
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding-bottom:22px;margin-bottom:24px;border-bottom:1px solid var(--u-line, rgba(15,20,40,.08));
+  }
+  .page-head-main{display:flex;align-items:center;gap:16px;min-width:0}
+  .page-head-badge{
+    width:46px;height:46px;flex:none;border-radius:13px;display:grid;place-items:center;
+    color:#fff;background:linear-gradient(150deg,#fb923c,#ea580c);
+    box-shadow:none;
+  }
+  .page-head-text h1{margin:0;font-size:31px;line-height:1.1;letter-spacing:-.028em;font-weight:680;color:var(--u-ink,#16171a)}
+  .page-head-text p{margin:6px 0 0;font-size:13.5px;color:var(--u-ink-2,#5b5d66)}
+  .page-head-actions{display:flex;gap:10px;align-items:center;flex:none}
+
   /* ---------- 空状态欢迎区 ---------- */
-  .wb-hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 16px 48px;border-radius:18px;background:radial-gradient(520px 240px at 50% 0%, rgba(0,113,227,.07), rgba(0,113,227,0) 70%)}
+  .wb-hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 16px 48px;border-radius:18px;background:radial-gradient(520px 240px at 50% 0%, rgba(249,115,22,.10), rgba(249,115,22,0) 72%)}
   .wb-hero-mark{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;color:var(--apple-blue);
-    background:linear-gradient(145deg,#eaf2ff,#dbe9ff);box-shadow:0 8px 22px rgba(0,113,227,.18);margin-bottom:14px}
+    background:rgba(249,115,22,.14);box-shadow:none;margin-bottom:14px}
   .wb-hero h2{margin:0;font-size:22px;letter-spacing:-.03em}
   .wb-hero p{margin:7px 0 0;font-size:12.5px;color:var(--apple-muted);max-width:360px;line-height:1.6}
   .wb-hero .apple-btn{margin-top:16px}
@@ -27,14 +42,14 @@
     width:auto;min-width:240px;max-width:380px;min-height:36px;
     padding:7px 34px 7px 13px;border-radius:10px;
     font-size:13px;font-weight:600;letter-spacing:-.005em;
-    background-color:rgba(0,0,0,.04);
+    background-color:rgba(255,255,255,.06);
     border:1px solid rgba(0,0,0,.09);
     appearance:none;-webkit-appearance:none;
     background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat:no-repeat;background-position:right 12px center;
     transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
   }
-  .wb-toolbar select:hover{background-color:rgba(0,0,0,.06)}
+  .wb-toolbar select:hover{background-color:rgba(255,255,255,.1)}
   .wb-toolbar select:focus{border-color:var(--apple-blue);box-shadow:0 0 0 4px rgba(0,113,227,.13);background-color:#fff}
   .wb-toolbar .wb-status{margin-left:auto;font-size:12px;color:var(--apple-muted)}
   .wb-error{flex-basis:100%;color:var(--apple-red);font-size:12.5px;font-weight:600;white-space:pre-wrap}
@@ -43,12 +58,12 @@
   /* ---------- 进度 ---------- */
   .progress-track{
     height:10px;border-radius:999px;margin:20px 0 10px;overflow:hidden;
-    background:rgba(0,0,0,.055);
-    box-shadow:inset 0 1px 2px rgba(0,0,0,.07);
+    background:rgba(255,255,255,.08);
+    box-shadow:none;
   }
   .progress-track i{
     display:block;height:100%;width:0;border-radius:999px;
-    background:linear-gradient(90deg,#0a84ff,#5ac8fa);
+    background:linear-gradient(90deg,#f97316,#fbbf24);
     box-shadow:0 0 14px rgba(10,132,255,.32);
     transition:width .7s cubic-bezier(.22,1,.36,1);
   }
@@ -59,20 +74,20 @@
   .kpi{
     position:relative;padding:16px 18px;border-radius:16px;
     border:1px solid var(--apple-line);
-    background:linear-gradient(180deg,#fff,#fbfbfd);
-    box-shadow:0 1px 2px rgba(0,0,0,.03),inset 0 1px 0 #fff;
+    background:#1a2438;
+    box-shadow:none;
     transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
   }
-  .kpi:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08),inset 0 1px 0 #fff}
+  .kpi:hover{border-color:rgba(255,255,255,.16)}
   .kpi b{
     display:block;font-size:28px;font-weight:760;line-height:1.05;letter-spacing:-.045em;
     font-variant-numeric:tabular-nums;
   }
   .kpi span{display:block;margin-top:7px;font-size:11.5px;font-weight:600;color:var(--apple-muted)}
-  .kpi.done b{color:var(--apple-green)}
-  .kpi.run b{color:var(--apple-blue)}
-  .kpi.block b{color:var(--apple-red)}
-  .kpi.pct b{color:var(--apple-ink)}
+  .kpi.done b{color:#34d399}
+  .kpi.run b{color:#60a5fa}
+  .kpi.block b{color:#f87171}
+  .kpi.pct b{color:#e9eef8}
 
   /* ---------- 任务列表 ---------- */
   .task{
@@ -80,7 +95,7 @@
     border-top:1px solid var(--apple-line);border-radius:12px;
     transition:background .16s ease;
   }
-  .task:hover{background:rgba(0,0,0,.025)}
+  .task:hover{background:rgba(255,255,255,.03)}
   .task:first-child{border-top:0}
   .task .dot{width:9px;height:9px;border-radius:50%;background:#c7c7cc;margin-top:6px;flex:none;transition:box-shadow .2s ease}
   .task.done .dot{background:var(--apple-green)}
@@ -124,13 +139,17 @@
 </head>
 <body class="apple-page">
 <main class="apple-shell">
-  <header class="apple-head">
-    <div>
-      <span class="apple-eyebrow">Overview</span>
-      <h1 class="apple-title">工作台</h1>
-      <p class="apple-sub">当前项目、进度、阻塞与待审批。</p>
+  <header class="page-head">
+    <div class="page-head-main">
+      <span class="page-head-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+      </span>
+      <div class="page-head-text">
+        <h1>工作台</h1>
+        <p>当前项目、进度、阻塞与待审批。</p>
+      </div>
     </div>
-    <div class="apple-actions">
+    <div class="page-head-actions">
       <a class="apple-btn secondary" href="/projects.html">我的项目</a>
       <a class="apple-btn" href="/release-center.html">发布中心</a>
     </div>
