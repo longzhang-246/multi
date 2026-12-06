@@ -11,6 +11,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.json && node scripts/build-plugin-sandbox.js",
         "test": "npm run build && node scripts/test-stable.js",
+    "test:release": "npm run build && node scripts/test-release.js",
         "doctor": "npm run build && node dist/src/cli.js doctor",
         "demo": "npm run build && node dist/src/cli.js demo",
         "demo:codex": "npm run build && node dist/src/cli.js demo --provider codex",
