@@ -315,6 +315,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   }
   const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'));
   new PluginRegistry(multi3.db).ensureDefaults();
+  try { multi3.workerTasks.recoverStale(); } catch { /* startup recovery must not block the server */ }
   const multi3Api = new Multi3Api(multi3);
   const pluginRoutes = new PluginRoutes(multi3);
   const store = new StateStore(dataDir, { writerLease: true });

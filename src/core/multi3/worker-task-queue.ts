@@ -217,6 +217,28 @@ export class WorkerTaskQueue {
     return { stage: row.stage, updatedAt: row.updated_at, detail };
   }
 
+  /** Requeue only dispatches that never got a START; started ones require review. */
+  recoverStale(ttlMs = 120_000): {requeued:number;reviews:number} {
+    const cutoff = Date.now() - Math.max(10_000, ttlMs);
+    const rows = this.context.db.prepare(`SELECT q.run_id AS runId,q.node_id AS nodeId,s.run_id AS started
+      FROM worker_task_queue q LEFT JOIN worker_execution_starts s ON s.run_id=q.run_id
+      WHERE q.status='DISPATCHED' AND q.created_at<=?`).all(cutoff) as any[];
+    let requeued=0,reviews=0;
+    for(const row of rows){
+      if(!row.started){
+        this.context.db.prepare("UPDATE worker_task_queue SET status='QUEUED',dispatched_at=NULL WHERE run_id=? AND status='DISPATCHED'").run(row.runId);
+        requeued++;
+      } else {
+        const exists=this.context.db.prepare('SELECT 1 FROM worker_recovery_reviews WHERE run_id=?').get(row.runId);
+        if(!exists){
+          this.context.db.prepare('INSERT INTO worker_recovery_reviews (run_id,node_id,reason,created_at,resolved_at,resolved_by,note) VALUES (?,?,?,?,NULL,NULL,NULL)').run(row.runId,row.nodeId,'STALE_STARTED_DISPATCH_REQUIRES_REVIEW',Date.now());
+          reviews++;
+        }
+      }
+    }
+    return {requeued,reviews};
+  }
+
   cancelRequested(runId: string, nodeId: string, fingerprint: string): boolean {
     this.requireNode(nodeId, fingerprint);
     const row = this.context.db.prepare('SELECT status FROM worker_task_queue WHERE run_id=? AND node_id=?').get(runId, nodeId) as any;
