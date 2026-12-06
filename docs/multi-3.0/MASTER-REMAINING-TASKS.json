@@ -1,0 +1,219 @@
+{
+  "master": {
+    "id": "M3-REMAINING-ALL",
+    "title": "Multi 3.0 剩余项集中收口",
+    "status": "IN_PROGRESS",
+    "branch": "fix/multi3-system-takeover",
+    "baselineHead": "22378c2",
+    "releaseGate": "107/107 PASS",
+    "rule": "不删除测试、不放宽安全门禁、不用伪测试或宿主任意执行换通过；每项必须有代码/测试/证据。",
+    "externalBlockers": [
+      "真实付费 AI 调用需 BOSS 授权与额度",
+      "签名 MSI 需证书与发布批准",
+      "正式 2.2.85 数据库迁移需隔离副本授权",
+      "OS 级隔离证明需独立 VM/节点",
+      "BOSS 最终审批"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "M3-06A",
+      "section": "06",
+      "title": "控制器 Job API 与 UI",
+      "status": "TODO",
+      "dependsOn": [],
+      "acceptance": [
+        "BOSS 可准备 grant 并导出精确审批 payload/hash",
+        "BOSS 可提交 approvalId/signature 后入队",
+        "非 BOSS 403；grant 篡改/重放/过期被拒绝",
+        "task-center 显示 job 状态、日志和取消"
+      ]
+    },
+    {
+      "id": "M3-06B",
+      "section": "06",
+      "title": "构建/测试/运行/EXE 任务模板",
+      "status": "TODO",
+      "dependsOn": ["M3-06A", "M3-07A"],
+      "acceptance": [
+        "模板只使用白名单工具与声明路径",
+        "真实项目完成编译、测试、运行、EXE 产物回传",
+        "失败有日志、退出码、可重试且不重复执行"
+      ]
+    },
+    {
+      "id": "M3-07A",
+      "section": "07",
+      "title": "节点实时进度与运行中取消",
+      "status": "TODO",
+      "dependsOn": [],
+      "acceptance": [
+        "节点按阶段上报 STARTING/BUILD/TEST/RUN/FINISHED",
+        "取消能终止 Job Object 进程树并回传取消收据",
+        "断线后不自动重放不确定 STARTING"
+      ]
+    },
+    {
+      "id": "M3-07B",
+      "section": "07",
+      "title": "软件运行预览与构建产物",
+      "status": "TODO",
+      "dependsOn": ["M3-07A", "M3-06B"],
+      "acceptance": [
+        "HTML/图片/文档/视频/音频/EXE 构建产物可预览或下载",
+        "运行中的软件界面按真实阶段更新",
+        "无执行活动时不播放虚假过程"
+      ]
+    },
+    {
+      "id": "M3-07C",
+      "section": "07",
+      "title": "节点断线/崩溃恢复与环境重置",
+      "status": "TODO",
+      "dependsOn": ["M3-07A"],
+      "acceptance": [
+        "节点断线后可安全重派或保留现场待人工处理",
+        "重复崩溃不产生重复交付",
+        "重置只清理节点任务副本，不删除用户项目"
+      ]
+    },
+    {
+      "id": "M3-09",
+      "section": "09",
+      "title": "受控工具行为级证明与 CI 防绕过",
+      "status": "PARTIAL",
+      "dependsOn": [],
+      "acceptance": [
+        "每个 CONTROLLED_TOOL 有命令白名单、超时、输出上限、路径约束测试",
+        "CI 阻止新增未登记 child_process 入口",
+        "不存在第四种未分类执行路径"
+      ]
+    },
+    {
+      "id": "M3-10",
+      "section": "10",
+      "title": "真实 AI 开发闭环",
+      "status": "BLOCKED_PARTIAL",
+      "dependsOn": ["M3-06B", "M3-07B"],
+      "acceptance": [
+        "真实 Provider 读取项目、修改多文件、编译、测试、运行、交付",
+        "无隔离时 UI 明确标记复杂开发受限",
+        "不调用未授权付费 Provider"
+      ]
+    },
+    {
+      "id": "M3-11",
+      "section": "11",
+      "title": "现有软件二次开发 E2E",
+      "status": "TODO",
+      "dependsOn": ["M3-06B", "M3-10"],
+      "acceptance": [
+        "导入已有项目、保护 WIP、建基线、隔离 worktree",
+        "真实 BUG/功能修改、多文件、编译测试、运行",
+        "独立审查、BOSS 签收、受控应用、回滚"
+      ]
+    },
+    {
+      "id": "M3-12",
+      "section": "12",
+      "title": "多项目并行与 OS 级隔离",
+      "status": "TODO",
+      "dependsOn": ["M3-07C"],
+      "acceptance": [
+        "两个真实项目并行，Task/Run/审批/目录/进度/成果隔离",
+        "一个项目失败不影响另一个",
+        "OS 级越权读写测试通过"
+      ]
+    },
+    {
+      "id": "M3-13",
+      "section": "13",
+      "title": "完整崩溃恢复",
+      "status": "PARTIAL",
+      "dependsOn": ["M3-07C"],
+      "acceptance": [
+        "PID 重用、Job Object、lease、fencing、恢复互斥锁",
+        "Worktree 中断恢复、并发恢复、应用重启恢复",
+        "重复崩溃与节点断线恢复",
+        "无法确认安全时保留现场并提供人工入口",
+        "不误删用户数据"
+      ]
+    },
+    {
+      "id": "M3-14",
+      "section": "14",
+      "title": "大脑跨模型稳定性与三关口",
+      "status": "TODO",
+      "dependsOn": [],
+      "acceptance": [
+        "更换 GPT/DeepSeek/Qwen/豆包后核心机制不变",
+        "需求冻结、工程准入、交付验收三道关口程序化",
+        "聊天不能擅自改冻结需求",
+        "跨模型计划/拆分/失败/预算/恢复测试"
+      ]
+    },
+    {
+      "id": "M3-15",
+      "section": "15",
+      "title": "岗位 UI 与考试失败禁止开发矩阵",
+      "status": "PARTIAL",
+      "dependsOn": [],
+      "acceptance": [
+        "Agent 创建/编辑页显示完整岗位目录",
+        "开发考试失败明确禁止开发",
+        "插件考试与 Agent+插件联合考试",
+        "换岗位名称不能绕过权限或考试"
+      ]
+    },
+    {
+      "id": "M3-16",
+      "section": "16",
+      "title": "无任务上下文群聊接管防护",
+      "status": "PARTIAL",
+      "dependsOn": [],
+      "acceptance": [
+        "未分配成员不能接管任务",
+        "无关发言不能改变已持久化分工",
+        "权限由程序控制而不是提示词",
+        "换大脑/成员后规则一致"
+      ]
+    },
+    {
+      "id": "M3-17",
+      "section": "17",
+      "title": "总框架进度与验收证据强绑定",
+      "status": "PARTIAL",
+      "dependsOn": [],
+      "acceptance": [
+        "总目标/阶段/完成/未完成/负责人/当前任务/阻塞/下一步/待确认",
+        "进度只来自真实任务状态和验收证据",
+        "非关键任务阻塞不停止独立任务"
+      ]
+    },
+    {
+      "id": "M3-18",
+      "section": "18",
+      "title": "软件运行界面/构建产物预览",
+      "status": "PARTIAL",
+      "dependsOn": ["M3-07B"],
+      "acceptance": [
+        "真实运行界面、构建产物、文档、图片、视频、音频",
+        "按实际阶段更新",
+        "无执行活动时不循环播放虚假开发过程"
+      ]
+    },
+    {
+      "id": "M3-APPLE-UI",
+      "section": "Apple Design",
+      "title": "用 Apple Design 统一优化正式页面",
+      "status": "TODO",
+      "dependsOn": ["M3-06A", "M3-07B", "M3-17", "M3-18"],
+      "acceptance": [
+        "press 即时反馈、1:1 拖动、可打断弹簧、速度接力",
+        "空间一致、rubber-band、材质层级、字体字距/行高",
+        "prefers-reduced-motion/transparency/contrast",
+        "不破坏真实功能与安全状态"
+      ]
+    }
+  ]
+}
