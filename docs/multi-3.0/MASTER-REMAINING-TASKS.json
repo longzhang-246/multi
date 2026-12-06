@@ -4,7 +4,7 @@
     "title": "Multi 3.0 剩余项集中收口",
     "status": "IN_PROGRESS",
     "branch": "fix/multi3-system-takeover",
-    "baselineHead": "22378c2",
+    "baselineHead": "4233ca4",
     "releaseGate": "107/107 PASS",
     "rule": "不删除测试、不放宽安全门禁、不用伪测试或宿主任意执行换通过；每项必须有代码/测试/证据。",
     "externalBlockers": [
@@ -13,7 +13,13 @@
       "正式 2.2.85 数据库迁移需隔离副本授权",
       "OS 级隔离证明需独立 VM/节点",
       "BOSS 最终审批"
-    ]
+    ],
+    "summary": {
+      "CLOSED": 3,
+      "TODO": 4,
+      "PARTIAL": 9,
+      "BLOCKED_PARTIAL": 1
+    }
   },
   "tasks": [
     {
