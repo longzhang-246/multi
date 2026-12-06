@@ -379,3 +379,21 @@ body.mdc-app-page .sidebar .project-list{flex:1!important}
 .plan-actions span{font-size:11px;font-weight:750;color:var(--ui-ink)}
 .plan-actions button{background:var(--ui-accent);color:#fff;border:1px solid var(--ui-accent);border-radius:7px;padding:5px 10px;font-size:10px;font-weight:750;cursor:pointer}
 .plan-actions small{font-size:9px;color:var(--ui-muted);margin-left:auto}
+
+
+/* Apple Design: optical type, press feedback, accessibility materials */
+html{font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.022em;line-height:1.12}
+p,li{letter-spacing:.002em}
+.ui-btn,.ui-card button{transition:transform 120ms ease-out,background-color 160ms ease-out,box-shadow 160ms ease-out}
+.ui-btn:active,.ui-card button:active{transform:scale(.975)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .ui-btn:active,.ui-card button:active{transform:none}
+}
+@media (prefers-reduced-transparency: reduce){
+  .ui-card,.ui-page-head{background:#fff!important;backdrop-filter:none!important}
+}
+@media (prefers-contrast: more){
+  .ui-card{border-color:#9aa9bb!important;box-shadow:none!important}
+}
