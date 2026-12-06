@@ -23,8 +23,8 @@ ui-audit/contact-sheet.png
 |---|---|
 | workbench | 已审，空项目状态修复 |
 | projects | 已审，统一卡片/按钮 |
-| chat | 登录门禁页已审 |
-| group-chat | 登录门禁页已审，旧链接已移除 |
+| chat | 本机已免配对，内容页可打开 |
+| group-chat | 本机已免配对，内容页可打开 |
 | team | 已审 |
 | team-center | 已审 |
 | results | 已审 |
