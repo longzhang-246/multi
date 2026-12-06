@@ -20,6 +20,7 @@ const selected = [
   'plan-validator.test.js',
   'public-skills.test.js',
   'public-skills-http.test.js',
+  'execution-entry-inventory.test.js',
   'jobkeeper.test.js',
   'worker-api-nodes.test.js',
   'worker-codex-failure.test.js',
