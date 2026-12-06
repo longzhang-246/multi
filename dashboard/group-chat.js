@@ -614,7 +614,7 @@
     }
     const queueEntry = document.querySelector('#leadershipQueueEntry');
     if (queueEntry) queueEntry.style.display = B.groups.some((group) => group.suggestion || group.leadership) ? 'block' : 'none';
-    B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected');
+    B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected') || (settings.providers || []).some((provider) => provider.enabled !== false && provider.hasKey === true);
     const savedActive = localStorage.getItem('mdcActiveGroup');
     if (!B.groups.some((g) => g.id === B.activeId)) {
       B.activeId = savedActive && B.groups.some((g) => g.id === savedActive)
@@ -644,13 +644,13 @@
     const apiText = document.querySelector('#apiEntryText');
     if (apiText) {
       const connections = Object.entries(settings?.providerConnections || {}).filter(([, v]) => v?.state === 'connected').map(([k]) => k);
-      const connectedCount = (settings?.providers || []).filter((provider) => provider.enabled !== false && settings?.providerConnections?.[provider.kind]?.state === 'connected').length;
+      const connectedCount = (settings?.providers || []).filter((provider) => provider.enabled !== false && (provider.hasKey === true || settings?.providerConnections?.[provider.kind]?.state === 'connected')).length;
       apiText.textContent = B.apiConnected ? `${connectedCount} 个 Provider 已连接` : '未连接 · 发送任务前会拦截';
     }
     const apiDot = document.querySelector('#apiDot'); if (apiDot) apiDot.classList.toggle('off', !B.apiConnected);
   }
   function setApiLive() {
-    B.apiConnected = Object.values(settings?.providerConnections || {}).some((state) => state?.state === 'connected');
+    B.apiConnected = Object.values(settings?.providerConnections || {}).some((state) => state?.state === 'connected') || (settings?.providers || []).some((provider) => provider.enabled !== false && provider.hasKey === true);
     applyRealLabels();
   }
   async function openRealApi() {
