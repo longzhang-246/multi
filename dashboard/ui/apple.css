@@ -168,3 +168,15 @@ body.apple-page .btn{border:0;border-radius:10px;min-height:38px;padding:0 15px;
 body.apple-page .btn:hover{filter:brightness(1.06)}body.apple-page .btn:active{transform:scale(.97)}
 body.apple-page .btn.secondary{background:rgba(0,0,0,.055);color:var(--apple-ink)}
 body.apple-page .pill{border-radius:999px;font-size:11px;font-weight:700;padding:4px 9px}
+
+
+/* Unified page shell for operational centers. */
+body.apple-page .ui-page{max-width:1240px;margin:0 auto;padding:54px 32px 90px}
+body.apple-page .ui-page-head{align-items:flex-end;margin-bottom:26px}
+body.apple-page .ui-page-head h1{margin:0;font-size:clamp(30px,3.6vw,42px);line-height:1.06;letter-spacing:-.03em;font-weight:760}
+body.apple-page .ui-page-head p{max-width:680px;color:var(--apple-muted);font-size:14px}
+body.apple-page .ui-card{border:1px solid var(--apple-line);border-radius:20px;background:#fff;box-shadow:var(--apple-shadow);padding:22px}
+body.apple-page .ui-metrics{gap:12px}
+body.apple-page .ui-metric{border:1px solid var(--apple-line);border-radius:14px;background:rgba(255,255,255,.65)}
+body.apple-page .ui-btn{border-radius:10px;min-height:38px;font-weight:650}
+body.apple-page .ui-btn.primary{background:var(--apple-blue)}
