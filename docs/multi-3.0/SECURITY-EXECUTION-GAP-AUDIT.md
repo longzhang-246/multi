@@ -48,15 +48,16 @@
 
 ### 未完成
 
-- 执行节点只支持：
-  - `receive-approved-copy`
-  - `run-approved-codex-fixture`
-- 不支持通用授权 AI 开发工具、编译、测试、软件运行、EXE 生成。
+- 执行节点新增受限 `run-approved-job`：只接受审批 grant 中的白名单工具、参数、声明路径、超时；已支持通用命令执行基础。
+- 但还没有控制器 UI/API 创建通用 job、没有真实构建/测试/EXE E2E、没有运行中取消和预览。
+- 仍不支持任意授权 AI 开发工具、软件运行、EXE 生成。
 - 受控工具只有 3 个插件，没有统一工具目录/能力协商。
 - 没有经过验证的 OS 文件安全沙箱；Git Worktree / Job Object 没有被当作文件沙箱使用。
 - “受控工具模式 + 隔离执行模式”两套模式未统一到同一个调度协议。
 
-结论：通信/队列/授权基础完成，**统一执行体系未完成**。
+补充：`tests/execution-entry-inventory.test.ts` 已登记所有生产子进程入口；`tests/worker-job-runner.test.ts` 验证受限 job 参数。
+
+结论：通信/队列/授权基础 + 受限 job 执行器完成，**统一执行体系仍未完成**。
 
 ---
 
