@@ -48,7 +48,7 @@
       "id": "M3-07A",
       "section": "07",
       "title": "节点实时进度与运行中取消",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [],
       "acceptance": [
         "节点按阶段上报 STARTING/BUILD/TEST/RUN/FINISHED",
@@ -75,7 +75,7 @@
       "id": "M3-07C",
       "section": "07",
       "title": "节点断线/崩溃恢复与环境重置",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [
         "M3-07A"
       ],
