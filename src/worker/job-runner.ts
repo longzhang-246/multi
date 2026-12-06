@@ -59,11 +59,15 @@ function snapshot(directory: string): Map<string, string> {
 
 /** Executes only the exact tool/args/snapshot approved by the controller, inside the isolated node copy. */
 export async function runApprovedJob(
-  client: WorkerControlClient, offer: WorkerTaskOffer, taskRoot: string, nativeRoot: string, signal?: AbortSignal,
+  client: WorkerControlClient, offer: WorkerTaskOffer, taskRoot: string, nativeRoot: string, signal?: AbortSignal, resetAfterJob = false,
 ): Promise<string> {
   assertApprovedJobOffer(offer);
   const existing = new NodeTaskJournal(taskRoot, offer);
-  if (existing.phase === 'FINISHED') return existing.returnFinished(client, signal);
+  if (existing.phase === 'FINISHED') {
+    const receipt = await existing.returnFinished(client, signal);
+    if (resetAfterJob) fs.rmSync(path.join(taskRoot, offer.grant.runId), { recursive: true, force: true });
+    return receipt;
+  }
   const { directory, journal } = await receiveApprovedWorkerTask(client, offer, taskRoot, signal);
   await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'STARTING', { directory: path.basename(directory) }, signal).catch(() => {});
   const before = snapshot(directory);
@@ -124,5 +128,7 @@ export async function runApprovedJob(
   await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'FINISHED', { exitCode, cancelled: cancelController.signal.aborted }, signal).catch(() => {});
   if (artifact.length > 16384) artifact = artifact.subarray(0, 16384);
   journal.recordFinished(exitCode, artifact);
-  return journal.returnFinished(client, signal);
+  const receipt = await journal.returnFinished(client, signal);
+  if (resetAfterJob) fs.rmSync(path.join(taskRoot, offer.grant.runId), { recursive: true, force: true });
+  return receipt;
 }

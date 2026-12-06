@@ -15,12 +15,14 @@
   "caFile": "ca.pem",
   "receiveTasks": true,
   "runCodexFixture": false,
-  "runJobs": true
+  "runJobs": true,
+  "resetAfterJob": true
 }
 ```
 
 - `receiveTasks=true` 才轮询任务。
 - `runJobs=true` 支持 `run-approved-job`。
+- `resetAfterJob=true` 在结果成功回传后删除节点任务副本；失败/不确定状态保留现场。
 - `runCodexFixture=true` 只用于固定 Codex fixture 验收。
 - 证书/私钥/CA 必须是节点本机文件，节点以普通账号 `MultiWorkerDev` 运行。
 
@@ -62,6 +64,11 @@ timeoutMs 100..1800000
 ```
 
 执行后：
+
+```text
+不确定 STARTING / 部分副本：记录 TASK_REQUIRES_RECOVERY_REVIEW，进程退出等待人工处理，不自动重放
+```
+
 
 ```text
 修改必须落在 allowedPaths

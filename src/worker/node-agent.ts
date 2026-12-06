@@ -18,6 +18,7 @@ interface NodeAgentConfiguration {
   receiveTasks?: boolean;
   runCodexFixture?: boolean;
   runJobs?: boolean;
+  resetAfterJob?: boolean;
 }
 
 export async function runNodeAgent(configurationFile: string, signal: AbortSignal): Promise<void> {
@@ -28,6 +29,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
       !/^[a-zA-Z0-9._-]{1,80}$/.test(configuration.nodeId)) throw new Error('NODE_ID_INVALID');
   const runCodexFixture=configuration.runCodexFixture===true;
   const runJobs=configuration.runJobs===true;
+  const resetAfterJob=configuration.resetAfterJob===true;
   if ((runCodexFixture||runJobs) && configuration.receiveTasks!==true) throw new Error('NODE_FIXTURE_REQUIRES_TASK_POLLING');
   const supportedOperations=['heartbeat'];
   if (configuration.receiveTasks===true) supportedOperations.push('receive-approved-copy');
@@ -77,7 +79,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
                   if(!signal.aborted)void client.heartbeat(configuration.nodeId,signal).catch(()=>{});
                 },10000);
                 try {
-                  await runApprovedJob(client,offer,taskRoot,path.join(path.dirname(configPath),'native'),signal);
+                  await runApprovedJob(client,offer,taskRoot,path.join(path.dirname(configPath),'native'),signal,resetAfterJob);
                 } finally { clearInterval(heartbeat); }
                 log('TASK_JOB_RESULT_RECEIVED',offer.grant.runId);
               } else if (runCodexFixture && offer.grant.operation==='execute') {
@@ -105,6 +107,10 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
         if (signal.aborted) break;
         if (error instanceof WorkerControlError && error.status === 403) {
           log('AUTHORIZATION_DENIED',error.message);
+          throw error;
+        }
+        if (/NODE_TASK_(?:EXECUTION_REQUIRES_RECOVERY_REVIEW|PARTIAL_COPY_REQUIRES_REVIEW)/.test((error as Error).message)) {
+          log('TASK_REQUIRES_RECOVERY_REVIEW',(error as Error).message);
           throw error;
         }
         failures++;
