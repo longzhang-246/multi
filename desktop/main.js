@@ -7,6 +7,43 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const appVersion = require('../package.json').version;
+
+/* ---- 页面缩放：Ctrl +/- 缩放，Ctrl 0 复原，重启后记住上次档位 ---- */
+const ZOOM_RANGE = [-3, 3];
+function zoomStatePath() {
+  return path.join(app.getPath('userData'), 'ui-zoom.json');
+}
+function readZoomLevel() {
+  try {
+    const value = Number(JSON.parse(fs.readFileSync(zoomStatePath(), 'utf8')).zoomLevel);
+    return Number.isFinite(value) ? Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], value)) : 0;
+  } catch { return 0; }
+}
+function saveZoomLevel(level) {
+  try {
+    fs.mkdirSync(path.dirname(zoomStatePath()), { recursive: true });
+    fs.writeFileSync(zoomStatePath(), JSON.stringify({ zoomLevel: level }), 'utf8');
+  } catch { /* 保存失败不影响使用 */ }
+}
+function bindZoom(win) {
+  const webContents = win.webContents;
+  try { webContents.setZoomLevel(readZoomLevel()); } catch { /* 忽略 */ }
+  webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta)) return;
+    const step = input.key === '=' || input.key === '+' ? 0.5 : input.key === '-' ? -0.5 : 0;
+    if (step) {
+      const next = Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], webContents.getZoomLevel() + step));
+      webContents.setZoomLevel(next);
+      saveZoomLevel(next);
+      event.preventDefault();
+    } else if (input.key === '0') {
+      webContents.setZoomLevel(0);
+      saveZoomLevel(0);
+      event.preventDefault();
+    }
+  });
+}
+
 ipcMain.handle('mdc:open-external', async (_event, url) => {
   const target = String(url || '');
   if (!/^https?:\/\//i.test(target)) throw new Error('只允许打开 HTTP(S) 链接');
@@ -431,6 +468,7 @@ async function createDashboard() {
   const dashboardPath = classicDashboard ? '/' : '/group-chat.html';
   const reviewQuery = process.env.MDC_UI_REVIEW === '1' && !classicDashboard ? '?ui-review=1' : '';
   await mainWindow.loadURL(`${serverUrl}${dashboardPath}${reviewQuery}`);
+  bindZoom(mainWindow);
   if (!mainWindow.isDestroyed()) {
     mainWindow.setTitle('Multi');
     mainWindow.on('page-title-updated', (event) => { event.preventDefault(); mainWindow.setTitle('Multi'); });
@@ -731,6 +769,11 @@ async function start() {
   if (capture) {
     mainWindow.webContents.once('did-finish-load', async () => {
       await delay(6000);
+      const capturePath = process.env.MDC_CAPTURE_PATH;
+      if (capturePath) {
+        await mainWindow.loadURL(`${serverUrl}${capturePath}`);
+        await delay(4500);
+      }
       if (process.env.MDC_UI_THEME === 'light' || process.env.MDC_UI_THEME === 'dark') {
         await mainWindow.webContents.executeJavaScript(`localStorage.setItem('mdc.v12.theme','${process.env.MDC_UI_THEME}'); location.reload();`);
         await delay(1200);
@@ -751,7 +794,10 @@ async function start() {
       }
       const image = await mainWindow.webContents.capturePage();
       fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
-      fs.writeFileSync(path.join(root, 'shots', 'dashboard.png'), image.toPNG());
+      const shotName = capturePath
+        ? `page-${String(capturePath).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.png`
+        : 'dashboard.png';
+      fs.writeFileSync(path.join(root, 'shots', shotName), image.toPNG());
       const windowState = { at: new Date().toISOString(), normal: { width: mainWindow.getBounds().width, height: mainWindow.getBounds().height } };
       mainWindow.minimize();
       await delay(350);

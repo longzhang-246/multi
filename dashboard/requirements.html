@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>需求管理 · Multi 3.0</title>
 <link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
 <style>
   .req-layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
   .req-list{display:grid;gap:8px;margin-top:14px;max-height:460px;overflow:auto;padding-right:4px}
@@ -24,7 +25,7 @@
 <body class="apple-page">
 <main class="apple-shell">
   <header class="apple-head">
-    <div><span class="apple-eyebrow">Requirements</span><h1 class="apple-title">需求管理</h1><p class="apple-sub">原始需求永久保存；冻结和变更必须 BOSS 审批。这里不覆盖历史，不把变更当默认。</p></div>
+    <div><span class="apple-eyebrow">Requirements</span><h1 class="apple-title">需求管理</h1><p class="apple-sub">需求永久保存；冻结与变更需 BOSS 审批。</p></div>
     <div class="apple-actions"><a class="apple-btn secondary" href="/workbench.html">工作台</a><button id="refresh" class="apple-btn secondary" type="button">刷新</button></div>
   </header>
 
@@ -85,8 +86,13 @@
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selected = null, versions = [];
+    async function token() {
+    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
+  }
+
   async function api(path, options = {}) {
-    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
+    const auth = await token();
+    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
     return body;

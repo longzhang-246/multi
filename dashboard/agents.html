@@ -39,8 +39,10 @@ main{max-width:1180px;margin:0 auto;padding:18px 18px 50px}
 @media(max-width:700px){.grid{grid-template-columns:1fr}}
 </style>
 <script src="/remote-auth.js"></script><link rel="stylesheet" href="/boss-ui.css">
+<link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
 </head>
-<body>
+<body class="apple-page">
 <header>
   <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
   <div><h1>Agent 主页</h1><p>身份、模型和历史任务；长期记忆在“记忆管理”里按群查看。</p></div>
@@ -50,7 +52,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 18px 50px}
   <a class="btn" href="/remote-access.html">局域网访问</a><a class="btn" href="/help.html">帮助文档</a><button class="btn primary" id="newAgent" type="button">新增 Agent</button>
 </header>
 <main>
-  <div class="note">这里是只读概览；点头像旁的“记忆与身份”可以修改人设、头像和长期记忆。</div>
+  <div class="note">只读概览；点“记忆与身份”可修改人设与记忆。</div>
   <div class="tools"><input id="search" placeholder="搜索 Agent 名称、角色、模型…"></div>
   <div class="grid" id="grid"><div class="empty">正在读取 Agent…</div></div>
 </main>

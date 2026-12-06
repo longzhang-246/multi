@@ -208,7 +208,7 @@
     const banner = document.createElement('div');
     banner.className = 'ui-error';
     banner.style.cssText = 'margin:14px 24px 0;font-size:11px;line-height:1.7';
-    banner.innerHTML = '<b>兼容提示：</b>“' + item[0] + '”是旧版辅助页，当前 2.1.3 后端尚未接入该模块 API。页面与入口保留，不伪造数据；相关能力请使用团队/任务/质量/上下文/设置中心。';
+    banner.innerHTML = '<b>只读页：</b>该模块暂未接入后端 API。';
     document.body.insertBefore(banner, document.body.firstChild);
   }
   const nativeFetch = window.fetch?.bind(window);

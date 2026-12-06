@@ -4,6 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的项目 · Multi 3.0</title>
 <link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
+<style>
+  .pj-form .apple-label{margin-top:14px}
+  .pj-form .apple-label:first-of-type{margin-top:0}
+  .pj-form textarea{min-height:78px;resize:vertical}
+  .pj-form .apple-btn{margin-top:18px}
+  .pj-error{margin-top:12px;color:var(--apple-red);font-size:12.5px;font-weight:600;white-space:pre-wrap}
+  .pj-error:empty{display:none}
+  .pj-row{align-items:center}
+  .pj-row:hover{background:rgba(0,0,0,.02)}
+  .pj-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pj-meta{margin-top:5px}
+  .pj-meta code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:rgba(0,0,0,.045);padding:1px 6px;border-radius:5px;color:var(--apple-muted)}
+  @media(max-width:1080px){.pj-row{flex-direction:column;align-items:flex-start;gap:12px}}
+</style>
 </head>
 <body class="apple-page">
 <main class="apple-shell">
@@ -11,7 +26,7 @@
     <div>
       <span class="apple-eyebrow">Workspace</span>
       <h1 class="apple-title">我的项目</h1>
-      <p class="apple-sub">每个项目都对应真实目录与真实任务。创建后即可在群聊里启动规划、开发和交付。</p>
+      <p class="apple-sub">每个项目绑定一个真实目录。</p>
     </div>
     <div class="apple-actions">
       <a class="apple-btn secondary" href="/workbench.html">工作台</a>
@@ -22,26 +37,25 @@
   <div class="apple-grid">
     <section class="apple-card apple-span-5">
       <h2>新建项目</h2>
-      <p style="margin:0 0 18px;font-size:13px">项目目录必须是本机真实存在的文件夹。</p>
-      <label class="apple-label" for="name">项目名称</label>
-      <input id="name" placeholder="例如：官网改版" autocomplete="off">
-      <div style="height:12px"></div>
-      <label class="apple-label" for="root">项目目录</label>
-      <input id="root" placeholder="E:\projects\demo" autocomplete="off">
-      <div style="height:12px"></div>
-      <label class="apple-label" for="desc">项目说明</label>
-      <textarea id="desc" rows="3" placeholder="一句话说明这个项目要做什么"></textarea>
-      <div style="height:16px"></div>
-      <button id="create" class="apple-btn" type="button">创建项目</button>
-      <div id="error" style="margin-top:10px;color:var(--apple-red);font-size:13px;white-space:pre-wrap"></div>
+      <p style="margin:0 0 4px;font-size:12px">目录必须是本机已存在的文件夹。</p>
+      <div class="pj-form">
+        <label class="apple-label" for="name">项目名称</label>
+        <input id="name" placeholder="例如：官网改版" autocomplete="off">
+        <label class="apple-label" for="root">项目目录</label>
+        <input id="root" placeholder="E:\projects\demo" autocomplete="off">
+        <label class="apple-label" for="desc">项目说明</label>
+        <textarea id="desc" rows="3" placeholder="一句话说明这个项目要做什么"></textarea>
+        <button id="create" class="apple-btn" type="button">创建项目</button>
+        <div id="error" class="pj-error"></div>
+      </div>
     </section>
 
     <section class="apple-card apple-span-7">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
-        <div><h2>项目列表</h2><p style="margin:0;font-size:13px">暂停、恢复或关闭不会删除磁盘文件。</p></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px">
+        <div><h2>项目列表</h2><p style="margin:0;font-size:12px">暂停或关闭都不会删除磁盘文件。</p></div>
         <span id="count" class="apple-pill">0 个</span>
       </div>
-      <div id="list" class="apple-empty"><b>正在读取项目…</b><span>所有数据来自本机数据库。</span></div>
+      <div id="list" class="apple-empty"><b>正在读取…</b><span>数据来自本机数据库。</span></div>
     </section>
   </div>
 </main>
@@ -49,8 +63,12 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function token() {
+    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
+  }
   async function api(path, options = {}) {
-    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
+    const auth = await token();
+    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
     return body;
@@ -60,10 +78,10 @@
   function projectRow(project) {
     const closed = project.status === 'CLOSED';
     const paused = project.status === 'PAUSED';
-    return `<div class="apple-row">
+    return `<div class="apple-row pj-row">
       <div style="min-width:0">
-        <div class="apple-project-name">${esc(project.name)} <span class="apple-pill ${tone(project.status)}">${esc(statusText(project.status))}</span></div>
-        <div class="apple-meta">${esc(project.description || '没有说明')} · ${esc(project.root_path || '未记录目录')} · ${Number(project.tasks || 0)} 个任务</div>
+        <div class="pj-name"><span class="apple-project-name">${esc(project.name)}</span><span class="apple-pill ${tone(project.status)}">${esc(statusText(project.status))}</span></div>
+        <div class="apple-meta pj-meta">${esc(project.description || '没有说明')} · <code>${esc(project.root_path || '未记录目录')}</code> · ${Number(project.tasks || 0)} 个任务</div>
       </div>
       <div class="apple-actions">
         <a class="apple-btn secondary" href="/workbench.html">打开</a>
@@ -78,7 +96,7 @@
       const projects = body.projects || [];
       $('count').textContent = `${projects.length} 个`;
       $('list').className = projects.length ? 'apple-list' : 'apple-empty';
-      $('list').innerHTML = projects.length ? projects.map(projectRow).join('') : '<b>还没有项目</b><span>在左侧创建第一个项目，然后回到工作台或群聊开始。</span>';
+      $('list').innerHTML = projects.length ? projects.map(projectRow).join('') : '<b>还没有项目</b><span>在左侧创建第一个项目。</span>';
     } catch (error) {
       $('error').textContent = error.message;
       $('list').className = 'apple-empty';

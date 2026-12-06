@@ -1,36 +1,192 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 群聊 · Multi 3.0</title>
+<link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
 <style>
-:root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--bad:#b42318;--warn:#b54708}
-*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1180px;margin:0 auto;padding:28px}
-.head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
-input,select,textarea,button{font:inherit}input,select,textarea{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}textarea{min-height:80px;resize:vertical;width:100%}
-.btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.btn.secondary{background:#eef3ff;color:var(--accent)}.btn.small{padding:5px 9px;font-size:12px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.members{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.member{border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:13px}
-.messages{display:grid;gap:8px;margin-top:10px;max-height:420px;overflow:auto}.msg{border:1px solid var(--line);border-radius:12px;padding:10px}.msg.ai{background:#f8fbff}.msg .who{font-size:12px;color:var(--muted);margin-bottom:4px}
-table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{color:var(--muted)}
-.pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.bad{background:#fff0ee;color:var(--bad)}.pill.warn{background:#fff4e5;color:var(--warn)}
-.error{color:var(--bad);white-space:pre-wrap;margin-top:8px}.note{font-size:12px;color:var(--warn)}
-</style><link rel="stylesheet" href="/ui/apple.css">
-</head><body class="apple-page"><main class="wrap">
-<header class="head"><div><span class="apple-eyebrow">Chat</span><h1 class="apple-title">AI 群聊</h1><p class="apple-sub">真实消息、@派发和 dispatch_id；未 @ 的成员不会收到任务。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
-<section class="card"><div class="row"><label class="muted">项目</label><select id="project"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button><input id="convName" placeholder="新群聊名称" style="min-width:200px"><button id="createConv" class="btn">创建群聊</button></div><div class="row" style="margin-top:10px"><label class="muted">群聊</label><select id="conversation"><option value="">暂无群聊</option></select></div><div id="error" class="error"></div></section>
-<div style="display:grid;grid-template-columns:1.5fr .9fr;gap:16px">
-<section class="card"><b>消息</b><div id="messages" class="messages muted">暂无消息</div>
-<div style="margin-top:14px"><textarea id="content" placeholder="输入需求或指令；勾选 @成员 后才会派发"></textarea><div id="mentions" class="members"></div><div class="row" style="margin-top:10px"><button id="send" class="btn">发送并派发</button><span class="note">真实 Provider 未授权时，此处只做消息/派发验证，不冒充 AI 执行。</span></div></div></section>
-<section class="card"><b>派发</b><div id="dispatchList" class="muted" style="margin-top:10px">暂无派发</div><div class="note" style="margin-top:10px">成员回复按钮用于验证 dispatch 归属和 SILENT_FALLBACK_FORBIDDEN；不是真实模型调用。</div></section>
-</div>
-</main><script>
-(() => {const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(p,o={}){const r=await fetch(p,{cache:'no-store',...o,headers:{'content-type':'application/json',...(o.headers||{})}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
-function rid(){return crypto.randomUUID();}
-async function projects(){const b=await api('/api/v3/projects');$('project').innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">没有项目</option>';if($('project').value)await loadConversations();}
-async function loadConversations(){const pid=$('project').value;if(!pid)return;const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/conversations`);$('conversation').innerHTML=b.conversations.length?b.conversations.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(''):'<option value="">暂无群聊</option>';if($('conversation').value)await loadMessages();}
-async function createConv(){try{const pid=$('project').value;if(!pid)throw new Error('请选择项目');await api(`/api/v3/projects/${encodeURIComponent(pid)}/conversations`,{method:'POST',body:JSON.stringify({name:$('convName').value||'项目群聊'})});$('convName').value='';await loadConversations();}catch(e){$('error').textContent=e.message;}}
-async function members(){const pid=$('project').value;if(!pid)return;const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/team`);$('mentions').innerHTML=b.agents.length?b.agents.map(a=>`<label class="member"><input type="checkbox" value="${esc(a.id)}"> ${esc(a.name||a.id)}</label>`).join(''):'<span class="muted">暂无成员</span>';}
-async function loadMessages(){const cid=$('conversation').value;if(!cid)return;const [m,d]=await Promise.all([api(`/api/v3/conversations/${encodeURIComponent(cid)}/messages`),api(`/api/v3/conversations/${encodeURIComponent(cid)}/dispatches`)]);$('messages').innerHTML=m.messages.length?m.messages.map(x=>`<div class="msg ${x.sender_type==='AI'?'ai':''}"><div class="who">${esc(x.sender_type)} ${esc(x.sender_id||'')} · ${esc(x.created_at)}</div>${esc(x.content)}</div>`).join(''):'<div class="muted">暂无消息</div>';$('dispatchList').innerHTML=d.dispatches.length?`<table><thead><tr><th>dispatch</th><th>成员</th><th>状态</th><th></th></tr></thead><tbody>${d.dispatches.map(x=>`<tr><td>${esc(x.id.slice(0,8))}…</td><td>${esc(x.requested_agent_id)}</td><td><span class="pill ${x.status==='COMPLETED'?'ok':x.status==='FAILED'?'bad':'warn'}">${esc(x.status)}</span></td><td>${x.status==='PENDING'?`<button class="btn small" data-reply="${esc(x.id)}" data-agent="${esc(x.requested_agent_id)}">模拟回复</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">暂无派发</div>';}
-async function send(){try{$('error').textContent='';const cid=$('conversation').value;if(!cid)throw new Error('请选择群聊');const mentions=[...document.querySelectorAll('#mentions input:checked')].map(x=>x.value);if(!mentions.length)throw new Error('请至少 @ 一名成员');await api(`/api/v3/conversations/${encodeURIComponent(cid)}/messages`,{method:'POST',body:JSON.stringify({content:$('content').value,mentionedAgentIds:mentions,requestId:rid()})});$('content').value='';await loadMessages();}catch(e){$('error').textContent=e.message;}}
-async function reply(id,agent){try{const content=prompt('模拟成员回复内容');if(!content)return;await api(`/api/v3/dispatches/${encodeURIComponent(id)}/complete`,{method:'POST',body:JSON.stringify({actualAgentId:agent,provider:'scripted',model:'ui-chat',content})});await loadMessages();}catch(e){$('error').textContent=e.message;}}
-$('project').addEventListener('change',async()=>{await members();await loadConversations();});$('conversation').addEventListener('change',loadMessages);$('refresh').addEventListener('click',projects);$('createConv').addEventListener('click',createConv);$('send').addEventListener('click',send);document.addEventListener('click',e=>{const b=e.target.closest('[data-reply]');if(b)reply(b.dataset.reply,b.dataset.agent);});projects().then(members).catch(e=>$('error').textContent=e.message);})();
+  .chat-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;margin-bottom:18px}
+  .chat-toolbar .lbl{font-size:10.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--apple-muted)}
+  .chat-toolbar select,.chat-toolbar input{
+    width:auto;min-height:36px;padding:7px 13px;border-radius:10px;
+    font-size:13px;font-weight:600;background-color:rgba(0,0,0,.04);
+    border:1px solid rgba(0,0,0,.09);
+  }
+  .chat-toolbar select{min-width:190px;max-width:300px;padding-right:32px;appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center}
+  .chat-toolbar input{min-width:170px}
+  .chat-toolbar .grow{flex:1}
+  .chat-toolbar .apple-btn{min-height:36px}
+
+  .chat-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,.85fr);gap:18px;align-items:start}
+  .panel{background:#fff;border:1px solid var(--apple-line);border-radius:20px;box-shadow:var(--apple-shadow);padding:20px 22px;display:flex;flex-direction:column;min-height:0}
+  .panel h3{margin:0 0 2px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .panel .hint{margin:0 0 14px;font-size:11.5px;color:var(--apple-muted)}
+
+  .messages{display:flex;flex-direction:column;gap:10px;max-height:min(46vh,420px);overflow:auto;padding:2px 2px 6px}
+  .msg{border:1px solid var(--apple-line);border-radius:14px;padding:10px 13px;background:#fbfbfd;font-size:13.5px;line-height:1.55}
+  .msg.ai{background:rgba(0,113,227,.05);border-color:rgba(0,113,227,.14)}
+  .msg .who{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--apple-muted);margin-bottom:5px;font-weight:700}
+  .messages .empty{display:grid;place-items:center;min-height:160px;color:var(--apple-muted);font-size:12.5px}
+
+  .composer{margin-top:14px;border-top:1px solid var(--apple-line);padding-top:14px}
+  .composer textarea{width:100%;min-height:74px;resize:vertical;border-radius:12px}
+  .members{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .member{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--apple-line);border-radius:999px;padding:5px 11px;font-size:12px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+  .member:hover{background:rgba(0,0,0,.03)}
+  .member input{width:auto;min-height:0;margin:0}
+  .send-row{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .send-row .note{font-size:11px;color:var(--apple-muted);flex:1}
+
+  .dispatch-list{display:flex;flex-direction:column;gap:10px}
+  .dispatch{border:1px solid var(--apple-line);border-radius:12px;padding:10px 12px;font-size:12.5px;display:flex;align-items:center;gap:10px}
+  .dispatch .id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--apple-muted)}
+  .dispatch .grow{flex:1;min-width:0}
+  .dispatch .apple-pill{flex:none}
+  .empty-line{color:var(--apple-muted);font-size:12.5px;padding:14px 0}
+
+  .chat-error{color:var(--apple-red);font-size:12.5px;font-weight:600;white-space:pre-wrap;margin-top:10px}
+  .chat-error:empty{display:none}
+
+  @media(max-width:1080px){.chat-body{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:reduce){.member{transition:none}}
+</style>
+</head><body class="apple-page"><main class="apple-shell">
+  <header class="apple-head">
+    <div>
+      <span class="apple-eyebrow">Chat</span>
+      <h1 class="apple-title">AI 群聊</h1>
+      <p class="apple-sub">只有被 @ 的成员才会收到任务。</p>
+    </div>
+    <div class="apple-actions"><a class="apple-btn secondary" href="/workbench.html">返回工作台</a></div>
+  </header>
+
+  <section class="apple-card chat-toolbar">
+    <span class="lbl">项目</span>
+    <select id="project"><option value="">加载中…</option></select>
+    <button id="refresh" class="apple-btn secondary" type="button">刷新</button>
+    <span class="grow"></span>
+    <input id="convName" placeholder="新群聊名称">
+    <button id="createConv" class="apple-btn" type="button">新建群聊</button>
+    <span class="lbl">群聊</span>
+    <select id="conversation"><option value="">暂无群聊</option></select>
+    <div id="error" class="chat-error" style="flex-basis:100%"></div>
+  </section>
+
+  <div class="chat-body">
+    <section class="panel">
+      <h3>消息</h3>
+      <p class="hint" id="convHint">选择一个群聊查看消息</p>
+      <div id="messages" class="messages"><div class="empty">暂无消息</div></div>
+      <div class="composer">
+        <textarea id="content" placeholder="输入需求或指令，勾选成员后发送即派发"></textarea>
+        <div id="mentions" class="members"></div>
+        <div class="send-row">
+          <span class="note">未授权 Provider 时仅验证消息与派发。</span>
+          <button id="send" class="apple-btn" type="button">发送并派发</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>派发</h3>
+      <p class="hint">每条派发都绑定成员与 dispatch id</p>
+      <div id="dispatchList" class="dispatch-list"><div class="empty-line">暂无派发</div></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function token() {
+    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
+  }
+  async function api(path, options = {}) {
+    const auth = await token();
+    const r = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || `HTTP ${r.status}`);
+    return b;
+  }
+  const rid = () => crypto.randomUUID();
+  const tone = (s) => s === 'COMPLETED' ? 'ok' : s === 'FAILED' ? 'bad' : 'warn';
+
+  async function projects() {
+    const b = await api('/api/v3/projects');
+    $('project').innerHTML = b.projects.length
+      ? b.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
+      : '<option value="">没有项目</option>';
+    if ($('project').value) { await members(); await loadConversations(); }
+  }
+  async function loadConversations() {
+    const pid = $('project').value;
+    if (!pid) return;
+    const b = await api(`/api/v3/projects/${encodeURIComponent(pid)}/conversations`);
+    $('conversation').innerHTML = b.conversations.length
+      ? b.conversations.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')
+      : '<option value="">暂无群聊</option>';
+    $('convHint').textContent = b.conversations.length ? '消息按时间排列' : '还没有群聊，创建一个开始';
+    if ($('conversation').value) await loadMessages();
+    else { $('messages').innerHTML = '<div class="empty">暂无消息</div>'; $('dispatchList').innerHTML = '<div class="empty-line">暂无派发</div>'; }
+  }
+  async function createConv() {
+    try {
+      $('error').textContent = '';
+      const pid = $('project').value;
+      if (!pid) throw new Error('请选择项目');
+      await api(`/api/v3/projects/${encodeURIComponent(pid)}/conversations`, { method: 'POST', body: JSON.stringify({ name: $('convName').value || '项目群聊' }) });
+      $('convName').value = '';
+      await loadConversations();
+    } catch (e) { $('error').textContent = e.message; }
+  }
+  async function members() {
+    const pid = $('project').value;
+    if (!pid) return;
+    const b = await api(`/api/v3/projects/${encodeURIComponent(pid)}/team`);
+    $('mentions').innerHTML = b.agents.length
+      ? b.agents.map((a) => `<label class="member"><input type="checkbox" value="${esc(a.id)}">${esc(a.name || a.id)}</label>`).join('')
+      : '<span class="empty-line">这个项目还没有 AI 成员</span>';
+  }
+  async function loadMessages() {
+    const cid = $('conversation').value;
+    if (!cid) return;
+    const [m, d] = await Promise.all([
+      api(`/api/v3/conversations/${encodeURIComponent(cid)}/messages`),
+      api(`/api/v3/conversations/${encodeURIComponent(cid)}/dispatches`),
+    ]);
+    $('messages').innerHTML = m.messages.length
+      ? m.messages.map((x) => `<div class="msg ${x.sender_type === 'AI' ? 'ai' : ''}"><div class="who">${esc(x.sender_type)}${x.sender_id ? ' · ' + esc(x.sender_id) : ''}</div>${esc(x.content)}</div>`).join('')
+      : '<div class="empty">暂无消息</div>';
+    $('dispatchList').innerHTML = d.dispatches.length
+      ? d.dispatches.map((x) => `<div class="dispatch"><span class="id">${esc(x.id.slice(0, 8))}</span><span class="grow">${esc(x.requested_agent_id)}</span><span class="apple-pill ${tone(x.status)}">${esc(x.status)}</span>${x.status === 'PENDING' ? `<button class="apple-btn secondary" data-reply="${esc(x.id)}" data-agent="${esc(x.requested_agent_id)}">模拟回复</button>` : ''}</div>`).join('')
+      : '<div class="empty-line">暂无派发</div>';
+  }
+  async function send() {
+    try {
+      $('error').textContent = '';
+      const cid = $('conversation').value;
+      if (!cid) throw new Error('请选择群聊');
+      const mentions = [...document.querySelectorAll('#mentions input:checked')].map((x) => x.value);
+      if (!mentions.length) throw new Error('请至少 @ 一名成员');
+      await api(`/api/v3/conversations/${encodeURIComponent(cid)}/messages`, { method: 'POST', body: JSON.stringify({ content: $('content').value, mentionedAgentIds: mentions, requestId: rid() }) });
+      $('content').value = '';
+      await loadMessages();
+    } catch (e) { $('error').textContent = e.message; }
+  }
+  async function reply(id, agent) {
+    try {
+      const content = prompt('模拟成员回复内容');
+      if (!content) return;
+      await api(`/api/v3/dispatches/${encodeURIComponent(id)}/complete`, { method: 'POST', body: JSON.stringify({ actualAgentId: agent, provider: 'scripted', model: 'ui-chat', content }) });
+      await loadMessages();
+    } catch (e) { $('error').textContent = e.message; }
+  }
+  $('project').addEventListener('change', async () => { await members(); await loadConversations(); });
+  $('conversation').addEventListener('change', loadMessages);
+  $('refresh').addEventListener('click', projects);
+  $('createConv').addEventListener('click', createConv);
+  $('send').addEventListener('click', send);
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-reply]'); if (b) reply(b.dataset.reply, b.dataset.agent); });
+  projects().catch((e) => $('error').textContent = e.message);
+})();
 </script></body></html>

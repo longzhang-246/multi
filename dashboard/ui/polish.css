@@ -1,0 +1,194 @@
+/* Multi 3.0 — 统一皮肤层（polish）
+   在 apple.css 之后加载，用于收敛各页面遗留的 wrap/card/btn/field 写法和细节表现。
+   只作用于 body.apple-page，不影响未接入新视觉的孤立页面。 */
+
+/* ---------- 全局细节 ---------- */
+body.apple-page {
+  text-rendering: optimizeLegibility;
+  scrollbar-color: rgba(120, 120, 128, .35) transparent;
+}
+body.apple-page ::selection { background: rgba(0, 113, 227, .18); }
+
+body.apple-page ::-webkit-scrollbar { width: 10px; height: 10px; }
+body.apple-page ::-webkit-scrollbar-track { background: transparent; }
+body.apple-page ::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 128, .3);
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background-clip: content-box;
+}
+body.apple-page ::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 128, .45); background-clip: content-box; }
+
+/* 键盘焦点可见，鼠标点击不出现描边 */
+body.apple-page :focus-visible {
+  outline: 2px solid var(--apple-blue);
+  outline-offset: 2px;
+}
+body.apple-page button:focus:not(:focus-visible) { outline: none; }
+
+/* 数字统一等宽，避免跳动 */
+body.apple-page .apple-stat,
+body.apple-page .stat,
+body.apple-page [id$="Count"],
+body.apple-page td { font-variant-numeric: tabular-nums; }
+
+/* ---------- 遗留页壳：统一成新视觉 ---------- */
+body.apple-page .wrap,
+body.apple-page .ui-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 48px 32px 88px;
+}
+body.apple-page .head,
+body.apple-page .ui-page-head {
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+body.apple-page .head h1,
+body.apple-page .ui-page-head h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.06;
+  letter-spacing: -.035em;
+  font-weight: 760;
+}
+body.apple-page .head p,
+body.apple-page .ui-page-head p {
+  max-width: 640px;
+  margin: 10px 0 0;
+  color: var(--apple-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+body.apple-page .muted { color: var(--apple-muted); }
+
+body.apple-page .card,
+body.apple-page .ui-card {
+  background: #fff;
+  border: 1px solid var(--apple-line);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--apple-shadow);
+  margin-bottom: 18px;
+  transition: box-shadow .2s ease;
+}
+body.apple-page .card > b:first-child,
+body.apple-page .card > h2:first-child {
+  display: block;
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -.02em;
+  margin-bottom: 6px;
+}
+body.apple-page .card p { color: var(--apple-muted); font-size: 12.5px; line-height: 1.55; }
+
+body.apple-page .btn,
+body.apple-page .ui-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  min-height: 38px;
+  padding: 0 15px;
+  background: var(--apple-blue);
+  color: #fff;
+  font: 650 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .1s ease, filter .16s ease;
+}
+body.apple-page .btn:hover { filter: brightness(1.06); }
+body.apple-page .btn:active { transform: scale(.97); }
+body.apple-page .btn:disabled { opacity: .5; cursor: default; transform: none; }
+body.apple-page .btn.secondary {
+  background: rgba(0, 0, 0, .055);
+  color: var(--apple-ink);
+}
+body.apple-page .btn.small { min-height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
+
+body.apple-page .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .05);
+  color: var(--apple-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+body.apple-page .pill.ok { background: rgba(29, 122, 76, .1); color: var(--apple-green); }
+body.apple-page .pill.warn { background: rgba(178, 80, 0, .1); color: var(--apple-orange); }
+body.apple-page .pill.bad { background: rgba(196, 40, 28, .1); color: var(--apple-red); }
+
+body.apple-page .field { display: grid; gap: 6px; }
+body.apple-page .field > label { color: var(--apple-muted); font-size: 12px; font-weight: 650; }
+body.apple-page .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+body.apple-page .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+body.apple-page .note {
+  color: var(--apple-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+body.apple-page .error { color: var(--apple-red); font-size: 12.5px; font-weight: 600; }
+body.apple-page .ok { color: var(--apple-green); font-size: 12.5px; font-weight: 600; }
+
+/* 表格统一 */
+body.apple-page table { width: 100%; border-collapse: collapse; }
+body.apple-page th {
+  padding: 10px 10px;
+  color: var(--apple-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-align: left;
+  border-bottom: 1px solid var(--apple-line);
+}
+body.apple-page td {
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--apple-line);
+  font-size: 12.5px;
+  vertical-align: top;
+}
+body.apple-page tbody tr { transition: background .15s ease; }
+body.apple-page tbody tr:hover { background: rgba(0, 0, 0, .02); }
+body.apple-page tr:last-child td { border-bottom: 0; }
+
+/* 空状态统一：安静的面板，不用虚线框 */
+body.apple-page .apple-empty {
+  border: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .022), rgba(0, 0, 0, .012));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05);
+  color: var(--apple-muted);
+  font-size: 12.5px;
+}
+
+/* 页面入场 */
+@keyframes polish-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+body.apple-page .apple-shell > .apple-card,
+body.apple-page .apple-shell > .apple-grid > .apple-card,
+body.apple-page .wrap > .card,
+body.apple-page .ui-page > .ui-card {
+  animation: polish-rise .45s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@media (max-width: 980px) {
+  body.apple-page .wrap,
+  body.apple-page .ui-page { padding: 32px 18px 64px; }
+  body.apple-page .grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.apple-page .apple-shell > .apple-card,
+  body.apple-page .apple-shell > .apple-grid > .apple-card,
+  body.apple-page .wrap > .card,
+  body.apple-page .ui-page > .ui-card { animation: none; }
+  body.apple-page .card,
+  body.apple-page .btn { transition: none; }
+}
