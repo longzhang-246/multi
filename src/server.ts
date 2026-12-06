@@ -316,6 +316,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'));
   new PluginRegistry(multi3.db).ensureDefaults();
   try { multi3.workerTasks.recoverStale(); } catch { /* startup recovery must not block the server */ }
+  const dispatchRecoveryTimer = setInterval(() => { try { multi3.workerTasks.recoverStale(); } catch { /* next tick retries */ } }, 60_000);
+  dispatchRecoveryTimer.unref();
   const multi3Api = new Multi3Api(multi3);
   const pluginRoutes = new PluginRoutes(multi3);
   const store = new StateStore(dataDir, { writerLease: true });
@@ -4467,6 +4469,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         workerControl.closeAllConnections();
         await new Promise<void>((resolve, reject) => workerControl!.close(error => error ? reject(error) : resolve()));
       }
+      clearInterval(dispatchRecoveryTimer);
       clearInterval(previewHistoryTimer);
       for (const stream of eventStreams) stream.end();
       let safeToRelease = false;
