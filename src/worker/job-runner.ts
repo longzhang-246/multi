@@ -117,7 +117,7 @@ export async function runApprovedJob(
       : Buffer.from(JSON.stringify({ exitCode: 0, changed: result.changed, stdout: stdout.slice(-4000), stderr: stderr.slice(-4000) }), 'utf8');
   } catch (error) {
     const detail = error as { code?: unknown; stdout?: unknown; stderr?: unknown; message?: unknown };
-    exitCode = cancelController.signal.aborted ? 125 : typeof detail.code === 'number' ? detail.code : 1;
+    exitCode = cancelController.signal.aborted ? 125 : deadline.aborted ? 124 : typeof detail.code === 'number' ? detail.code : 1;
     artifact = Buffer.from(JSON.stringify({
       exitCode,
       message: String(detail.message || error).slice(0, 1000),

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { runApprovedJob } from '../src/worker/job-runner';
 import { canonicalJson, sha256 } from '../src/core/multi3/json-hash';
 
-async function run(projectFiles: Record<string, string>, executable: string, args: string[], runId: string): Promise<any> {
+async function run(projectFiles: Record<string, string>, executable: string, args: string[], runId: string, timeoutMs = 60000): Promise<any> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-job-run-'));
   const taskRoot = path.join(root, 'tasks');
   const nativeRoot = path.join(root, 'native');
@@ -20,7 +20,7 @@ async function run(projectFiles: Record<string, string>, executable: string, arg
   const grant: any = {
     operation: 'execute', projectId: 'p', taskId: 't', runId, agentId: 'a', planVersion: 'v',
     approvalId: 'approval', nodeId: 'node', fencingToken: '1', snapshotSha256,
-    allowedPaths: ['coverage', 'dist', 'build'], network: 'deny', budgetCents: 0, timeoutMs: 60000,
+    allowedPaths: ['coverage', 'dist', 'build'], network: 'deny', budgetCents: 0, timeoutMs,
     executable, args,
   };
   const offer = { grant, grantHash: sha256(canonicalJson(grant)), transferSha256: sha256(Buffer.from('transfer')), totalBytes: files.reduce((sum, file) => sum + file.size, 0), totalChunks: 1 };
@@ -52,4 +52,10 @@ test('node job rejects writes outside declared paths', async () => {
   const result = await run({ 'src/run.js': "require('fs').writeFileSync('outside.txt','x')\n" }, process.execPath, ['src/run.js'], 'run-outside');
   assert.equal(result?.reported?.exitCode, 1);
   assert.match(result.uploaded.toString('utf8'), /OUTSIDE_DECLARED_PATHS|outside\.txt/);
+});
+
+test('node job times out and records exit 124', async () => {
+  const result = await run({ 'src/run.js': 'setTimeout(()=>{},10000)\n' }, process.execPath, ['src/run.js'], 'run-timeout', 1000);
+  assert.equal(result?.reported?.exitCode, 124);
+  assert.match(result.uploaded.toString('utf8'), /124|TIMEOUT|COMMAND_TIMEOUT/);
 });
