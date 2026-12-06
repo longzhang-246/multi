@@ -34,7 +34,10 @@
       "section": "06",
       "title": "构建/测试/运行/EXE 任务模板",
       "status": "TODO",
-      "dependsOn": ["M3-06A", "M3-07A"],
+      "dependsOn": [
+        "M3-06A",
+        "M3-07A"
+      ],
       "acceptance": [
         "模板只使用白名单工具与声明路径",
         "真实项目完成编译、测试、运行、EXE 产物回传",
@@ -45,7 +48,7 @@
       "id": "M3-07A",
       "section": "07",
       "title": "节点实时进度与运行中取消",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [],
       "acceptance": [
         "节点按阶段上报 STARTING/BUILD/TEST/RUN/FINISHED",
@@ -58,7 +61,10 @@
       "section": "07",
       "title": "软件运行预览与构建产物",
       "status": "TODO",
-      "dependsOn": ["M3-07A", "M3-06B"],
+      "dependsOn": [
+        "M3-07A",
+        "M3-06B"
+      ],
       "acceptance": [
         "HTML/图片/文档/视频/音频/EXE 构建产物可预览或下载",
         "运行中的软件界面按真实阶段更新",
@@ -70,7 +76,9 @@
       "section": "07",
       "title": "节点断线/崩溃恢复与环境重置",
       "status": "TODO",
-      "dependsOn": ["M3-07A"],
+      "dependsOn": [
+        "M3-07A"
+      ],
       "acceptance": [
         "节点断线后可安全重派或保留现场待人工处理",
         "重复崩溃不产生重复交付",
@@ -94,7 +102,10 @@
       "section": "10",
       "title": "真实 AI 开发闭环",
       "status": "BLOCKED_PARTIAL",
-      "dependsOn": ["M3-06B", "M3-07B"],
+      "dependsOn": [
+        "M3-06B",
+        "M3-07B"
+      ],
       "acceptance": [
         "真实 Provider 读取项目、修改多文件、编译、测试、运行、交付",
         "无隔离时 UI 明确标记复杂开发受限",
@@ -106,7 +117,10 @@
       "section": "11",
       "title": "现有软件二次开发 E2E",
       "status": "TODO",
-      "dependsOn": ["M3-06B", "M3-10"],
+      "dependsOn": [
+        "M3-06B",
+        "M3-10"
+      ],
       "acceptance": [
         "导入已有项目、保护 WIP、建基线、隔离 worktree",
         "真实 BUG/功能修改、多文件、编译测试、运行",
@@ -118,7 +132,9 @@
       "section": "12",
       "title": "多项目并行与 OS 级隔离",
       "status": "TODO",
-      "dependsOn": ["M3-07C"],
+      "dependsOn": [
+        "M3-07C"
+      ],
       "acceptance": [
         "两个真实项目并行，Task/Run/审批/目录/进度/成果隔离",
         "一个项目失败不影响另一个",
@@ -130,7 +146,9 @@
       "section": "13",
       "title": "完整崩溃恢复",
       "status": "PARTIAL",
-      "dependsOn": ["M3-07C"],
+      "dependsOn": [
+        "M3-07C"
+      ],
       "acceptance": [
         "PID 重用、Job Object、lease、fencing、恢复互斥锁",
         "Worktree 中断恢复、并发恢复、应用重启恢复",
@@ -195,7 +213,9 @@
       "section": "18",
       "title": "软件运行界面/构建产物预览",
       "status": "PARTIAL",
-      "dependsOn": ["M3-07B"],
+      "dependsOn": [
+        "M3-07B"
+      ],
       "acceptance": [
         "真实运行界面、构建产物、文档、图片、视频、音频",
         "按实际阶段更新",
@@ -207,7 +227,12 @@
       "section": "Apple Design",
       "title": "用 Apple Design 统一优化正式页面",
       "status": "TODO",
-      "dependsOn": ["M3-06A", "M3-07B", "M3-17", "M3-18"],
+      "dependsOn": [
+        "M3-06A",
+        "M3-07B",
+        "M3-17",
+        "M3-18"
+      ],
       "acceptance": [
         "press 即时反馈、1:1 拖动、可打断弹簧、速度接力",
         "空间一致、rubber-band、材质层级、字体字距/行高",
