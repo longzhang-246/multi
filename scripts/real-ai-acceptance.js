@@ -45,6 +45,20 @@ const task = {
   acceptance: { file: process.execPath, args: ['--test', 'math.test.js'], display: 'node --test math.test.js' },
 };
 const events = [];
+async function chat(messages, maxTokens = 500) {
+  const response = await fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret.apiKey },
+    body: JSON.stringify({ model: 'deepseek-chat', messages, temperature: 0.2, max_tokens: maxTokens }),
+    signal: AbortSignal.timeout(120000),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error('DEEPSEEK_HTTP_' + response.status + ':' + JSON.stringify(body).slice(0, 200));
+  return { text: body.choices?.[0]?.message?.content || '', usage: body.usage || null };
+}
+const planned = await chat([
+  { role: 'system', content: '你是规划工程师，只输出简洁计划。' },
+  { role: 'user', content: '需求：修复 math.js 的 add 函数，让现有 math.test.js 通过。只允许修改 math.js。输出一个 JSON 计划，包含 task 和 acceptance。' },
+], 300);
 const provider = new DeepSeekProvider({ apiKey: secret.apiKey, model: 'deepseek-chat', timeoutMs: 120000 });
 let usage = null;
 const result = await provider.run({
@@ -61,10 +75,14 @@ try {
   testStatus = 'FAIL';
   testOutput = `${error.stdout || ''}\n${error.stderr || ''}`;
 }
+const reviewed = await chat([
+  { role: 'system', content: '你是独立代码审查员。只输出 JSON：{"verdict":"PASS"或"FAIL","reason":"一句话"}。' },
+  { role: 'user', content: '原始文件：' + buggy + '\n修改后：' + fs.readFileSync(path.join(project, 'math.js'), 'utf8') + '\n测试结果：' + testStatus + '\n审查这个修改是否满足需求。' },
+], 200);
 const fixed = fs.readFileSync(path.join(project, 'math.js'), 'utf8');
 const evidence = {
   at: new Date().toISOString(), provider: 'deepseek', model: 'deepseek-chat', keyHint: secret.provider.keyHint,
-  providerOk: result.ok, summary: result.summary, usage,
+  providerOk: result.ok, summary: result.summary, usage, plan: planned.text, review: reviewed.text,
   buggySha256: crypto.createHash('sha256').update(buggy).digest('hex'),
   fixedSha256: crypto.createHash('sha256').update(fixed).digest('hex'),
   fixedContent: fixed, testStatus, testOutput: testOutput.slice(0, 2000),
@@ -73,5 +91,5 @@ const evidence = {
 fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
 fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2), 'utf8');
 console.log(JSON.stringify({ ok: result.ok && testStatus === 'PASS', provider: result.ok, testStatus, usage, summary: result.summary, evidencePath }, null, 2));
-if (!result.ok || testStatus !== 'PASS') process.exitCode = 1;
+if (!result.ok || testStatus !== 'PASS' || !/PASS/i.test(reviewed.text)) process.exitCode = 1;
 })().catch((error) => { console.error(error); process.exit(1); });
