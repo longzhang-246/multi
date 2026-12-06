@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type PreviewKind = 'html' | 'image' | 'document' | 'data' | 'text' | 'other';
+export type PreviewKind = 'html' | 'image' | 'video' | 'audio' | 'document' | 'data' | 'text' | 'other';
 
 export interface PreviewArtifact {
   path: string;
@@ -30,6 +30,8 @@ const MIME: Record<string, string> = {
   '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4',
   '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8', '.pdf': 'application/pdf',
   '.ppt': 'application/vnd.ms-powerpoint',
@@ -42,6 +44,8 @@ function kindOf(file: string): PreviewKind {
   const ext = path.extname(file).toLowerCase();
   if (ext === '.html' || ext === '.htm') return 'html';
   if (['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico'].includes(ext)) return 'image';
+  if (['.mp4', '.webm', '.mov'].includes(ext)) return 'video';
+  if (['.mp3', '.wav', '.ogg', '.m4a'].includes(ext)) return 'audio';
   if (['.pdf', '.ppt', '.pptx', '.xls', '.xlsx'].includes(ext)) return 'document';
   if (['.json', '.csv'].includes(ext)) return 'data';
   if (['.md', '.txt', '.css', '.js', '.mjs'].includes(ext)) return 'text';

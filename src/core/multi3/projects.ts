@@ -80,8 +80,9 @@ export class ProjectService {
     const progress = plan ? new ProgressService(this.db).compute(plan.id) : null;
     const roadmap = plan ? new RoadmapService(this.db).get(plan.id) : { nodes: [], edges: [], nextReady: [], blocked: [] };
     const pendingApprovals = Number((this.db.prepare('SELECT COUNT(*) AS n FROM boss_approvals WHERE consumed_at IS NULL').get() as any).n);
+    const requirement = this.db.prepare('SELECT original_text AS goal FROM requirements WHERE project_id=? ORDER BY created_at DESC LIMIT 1').get(projectId) as any;
     return {
-      project: { id: project.id, name: project.name, description: project.description || '', status: project.status || 'ACTIVE', rootPath: project.root_path },
+      project: { id: project.id, name: project.name, description: project.description || '', goal: requirement?.goal || project.description || '', status: project.status || 'ACTIVE', rootPath: project.root_path },
       plan, progress, roadmap,
       agents: new AgentPanelService(this.db).snapshot(),
       pendingApprovals,

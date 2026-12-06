@@ -37,6 +37,7 @@ const selected = [
   'terminal-http-boundary.test.js',
   'execution-node-registry.test.js',
   'artifact-preview.test.js',
+  'preview-media.test.js',
 ];
 
 const files = [];
