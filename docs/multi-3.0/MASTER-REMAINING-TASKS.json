@@ -111,7 +111,7 @@
       "id": "M3-10",
       "section": "10",
       "title": "真实 AI 开发闭环",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-06B",
         "M3-07B"
@@ -120,7 +120,8 @@
         "真实 Provider 读取项目、修改多文件、编译、测试、运行、交付",
         "无隔离时 UI 明确标记复杂开发受限",
         "不调用未授权付费 Provider",
-        "DeepSeek 真实调用：AI 修复 math.js，node --test PASS"
+        "DeepSeek 真实调用：AI 修复 math.js，node --test PASS",
+        "DeepSeek 真实计划+修复+测试 PASS+独立审查 PASS"
       ]
     },
     {
