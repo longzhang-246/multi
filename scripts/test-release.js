@@ -38,6 +38,7 @@ const selected = [
   'node-process-lock.test.js',
   'job-keeper.test.js',
   'secret-store.test.js',
+  'elevation-boundary.test.js',
   'agent-exam-failure.test.js',
   'delivery-evidence-gate.test.js',
   'requirement-freeze-gate.test.js',
