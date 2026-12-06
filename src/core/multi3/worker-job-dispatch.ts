@@ -28,6 +28,7 @@ export interface PreparedWorkerJob {
   grant: AuthorizedExecution;
   grantHash: string;
   approvalPayload: Record<string, unknown>;
+  approvalCanonical: string;
   files: WorkerSnapshotFile[];
 }
 
@@ -54,6 +55,7 @@ export class WorkerJobDispatch {
     if (run.runStatus !== 'RUNNING' || run.planStatus !== 'ACTIVE') throw new Error('WORKER_RUN_NOT_RUNNING');
     if (run.leaseOwner !== input.nodeId || String(run.fencingToken) !== String(run.leaseToken) ||
         Number(run.leaseExpiresAt) <= Date.now()) throw new Error('WORKER_LEASE_INVALID');
+    if (Number(run.leaseExpiresAt) <= Date.now() + timeoutMs) throw new Error('WORKER_LEASE_TOO_SHORT');
     const node = this.ctx.executionNodes.requireOnline(input.nodeId);
     if (node.projectId !== input.projectId) throw new Error('WORKER_NODE_PROJECT_MISMATCH');
     const root = path.resolve(run.rootPath);
@@ -77,7 +79,7 @@ export class WorkerJobDispatch {
     const grant: AuthorizedExecution = {
       operation: 'execute', projectId: input.projectId, taskId: input.taskId, runId: input.runId,
       agentId: run.agentId, planVersion: run.planVersion, approvalId, nodeId: input.nodeId,
-      fencingToken: String(run.fencingToken), snapshotSha256, allowedPaths: input.allowedPaths,
+      fencingToken: String(run.fencingToken), snapshotSha256, allowedPaths,
       network, budgetCents: input.budgetCents, timeoutMs,
       executable, args,
     };
@@ -87,7 +89,7 @@ export class WorkerJobDispatch {
       targetType: 'WORKER_RUN', targetId: input.runId, targetHash: grantHash,
       purpose: 'EXECUTE_ISOLATED_TASK', decision: 'APPROVED', nonce, issuedAt, expiresAt,
     };
-    return { grant, grantHash, approvalPayload, files };
+    return { grant, grantHash, approvalPayload, approvalCanonical: canonicalJson(approvalPayload), files };
   }
 
   dispatch(input: {

@@ -42,6 +42,6 @@ export function resolveJobTemplate(id: string, overrides: { allowedPaths?: strin
     ...template,
     args: [...template.args],
     allowedPaths: overrides.allowedPaths?.length ? [...overrides.allowedPaths] : [...template.allowedPaths],
-    timeoutMs: overrides.timeoutMs ?? template.timeoutMs,
+    timeoutMs: overrides.timeoutMs && overrides.timeoutMs >= 100 ? overrides.timeoutMs : template.timeoutMs,
   };
 }

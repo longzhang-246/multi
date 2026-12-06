@@ -31,6 +31,7 @@ const selected = [
   'worker-job-cancel-e2e.test.js',
   'worker-job-dispatch.test.js',
   'job-templates.test.js',
+  'worker-job-dispatch-e2e.test.js',
   'worker-dispatch-authorization.test.js',
   'worker-copy-only.test.js',
   'worker-snapshot-transfer.test.js',
