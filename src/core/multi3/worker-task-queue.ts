@@ -210,6 +210,17 @@ export class WorkerTaskQueue {
     if(!bytes.length||bytes.length>64*1024||sha256(bytes)!==input.sha256) throw new Error('WORKER_ARTIFACT_CHUNK_INVALID');
     const row=db.prepare('SELECT node_id FROM worker_task_queue WHERE run_id=?').get(input.runId) as any;
     if(!row||row.node_id!==input.nodeId) throw new Error('WORKER_ARTIFACT_RUN_NOT_FOUND');
+    const existingArtifact=db.prepare('SELECT sha256 FROM worker_execution_artifacts WHERE run_id=?').get(input.runId) as any;
+    if(existingArtifact) {
+      if(existingArtifact.sha256!==input.artifactSha256) throw new Error('WORKER_ARTIFACT_ALREADY_DIFFERENT');
+      return {complete:true,received:input.total,total:input.total};
+    }
+    const existingChunk=db.prepare('SELECT sha256,total_chunks FROM worker_artifact_chunks WHERE run_id=? AND chunk_index=?').get(input.runId,input.index) as any;
+    if(existingChunk) {
+      if(existingChunk.sha256!==input.sha256||existingChunk.total_chunks!==input.total) throw new Error('WORKER_ARTIFACT_CHUNK_CONFLICT');
+      const count=Number((db.prepare('SELECT COUNT(*) AS n FROM worker_artifact_chunks WHERE run_id=?').get(input.runId) as any).n);
+      return {complete:false,received:count,total:input.total};
+    }
     db.prepare('INSERT OR REPLACE INTO worker_artifact_chunks (run_id,chunk_index,total_chunks,sha256,bytes,created_at) VALUES (?,?,?,?,?,?)').run(input.runId,input.index,input.total,input.sha256,bytes,Date.now());
     const count=Number((db.prepare('SELECT COUNT(*) AS n FROM worker_artifact_chunks WHERE run_id=?').get(input.runId) as any).n);
     if(count!==input.total) return {complete:false,received:count,total:input.total};
