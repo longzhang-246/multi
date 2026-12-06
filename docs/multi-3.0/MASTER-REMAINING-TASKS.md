@@ -21,8 +21,8 @@
 
 | ID | 项目 | 状态 | 依赖 |
 |---|---|---|---|
-| M3-06A | 控制器 Job API/UI | PARTIAL | — |
-| M3-06B | 构建/测试/运行/EXE 模板 | PARTIAL | 06A/07A |
+| M3-06A | 控制器 Job API/UI | CLOSED | — |
+| M3-06B | 构建/测试/运行/EXE 模板 | CLOSED | 06A/07A |
 | M3-07A | 节点实时进度/运行中取消 | PARTIAL | — |
 | M3-07B | 软件运行预览/构建产物 | TODO | 07A/06B |
 | M3-07C | 节点断线/崩溃恢复/环境重置 | TODO | 07A |
