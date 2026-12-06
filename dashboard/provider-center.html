@@ -5,7 +5,7 @@
 <main class="ui-page">
   <header class="ui-page-head">
     <div><span class="eyebrow">MODEL OPERATIONS</span><h1>Provider 中心</h1><p>Provider、模型、连接状态与真实计费字段来自本机设置；API Key 只显示脱敏提示，不返回明文。</p></div>
-    <div class="ui-actions"><a class="ui-btn" href="/providers.html">服务商优势</a><a class="ui-btn" href="/settings.html">编辑配置</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+    <div class="ui-actions"><a class="ui-btn" href="/settings3.html">编辑配置</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
   </header>
   <div id="notice"></div>
   <div class="ui-metrics" id="metrics"></div>
@@ -51,7 +51,7 @@
           <div class="ui-row"><div class="ui-avatar">${esc((provider.name || provider.kind || 'P').slice(0, 1))}</div><div style="min-width:0"><b>${esc(provider.name || provider.kind)}</b><div class="ui-mono">${esc(provider.baseUrl || '默认端点')}</div></div><span class="ui-badge ${state.tone}" style="margin-left:auto">${state.label}</span></div>
           <div class="ui-sep"></div>
           <dl class="ui-kv"><dt>类型</dt><dd>${esc(provider.kind)}</dd><dt>Key</dt><dd>${esc(provider.keyHint || (provider.hasKey ? '已配置（脱敏）' : '未配置'))}</dd><dt>模型</dt><dd>${models.length} 个 · ${esc(models.filter((m) => m.enabled).length)} 启用</dd><dt>连接</dt><dd>${esc(settings.providerConnections?.[provider.kind]?.state || '未连接')}</dd></dl>
-          <div class="ui-row" style="margin-top:12px"><button class="ui-btn sm primary" data-test="${esc(provider.id)}" type="button">测试连接</button><a class="ui-btn sm" href="/settings.html">管理配置</a></div>
+          <div class="ui-row" style="margin-top:12px"><button class="ui-btn sm primary" data-test="${esc(provider.id)}" type="button">测试连接</button><a class="ui-btn sm" href="/settings3.html">管理配置</a></div>
         </article>`;
       }).join('') : '<div class="ui-empty">还没有 Provider。请到设置中添加。</div>';
       $('#providers').querySelectorAll('[data-test]').forEach((button) => button.addEventListener('click', () => { const provider = providers.find((item) => item.id === button.dataset.test); if (provider) testProvider(provider, button); }));
