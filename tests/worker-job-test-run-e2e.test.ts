@@ -59,3 +59,9 @@ test('node job times out and records exit 124', async () => {
   assert.equal(result?.reported?.exitCode, 124);
   assert.match(result.uploaded.toString('utf8'), /124|TIMEOUT|COMMAND_TIMEOUT/);
 });
+
+test('node job caps oversized stdout before returning evidence', async () => {
+  const result = await run({ 'src/run.js': "process.stdout.write('x'.repeat(2000000))\n" }, process.execPath, ['src/run.js'], 'run-output');
+  assert.equal(result?.reported?.exitCode, 0);
+  assert.ok(result.uploaded.length < 200000, 'artifact must remain bounded');
+});
