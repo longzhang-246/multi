@@ -16,7 +16,7 @@ async function main() {
   ctx.db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Date.now());
   ctx.db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
   ctx.db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
-  ctx.db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','ACTIVE',?)").run(Date.now());
+  ctx.db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
   ctx.db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('task','pv','T','T','dev','[]','[]','READY')").run();
   const runner = new AutoRunner(ctx.db, ctx.scheduler, ctx.audit, {
     command: [process.execPath, '-e', 'process.exit(0)'], cwd: projectRoot, maxTasks: 1,
