@@ -47,7 +47,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 18px 50px}
   <div class="spacer"></div>
   <a class="btn" href="/group-chat.html">返回群聊</a>
   <a class="btn" href="/moments.html">Moments</a><a class="btn" href="/memory.html">Agent 记忆</a>
-  <a class="btn" href="/remote-access.html">局域网访问</a><a class="btn" href="/help.html">帮助文档</a>
+  <a class="btn" href="/remote-access.html">局域网访问</a><a class="btn" href="/help.html">帮助文档</a><button class="btn primary" id="newAgent" type="button">新增 Agent</button>
 </header>
 <main>
   <div class="note">这里是只读概览；点头像旁的“记忆与身份”可以修改人设、头像和长期记忆。</div>
@@ -62,6 +62,13 @@ let tasks = [];
 let usage = [];
 let providers = [];
 let search = '';
+const ROLE_OPTIONS = [
+  ['commander','总指挥'],['architect','架构师'],['project_manager','项目管理人员'],['planner','规划工程师'],
+  ['lead_developer','主力开发工程师'],['senior_developer','高级开发工程师'],['developer','开发工程师'],['worker','开发工程师'],
+  ['assistant_developer','辅助开发工程师'],['bug_fixer','BUG 修复工程师'],['fixer','修复工程师'],['tester','测试工程师'],
+  ['reviewer','独立审查员'],['integrator','集成工程师'],['ui_designer','UI 设计师'],['documentation','文档工程师'],
+  ['librarian','资料管理员'],['clerk','文员'],['analyst','分析师'],
+];
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function authFetch(url, options = {}) {
