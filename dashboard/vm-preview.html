@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>执行节点实时画面 · Multi 3.0</title></head>
+<body>
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">LIVE EXECUTION SURFACE</span><h1>执行节点实时画面</h1><p>来自 Hyper-V 真实帧缓冲，每 2 秒刷新；不是模拟截图。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/task-center.html">返回任务中心</a></div>
+  </header>
+  <section class="ui-card">
+    <div class="ui-actions" style="justify-content:space-between;margin-bottom:12px">
+      <b>Multi-Worker-01</b><span id="status" class="ui-badge">连接中</span>
+    </div>
+    <div style="background:#0b1220;border-radius:12px;padding:8px;display:flex;justify-content:center">
+      <img id="screen" alt="执行节点实时画面" style="max-width:100%;height:auto;border-radius:8px" src="/vm-preview.png">
+    </div>
+    <p class="ui-sub" style="margin-top:12px">只读画面。可确认软件是否真的在 Windows 隔离节点中运行；不提供远程控制。</p>
+  </section>
+</main>
+<script>
+  const screen = document.getElementById('screen');
+  const status = document.getElementById('status');
+  let failures = 0;
+  function refresh() {
+    screen.src = '/vm-preview.png?t=' + Date.now();
+  }
+  screen.addEventListener('load', () => { failures = 0; status.textContent = 'LIVE'; status.className = 'ui-badge good'; });
+  screen.addEventListener('error', () => {
+    failures += 1;
+    status.textContent = failures > 2 ? '无画面' : '重试中';
+    status.className = 'ui-badge ' + (failures > 2 ? 'bad' : 'warn');
+  });
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>
