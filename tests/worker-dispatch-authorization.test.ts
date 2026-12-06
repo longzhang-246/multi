@@ -174,6 +174,15 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_snapshot_receipts').get().n,1);
       assert.match(start.jobObjectId,/^Local\\Multi3Runner-[0-9a-f]{32}$/);
       await assert.rejects(requestApprovedWorkerStart(client,offer,tasksRoot),/REQUIRES_RECOVERY_REVIEW/);
+      const result={nodeId:grant.nodeId,runId:grant.runId,attemptId:start.attemptId,
+        grantHash:offer.grantHash,exitCode:0,artifactSha256:sha256('test artifact')};
+      await assert.rejects(client.reportResult({...result,attemptId:crypto.randomUUID()}),/START_MISMATCH/);
+      await assert.rejects(client.reportResult({...result,artifactSha256:'invalid'}),/RESULT_INVALID/);
+      const receipt=await client.reportResult(result);
+      assert.equal(await client.reportResult(result),receipt);
+      await assert.rejects(client.reportResult({...result,exitCode:1}),/RESULT_CONFLICT/);
+      assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_results').get().n,1);
+      assert.equal(ctx.db.prepare('SELECT status FROM task_runs WHERE id=?').get(grant.runId).status,'RUNNING');
       await assert.rejects(client.start(offer,start.attemptId),/ALREADY_STARTED/);
       await assert.rejects(client.start(offer,crypto.randomUUID()),/ALREADY_STARTED/);
       assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_starts').get().n,1);

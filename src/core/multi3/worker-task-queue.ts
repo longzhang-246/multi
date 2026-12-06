@@ -22,6 +22,15 @@ export interface WorkerTransferChunk {
   base64: string;
 }
 
+export interface WorkerExecutionResult {
+  nodeId: string;
+  runId: string;
+  attemptId: string;
+  grantHash: string;
+  exitCode: number;
+  artifactSha256: string | null;
+}
+
 /** Durable, project-bound outbound copies. This service never writes a user's project files. */
 export class WorkerTaskQueue {
   private readonly authorization: WorkerDispatchAuthorization;
@@ -38,6 +47,10 @@ export class WorkerTaskQueue {
       run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),
       attempt_id TEXT NOT NULL UNIQUE, node_id TEXT NOT NULL, grant_hash TEXT NOT NULL,
       started_at INTEGER NOT NULL
+    )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_execution_results (
+      run_id TEXT PRIMARY KEY REFERENCES worker_execution_starts(run_id),
+      receipt_json TEXT NOT NULL, receipt_sha256 TEXT NOT NULL, received_at INTEGER NOT NULL
     )`);
     context.db.exec(`CREATE TABLE IF NOT EXISTS worker_snapshot_receipts (
       run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),node_id TEXT NOT NULL,
@@ -210,6 +223,35 @@ export class WorkerTaskQueue {
       this.context.audit.append({projectId:grant.projectId,correlationId:runId,actorType:'SYSTEM',actorId:nodeId,
         action:'WORKER_EXECUTION_START_ISSUED',targetType:'TASK_RUN',targetId:runId,afterHash:row.grant_hash,result:'OK'});
       return {grantHash:row.grant_hash,attemptId};
+    });
+  }
+
+  /** Store result metadata only. A receipt does not complete a task or apply artifacts. */
+  recordResult(input: WorkerExecutionResult, fingerprint: string): { receiptSha256: string } {
+    const {nodeId,runId,attemptId,grantHash,exitCode,artifactSha256}=input;
+    if ([nodeId,runId,attemptId,grantHash].some(value=>typeof value!=='string') ||
+        !Number.isInteger(exitCode) || exitCode < -2147483648 || exitCode > 4294967295 ||
+        (artifactSha256!==null && (typeof artifactSha256!=='string' || !/^[0-9a-f]{64}$/.test(artifactSha256)))) {
+      throw new Error('WORKER_RESULT_INVALID');
+    }
+    return transaction(this.context.db,()=>{
+      this.requireNode(nodeId,fingerprint);
+      const {db}=this.context;
+      const start=db.prepare('SELECT node_id,attempt_id,grant_hash FROM worker_execution_starts WHERE run_id=?').get(runId);
+      if (!start || start.node_id!==nodeId || start.attempt_id!==attemptId || start.grant_hash!==grantHash) {
+        throw new Error('WORKER_RESULT_START_MISMATCH');
+      }
+      const receipt=canonicalJson({nodeId,runId,attemptId,grantHash,exitCode,artifactSha256});
+      const receiptSha256=sha256(receipt);
+      const existing=db.prepare('SELECT receipt_json,receipt_sha256 FROM worker_execution_results WHERE run_id=?').get(runId);
+      if (existing) {
+        if (existing.receipt_json!==receipt || existing.receipt_sha256!==receiptSha256) throw new Error('WORKER_RESULT_CONFLICT');
+        return {receiptSha256};
+      }
+      db.prepare('INSERT INTO worker_execution_results VALUES (?,?,?,?)').run(runId,receipt,receiptSha256,Date.now());
+      this.context.audit.append({correlationId:runId,actorType:'SYSTEM',actorId:nodeId,
+        action:'WORKER_EXECUTION_RESULT_RECEIVED',targetType:'TASK_RUN',targetId:runId,afterHash:receiptSha256,result:'OK'});
+      return {receiptSha256};
     });
   }
 

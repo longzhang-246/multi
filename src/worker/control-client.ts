@@ -2,7 +2,7 @@ import https from 'node:https';
 import { checkServerIdentity } from 'node:tls';
 import type { AuthorizedExecution } from '../core/isolated-executor';
 import { canonicalJson, sha256 } from '../core/multi3/json-hash';
-import type { WorkerTaskOffer, WorkerTransferChunk } from '../core/multi3/worker-task-queue';
+import type { WorkerExecutionResult, WorkerTaskOffer, WorkerTransferChunk } from '../core/multi3/worker-task-queue';
 import type { WorkerSnapshotFile } from './snapshot-transfer';
 import type { ObservedNodeExit } from './observed-agent';
 import { nodeExitEvidence } from './exit-evidence';
@@ -71,6 +71,12 @@ export class WorkerControlClient {
     if (reply?.grantHash !== offer.grantHash || reply?.attemptId !== attemptId) {
       throw new WorkerControlError('WORKER_EXECUTION_START_RECEIPT_INVALID');
     }
+  }
+
+  async reportResult(result: WorkerExecutionResult, signal?: AbortSignal): Promise<string> {
+    const reply=await this.send('/result',result,signal);
+    if (reply?.receiptSha256!==sha256(canonicalJson(result))) throw new WorkerControlError('WORKER_RESULT_RECEIPT_INVALID');
+    return reply.receiptSha256;
   }
 
   async claim(nodeId: string, signal?: AbortSignal): Promise<WorkerTaskOffer | null> {
