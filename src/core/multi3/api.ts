@@ -78,11 +78,11 @@ export class Multi3Api {
       }
       if (method === 'GET' && pathname === '/api/v3/execution-nodes') {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
-        const nodes = this.ctx.db.prepare('SELECT id,configuration_json,status,last_seen_at,created_at FROM execution_nodes ORDER BY created_at DESC').all() as any[];
+        const nodes = this.ctx.db.prepare('SELECT id,configuration_json,status,last_seen_at,created_at,crash_count FROM execution_nodes ORDER BY created_at DESC').all() as any[];
         return { status: 200, body: { nodes: nodes.map((row) => {
           let configuration: any = {};
           try { configuration = JSON.parse(row.configuration_json); } catch { configuration = {}; }
-          return { id: row.id, status: row.status, lastSeenAt: row.last_seen_at, createdAt: row.created_at,
+          return { id: row.id, status: row.status, lastSeenAt: row.last_seen_at, createdAt: row.created_at, crashCount: row.crash_count || 0,
             endpoint: configuration.endpoint, certificateFingerprint: configuration.certificateFingerprint,
             projectId: configuration.projectId, capabilities: configuration.capabilities || [],
             workerPackageSha256: configuration.workerPackageSha256 };

@@ -32,6 +32,7 @@ export class ExecutionNodeRegistry {
     if (!columns.some(column => column.name === 'node_pid')) {
       db.exec('ALTER TABLE execution_nodes ADD COLUMN node_pid INTEGER');
       db.exec('ALTER TABLE execution_nodes ADD COLUMN process_start_file_time TEXT');
+      db.exec('ALTER TABLE execution_nodes ADD COLUMN crash_count INTEGER NOT NULL DEFAULT 0');
     }
   }
 
@@ -89,6 +90,7 @@ export class ExecutionNodeRegistry {
         let previousAlive = false;
         if (Number(previous.node_pid) > 0) { try { process.kill(Number(previous.node_pid), 0); previousAlive = true; } catch { previousAlive = false; } }
         if (!stale && previousAlive) throw new Error('EXECUTION_NODE_PROCESS_IDENTITY_CHANGED');
+        if (!previousAlive) this.db.prepare('UPDATE execution_nodes SET crash_count=crash_count+1 WHERE id=?').run(id);
       }
       this.db.prepare('UPDATE execution_nodes SET node_pid=?,process_start_file_time=? WHERE id=?').run(nodePid, processStartFileTime, id);
     }
