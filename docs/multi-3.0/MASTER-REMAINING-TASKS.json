@@ -123,7 +123,7 @@
       "id": "M3-11",
       "section": "11",
       "title": "现有软件二次开发 E2E",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [
         "M3-06B",
         "M3-10"
@@ -138,7 +138,7 @@
       "id": "M3-12",
       "section": "12",
       "title": "多项目并行与 OS 级隔离",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [
         "M3-07C"
       ],
