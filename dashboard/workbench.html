@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/ui/polish.css">
 <style>
   /* ---------- 页头 ---------- */
-  .page-head{
+  .page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid rgba(17,17,20,.08)}
     display:flex;align-items:center;justify-content:space-between;gap:24px;
     padding-bottom:22px;margin-bottom:24px;border-bottom:1px solid var(--u-line, rgba(15,20,40,.08));
   }
@@ -17,17 +17,17 @@
     color:#fff;background:linear-gradient(150deg,#fb923c,#ea580c);
     box-shadow:none;
   }
-  .page-head-text h1{margin:0;font-size:31px;line-height:1.1;letter-spacing:-.028em;font-weight:680;color:var(--u-ink,#16171a)}
-  .page-head-text p{margin:6px 0 0;font-size:13.5px;color:var(--u-ink-2,#5b5d66)}
+  .page-head-text h1{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.02em;font-weight:660;color:#111114}
+  .page-head-text p{margin:3px 0 0;font-size:12.5px;color:#64646f}
   .page-head-actions{display:flex;gap:10px;align-items:center;flex:none}
 
   /* ---------- 空状态欢迎区 ---------- */
-  .wb-hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 16px 48px;border-radius:18px;background:radial-gradient(520px 240px at 50% 0%, rgba(249,115,22,.10), rgba(249,115,22,0) 72%)}
+  .wb-hero{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:28px 0 30px}
   .wb-hero-mark{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;color:var(--apple-blue);
     background:rgba(249,115,22,.14);box-shadow:none;margin-bottom:14px}
-  .wb-hero h2{margin:0;font-size:22px;letter-spacing:-.03em}
-  .wb-hero p{margin:7px 0 0;font-size:12.5px;color:var(--apple-muted);max-width:360px;line-height:1.6}
-  .wb-hero .apple-btn{margin-top:16px}
+  .wb-hero h2{margin:0;font-size:14px;letter-spacing:-.01em;font-weight:600;color:#e8e8ea}
+  .wb-hero p{margin:4px 0 0;font-size:12px;color:#9b9ba1;max-width:420px;line-height:1.6}
+  .wb-hero .apple-btn{margin-top:14px}
 
   /* ---------- 工具条：项目选择 ---------- */
   .wb-toolbar{
@@ -70,20 +70,12 @@
   .wb-progress-text{font-variant-numeric:tabular-nums}
 
   /* ---------- KPI：用颜色表达状态 ---------- */
-  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
-  .kpi{
-    position:relative;padding:16px 18px;border-radius:16px;
-    border:1px solid var(--apple-line);
-    background:#1a2438;
-    box-shadow:none;
-    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
-  }
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+  .kpi{position:relative;padding:0 0 0 16px;border:0;border-left:1px solid rgba(255,255,255,.09);border-radius:0;background:transparent;box-shadow:none}
+  .kpi:first-child{border-left:0;padding-left:0}
   .kpi:hover{border-color:rgba(255,255,255,.16)}
-  .kpi b{
-    display:block;font-size:28px;font-weight:760;line-height:1.05;letter-spacing:-.045em;
-    font-variant-numeric:tabular-nums;
-  }
-  .kpi span{display:block;margin-top:7px;font-size:11.5px;font-weight:600;color:var(--apple-muted)}
+  .kpi b{display:block;font-size:22px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi span{display:block;margin-top:3px;font-size:11px;font-weight:400;color:#6b6b70}
   .kpi.done b{color:#34d399}
   .kpi.run b{color:#60a5fa}
   .kpi.block b{color:#f87171}
