@@ -79,6 +79,11 @@ export class ProjectService {
     const plan = this.db.prepare(`SELECT v.id,v.version,v.status,v.content_hash FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.version DESC LIMIT 1`).get(projectId) as any;
     const progress = plan ? new ProgressService(this.db).compute(plan.id) : null;
     const roadmap = plan ? new RoadmapService(this.db).get(plan.id) : { nodes: [], edges: [], nextReady: [], blocked: [] };
+    if (roadmap.nodes.length) {
+      const evidence = this.db.prepare(`SELECT r.task_id AS taskId,COUNT(e.id) AS n FROM task_runs r LEFT JOIN task_evidence e ON e.task_run_id=r.id WHERE r.task_id IN (${roadmap.nodes.map(() => '?').join(',')}) GROUP BY r.task_id`).all(...roadmap.nodes.map((node: any) => node.id)) as any[];
+      const counts = new Map(evidence.map((row) => [row.taskId, Number(row.n)]));
+      roadmap.nodes = roadmap.nodes.map((node: any) => ({ ...node, evidenceCount: counts.get(node.id) || 0 }));
+    }
     const pendingApprovals = Number((this.db.prepare('SELECT COUNT(*) AS n FROM boss_approvals WHERE consumed_at IS NULL').get() as any).n);
     const requirement = this.db.prepare('SELECT original_text AS goal FROM requirements WHERE project_id=? ORDER BY created_at DESC LIMIT 1').get(projectId) as any;
     return {
