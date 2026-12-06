@@ -6,6 +6,7 @@ import { ProjectModeService } from './project-modes';
 import { transitionRow } from './state-machine';
 import { PluginExamService } from './plugin-exams';
 import { catalog } from './plugin-catalog';
+import { WorkerJobDispatch } from './worker-job-dispatch';
 
 export interface ApiActor {
   type: 'BOSS' | 'AI' | 'SYSTEM';
@@ -37,6 +38,16 @@ export class Multi3Api {
         if(!req.body?.grant||!Array.isArray(req.body.files))return {status:400,body:{error:'WORKER_TASK_PACKAGE_REQUIRED'}};
         this.ctx.workerTasks.enqueue(req.body.grant,req.body.files);
         return {status:201,body:{queued:true,runId:req.body.grant.runId}};
+      }
+      if (method === 'POST' && pathname === '/api/v3/worker-jobs/prepare') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { return { status: 200, body: new WorkerJobDispatch(this.ctx).prepare(req.body as any) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
+      if (method === 'POST' && pathname === '/api/v3/worker-jobs/dispatch') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { return { status: 201, body: new WorkerJobDispatch(this.ctx).dispatch(req.body as any) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
       }
       const workerDispatch = /^\/api\/v3\/worker-tasks\/([^/]+)$/.exec(pathname);
       if (method === 'GET' && workerDispatch) {
