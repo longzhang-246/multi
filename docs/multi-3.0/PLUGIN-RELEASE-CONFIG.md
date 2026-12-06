@@ -34,7 +34,8 @@
 | git-tool | status | PASS |
 | test-runner | unit（真实 release-plugin.test.js） | PASS：沙箱执行通过，产出签名证据 |
 | 启用状态持久化 | 查询 DB | PASS（3 个 enabled=1，考试通过） |
-| 重启保留 | 同一 DB 再次初始化 | 由 ensureDefaults 幂等测试覆盖，不覆盖已启用状态 |
+| 重启保留 | 同一 DB 再次启动 HTTP 服务 | PASS：仍为 3 个、不重复、不覆盖启用状态 |
+| settings3 页面 | GET /settings3.html | PASS（HTTP 200，含 pluginInstallId） |
 | 禁用/回滚 | plugin-routes 测试 | PASS（disable/revoke/uninstall） |
 
 ## 结论
