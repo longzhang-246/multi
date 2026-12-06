@@ -69,6 +69,15 @@ export async function runApprovedJob(
   const before = snapshot(directory);
   const launcher = safePath(nativeRoot, 'auto-runner-launcher.exe');
   const { jobObjectId } = await journal.requestStart(client, signal);
+  let executable = offer.grant.executable;
+  let args = [...offer.grant.args];
+  const base = path.basename(executable).toLowerCase();
+  if (base === 'npm.cmd' || base === 'npx.cmd') {
+    const cli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', base === 'npm.cmd' ? 'npm-cli.js' : 'npx-cli.js');
+    if (!fs.existsSync(cli)) throw new Error('WORKER_JOB_NPM_CLI_MISSING');
+    executable = process.execPath;
+    args = [cli, ...args];
+  }
   await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'RUNNING', { executable: path.basename(offer.grant.executable) }, signal).catch(() => {});
   const deadline = AbortSignal.timeout(offer.grant.timeoutMs);
   const cancelController = new AbortController();
@@ -84,7 +93,7 @@ export async function runApprovedJob(
   try {
     const { stdout, stderr } = await executeFile(launcher, [
       '--owner', String(process.pid), '--job', jobObjectId,
-      offer.grant.executable, ...offer.grant.args,
+      executable, ...args,
     ], {
       cwd: directory,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
