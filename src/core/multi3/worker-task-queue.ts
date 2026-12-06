@@ -48,6 +48,10 @@ export class WorkerTaskQueue {
       attempt_id TEXT NOT NULL UNIQUE, node_id TEXT NOT NULL, grant_hash TEXT NOT NULL,
       started_at INTEGER NOT NULL
     )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_recovery_reviews (
+      run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),
+      node_id TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, resolved_at INTEGER, resolved_by TEXT, note TEXT
+    )`);
     context.db.exec(`CREATE TABLE IF NOT EXISTS worker_job_progress (
       run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),
       node_id TEXT NOT NULL, stage TEXT NOT NULL, detail_json TEXT, updated_at INTEGER NOT NULL
@@ -171,6 +175,26 @@ export class WorkerTaskQueue {
     if (sha256(row.receipt_json)!==row.receipt_sha256) throw new Error('WORKER_RESULT_RECEIPT_INVALID');
     const {exitCode,artifactSha256}=JSON.parse(row.receipt_json) as WorkerExecutionResult;
     return {...base,result:{exitCode,artifactSha256,receiptSha256:row.receipt_sha256}};
+  }
+
+  reportRecovery(runId: string, nodeId: string, reason: string, fingerprint: string): void {
+    this.requireNode(nodeId, fingerprint);
+    const row = this.context.db.prepare('SELECT node_id FROM worker_task_queue WHERE run_id=?').get(runId) as any;
+    if (!row || row.node_id !== nodeId) throw new Error('WORKER_RECOVERY_RUN_NOT_FOUND');
+    this.context.db.prepare(`INSERT INTO worker_recovery_reviews (run_id,node_id,reason,created_at,resolved_at,resolved_by,note)
+      VALUES (?,?,?,?,NULL,NULL,NULL) ON CONFLICT(run_id) DO UPDATE SET reason=excluded.reason`)
+      .run(runId, nodeId, String(reason || '').slice(0, 2000), Date.now());
+  }
+
+  recoveryReviews(): any[] {
+    return this.context.db.prepare(`SELECT run_id AS runId,node_id AS nodeId,reason,created_at AS createdAt,resolved_at AS resolvedAt,resolved_by AS resolvedBy,note
+      FROM worker_recovery_reviews ORDER BY created_at DESC LIMIT 200`).all();
+  }
+
+  resolveRecovery(runId: string, bossId: string, note: string): void {
+    const result = this.context.db.prepare('UPDATE worker_recovery_reviews SET resolved_at=?,resolved_by=?,note=? WHERE run_id=? AND resolved_at IS NULL')
+      .run(Date.now(), bossId, String(note || '').slice(0, 1000), runId);
+    if (result.changes !== 1) throw new Error('WORKER_RECOVERY_NOT_OPEN');
   }
 
   recordProgress(runId: string, nodeId: string, stage: string, detail: unknown, fingerprint: string): void {

@@ -286,7 +286,19 @@
       $('#jobStatus').textContent = '派发失败：' + error.message;
     } finally { dispatchJob.disabled = false; }
   });
-  $('#refresh').addEventListener('click', () => { load(); loadNodes(); }); load(); loadNodes();
+  async function loadRecovery() {
+    try {
+      const data = await window.mdcApi('/api/v3/worker-recovery');
+      const open = (data.reviews || []).filter((row) => !row.resolvedAt);
+      $('#recoveryList').innerHTML = open.length ? open.map((row) => '<div class="ui-actions" style="border-bottom:1px solid var(--line);padding:8px 0"><div style="flex:1"><b>' + esc(row.runId) + '</b><div class="ui-sub">' + esc(row.nodeId) + ' · ' + esc(row.reason) + '</div></div><button class="ui-btn sm" data-recovery="' + esc(row.runId) + '">标记已处理</button></div>').join('') : '无待处理恢复项';
+      $('#recoveryList').querySelectorAll('[data-recovery]').forEach((button) => button.addEventListener('click', async () => {
+        const note = prompt('处理说明（会记录到审查）') || '人工确认现场已处理';
+        try { await window.mdcApi('/api/v3/worker-recovery/' + encodeURIComponent(button.dataset.recovery) + '/resolve', { method: 'POST', body: JSON.stringify({ note }) }); await loadRecovery(); }
+        catch (error) { $('#recoveryList').textContent = error.message; }
+      }));
+    } catch (error) { $('#recoveryList').textContent = error.message; }
+  }
+  $('#refresh').addEventListener('click', () => { load(); loadNodes(); loadRecovery(); }); load(); loadNodes(); loadRecovery();
   setInterval(loadNodes, 10000);
 })();
 </script>

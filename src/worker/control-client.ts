@@ -73,6 +73,10 @@ export class WorkerControlClient {
     }
   }
 
+  async reportRecoveryRequired(nodeId:string,runId:string,reason:string,signal?:AbortSignal):Promise<void> {
+    await this.send('/recovery-required',{nodeId,runId,reason},signal);
+  }
+
   async reportJobProgress(nodeId:string,runId:string,stage:string,detail:unknown,signal?:AbortSignal):Promise<void> {
     await this.send('/job-progress',{nodeId,runId,stage,detail},signal);
   }

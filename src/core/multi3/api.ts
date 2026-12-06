@@ -44,6 +44,16 @@ export class Multi3Api {
         try { return { status: 200, body: new WorkerJobDispatch(this.ctx).prepare(req.body as any) }; }
         catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
       }
+      if (method === 'GET' && pathname === '/api/v3/worker-recovery') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: { reviews: this.ctx.workerTasks.recoveryReviews() } };
+      }
+      const recoveryResolve = /^\/api\/v3\/worker-recovery\/([^/]+)\/resolve$/.exec(pathname);
+      if (method === 'POST' && recoveryResolve) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { this.ctx.workerTasks.resolveRecovery(decodeURIComponent(recoveryResolve[1]), req.actor.id, String(req.body?.note || '')); return { status: 200, body: { ok: true } }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
       if (method === 'POST' && pathname === '/api/v3/worker-jobs/dispatch') {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         try { return { status: 201, body: new WorkerJobDispatch(this.ctx).dispatch(req.body as any) }; }

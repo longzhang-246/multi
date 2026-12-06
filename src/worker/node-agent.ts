@@ -96,6 +96,10 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
                 log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
               }
             } catch (error) {
+              if (/NODE_TASK_(?:EXECUTION_REQUIRES_RECOVERY_REVIEW|PARTIAL_COPY_REQUIRES_REVIEW)/.test((error as Error).message)) {
+                log('TASK_REQUIRES_RECOVERY_REVIEW', (error as Error).message);
+                await client.reportRecoveryRequired(configuration.nodeId, offer.grant.runId, (error as Error).message, signal).catch(() => {});
+              }
               if (!(error instanceof WorkerControlError) || error.status !== 403 ||
                   error.message !== 'WORKER_TRANSFER_NOT_AUTHORIZED') throw error;
               log('TASK_COPY_AUTHORIZATION_ENDED',offer.grant.runId);
