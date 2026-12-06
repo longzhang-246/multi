@@ -21,9 +21,9 @@
 
 ```text
 子任务：17
-CLOSED：3
+CLOSED：4
 TODO：4
-PARTIAL：9
+PARTIAL：8
 BLOCKED_PARTIAL：1
 ```
 
@@ -49,7 +49,7 @@ BLOCKED_PARTIAL：1
 | M3-13 | 完整崩溃恢复 | PARTIAL | PID 重用、Job Object、lease/fencing、并发重启 |
 | M3-14 | 大脑跨模型稳定性/三关口 | PARTIAL | 需求冻结、工程准入、交付验收 E2E |
 | M3-15 | 岗位 UI/考试失败矩阵 | PARTIAL | 考试失败禁止开发、改名绕过、联合考试 UI |
-| M3-16 | 无任务上下文接管防护 | PARTIAL | 未分配成员接管、无关发言改分工 |
+| M3-16 | 无任务上下文接管防护 | CLOSED | 默认仅负责人回复、@ 定向、@全体显式广播、任务归属策略 |
 | M3-17 | 进度/证据门禁 | PARTIAL | 缺证据阻止签收、非关键阻塞隔离 |
 | M3-18 | 运行界面/构建产物预览 | PARTIAL | 运行窗口、视频/音频、EXE 真实预览 |
 | M3-APPLE-UI | Apple Design 页面优化 | TODO | 等全部功能收尾后统一做 |
