@@ -200,3 +200,16 @@ test('恢复把 Running 任务放回 Ready，并标记 Run crashed', () => {
   assert.equal(store.state.runs[0].status, 'crashed');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('a blocked task does not stop an independent ready task', async () => {
+  const { dir, store, project, task } = withProject();
+  const second = store.createTask(makeTask(project.id, { fileClaims: ['src/two.js'], taskKey: newId('key') }));
+  store.setTaskStatus(task.id, 'Blocked', { blockedReason: 'non-critical blocker' });
+  const scheduler = new Scheduler(store, async (current) => ok(current), { concurrency: 2 });
+  const summary = await scheduler.run(project.id);
+  assert.equal(store.getTask(task.id)?.status, 'Blocked');
+  assert.equal(store.getTask(second.id)?.status, 'Completed');
+  assert.equal(summary.completed, 1);
+  assert.equal(summary.blocked, 1);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
