@@ -30,7 +30,7 @@ export const JOB_TEMPLATES: Readonly<Record<JobTemplateId, JobTemplate>> = Objec
   },
   'pyinstaller-exe': {
     id: 'pyinstaller-exe', label: 'Python EXE 构建', executable: 'pyinstaller.exe',
-    args: ['--noconfirm', '--clean', '--onefile', 'src/main.py'],
+    args: ['--noconfirm', '--clean', '--onefile', '--specpath', 'build', 'src/main.py'],
     allowedPaths: ['dist', 'build', 'src'], timeoutMs: 600_000, network: 'deny',
   },
 });

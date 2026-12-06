@@ -20,7 +20,7 @@ async function run(projectFiles: Record<string, string>, executable: string, arg
   const grant: any = {
     operation: 'execute', projectId: 'p', taskId: 't', runId, agentId: 'a', planVersion: 'v',
     approvalId: 'approval', nodeId: 'node', fencingToken: '1', snapshotSha256,
-    allowedPaths: ['coverage', 'dist'], network: 'deny', budgetCents: 0, timeoutMs: 60000,
+    allowedPaths: ['coverage', 'dist', 'build'], network: 'deny', budgetCents: 0, timeoutMs: 60000,
     executable, args,
   };
   const offer = { grant, grantHash: sha256(canonicalJson(grant)), transferSha256: sha256(Buffer.from('transfer')), totalBytes: files.reduce((sum, file) => sum + file.size, 0), totalChunks: 1 };
@@ -39,4 +39,9 @@ test('node job runs npm test and node entrypoint successfully', async () => {
   assert.equal(testResult?.exitCode, 0);
   const runResult = await run({ 'dist/index.js': 'console.log("run-ok")\n' }, process.execPath, ['dist/index.js'], 'run-node');
   assert.equal(runResult?.exitCode, 0);
+});
+
+test('node job produces a Windows EXE with pyinstaller', async () => {
+  const result = await run({ 'src/main.py': 'print("exe-ok")\n' }, 'pyinstaller.exe', ['--noconfirm', '--clean', '--onefile', '--specpath', 'build', 'src/main.py'], 'run-exe');
+  assert.equal(result?.exitCode, 0);
 });
