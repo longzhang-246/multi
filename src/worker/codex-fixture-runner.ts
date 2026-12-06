@@ -69,7 +69,7 @@ export async function runApprovedCodexFixture(
   const existing=new NodeTaskJournal(taskRoot,offer);
   if (existing.phase==='FINISHED') return existing.returnFinished(client,signal);
   const {directory,journal}=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
-  if (canonicalJson(filesUnder(directory,'',[],true).filter(file=>!file.startsWith('.git/')))!==canonicalJson(fixturePaths)) {
+  if (canonicalJson(filesUnder(directory,'',[],false))!==canonicalJson(fixturePaths)) {
     throw new Error('WORKER_CODEX_FIXTURE_FILES_INVALID');
   }
   const implementation=safePath(directory,fixturePaths[0]);
@@ -95,7 +95,7 @@ export async function runApprovedCodexFixture(
       'exec','-c','approvals_reviewer="auto_review"','-c','approval_policy="on-request"','--sandbox','workspace-write','--cd',directory,prompt],{
       cwd:directory,env,windowsHide:true,timeout:offer.grant.timeoutMs,maxBuffer:512*1024,signal:executionSignal,
     });
-    if (canonicalJson(filesUnder(directory,'',[],true).filter(file=>!file.startsWith('.git/')))!==canonicalJson(fixturePaths) ||
+    if (canonicalJson(filesUnder(directory,'',[],false))!==canonicalJson(fixturePaths) ||
         sha256(fs.readFileSync(safePath(directory,fixturePaths[1])))!==testHash) {
       throw new Error('WORKER_CODEX_FIXTURE_UNAPPROVED_CHANGE');
     }
