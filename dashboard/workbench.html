@@ -6,6 +6,14 @@
 <link rel="stylesheet" href="/ui/apple.css">
 <link rel="stylesheet" href="/ui/polish.css">
 <style>
+  /* ---------- 空状态欢迎区 ---------- */
+  .wb-hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 16px 48px;border-radius:18px;background:radial-gradient(520px 240px at 50% 0%, rgba(0,113,227,.07), rgba(0,113,227,0) 70%)}
+  .wb-hero-mark{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;color:var(--apple-blue);
+    background:linear-gradient(145deg,#eaf2ff,#dbe9ff);box-shadow:0 8px 22px rgba(0,113,227,.18);margin-bottom:14px}
+  .wb-hero h2{margin:0;font-size:22px;letter-spacing:-.03em}
+  .wb-hero p{margin:7px 0 0;font-size:12.5px;color:var(--apple-muted);max-width:360px;line-height:1.6}
+  .wb-hero .apple-btn{margin-top:16px}
+
   /* ---------- 工具条：项目选择 ---------- */
   .wb-toolbar{
     display:flex;align-items:center;gap:14px;flex-wrap:wrap;
@@ -137,22 +145,33 @@
   </section>
 
   <div class="apple-grid">
-    <section class="apple-card apple-span-8">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
-        <div>
-          <h2 id="projectName" style="font-size:27px;letter-spacing:-.032em;margin-bottom:6px">还没有项目</h2>
-          <p id="projectDesc" style="margin:0;font-size:13px;color:var(--apple-muted)">从“我的项目”创建或选择一个项目。</p>
-          <p id="projectGoal" style="margin:5px 0 0;font-size:12px;color:var(--apple-muted)"></p>
+    <section class="apple-card apple-span-8" id="overviewCard">
+      <div id="emptyHero" class="wb-hero">
+        <div class="wb-hero-mark">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 3h4"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6"/><path d="M12 13v4"/><path d="M9.5 15.5 12 18l2.5-2.5"/></svg>
         </div>
-        <span id="projectStatus" class="apple-pill">—</span>
+        <h2>创建第一个项目</h2>
+        <p>项目建立后，规划、任务、审批和成果都会在这里出现。</p>
+        <a class="apple-btn" href="/projects.html">新建项目</a>
       </div>
-      <div class="progress-track"><i id="bar"></i></div>
-      <div id="progressText" class="apple-meta wb-progress-text">—</div>
-      <div class="kpi-grid">
-        <div class="kpi done"><b id="kDone">0</b><span>已完成</span></div>
-        <div class="kpi run"><b id="kRunning">0</b><span>执行中</span></div>
-        <div class="kpi block"><b id="kBlocked">0</b><span>阻塞</span></div>
-        <div class="kpi pct"><b id="kPercent">0%</b><span>关键路径</span></div>
+
+      <div id="projectBody" hidden>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+          <div>
+            <h2 id="projectName" style="font-size:27px;letter-spacing:-.032em;margin-bottom:6px">—</h2>
+            <p id="projectDesc" style="margin:0;font-size:13px;color:var(--apple-muted)"></p>
+            <p id="projectGoal" style="margin:5px 0 0;font-size:12px;color:var(--apple-muted)"></p>
+          </div>
+          <span id="projectStatus" class="apple-pill">—</span>
+        </div>
+        <div class="progress-track"><i id="bar"></i></div>
+        <div id="progressText" class="apple-meta wb-progress-text">—</div>
+        <div class="kpi-grid">
+          <div class="kpi done"><b id="kDone">0</b><span>已完成</span></div>
+          <div class="kpi run"><b id="kRunning">0</b><span>执行中</span></div>
+          <div class="kpi block"><b id="kBlocked">0</b><span>阻塞</span></div>
+          <div class="kpi pct"><b id="kPercent">0%</b><span>关键路径</span></div>
+        </div>
       </div>
     </section>
 
@@ -160,11 +179,11 @@
       <h2>下一步</h2>
       <p style="font-size:12px;margin:0 0 12px">现在最该做什么。</p>
       <div class="side-list">
-        <div class="side-item"><b>当前执行</b><p id="current">—</p></div>
-        <div class="side-item"><b>可开始任务</b><p id="next">—</p></div>
-        <div class="side-item"><b>阻塞</b><p id="blocked">—</p></div>
-        <div class="side-item"><b>证据关口</b><p id="evidenceGate">—</p></div>
-        <div class="side-item"><b>审批</b><p id="approvals">—</p></div>
+        <div class="side-item"><b>当前执行</b><p id="current">暂无</p></div>
+        <div class="side-item"><b>可开始任务</b><p id="next">暂无</p></div>
+        <div class="side-item"><b>阻塞</b><p id="blocked">暂无</p></div>
+        <div class="side-item"><b>证据关口</b><p id="evidenceGate">暂无</p></div>
+        <div class="side-item"><b>审批</b><p id="approvals">暂无</p></div>
       </div>
     </section>
 
@@ -216,14 +235,16 @@
     if (saved && projects.some((project) => project.id === saved)) select.value = saved;
     if (!projects.length) {
       $('status').textContent = '还没有项目';
-      $('projectName').textContent = '先创建一个项目';
-      $('projectDesc').textContent = '项目建立后，规划、任务、审批和成果都会在这里出现。';
+      $('emptyHero').hidden = false;
+      $('projectBody').hidden = true;
       $('tasks').className = 'apple-empty';
       $('tasks').innerHTML = empty('还没有项目', '打开“我的项目”创建第一个真实项目。');
     } else if (select.value) await load(select.value);
   }
   async function load(projectId) {
     $('error').textContent = '';
+    $('emptyHero').hidden = true;
+    $('projectBody').hidden = false;
     localStorage.setItem('m3.project', projectId);
     const body = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/workbench`);
     const project = body.project, progress = body.progress, roadmap = body.roadmap;
@@ -248,7 +269,7 @@
       const state = node.status === 'COMPLETED' ? 'done' : node.status === 'RUNNING' ? 'run' : ['BLOCKED','FAILED'].includes(node.status) ? 'block' : '';
       return `<div class="task ${state}"><span class="dot"></span><div style="flex:1;min-width:0"><h4>${esc(node.key)} · ${esc(node.title)}</h4><p>${esc(node.ownerAgentId || '未分配')} · 证据 ${Number(node.evidenceCount || 0)} · 依赖：${node.dependsOn.length ? esc(node.dependsOn.join('、')) : '无'}</p></div><span class="apple-pill ${tone(node.status)}">${esc(label(node.status))}</span></div>`;
     }).join('') : empty('暂无任务', '创建项目并生成 Plan 后，这里会显示真实步骤。');
-    $('current').textContent = roadmap.nodes.filter((node) => node.status === 'RUNNING').map((node) => `${node.title}（${node.ownerAgentId || '未分配'}）`).join('、') || '当前没有运行中的任务';
+    $('current').textContent = '暂无 · ' + (roadmap.nodes.filter((node) => node.status === 'RUNNING').map((node) => `${node.title}（${node.ownerAgentId || '未分配'}）`).join('、') || '当前没有运行中的任务');
     $('evidenceGate').textContent = roadmap.evidenceGate?.completedWithoutEvidence ? `${roadmap.evidenceGate.completedWithoutEvidence} 个完成步骤缺证据` : '完成步骤均有证据';
     $('gates').textContent = `需求 ${roadmap.gates?.requirement || 'NONE'} · 工程 ${roadmap.gates?.engineering || 'NONE'} · 交付 ${roadmap.gates?.delivery || 'NONE'}`;
     $('previewNote').textContent = progress && progress.deliveryReady ? '交付已完成，可以打开预览。' : '交付尚未完成。';
