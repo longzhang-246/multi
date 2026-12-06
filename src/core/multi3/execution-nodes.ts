@@ -29,6 +29,10 @@ export class ExecutionNodeRegistry {
     if (!columns.some(column => column.name === 'approval_id')) {
       db.exec('ALTER TABLE execution_nodes ADD COLUMN approval_id TEXT');
     }
+    if (!columns.some(column => column.name === 'node_pid')) {
+      db.exec('ALTER TABLE execution_nodes ADD COLUMN node_pid INTEGER');
+      db.exec('ALTER TABLE execution_nodes ADD COLUMN process_start_file_time TEXT');
+    }
   }
 
   register(input: ExecutionNodeRegistration): string {
@@ -71,12 +75,22 @@ export class ExecutionNodeRegistry {
     });
   }
 
-  heartbeat(id: string, authenticatedFingerprint: string): void {
+  heartbeat(id: string, authenticatedFingerprint: string, nodePid?: number, processStartFileTime?: string): void {
     const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
     if (!row || row.status !== 'APPROVED') throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
     const configuration = this.verifyApproved(row);
     if (configuration.certificateFingerprint !== authenticatedFingerprint) {
       throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
+    }
+    if (typeof nodePid === 'number' && processStartFileTime) {
+      const previous = this.db.prepare('SELECT node_pid,process_start_file_time,last_seen_at FROM execution_nodes WHERE id=?').get(id) as any;
+      if (previous.process_start_file_time && previous.process_start_file_time !== processStartFileTime) {
+        const stale = Number(previous.last_seen_at || 0) < Date.now() - 300_000;
+        let previousAlive = false;
+        if (Number(previous.node_pid) > 0) { try { process.kill(Number(previous.node_pid), 0); previousAlive = true; } catch { previousAlive = false; } }
+        if (!stale && previousAlive) throw new Error('EXECUTION_NODE_PROCESS_IDENTITY_CHANGED');
+      }
+      this.db.prepare('UPDATE execution_nodes SET node_pid=?,process_start_file_time=? WHERE id=?').run(nodePid, processStartFileTime, id);
     }
     this.db.prepare("UPDATE execution_nodes SET last_seen_at=? WHERE id=? AND status='APPROVED'")
       .run(Date.now(), id);

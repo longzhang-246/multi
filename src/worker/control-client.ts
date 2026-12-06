@@ -6,6 +6,7 @@ import type { WorkerExecutionResult, WorkerTaskOffer, WorkerTransferChunk } from
 import type { WorkerSnapshotFile } from './snapshot-transfer';
 import type { ObservedNodeExit } from './observed-agent';
 import { nodeExitEvidence } from './exit-evidence';
+import { nodeProcessStart } from './process-lock';
 import { normalizedEnvironmentReport } from './environment-evidence';
 
 export class WorkerControlError extends Error {
@@ -33,7 +34,7 @@ export class WorkerControlClient {
   }
 
   async heartbeat(nodeId: string, signal?: AbortSignal): Promise<void> {
-    const reply = await this.send('/heartbeat', { nodeId }, signal);
+    const reply = await this.send('/heartbeat', { nodeId, pid: process.pid, processStartFileTime: nodeProcessStart(process.pid) }, signal);
     if (reply?.ok !== true) throw new WorkerControlError('WORKER_HEARTBEAT_RECEIPT_INVALID');
   }
 

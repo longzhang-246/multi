@@ -65,7 +65,7 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       }
       if (request.url === '/heartbeat') {
         if (typeof body.nodeId !== 'string') return reply(400, {error: 'NODE_ID_REQUIRED'});
-        context.executionNodes.heartbeat(body.nodeId, fingerprint);
+        context.executionNodes.heartbeat(body.nodeId, fingerprint, typeof body.pid === 'number' ? body.pid : undefined, typeof body.processStartFileTime === 'string' ? body.processStartFileTime : undefined);
         return reply(200, {ok: true});
       }
       if (request.url === '/result-artifact') return reply(200,context.workerTasks.storeArtifact(body,fingerprint));
