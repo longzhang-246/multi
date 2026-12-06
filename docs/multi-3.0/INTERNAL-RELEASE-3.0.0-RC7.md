@@ -3,10 +3,9 @@
 > 内部测试版。未签名，不得作为正式对外生产包分发。
 
 日期：2026-12-06  
-版本：`3.0.0-internal-rc7`  
+版本：`3.0.0-internal-rc7.1`  
 分支：`upgrade/3.0.0`  
-旧版 main：`db227ca`（保持不动）  
-升级候选：`3ee8375`  
+旧版 main：`db227ca`（未覆盖）  
 发布门：`130/130 PASS`
 
 ## 发布内容
@@ -92,4 +91,15 @@ docs/multi-3.0/MASTER-REMAINING-TASKS.md（17/17 CLOSED）
 docs/evidence/real-ai-acceptance.json
 docs/evidence/vm-os-isolation.txt
 docs/evidence/vm-os-isolation.png
+```
+
+
+## 安装结果
+
+```text
+安装目录：%LOCALAPPDATA%\Programs\Multi 3.0
+桌面快捷方式：Multi 3.0.lnk
+启动验证：HTTP 200
+旧版程序：已移入回收站
+旧版数据：保留，未删除
 ```
