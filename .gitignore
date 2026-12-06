@@ -22,3 +22,5 @@ release/extract-test/
 .ui-worker-id
 runs/
 .ui-empty/
+
+dashboard/vm-preview.png
