@@ -38,6 +38,7 @@ const selected = [
   'agent-exam-failure.test.js',
   'delivery-evidence-gate.test.js',
   'requirement-freeze-gate.test.js',
+  'requirement-change-approval.test.js',
   'scheduler.test.js',
   'worker-job-dispatch-e2e.test.js',
   'worker-job-build-e2e.test.js',
