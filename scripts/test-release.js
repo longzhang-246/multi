@@ -18,6 +18,8 @@ const multi3Dir = path.join(tests, 'multi3');
 const selected = [
   'orchestration-service.test.js',
   'plan-validator.test.js',
+  'public-skills.test.js',
+  'public-skills-http.test.js',
   'jobkeeper.test.js',
   'worker-api-nodes.test.js',
   'worker-codex-failure.test.js',

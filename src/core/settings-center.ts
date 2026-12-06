@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { ProviderKind, Team, TeamMember, TeamRoleAssignment } from './types';
 import { modelFor } from './model-config';
 import { EXAM_DIMENSIONS, ExamDimension } from './ai-exam';
+import { defaultPublicSkills, PublicSkill } from './public-skills';
 
 export type CapabilityAccess = 'allowed' | 'limited' | 'denied';
 const roleCapability: Record<string, ExamDimension> = {
@@ -120,6 +121,7 @@ export interface AppSettings {
   launchAtStartup: boolean;
   logDir: string;
   onboarding: OnboardingState;
+  publicSkills: PublicSkill[];
   updatedAt: string;
 }
 
@@ -268,7 +270,7 @@ export class SettingsCenter {
       agents,
       teams: [defaultTeam],
       defaultTeamId: defaultTeam.id,
-      theme: 'system', language: 'zh-CN', defaultProjectDir: '', defaultMode: 'auto', manualAgentId: '', launchAtStartup: false, logDir: '', onboarding: { status: 'not_started', step: 0, completedSteps: [] }, updatedAt: at,
+      theme: 'system', language: 'zh-CN', defaultProjectDir: '', defaultMode: 'auto', manualAgentId: '', launchAtStartup: false, logDir: '', onboarding: { status: 'not_started', step: 0, completedSteps: [] }, publicSkills: defaultPublicSkills(at), updatedAt: at,
     };
   }
 
@@ -315,6 +317,38 @@ export class SettingsCenter {
     ];
   }
 
+  private normalizePublicSkills(value: unknown, fallback: PublicSkill[]): PublicSkill[] {
+    if (!Array.isArray(value)) return fallback;
+    const seen = new Set<string>();
+    return value.slice(0, 50).flatMap((raw) => {
+      if (!raw || typeof raw !== 'object') return [];
+      const item = raw as Partial<PublicSkill>;
+      const name = String(item.name || '').trim().slice(0, 120);
+      const content = String(item.content || '').trim().slice(0, 20_000);
+      if (!name || !content) return [];
+      const id = String(item.id || '').trim().slice(0, 120) || `skill_${Math.random().toString(36).slice(2, 10)}`;
+      if (seen.has(id)) return [];
+      seen.add(id);
+      return [{
+        id,
+        name,
+        category: String(item.category || '通用').slice(0, 40),
+        description: String(item.description || '').slice(0, 400),
+        content,
+        enabled: item.enabled !== false,
+        createdAt: String(item.createdAt || now()),
+        updatedAt: String(item.updatedAt || now()),
+      }];
+    });
+  }
+
+  publicSkillsPrompt(): string {
+    const enabled = this.data.publicSkills.filter((skill) => skill.enabled !== false && skill.content.trim());
+    if (!enabled.length) return '';
+    const body = enabled.map((skill) => `### ${skill.name}（${skill.category}）\n${skill.content.trim()}`).join('\n\n');
+    return `【公共技能（所有 Agent 默认继承，只读；不授予额外权限）】\n\n${body}`;
+  }
+
   private load(): AppSettings {
     try {
       if (!fs.existsSync(this.file)) return this.defaults();
@@ -333,6 +367,7 @@ export class SettingsCenter {
         teams,
         defaultTeamId,
         onboarding: { ...base.onboarding, ...(parsed.onboarding || {}) },
+        publicSkills: this.normalizePublicSkills(parsed.publicSkills, base.publicSkills),
       };
     } catch { return this.defaults(); }
   }
@@ -689,9 +724,10 @@ export class SettingsCenter {
     return next;
   }
 
-  updateSettings(patch: Partial<Pick<AppSettings, 'theme' | 'language' | 'defaultProjectDir' | 'defaultMode' | 'manualAgentId' | 'launchAtStartup' | 'logDir' | 'onboarding'>>) {
-    const allowed = ['theme', 'language', 'defaultProjectDir', 'defaultMode', 'manualAgentId', 'launchAtStartup', 'logDir', 'onboarding'] as const;
+  updateSettings(patch: Partial<Pick<AppSettings, 'theme' | 'language' | 'defaultProjectDir' | 'defaultMode' | 'manualAgentId' | 'launchAtStartup' | 'logDir' | 'onboarding' | 'publicSkills'>>) {
+    const allowed = ['theme', 'language', 'defaultProjectDir', 'defaultMode', 'manualAgentId', 'launchAtStartup', 'logDir', 'onboarding', 'publicSkills'] as const;
     for (const key of allowed) if (patch[key] !== undefined) (this.data as any)[key] = patch[key];
+    if (patch.publicSkills !== undefined) this.data.publicSkills = this.normalizePublicSkills(patch.publicSkills, []);
     this.save(); return this.settings();
   }
 
