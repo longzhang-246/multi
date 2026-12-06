@@ -6,6 +6,7 @@ import { WorkerControlClient, WorkerControlError } from './control-client';
 import { receiveApprovedWorkerTask } from './task-receiver';
 import { NodeProcessLock } from './process-lock';
 import { runApprovedCodexFixture } from './codex-fixture-runner';
+import { runApprovedJob } from './job-runner';
 
 interface NodeAgentConfiguration {
   nodeId: string;
@@ -16,6 +17,7 @@ interface NodeAgentConfiguration {
   caFile: string;
   receiveTasks?: boolean;
   runCodexFixture?: boolean;
+  runJobs?: boolean;
 }
 
 export async function runNodeAgent(configurationFile: string, signal: AbortSignal): Promise<void> {
@@ -25,10 +27,12 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
   if (!configuration || typeof configuration.nodeId !== 'string' ||
       !/^[a-zA-Z0-9._-]{1,80}$/.test(configuration.nodeId)) throw new Error('NODE_ID_INVALID');
   const runCodexFixture=configuration.runCodexFixture===true;
-  if (runCodexFixture && configuration.receiveTasks!==true) throw new Error('NODE_FIXTURE_REQUIRES_TASK_POLLING');
+  const runJobs=configuration.runJobs===true;
+  if ((runCodexFixture||runJobs) && configuration.receiveTasks!==true) throw new Error('NODE_FIXTURE_REQUIRES_TASK_POLLING');
   const supportedOperations=['heartbeat'];
   if (configuration.receiveTasks===true) supportedOperations.push('receive-approved-copy');
   if (runCodexFixture) supportedOperations.push('run-approved-codex-fixture');
+  if (runJobs) supportedOperations.push('run-approved-job');
   function certificate(file: string): string {
     if (typeof file !== 'string' || !file) throw new Error('NODE_CERTIFICATE_FILE_REQUIRED');
     const target = path.resolve(path.dirname(configPath),file);
@@ -51,7 +55,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
   const log = (state: string, detail?: string) => {
     const entry = {at:new Date().toISOString(),session,nodeId:configuration.nodeId,pid:process.pid,
       processStartFileTime:lock.startFileTime,state,detail,
-      supportedOperations,taskExecutionEnabled:runCodexFixture};
+      supportedOperations,taskExecutionEnabled:runCodexFixture||runJobs};
     fs.appendFileSync(logPath,JSON.stringify(entry)+'\n');
     console.log(JSON.stringify(entry));
   };
@@ -68,7 +72,15 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
           if (offer) {
             const taskRoot=path.join(root,'tasks');fs.mkdirSync(taskRoot,{recursive:true});
             try {
-              if (runCodexFixture && offer.grant.operation==='execute') {
+              if (runJobs && offer.grant.operation==='execute') {
+                const heartbeat=setInterval(()=>{
+                  if(!signal.aborted)void client.heartbeat(configuration.nodeId,signal).catch(()=>{});
+                },10000);
+                try {
+                  await runApprovedJob(client,offer,taskRoot,path.join(path.dirname(configPath),'native'),signal);
+                } finally { clearInterval(heartbeat); }
+                log('TASK_JOB_RESULT_RECEIVED',offer.grant.runId);
+              } else if (runCodexFixture && offer.grant.operation==='execute') {
                 const heartbeat=setInterval(()=>{
                   if(!signal.aborted)void client.heartbeat(configuration.nodeId,signal).catch(()=>{});
                 },10000);
