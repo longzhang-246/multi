@@ -84,10 +84,15 @@ export class ProjectService {
       const counts = new Map(evidence.map((row) => [row.taskId, Number(row.n)]));
       roadmap.nodes = roadmap.nodes.map((node: any) => ({ ...node, evidenceCount: counts.get(node.id) || 0 }));
     }
+    const requirementGate = this.db.prepare("SELECT v.status FROM requirement_versions v JOIN requirements r ON r.id=v.requirement_id WHERE r.project_id=? ORDER BY v.version DESC LIMIT 1").get(projectId) as any;
+    const engineeringGate = this.db.prepare("SELECT v.status FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.version DESC LIMIT 1").get(projectId) as any;
+    const deliveryGate = this.db.prepare("SELECT status FROM deliveries WHERE project_id=? ORDER BY rowid DESC LIMIT 1").get(projectId) as any;
+    const gates = { requirement: requirementGate?.status || 'NONE', engineering: engineeringGate?.status || 'NONE', delivery: deliveryGate?.status || 'NONE' };
     const evidenceGate = roadmap.nodes.filter((node: any) => node.status === 'COMPLETED' && Number(node.evidenceCount || 0) === 0);
     const pendingApprovals = Number((this.db.prepare('SELECT COUNT(*) AS n FROM boss_approvals WHERE consumed_at IS NULL').get() as any).n);
     const requirement = this.db.prepare('SELECT original_text AS goal FROM requirements WHERE project_id=? ORDER BY created_at DESC LIMIT 1').get(projectId) as any;
     return {
+      gates,
       project: { id: project.id, name: project.name, description: project.description || '', goal: requirement?.goal || project.description || '', status: project.status || 'ACTIVE', rootPath: project.root_path },
       evidenceGate: { completedWithoutEvidence: evidenceGate.length, tasks: evidenceGate.map((node: any) => node.id) },
       plan, progress, roadmap,
