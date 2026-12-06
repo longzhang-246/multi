@@ -35,6 +35,7 @@ const selected = [
   'chat-policy.test.js',
   'brain-model-independence.test.js',
   'agent-lifecycle.test.js',
+  'node-process-lock.test.js',
   'agent-exam-failure.test.js',
   'delivery-evidence-gate.test.js',
   'requirement-freeze-gate.test.js',
