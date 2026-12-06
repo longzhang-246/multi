@@ -95,6 +95,8 @@ test('controller mTLS node executes a signed job and returns its result', { time
     assert.ok(status?.result, 'node did not return a result');
     assert.equal(status.result.exitCode, 0);
     assert.equal(status.progress?.stage, 'FINISHED');
+    const logDeadline = Date.now() + 3000;
+    while (!stdout.includes('TASK_JOB_RESULT_RECEIVED') && Date.now() < logDeadline) await sleep(100);
     assert.match(stdout, /TASK_JOB_RESULT_RECEIVED/);
   } finally {
     child?.kill();
