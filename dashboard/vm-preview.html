@@ -11,8 +11,12 @@
     <div class="ui-actions" style="justify-content:space-between;margin-bottom:12px">
       <b>Multi-Worker-01</b><span id="status" class="ui-badge">连接中</span>
     </div>
-    <div style="background:#0b1220;border-radius:12px;padding:8px;display:flex;justify-content:center">
+    <div style="background:#0b1220;border-radius:12px;padding:8px;display:flex;justify-content:center;align-items:center;min-height:320px;position:relative">
       <img id="screen" alt="执行节点实时画面" style="max-width:100%;height:auto;border-radius:8px" src="/vm-preview.png">
+      <div id="screenEmpty" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#c9d6ea;font:13px system-ui;text-align:center;padding:24px">
+        <b style="font-size:15px">等待节点画面</b>
+        <span>抓屏服务未运行或节点没有输出。启动 <code>scripts/vm-preview-capture.ps1</code> 后会自动出现。</span>
+      </div>
     </div>
     <p class="ui-sub" style="margin-top:12px">只读画面。可确认软件是否真的在 Windows 隔离节点中运行；不提供远程控制。</p>
   </section>
@@ -20,15 +24,17 @@
 <script>
   const screen = document.getElementById('screen');
   const status = document.getElementById('status');
+  const empty = document.getElementById('screenEmpty');
   let failures = 0;
   function refresh() {
     screen.src = '/vm-preview.png?t=' + Date.now();
   }
-  screen.addEventListener('load', () => { failures = 0; status.textContent = 'LIVE'; status.className = 'ui-badge good'; });
+  screen.addEventListener('load', () => { failures = 0; status.textContent = 'LIVE'; status.className = 'ui-badge good'; screen.style.display = 'block'; empty.style.display = 'none'; });
   screen.addEventListener('error', () => {
     failures += 1;
     status.textContent = failures > 2 ? '无画面' : '重试中';
     status.className = 'ui-badge ' + (failures > 2 ? 'bad' : 'warn');
+    if (failures > 2) { screen.style.display = 'none'; empty.style.display = 'flex'; }
   });
   setInterval(refresh, 2000);
 </script>

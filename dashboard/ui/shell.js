@@ -94,6 +94,21 @@
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
 `;
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'mdc-rail-more';
+    more.setAttribute('aria-label', '查看更多功能');
+    more.textContent = '›';
+    more.addEventListener('click', () => rail.scrollBy({ left: Math.max(220, rail.clientWidth * .6), behavior: 'smooth' }));
+    const syncMore = () => {
+      const overflow = rail.scrollWidth > rail.clientWidth + 8;
+      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
+      rail.classList.toggle('mdc-has-more', overflow && !atEnd);
+      if (overflow && !atEnd) { if (!more.isConnected) rail.appendChild(more); }
+      else more.remove();
+    };
+    rail.addEventListener('scroll', syncMore, { passive: true });
+    requestAnimationFrame(syncMore);
     document.body.appendChild(rail);
     document.body.classList.add('mdc-has-rail');
   }
