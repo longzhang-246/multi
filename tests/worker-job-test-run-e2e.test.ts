@@ -47,3 +47,9 @@ test('node job produces a Windows EXE with pyinstaller', async () => {
   assert.equal(result?.reported?.exitCode, 0);
   assert.ok(result?.uploaded && result.uploaded.length > 16384, 'EXE artifact must be returned');
 });
+
+test('node job rejects writes outside declared paths', async () => {
+  const result = await run({ 'src/run.js': "require('fs').writeFileSync('outside.txt','x')\n" }, process.execPath, ['src/run.js'], 'run-outside');
+  assert.equal(result?.reported?.exitCode, 1);
+  assert.match(result.uploaded.toString('utf8'), /OUTSIDE_DECLARED_PATHS|outside\.txt/);
+});
