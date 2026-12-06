@@ -40,6 +40,7 @@ const selected = [
   'requirement-freeze-gate.test.js',
   'requirement-change-approval.test.js',
   'scheduler.test.js',
+  'project-worktree-plugin.test.js',
   'worker-job-dispatch-e2e.test.js',
   'worker-job-build-e2e.test.js',
   'worker-job-test-run-e2e.test.js',
