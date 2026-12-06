@@ -6,218 +6,147 @@
 <link rel="stylesheet" href="/ui/apple.css">
 <link rel="stylesheet" href="/ui/polish.css">
 <style>
-  /* ---------- 页头 ---------- */
-  .page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid rgba(17,17,20,.08)}
-    display:flex;align-items:center;justify-content:space-between;gap:24px;
-    padding-bottom:22px;margin-bottom:24px;border-bottom:1px solid var(--u-line, rgba(15,20,40,.08));
-  }
-  .page-head-main{display:flex;align-items:center;gap:16px;min-width:0}
-  .page-head-badge{
-    width:46px;height:46px;flex:none;border-radius:13px;display:grid;place-items:center;
-    color:#fff;background:linear-gradient(150deg,#fb923c,#ea580c);
-    box-shadow:none;
-  }
-  .page-head-text h1{margin:0;font-size:20px;line-height:1.25;letter-spacing:-.02em;font-weight:660;color:#111114}
-  .page-head-text p{margin:3px 0 0;font-size:12.5px;color:#64646f}
-  .page-head-actions{display:flex;gap:10px;align-items:center;flex:none}
+  /* ---- 版面：指标行 / 主栏 + 侧栏 ---- */
+  .wb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:28px}
+  .wb-top h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.03em;font-weight:670;color:var(--n-ink,#0e0e11)}
+  .wb-top p{margin:8px 0 0;font-size:13.5px;color:var(--n-ink-2,#5a5a66);max-width:460px}
+  .wb-top .acts{display:flex;gap:8px;flex:none;padding-top:4px}
 
-  /* ---------- 空状态欢迎区 ---------- */
-  .wb-hero{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:28px 0 30px}
-  .wb-hero-mark{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;color:var(--apple-blue);
-    background:rgba(249,115,22,.14);box-shadow:none;margin-bottom:14px}
-  .wb-hero h2{margin:0;font-size:14px;letter-spacing:-.01em;font-weight:600;color:#e8e8ea}
-  .wb-hero p{margin:4px 0 0;font-size:12px;color:#9b9ba1;max-width:420px;line-height:1.6}
-  .wb-hero .apple-btn{margin-top:14px}
+  /* 指标行：浅底小块，不是卡片 */
+  .wb-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:36px}
+  .m-tile{background:#f6f6f8;border-radius:12px;padding:14px 16px 15px}
+  .m-tile b{display:block;font-size:26px;line-height:1.05;font-weight:640;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#0e0e11}
+  .m-tile span{display:block;margin-top:5px;font-size:11.5px;color:#8a8a95;font-weight:500}
+  .m-tile.ok b{color:#0f9d58}
+  .m-tile.run b{color:#2f6fed}
+  .m-tile.block b{color:#d93025}
 
-  /* ---------- 工具条：项目选择 ---------- */
-  .wb-toolbar{
-    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-    padding:14px 18px;margin-bottom:20px;
-  }
-  .wb-label{
-    font-size:10.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;
-    color:var(--apple-muted);
-  }
-  .wb-toolbar select{
-    width:auto;min-width:240px;max-width:380px;min-height:36px;
-    padding:7px 34px 7px 13px;border-radius:10px;
-    font-size:13px;font-weight:600;letter-spacing:-.005em;
-    background-color:rgba(255,255,255,.06);
-    border:1px solid rgba(0,0,0,.09);
-    appearance:none;-webkit-appearance:none;
-    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 12px center;
-    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
-  }
-  .wb-toolbar select:hover{background-color:rgba(255,255,255,.1)}
-  .wb-toolbar select:focus{border-color:var(--apple-blue);box-shadow:0 0 0 4px rgba(0,113,227,.13);background-color:#fff}
-  .wb-toolbar .wb-status{margin-left:auto;font-size:12px;color:var(--apple-muted)}
-  .wb-error{flex-basis:100%;color:var(--apple-red);font-size:12.5px;font-weight:600;white-space:pre-wrap}
-  .wb-error:empty{display:none}
+  /* 两栏 */
+  .wb-cols{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:44px;align-items:start}
+  .col-label{font-size:10.5px;font-weight:680;letter-spacing:.14em;text-transform:uppercase;color:#9a9aa6;margin:0 0 14px}
 
-  /* ---------- 进度 ---------- */
-  .progress-track{
-    height:10px;border-radius:999px;margin:20px 0 10px;overflow:hidden;
-    background:rgba(255,255,255,.08);
-    box-shadow:none;
-  }
-  .progress-track i{
-    display:block;height:100%;width:0;border-radius:999px;
-    background:linear-gradient(90deg,#f97316,#fbbf24);
-    box-shadow:0 0 14px rgba(10,132,255,.32);
-    transition:width .7s cubic-bezier(.22,1,.36,1);
-  }
-  .wb-progress-text{font-variant-numeric:tabular-nums}
+  /* 主栏：项目块 */
+  .proj-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid #ebebf0}
+  .proj-head h2{margin:0;font-size:19px;letter-spacing:-.02em;font-weight:640;color:#0e0e11}
+  .proj-head .desc{margin:6px 0 0;font-size:13px;color:#5a5a66}
+  .proj-head .goal{margin:5px 0 0;font-size:12px;color:#9a9aa6}
+  .proj-progress{display:flex;align-items:center;gap:14px;padding:16px 0 18px}
+  .proj-progress .bar{flex:1;height:6px;border-radius:99px;background:#ececf0;overflow:hidden}
+  .proj-progress .bar i{display:block;height:100%;width:0;border-radius:99px;background:#0e0e11;transition:width .5s cubic-bezier(.22,1,.36,1)}
+  .proj-progress .num{font-size:12px;color:#8a8a95;font-variant-numeric:tabular-nums;flex:none}
 
-  /* ---------- KPI：用颜色表达状态 ---------- */
-  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
-  .kpi{position:relative;padding:0 0 0 16px;border:0;border-left:1px solid rgba(255,255,255,.09);border-radius:0;background:transparent;box-shadow:none}
-  .kpi:first-child{border-left:0;padding-left:0}
-  .kpi:hover{border-color:rgba(255,255,255,.16)}
-  .kpi b{display:block;font-size:22px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .kpi span{display:block;margin-top:3px;font-size:11px;font-weight:400;color:#6b6b70}
-  .kpi.done b{color:#34d399}
-  .kpi.run b{color:#60a5fa}
-  .kpi.block b{color:#f87171}
-  .kpi.pct b{color:#e9eef8}
+  /* 任务行 */
+  .rows{display:flex;flex-direction:column}
+  .row-item{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid #f0f0f3}
+  .row-item:last-child{border-bottom:0}
+  .row-item .dot{width:7px;height:7px;border-radius:50%;background:#cfcfd6;margin-top:7px;flex:none}
+  .row-item.done .dot{background:#0f9d58}
+  .row-item.run .dot{background:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.14)}
+  .row-item.block .dot{background:#d93025;box-shadow:0 0 0 3px rgba(217,48,37,.12)}
+  .row-item .t{flex:1;min-width:0}
+  .row-item .t h4{margin:0;font-size:13.5px;font-weight:560;letter-spacing:-.008em;color:#0e0e11}
+  .row-item .t p{margin:3px 0 0;font-size:11.5px;color:#9a9aa6}
 
-  /* ---------- 任务列表 ---------- */
-  .task{
-    display:flex;gap:12px;align-items:flex-start;padding:14px 12px;
-    border-top:1px solid var(--apple-line);border-radius:12px;
-    transition:background .16s ease;
-  }
-  .task:hover{background:rgba(255,255,255,.03)}
-  .task:first-child{border-top:0}
-  .task .dot{width:9px;height:9px;border-radius:50%;background:#c7c7cc;margin-top:6px;flex:none;transition:box-shadow .2s ease}
-  .task.done .dot{background:var(--apple-green)}
-  .task.run .dot{background:var(--apple-blue);box-shadow:0 0 0 4px rgba(0,113,227,.13)}
-  .task.block .dot{background:var(--apple-red);box-shadow:0 0 0 4px rgba(196,40,28,.1)}
-  .task h4{margin:0;font-size:13.5px;font-weight:650;letter-spacing:-.01em}
-  .task p{margin:4px 0 0;font-size:11.5px;color:var(--apple-muted)}
-  .task .apple-pill{flex:none;margin-top:2px}
+  /* 侧栏：紧凑列表 */
+  .aside-block + .aside-block{margin-top:32px}
+  .kv{display:flex;flex-direction:column}
+  .kv-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f2f2f5;font-size:12.5px}
+  .kv-row:last-child{border-bottom:0}
+  .kv-row .k{color:#8a8a95;flex:none}
+  .kv-row .v{color:#0e0e11;text-align:right;font-weight:520;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  /* ---------- 侧栏列表 ---------- */
-  .side-list{display:grid;gap:0}
-  .side-item{padding:12px 0;border-top:1px solid var(--apple-line)}
-  .side-item:first-child{border-top:0;padding-top:0}
-  .side-item b{font-size:12.5px;font-weight:700;letter-spacing:-.005em}
-  .side-item p{margin:4px 0 0;font-size:12px;color:var(--apple-muted);line-height:1.5}
+  /* 空状态：有构图，不是一句干话 */
+  .wb-empty{padding:4px 0 0}
+  .wb-empty .mark{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#f2f2f6;color:#5a5a66;margin-bottom:14px}
+  .wb-empty h3{margin:0;font-size:16px;font-weight:620;letter-spacing:-.015em;color:#0e0e11}
+  .wb-empty p{margin:6px 0 16px;font-size:13px;color:#5a5a66;max-width:420px}
 
-  /* ---------- 空状态：从“占位框”变成“安静的面板” ---------- */
-  .apple-empty{
-    border:0;background:linear-gradient(180deg,rgba(0,0,0,.022),rgba(0,0,0,.012));
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
-  }
-
-  /* ---------- 入场：卡片依次升起 ---------- */
-  @keyframes wb-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .apple-shell > .apple-card,
-  .apple-shell > .apple-grid > .apple-card{animation:wb-rise .5s cubic-bezier(.22,1,.36,1) both}
-  .apple-shell > .apple-card{animation-delay:.02s}
-  .apple-shell > .apple-grid > .apple-card:nth-child(1){animation-delay:.06s}
-  .apple-shell > .apple-grid > .apple-card:nth-child(2){animation-delay:.1s}
-  .apple-shell > .apple-grid > .apple-card:nth-child(3){animation-delay:.14s}
-  .apple-shell > .apple-grid > .apple-card:nth-child(4){animation-delay:.18s}
-
-  @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
-  @media(max-width:560px){.kpi-grid{grid-template-columns:1fr}}
-  @media(prefers-reduced-motion:reduce){
-    .apple-shell > .apple-card,
-    .apple-shell > .apple-grid > .apple-card{animation:none}
-    .kpi,.task,.progress-track i{transition:none}
+  @media(max-width:1100px){
+    .wb-cols{grid-template-columns:1fr;gap:36px}
+    .wb-metrics{grid-template-columns:repeat(2,1fr)}
   }
 </style>
 </head>
 <body class="apple-page">
 <main class="apple-shell">
-  <header class="page-head">
-    <div class="page-head-main">
-      <span class="page-head-badge" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
-      </span>
-      <div class="page-head-text">
-        <h1>工作台</h1>
-        <p>当前项目、进度、阻塞与待审批。</p>
-      </div>
+  <header class="wb-top">
+    <div>
+      <h1>工作台</h1>
+      <p>当前项目、进度、阻塞与待审批。</p>
     </div>
-    <div class="page-head-actions">
+    <div class="acts">
       <a class="apple-btn secondary" href="/projects.html">我的项目</a>
       <a class="apple-btn" href="/release-center.html">发布中心</a>
     </div>
   </header>
 
-  <section class="apple-card wb-toolbar">
-    <span class="wb-label">当前项目</span>
-    <select id="project"><option value="">加载中…</option></select>
-    <button id="refresh" class="apple-btn secondary" type="button">刷新</button>
-    <span id="status" class="wb-status"></span>
-    <div id="error" class="wb-error"></div>
+  <section class="wb-metrics">
+    <div class="m-tile ok"><b id="kDone">0</b><span>已完成</span></div>
+    <div class="m-tile run"><b id="kRunning">0</b><span>执行中</span></div>
+    <div class="m-tile block"><b id="kBlocked">0</b><span>阻塞</span></div>
+    <div class="m-tile"><b id="kPercent">0%</b><span>关键路径</span></div>
   </section>
 
-  <div class="apple-grid">
-    <section class="apple-card apple-span-8" id="overviewCard">
-      <div id="emptyHero" class="wb-hero">
-        <div class="wb-hero-mark">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 3h4"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6"/><path d="M12 13v4"/><path d="M9.5 15.5 12 18l2.5-2.5"/></svg>
+  <div class="wb-cols">
+    <!-- 主栏 -->
+    <section>
+      <p class="col-label">当前项目</p>
+      <div class="proj-head">
+        <div style="min-width:0">
+          <h2 id="projectName">还没有项目</h2>
+          <p class="desc" id="projectDesc">创建项目后，这里会显示它的进度与任务。</p>
+          <p class="goal" id="projectGoal"></p>
         </div>
-        <h2>创建第一个项目</h2>
-        <p>项目建立后，规划、任务、审批和成果都会在这里出现。</p>
-        <a class="apple-btn" href="/projects.html">新建项目</a>
+        <span id="projectStatus" class="apple-pill">—</span>
       </div>
 
-      <div id="projectBody" hidden>
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
-          <div>
-            <h2 id="projectName" style="font-size:27px;letter-spacing:-.032em;margin-bottom:6px">—</h2>
-            <p id="projectDesc" style="margin:0;font-size:13px;color:var(--apple-muted)"></p>
-            <p id="projectGoal" style="margin:5px 0 0;font-size:12px;color:var(--apple-muted)"></p>
+      <div class="proj-progress">
+        <div class="bar"><i id="bar"></i></div>
+        <span class="num" id="progressText">尚无 Plan</span>
+      </div>
+
+      <p class="col-label" style="margin-top:8px">项目路线</p>
+      <div id="tasks" class="rows">
+        <div class="wb-empty">
+          <div class="mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 3h10"/><path d="M3 7v11a1 1 0 0 0 1 1h16"/></svg>
           </div>
-          <span id="projectStatus" class="apple-pill">—</span>
-        </div>
-        <div class="progress-track"><i id="bar"></i></div>
-        <div id="progressText" class="apple-meta wb-progress-text">—</div>
-        <div class="kpi-grid">
-          <div class="kpi done"><b id="kDone">0</b><span>已完成</span></div>
-          <div class="kpi run"><b id="kRunning">0</b><span>执行中</span></div>
-          <div class="kpi block"><b id="kBlocked">0</b><span>阻塞</span></div>
-          <div class="kpi pct"><b id="kPercent">0%</b><span>关键路径</span></div>
+          <h3>创建第一个项目</h3>
+          <p>项目建立后，规划、任务、审批和成果都会按顺序出现在这里。</p>
+          <a class="apple-btn" href="/projects.html">新建项目</a>
         </div>
       </div>
     </section>
 
-    <section class="apple-card apple-span-4">
-      <h2>下一步</h2>
-      <p style="font-size:12px;margin:0 0 12px">现在最该做什么。</p>
-      <div class="side-list">
-        <div class="side-item"><b>当前执行</b><p id="current">暂无</p></div>
-        <div class="side-item"><b>可开始任务</b><p id="next">暂无</p></div>
-        <div class="side-item"><b>阻塞</b><p id="blocked">暂无</p></div>
-        <div class="side-item"><b>证据关口</b><p id="evidenceGate">暂无</p></div>
-        <div class="side-item"><b>审批</b><p id="approvals">暂无</p></div>
+    <!-- 侧栏 -->
+    <aside>
+      <div class="aside-block">
+        <p class="col-label">下一步</p>
+        <div class="kv">
+          <div class="kv-row"><span class="k">当前执行</span><span class="v" id="current">暂无</span></div>
+          <div class="kv-row"><span class="k">可开始</span><span class="v" id="next">暂无</span></div>
+          <div class="kv-row"><span class="k">阻塞</span><span class="v" id="blocked">暂无</span></div>
+          <div class="kv-row"><span class="k">证据关口</span><span class="v" id="evidenceGate">暂无</span></div>
+          <div class="kv-row"><span class="k">待审批</span><span class="v" id="approvals">暂无</span></div>
+        </div>
       </div>
-    </section>
 
-    <section class="apple-card apple-span-7" style="margin-top:0">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
-        <div><h2>项目路线</h2><p style="margin:0;font-size:12px">按依赖顺序推进，完成步骤必须有证据。</p></div>
-        <span id="gates" class="apple-pill">—</span>
+      <div class="aside-block">
+        <p class="col-label">Plan 审批</p>
+        <div id="plans" style="font-size:12.5px;color:#8a8a95">选择项目后显示</div>
       </div>
-      <div id="tasks" class="apple-empty"><b>暂无任务</b><span>创建一个项目并生成 Plan 后，这里会显示真实步骤。</span></div>
-    </section>
 
-    <section class="apple-card apple-span-5">
-      <h2>Plan 审批</h2>
-      <p style="margin:0 0 12px;font-size:12px">审批通过后才能激活执行。</p>
-      <div id="plans" class="apple-meta">选择项目后显示审批</div>
-      <div style="height:20px"></div>
-      <h2>AI 成员</h2>
-      <div id="agents" class="apple-meta">—</div>
-      <div style="height:20px"></div>
-      <h2>成品预览</h2>
-      <p id="previewNote" style="margin:0 0 12px;font-size:12px">完成交付后可查看成品。</p>
-      <a class="apple-btn secondary" href="/preview.html">打开预览</a>
-    </section>
+      <div class="aside-block">
+        <p class="col-label">AI 成员</p>
+        <div id="agents" style="font-size:12.5px;color:#8a8a95">—</div>
+      </div>
+
+      <div class="aside-block">
+        <p class="col-label">成品预览</p>
+        <p id="previewNote" style="margin:0 0 12px;font-size:12.5px;color:#8a8a95">完成交付后可查看成品。</p>
+        <a class="apple-btn secondary" href="/preview.html">打开预览</a>
+      </div>
+    </aside>
   </div>
 </main>
 <script>
@@ -236,26 +165,36 @@
   }
   const tone = (status) => ['COMPLETED','ACTIVE','DELIVERED','PASSED'].includes(status) ? 'ok' : ['BLOCKED','FAILED','CLOSED'].includes(status) ? 'bad' : ['RUNNING','READY','PAUSED','PROPOSED'].includes(status) ? 'warn' : '';
   const label = (status) => ({ ACTIVE:'进行中', PAUSED:'已暂停', CLOSED:'已关闭', COMPLETED:'已完成', RUNNING:'执行中', BLOCKED:'阻塞', FAILED:'失败', READY:'可开始', PROPOSED:'待审批', APPROVED:'已审批', DONE:'已完成' }[status] || status || '—');
-  function empty(message, detail) { return `<div class="apple-empty"><b>${esc(message)}</b><span>${esc(detail)}</span></div>`; }
+
+  function emptyRoadmap() {
+    return `<div class="wb-empty">
+      <div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 3h10"/><path d="M3 7v11a1 1 0 0 0 1 1h16"/></svg></div>
+      <h3>还没有任务</h3>
+      <p>创建项目并生成 Plan 后，真实步骤会出现在这里。</p>
+    </div>`;
+  }
+
   async function loadProjects() {
     const body = await api('/api/v3/projects');
     const projects = body.projects || [];
-    const select = $('project');
-    select.innerHTML = projects.length ? projects.map((project) => `<option value="${esc(project.id)}">${esc(project.name)} · ${esc(label(project.status))}</option>`).join('') : '<option value="">没有项目</option>';
-    const saved = localStorage.getItem('m3.project');
-    if (saved && projects.some((project) => project.id === saved)) select.value = saved;
     if (!projects.length) {
-      $('status').textContent = '还没有项目';
-      $('emptyHero').hidden = false;
-      $('projectBody').hidden = true;
-      $('tasks').className = 'apple-empty';
-      $('tasks').innerHTML = empty('还没有项目', '打开“我的项目”创建第一个真实项目。');
-    } else if (select.value) await load(select.value);
+      $('projectName').textContent = '还没有项目';
+      $('projectDesc').textContent = '创建项目后，这里会显示它的进度与任务。';
+      $('tasks').className = 'rows';
+      $('tasks').innerHTML = `<div class="wb-empty">
+        <div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 3h10"/><path d="M3 7v11a1 1 0 0 0 1 1h16"/></svg></div>
+        <h3>创建第一个项目</h3>
+        <p>项目建立后，规划、任务、审批和成果都会按顺序出现在这里。</p>
+        <a class="apple-btn" href="/projects.html">新建项目</a>
+      </div>`;
+      return;
+    }
+    const saved = localStorage.getItem('m3.project');
+    const target = projects.some((p) => p.id === saved) ? saved : projects[0].id;
+    await load(target);
   }
+
   async function load(projectId) {
-    $('error').textContent = '';
-    $('emptyHero').hidden = true;
-    $('projectBody').hidden = false;
     localStorage.setItem('m3.project', projectId);
     const body = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/workbench`);
     const project = body.project, progress = body.progress, roadmap = body.roadmap;
@@ -271,53 +210,28 @@
     $('kRunning').textContent = progress ? progress.running : 0;
     $('kBlocked').textContent = progress ? progress.blocked : 0;
     $('kPercent').textContent = `${percent}%`;
-    $('next').textContent = progress && progress.nextReady.length ? progress.nextReady.join('、') : '暂无 READY 任务';
-    $('blocked').innerHTML = roadmap.blocked.length ? `<span style="color:var(--apple-red)">${esc(roadmap.blocked.join('、'))}</span>` : '无';
-    $('approvals').textContent = `${body.pendingApprovals || 0} 条待审批`;
-    $('agents').innerHTML = body.agents.length ? body.agents.map((agent) => `<div class="side-item"><b>${esc(agent.agentId)}</b><p>${esc(label(agent.status))} · ${Number(agent.activeTasks || 0)} 个任务</p></div>`).join('') : '<p style="font-size:12px;color:var(--apple-muted)">暂无成员</p>';
-    $('tasks').className = roadmap.nodes.length ? '' : 'apple-empty';
+    $('next').textContent = progress && progress.nextReady.length ? progress.nextReady.join('、') : '暂无';
+    $('blocked').innerHTML = roadmap.blocked.length ? `<span style="color:#d93025">${esc(roadmap.blocked.join('、'))}</span>` : '暂无';
+    $('approvals').textContent = `${body.pendingApprovals || 0} 项`;
+    $('current').textContent = roadmap.nodes.filter((n) => n.status === 'RUNNING').map((n) => n.title).join('、') || '暂无';
+    $('evidenceGate').textContent = roadmap.evidenceGate?.completedWithoutEvidence ? `${roadmap.evidenceGate.completedWithoutEvidence} 项缺证据` : '齐全';
+    $('previewNote').textContent = progress && progress.deliveryReady ? '交付已完成，可以打开预览。' : '交付尚未完成。';
+
+    $('tasks').className = 'rows';
     $('tasks').innerHTML = roadmap.nodes.length ? roadmap.nodes.map((node) => {
       const state = node.status === 'COMPLETED' ? 'done' : node.status === 'RUNNING' ? 'run' : ['BLOCKED','FAILED'].includes(node.status) ? 'block' : '';
-      return `<div class="task ${state}"><span class="dot"></span><div style="flex:1;min-width:0"><h4>${esc(node.key)} · ${esc(node.title)}</h4><p>${esc(node.ownerAgentId || '未分配')} · 证据 ${Number(node.evidenceCount || 0)} · 依赖：${node.dependsOn.length ? esc(node.dependsOn.join('、')) : '无'}</p></div><span class="apple-pill ${tone(node.status)}">${esc(label(node.status))}</span></div>`;
-    }).join('') : empty('暂无任务', '创建项目并生成 Plan 后，这里会显示真实步骤。');
-    $('current').textContent = '暂无 · ' + (roadmap.nodes.filter((node) => node.status === 'RUNNING').map((node) => `${node.title}（${node.ownerAgentId || '未分配'}）`).join('、') || '当前没有运行中的任务');
-    $('evidenceGate').textContent = roadmap.evidenceGate?.completedWithoutEvidence ? `${roadmap.evidenceGate.completedWithoutEvidence} 个完成步骤缺证据` : '完成步骤均有证据';
-    $('gates').textContent = `需求 ${roadmap.gates?.requirement || 'NONE'} · 工程 ${roadmap.gates?.engineering || 'NONE'} · 交付 ${roadmap.gates?.delivery || 'NONE'}`;
-    $('previewNote').textContent = progress && progress.deliveryReady ? '交付已完成，可以打开预览。' : '交付尚未完成。';
-    await loadPlans(projectId);
-  }
-  async function loadPlans(projectId) {
+      return `<div class="row-item ${state}"><span class="dot"></span><div class="t"><h4>${esc(node.key)} · ${esc(node.title)}</h4><p>${esc(node.ownerAgentId || '未分配')} · 证据 ${Number(node.evidenceCount || 0)} · 依赖：${node.dependsOn.length ? esc(node.dependsOn.join('、')) : '无'}</p></div><span class="apple-pill ${tone(node.status)}">${esc(label(node.status))}</span></div>`;
+    }).join('') : emptyRoadmap();
+
     try {
-      const body = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/plans`);
-      const plans = body.plans || [];
-      $('plans').innerHTML = plans.length ? plans.map((plan) => `<div class="side-item"><b>${esc(plan.id)}</b><p>v${esc(plan.version)} · ${Number(plan.taskCount || 0)} 个任务 · ${esc(label(plan.status))}</p><div class="apple-actions" style="margin-top:8px">${plan.status === 'PROPOSED' ? `<button class="apple-btn secondary" data-plan-approve="${esc(plan.id)}">审批</button>` : ''}${plan.status === 'APPROVED' ? `<button class="apple-btn secondary" data-plan-activate="${esc(plan.id)}">激活</button>` : ''}${plan.status === 'ACTIVE' ? `<button class="apple-btn secondary" data-plan-verify="${esc(plan.id)}">验证交付</button>` : ''}</div></div>`).join('') : '<p style="font-size:12px;color:var(--apple-muted)">暂无 Plan</p>';
-    } catch (error) { $('plans').textContent = error.message; }
+      const plans = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/plans`);
+      $('plans').innerHTML = plans.plans.length ? plans.plans.map((p) => `<div class="kv-row"><span class="k">v${esc(p.version)}</span><span class="v">${esc(label(p.status))}</span></div>`).join('') : '<span style="color:#8a8a95">暂无 Plan</span>';
+    } catch { $('plans').innerHTML = '<span style="color:#8a8a95">暂无 Plan</span>'; }
+
+    $('agents').innerHTML = body.agents.length ? body.agents.map((a) => `<div class="kv-row"><span class="k">${esc(a.agentId)}</span><span class="v">${esc(label(a.status))}</span></div>`).join('') : '<span style="color:#8a8a95">暂无成员</span>';
   }
-  async function approvePlan(id) {
-    const approvalId = prompt('BOSS 审批 ID');
-    if (!approvalId) return;
-    try { await api(`/api/v3/plans/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify({ approvalId }) }); await load($('project').value); }
-    catch (error) { $('error').textContent = error.message; }
-  }
-  async function activatePlan(id) {
-    try { await api(`/api/v3/plans/${encodeURIComponent(id)}/activate`, { method: 'POST', body: '{}' }); await load($('project').value); }
-    catch (error) { $('error').textContent = error.message; }
-  }
-  async function verifyPlan(id) {
-    try {
-      const result = await api(`/api/v3/projects/${encodeURIComponent($('project').value)}/deliveries/verify`, { method: 'POST', body: JSON.stringify({ planVersionId: id }) });
-      if (result.status === 'PASSED') location.href = '/results.html';
-      else $('error').textContent = `交付被阻断：${(result.issues || []).join('、')}`;
-    } catch (error) { $('error').textContent = error.message; }
-  }
-  document.addEventListener('click', (event) => {
-    const approve = event.target.closest('[data-plan-approve]'); if (approve) approvePlan(approve.dataset.planApprove);
-    const activate = event.target.closest('[data-plan-activate]'); if (activate) activatePlan(activate.dataset.planActivate);
-    const verify = event.target.closest('[data-plan-verify]'); if (verify) verifyPlan(verify.dataset.planVerify);
-  });
-  $('project').addEventListener('change', (event) => { if (event.target.value) load(event.target.value); });
-  $('refresh').addEventListener('click', () => { if ($('project').value) load($('project').value); else loadProjects(); });
-  loadProjects().catch((error) => { $('error').textContent = error.message; });
+
+  loadProjects().catch((e) => { $('projectDesc').textContent = e.message; });
 })();
 </script>
 </body>

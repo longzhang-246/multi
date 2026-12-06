@@ -158,3 +158,32 @@ body.mdc-has-rail > main, body.mdc-has-rail .app { margin-left: var(--n-rail-w)!
   body.apple-page .apple-shell, body.apple-page .wrap, body.apple-page .ui-page { margin-left:0!important; padding:32px 20px 80px!important; }
   body.apple-page .apple-title, body.apple-page .head h1 { font-size:28px; }
 }
+/* ---------- 兜底：裸 <header>/<main> 的页面也要有统一留白 ---------- */
+body.apple-page > header,
+body.apple-page > main {
+  margin-left: var(--n-rail-w) !important;
+  margin-right: auto !important;
+  padding: 24px 48px 0 !important;
+  max-width: 1036px !important;
+  background: transparent !important;
+}
+body.apple-page > main { padding-bottom: 110px !important; }
+body.apple-page > header { padding-top: 40px !important; display: flex; align-items: center; gap: 14px; }
+body.apple-page > header h1 { font-size: 26px !important; letter-spacing: -.028em !important; margin: 0 !important; font-weight: 660 !important; color: var(--n-ink) !important; }
+body.apple-page > header p { margin: 6px 0 0 !important; font-size: 13px !important; color: var(--n-ink-2) !important; }
+body.apple-page > header .logo { display: none !important; }
+body.apple-page > header .spacer { flex: 1; }
+
+/* 中和各页面的绿色提示条 */
+body.apple-page .note {
+  background: #f6f6f8 !important;
+  border: 1px solid #ebebf0 !important;
+  border-radius: 10px !important;
+  color: #5a5a66 !important;
+  padding: 12px 14px !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+body.apple-page .note b { color: #0e0e11 !important; }
+body.apple-page .cat-tabs .on,
+body.apple-page .cat-tabs .active { background: #0e0e11 !important; color: #fff !important; border-color: #0e0e11 !important; }
