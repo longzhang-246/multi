@@ -161,7 +161,7 @@ export class WorkerControlClient {
 
   private async send(route: string, value: unknown, signal?: AbortSignal): Promise<any> {
     const payload = JSON.stringify(value);
-    if (Buffer.byteLength(payload) > 32 * 1024) throw new WorkerControlError('WORKER_REQUEST_TOO_LARGE');
+    if (Buffer.byteLength(payload) > 512 * 1024) throw new WorkerControlError('WORKER_REQUEST_TOO_LARGE');
     const cancellation = signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000);
     return new Promise((resolve, reject) => {
       const { cert, key, ca, certificateFingerprint } = this.connection;

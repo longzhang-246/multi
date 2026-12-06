@@ -17,7 +17,7 @@ test('controller mTLS node executes a signed job and returns its result', { time
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-job-node-'));
   const projectRoot = path.join(root, 'project');
   fs.mkdirSync(path.join(projectRoot, 'src'), { recursive: true });
-  fs.writeFileSync(path.join(projectRoot, 'src', 'run.js'), "require('fs').writeFileSync('out.txt','x'.repeat(20000))\n");
+  fs.writeFileSync(path.join(projectRoot, 'src', 'run.js'), "require('fs').writeFileSync('out.txt','x'.repeat(200000))\n");
   const context = createMulti3Context(path.join(root, 'db.sqlite'));
   const certFile = path.resolve('tests/fixtures/executor-tls/cert.pem');
   const keyFile = path.resolve('tests/fixtures/executor-tls/key.pem');

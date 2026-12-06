@@ -27,7 +27,7 @@ export function createWorkerControlServer(context: Multi3Context, tls: WorkerCon
       const fingerprint = socket.getPeerCertificate().fingerprint256;
       if (!socket.authorized || !fingerprint) return reply(401, {error: 'WORKER_CERTIFICATE_REQUIRED'});
       if (request.method !== 'POST') return reply(405, {error: 'METHOD_NOT_ALLOWED'});
-      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk', '/snapshot-received', '/start', '/result', '/result-artifact', '/node-exit', '/node-environment', '/cancel-check', '/job-progress', '/recovery-required'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
+      if (!['/heartbeat', '/authorize', '/check', '/claim', '/snapshot-chunk', '/snapshot-received', '/start', '/result', '/result-artifact', '/node-exit', '/node-environment', '/cancel-check', '/job-progress', '/recovery-required', '/artifact-chunk'].includes(request.url || '')) return reply(404, {error: 'NOT_FOUND'});
       let size = 0;
       const chunks: Buffer[] = [];
       for await (const chunk of request) {

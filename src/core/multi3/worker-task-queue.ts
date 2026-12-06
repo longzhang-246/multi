@@ -48,6 +48,10 @@ export class WorkerTaskQueue {
       attempt_id TEXT NOT NULL UNIQUE, node_id TEXT NOT NULL, grant_hash TEXT NOT NULL,
       started_at INTEGER NOT NULL
     )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_artifact_chunks (
+      run_id TEXT NOT NULL, chunk_index INTEGER NOT NULL, total_chunks INTEGER NOT NULL,
+      sha256 TEXT NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(run_id,chunk_index)
+    )`);
     context.db.exec(`CREATE TABLE IF NOT EXISTS worker_recovery_reviews (
       run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),
       node_id TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, resolved_at INTEGER, resolved_by TEXT, note TEXT
@@ -195,6 +199,28 @@ export class WorkerTaskQueue {
     const result = this.context.db.prepare('UPDATE worker_recovery_reviews SET resolved_at=?,resolved_by=?,note=? WHERE run_id=? AND resolved_at IS NULL')
       .run(Date.now(), bossId, String(note || '').slice(0, 1000), runId);
     if (result.changes !== 1) throw new Error('WORKER_RECOVERY_NOT_OPEN');
+  }
+
+  storeArtifactChunk(input: {nodeId:string;runId:string;index:number;total:number;sha256:string;base64:string;artifactSha256:string}, fingerprint: string): {complete:boolean;received:number;total:number} {
+    const {db}=this.context;
+    this.requireNode(input.nodeId,fingerprint);
+    if(!Number.isInteger(input.index)||!Number.isInteger(input.total)||input.total<1||input.total>4096||input.index<0||input.index>=input.total) throw new Error('WORKER_ARTIFACT_CHUNK_RANGE');
+    if(!/^[0-9a-f]{64}$/.test(input.sha256)||!/^[0-9a-f]{64}$/.test(input.artifactSha256)) throw new Error('WORKER_ARTIFACT_HASH_INVALID');
+    const bytes=Buffer.from(input.base64,'base64');
+    if(!bytes.length||bytes.length>64*1024||sha256(bytes)!==input.sha256) throw new Error('WORKER_ARTIFACT_CHUNK_INVALID');
+    const row=db.prepare('SELECT node_id FROM worker_task_queue WHERE run_id=?').get(input.runId) as any;
+    if(!row||row.node_id!==input.nodeId) throw new Error('WORKER_ARTIFACT_RUN_NOT_FOUND');
+    db.prepare('INSERT OR REPLACE INTO worker_artifact_chunks (run_id,chunk_index,total_chunks,sha256,bytes,created_at) VALUES (?,?,?,?,?,?)').run(input.runId,input.index,input.total,input.sha256,bytes,Date.now());
+    const count=Number((db.prepare('SELECT COUNT(*) AS n FROM worker_artifact_chunks WHERE run_id=?').get(input.runId) as any).n);
+    if(count!==input.total) return {complete:false,received:count,total:input.total};
+    const chunks=db.prepare('SELECT bytes FROM worker_artifact_chunks WHERE run_id=? ORDER BY chunk_index').all(input.runId) as any[];
+    const artifact=Buffer.concat(chunks.map((chunk)=>chunk.bytes));
+    if(artifact.length>64*1024*1024||sha256(artifact)!==input.artifactSha256) throw new Error('WORKER_ARTIFACT_ASSEMBLY_INVALID');
+    const result=db.prepare('SELECT receipt_json,receipt_sha256 FROM worker_execution_results WHERE run_id=?').get(input.runId) as any;
+    if(!result||sha256(result.receipt_json)!==result.receipt_sha256||JSON.parse(result.receipt_json).artifactSha256!==input.artifactSha256) throw new Error('WORKER_ARTIFACT_RESULT_MISMATCH');
+    db.prepare('INSERT OR REPLACE INTO worker_execution_artifacts (run_id,bytes,sha256,received_at) VALUES (?,?,?,?)').run(input.runId,artifact,input.artifactSha256,Date.now());
+    db.prepare('DELETE FROM worker_artifact_chunks WHERE run_id=?').run(input.runId);
+    return {complete:true,received:input.total,total:input.total};
   }
 
   recordProgress(runId: string, nodeId: string, stage: string, detail: unknown, fingerprint: string): void {
