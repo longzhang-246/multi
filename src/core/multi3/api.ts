@@ -55,6 +55,18 @@ export class Multi3Api {
         this.ctx.workerTasks.cancel(runId, req.actor.id);
         return { status: 200, body: { runId, dispatchStatus: 'CANCELLED' } };
       }
+      if (method === 'GET' && pathname === '/api/v3/execution-nodes') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const nodes = this.ctx.db.prepare('SELECT id,configuration_json,status,last_seen_at,created_at FROM execution_nodes ORDER BY created_at DESC').all() as any[];
+        return { status: 200, body: { nodes: nodes.map((row) => {
+          let configuration: any = {};
+          try { configuration = JSON.parse(row.configuration_json); } catch { configuration = {}; }
+          return { id: row.id, status: row.status, lastSeenAt: row.last_seen_at, createdAt: row.created_at,
+            endpoint: configuration.endpoint, certificateFingerprint: configuration.certificateFingerprint,
+            projectId: configuration.projectId, capabilities: configuration.capabilities || [],
+            workerPackageSha256: configuration.workerPackageSha256 };
+        }) } };
+      }
       if (method === 'POST' && pathname === '/api/v3/execution-nodes') {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         if (!req.body) return { status: 400, body: { error: 'NODE_CONFIGURATION_REQUIRED' } };

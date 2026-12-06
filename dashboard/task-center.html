@@ -15,6 +15,12 @@
   </section>
   <section class="ui-card" style="margin-top:16px"><h2>Run 执行记录</h2><p class="ui-sub">OrchestrationRun 的真实状态；队列、暂停和失败原因均不在前端伪造。</p><div id="runs" class="ui-table-wrap"></div></section>
   <section class="ui-card" style="margin-top:16px">
+    <div class="ui-row" style="margin-bottom:12px"><h2 style="margin:0">执行节点</h2><div class="ui-actions" style="margin-left:auto"><button class="ui-btn sm" id="refreshNodes" type="button">刷新节点</button></div></div>
+    <p class="ui-sub">节点状态、证书指纹和最近心跳来自控制端。授权必须使用 BOSS 已签发的 approvalId，不在前端伪造。</p>
+    <div id="executionNodes" class="ui-table-wrap"><div class="ui-loading">读取执行节点…</div></div>
+    <div id="nodeNotice" role="status"></div>
+  </section>
+  <section class="ui-card" style="margin-top:16px">
     <h2>执行节点派发</h2>
     <form id="workerDispatchForm" class="ui-actions">
       <label for="workerRunId">派发 Run ID</label>
@@ -23,6 +29,7 @@
       <button class="ui-btn danger" type="button" id="cancelWorkerDispatch" hidden>取消派发</button>
     </form>
     <div id="workerDispatchResult" role="status"></div>
+    <div id="workerArtifact"></div>
   </section>
 </main>
 <dialog class="ui-drawer" id="taskDrawer" aria-labelledby="taskDrawerTitle">
@@ -90,15 +97,60 @@
     try { state = await window.mdcApi('/api/state'); render(); }
     catch (error) { $('#tasks').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
   }
+  const nodesBox = $('#executionNodes');
+  const nodeNotice = $('#nodeNotice');
+  async function loadNodes() {
+    nodeNotice.innerHTML = '';
+    try {
+      const payload = await window.mdcApi('/api/v3/execution-nodes');
+      const nodes = payload.nodes || [];
+      nodesBox.innerHTML = nodes.length ? `<table class="ui-table"><thead><tr><th>节点</th><th>状态</th><th>能力</th><th>项目</th><th>最近心跳</th><th>证书指纹</th><th>操作</th></tr></thead><tbody>${nodes.map((node) => `<tr><td><b>${esc(node.id)}</b><div class="ui-mono">${esc(node.endpoint || '')}</div></td><td><span class="ui-badge ${tone(node.status)}">${esc(node.status || 'unknown')}</span></td><td>${esc((node.capabilities || []).join(', '))}</td><td class="ui-mono">${esc(node.projectId || '—')}</td><td>${esc(node.lastSeenAt ? time(node.lastSeenAt) : '从未')}</td><td class="ui-mono" title="${esc(node.certificateFingerprint || '')}">${esc(String(node.certificateFingerprint || '').slice(0, 23))}…</td><td>${node.status === 'APPROVED' ? `<button class="ui-btn sm danger" data-node-action="revoke" data-node-id="${esc(node.id)}">撤销</button>` : `<button class="ui-btn sm" data-node-action="approve" data-node-id="${esc(node.id)}">用审批 ID 授权</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有注册的执行节点。</div>';
+      nodesBox.querySelectorAll('[data-node-action]').forEach((button) => button.addEventListener('click', async () => {
+        const id = button.dataset.nodeId;
+        const action = button.dataset.nodeAction;
+        let body = {};
+        if (action === 'approve') {
+          const approvalId = prompt('输入 BOSS 已签发的 EXECUTION_NODE 审批 ID：');
+          if (!approvalId) return;
+          body = { approvalId };
+        } else if (!confirm('确认撤销节点 ' + id + '？撤销后该节点不能领取或回传任务。')) return;
+        button.disabled = true;
+        try {
+          await window.mdcApi('/api/v3/execution-nodes/' + encodeURIComponent(id) + '/' + action, { method: 'POST', body: JSON.stringify(body) });
+          await loadNodes();
+        } catch (error) {
+          nodeNotice.innerHTML = `<div class="ui-error">节点操作失败：${esc(error.message)}</div>`;
+        } finally { button.disabled = false; }
+      }));
+    } catch (error) {
+      nodesBox.innerHTML = '';
+      nodeNotice.innerHTML = `<div class="ui-error">读取节点失败：${esc(error.message)}</div>`;
+    }
+  }
+  $('#refreshNodes').addEventListener('click', loadNodes);
   const dispatchForm = $('#workerDispatchForm');
   const dispatchInput = $('#workerRunId');
   const dispatchResult = $('#workerDispatchResult');
   const cancelDispatch = $('#cancelWorkerDispatch');
+  const artifactBox = $('#workerArtifact');
   const queryDispatch = dispatchForm.querySelector('button[type="submit"]');
   let selectedDispatch = null;
+  let dispatchTimer = null;
   function clearDispatch() {
     selectedDispatch = null;
     cancelDispatch.hidden = true;
+    artifactBox.innerHTML = '';
+    if (dispatchTimer) { clearTimeout(dispatchTimer); dispatchTimer = null; }
+  }
+  async function loadArtifact(runId) {
+    try {
+      const artifact = await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(runId) + '/artifact');
+      const bytes = Uint8Array.from(atob(artifact.base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      artifactBox.innerHTML = `<p class="ui-sub">执行产物：${esc(artifact.sha256)}（${esc(artifact.size)} 字节）</p><a class="ui-btn sm" download="worker-${esc(runId)}.bin" href="${url}">下载产物</a>`;
+    } catch (error) {
+      artifactBox.innerHTML = `<div class="ui-error">产物不可读取：${esc(error.message)}</div>`;
+    }
   }
   function showDispatch(row) {
     const labels = { QUEUED: '排队中', DISPATCHED: '已派发', CANCELLED: '派发已取消' };
@@ -109,6 +161,17 @@
     dispatchResult.textContent = summary.join(' · ');
     selectedDispatch = row;
     cancelDispatch.hidden = row.startIssued || !['QUEUED', 'DISPATCHED'].includes(row.dispatchStatus);
+    if (row.result && row.result.artifactSha256) void loadArtifact(row.runId);
+    else artifactBox.innerHTML = '';
+    if (dispatchTimer) clearTimeout(dispatchTimer);
+    if (row.runId && !row.result && row.dispatchStatus !== 'CANCELLED') {
+      dispatchTimer = setTimeout(() => { void refreshDispatch(row.runId); }, 3000);
+    }
+  }
+  async function refreshDispatch(runId) {
+    if (!selectedDispatch || selectedDispatch.runId !== runId || dispatchInput.disabled) return;
+    try { showDispatch(await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(runId))); }
+    catch { dispatchTimer = setTimeout(() => { void refreshDispatch(runId); }, 5000); }
   }
   function setDispatchBusy(busy) {
     dispatchInput.disabled = busy;
@@ -156,7 +219,8 @@
       setDispatchBusy(false);
     }
   });
-  $('#refresh').addEventListener('click', load); load();
+  $('#refresh').addEventListener('click', () => { load(); loadNodes(); }); load(); loadNodes();
+  setInterval(loadNodes, 10000);
 })();
 </script>
 <script src="/task-drawer.js"></script>
