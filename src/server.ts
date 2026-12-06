@@ -29,6 +29,7 @@ import { redactSecrets } from './core/security';
 import { recover } from './core/recovery';
 import { AuthService, extractToken } from './core/auth';
 import { createMulti3Context } from './core/multi3/bootstrap';
+import { AutoRecoveryService } from './core/multi3/auto-recovery';
 import { taskResponders } from './core/multi3/chat-policy';
 import { createWorkerControlServer, WorkerControlTls } from './core/multi3/worker-control-server';
 import { assertLegacyExternalExecution, HOST_EXECUTION_DENIED } from './core/external-execution-policy';
@@ -318,6 +319,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   try { multi3.workerTasks.recoverStale(); } catch { /* startup recovery must not block the server */ }
   const dispatchRecoveryTimer = setInterval(() => { try { multi3.workerTasks.recoverStale(); } catch { /* next tick retries */ } }, 60_000);
   dispatchRecoveryTimer.unref();
+  const autoRecovery = new AutoRecoveryService(multi3.db, multi3.audit, multi3.scheduler);
+  autoRecovery.start(5000);
   const multi3Api = new Multi3Api(multi3);
   const pluginRoutes = new PluginRoutes(multi3);
   const store = new StateStore(dataDir, { writerLease: true });
@@ -4469,6 +4472,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         workerControl.closeAllConnections();
         await new Promise<void>((resolve, reject) => workerControl!.close(error => error ? reject(error) : resolve()));
       }
+      autoRecovery.stop();
       clearInterval(dispatchRecoveryTimer);
       clearInterval(previewHistoryTimer);
       for (const stream of eventStreams) stream.end();
