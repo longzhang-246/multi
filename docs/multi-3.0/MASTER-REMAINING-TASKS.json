@@ -161,7 +161,7 @@
       "id": "M3-14",
       "section": "14",
       "title": "大脑跨模型稳定性与三关口",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [],
       "acceptance": [
         "更换 GPT/DeepSeek/Qwen/豆包后核心机制不变",

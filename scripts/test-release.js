@@ -33,6 +33,7 @@ const selected = [
   'job-templates.test.js',
   'execution-boundary-policy.test.js',
   'chat-policy.test.js',
+  'brain-model-independence.test.js',
   'worker-job-dispatch-e2e.test.js',
   'worker-job-build-e2e.test.js',
   'worker-job-test-run-e2e.test.js',
