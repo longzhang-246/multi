@@ -31,3 +31,11 @@ HEAD：2c96b97 + 本测试
 - 旧 AutoRunner/Codex Chat/WorkBuddy/Terminal 仍是拒绝，不是迁移后的隔离执行。
 
 结论：09 的“入口清单/防漏登记”完成基础，**统一执行能力未完成**。
+
+## 独立检查
+
+```text
+npm run check:execution
+```
+
+只跑入口登记 + 行为边界，不依赖完整发布门。CI 可直接调用。
