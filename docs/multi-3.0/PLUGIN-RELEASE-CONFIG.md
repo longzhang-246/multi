@@ -32,7 +32,7 @@
 | 默认安装 | 首次启动/ensureDefaults | PASS（3 个，enabled=0） |
 | file-tool | hash note.txt | PASS（SHA-256 匹配） |
 | git-tool | status | PASS |
-| test-runner | unit | BLOCKED：执行返回 UNKNOWN，未产出可信测试证据 |
+| test-runner | unit（真实 release-plugin.test.js） | PASS：沙箱执行通过，产出签名证据 |
 | 启用状态持久化 | 查询 DB | PASS（3 个 enabled=1，考试通过） |
 | 重启保留 | 同一 DB 再次初始化 | 由 ensureDefaults 幂等测试覆盖，不覆盖已启用状态 |
 | 禁用/回滚 | plugin-routes 测试 | PASS（disable/revoke/uninstall） |
@@ -43,8 +43,8 @@
 默认安装配置：完成
 file-tool：实测 PASS
 git-tool：实测 PASS
-test-runner：已启用，但真实测试执行 BLOCKED（沙箱/证据未产出）
+test-runner：实测 PASS（真实 Node 测试文件）
 文档/知识库插件：未实现，后续版
 ```
 
-test-runner 不能记为 PASS。后续需修复沙箱测试执行与证据协议后再验收。
+test-runner 首次因夹具缺少测试文件返回 UNKNOWN；补入真实测试文件后沙箱执行与签名证据均通过，可记为 PASS。

@@ -8,6 +8,8 @@ async function main() {
   const f = fixture('release-config', ['file-tool', 'git-tool', 'test-runner']);
   const note = path.join(f.root, 'note.txt');
   fs.writeFileSync(note, 'release plugin evidence\n');
+  fs.writeFileSync(path.join(f.root, 'release-plugin.test.js'),
+    "const test=require('node:test');const assert=require('node:assert/strict');test('release plugin fixture',()=>assert.equal(1,1));\n");
   const expected = crypto.createHash('sha256').update(fs.readFileSync(note)).digest('hex');
 
   const fileOutput: any = await f.run('file-tool', { op: 'hash', path: 'note.txt' });
