@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { WorkerControlClient, WorkerControlError } from './control-client';
 import { receiveApprovedWorkerTask } from './task-receiver';
 import { NodeProcessLock } from './process-lock';
+import { runApprovedCodexFixture } from './codex-fixture-runner';
 
 interface NodeAgentConfiguration {
   nodeId: string;
@@ -14,6 +15,7 @@ interface NodeAgentConfiguration {
   privateKeyFile: string;
   caFile: string;
   receiveTasks?: boolean;
+  runCodexFixture?: boolean;
 }
 
 export async function runNodeAgent(configurationFile: string, signal: AbortSignal): Promise<void> {
@@ -22,6 +24,11 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
   const configuration = JSON.parse(fs.readFileSync(configPath,'utf8')) as NodeAgentConfiguration;
   if (!configuration || typeof configuration.nodeId !== 'string' ||
       !/^[a-zA-Z0-9._-]{1,80}$/.test(configuration.nodeId)) throw new Error('NODE_ID_INVALID');
+  const runCodexFixture=configuration.runCodexFixture===true;
+  if (runCodexFixture && configuration.receiveTasks!==true) throw new Error('NODE_FIXTURE_REQUIRES_TASK_POLLING');
+  const supportedOperations=['heartbeat'];
+  if (configuration.receiveTasks===true) supportedOperations.push('receive-approved-copy');
+  if (runCodexFixture) supportedOperations.push('run-approved-codex-fixture');
   function certificate(file: string): string {
     if (typeof file !== 'string' || !file) throw new Error('NODE_CERTIFICATE_FILE_REQUIRED');
     const target = path.resolve(path.dirname(configPath),file);
@@ -44,7 +51,7 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
   const log = (state: string, detail?: string) => {
     const entry = {at:new Date().toISOString(),session,nodeId:configuration.nodeId,pid:process.pid,
       processStartFileTime:lock.startFileTime,state,detail,
-      supportedOperations:configuration.receiveTasks===true ? ['heartbeat','receive-approved-copy'] : ['heartbeat'],taskExecutionEnabled:false};
+      supportedOperations,taskExecutionEnabled:runCodexFixture};
     fs.appendFileSync(logPath,JSON.stringify(entry)+'\n');
     console.log(JSON.stringify(entry));
   };
@@ -61,9 +68,14 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
           if (offer) {
             const taskRoot=path.join(root,'tasks');fs.mkdirSync(taskRoot,{recursive:true});
             try {
-              const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
-              await client.acknowledgeSnapshot(offer,signal);
-              log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
+              if (runCodexFixture && offer.grant.operation==='execute') {
+                await runApprovedCodexFixture(client,offer,taskRoot,path.join(path.dirname(configPath),'native'),signal);
+                log('TASK_FIXTURE_RESULT_RECEIVED',offer.grant.runId);
+              } else {
+                const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
+                await client.acknowledgeSnapshot(offer,signal);
+                log(received.reused?'TASK_COPY_RECHECKED':'TASK_COPY_RECEIVED',offer.grant.runId);
+              }
             } catch (error) {
               if (!(error instanceof WorkerControlError) || error.status !== 403 ||
                   error.message !== 'WORKER_TRANSFER_NOT_AUTHORIZED') throw error;

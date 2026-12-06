@@ -43,7 +43,8 @@ async function main() {
   }
   if(mode.inspect && !seen.has('native/worker-inspection.exe'))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   const configuration=JSON.parse(fs.readFileSync(path.join(__dirname,'node-configuration.json'),'utf8'));
-  if(configuration?.nodeId!==manifest.nodeId || (configuration.receiveTasks===true)!==(mode.receiveTasks===true)) {
+  if(configuration?.nodeId!==manifest.nodeId || configuration.runCodexFixture===true ||
+     (configuration.receiveTasks===true)!==(mode.receiveTasks===true)) {
     throw new Error('PACKAGE_CONFIGURATION_SCOPE_MISMATCH');
   }
   const root=path.join(process.env.LOCALAPPDATA,'MultiWorker-Deployments',manifest.nodeId);

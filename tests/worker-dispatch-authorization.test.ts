@@ -191,9 +191,11 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
         uploadArtifact:async()=>{throw new Error('fixture artifact connection lost');},
       } as unknown as WorkerControlClient),/artifact connection lost/);
       assert.equal(restarted.phase,'FINISHED');
+      assert.deepEqual(await client.claim(grant.nodeId),offer,'pending artifact must remain recoverable');
       const finalAttempt=new NodeTaskJournal(tasksRoot,offer);
       const receipt=await finalAttempt.returnFinished(client);
       assert.equal(finalAttempt.phase,'RETURNED');
+      assert.equal(await client.claim(grant.nodeId),null,'confirmed delivery must leave the claim queue');
       assert.deepEqual(ctx.workerTasks.status(grant.runId).result,{
         exitCode:0,artifactSha256:result.artifactSha256,receiptSha256:receipt,
       });

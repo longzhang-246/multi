@@ -106,6 +106,13 @@ export class WorkerTaskQueue {
           SELECT 1 FROM worker_snapshot_receipts receipt
           WHERE receipt.run_id=worker_task_queue.run_id AND json_extract(worker_task_queue.grant_json,'$.operation')='receive-only'
         )
+        AND NOT EXISTS (
+          SELECT 1 FROM worker_execution_results result WHERE result.run_id=worker_task_queue.run_id
+          AND (json_type(result.receipt_json,'$.artifactSha256')='null' OR EXISTS (
+            SELECT 1 FROM worker_execution_artifacts artifact
+            WHERE artifact.run_id=result.run_id AND artifact.sha256=json_extract(result.receipt_json,'$.artifactSha256')
+          ))
+        )
         ORDER BY CASE status WHEN 'DISPATCHED' THEN 0 ELSE 1 END,created_at,run_id LIMIT 1`).get(nodeId);
       if (!row) return null;
       const grant = JSON.parse(row.grant_json) as AuthorizedExecution;

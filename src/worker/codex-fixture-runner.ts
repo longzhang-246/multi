@@ -1,0 +1,82 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import type { WorkerTaskOffer } from '../core/multi3/worker-task-queue';
+import { canonicalJson, sha256 } from '../core/multi3/json-hash';
+import { filesUnder, safePath } from '../core/multi3/plugin-resources';
+import type { WorkerControlClient } from './control-client';
+import { receiveApprovedWorkerTask } from './task-receiver';
+import { NodeTaskJournal } from './task-journal';
+
+const executeFile=promisify(execFile);
+const fixturePaths=['events.cjs','events.test.cjs'];
+const prompt='Fix the streaming NDJSON decoder in events.cjs so JSON records and UTF-8 characters spanning chunks are preserved. Edit only events.cjs. Leave tests and all other files unchanged.';
+const proxy='http://192.168.247.1:9447';
+
+export function assertCodexFixtureOffer(offer: WorkerTaskOffer): void {
+  const {grant}=offer;
+  if (offer.grantHash!==sha256(canonicalJson(grant)) || grant.operation!=='execute' ||
+      grant.executable!=='multi.codex.ndjson-fixture' || grant.args.length!==0 || grant.network!=='approved-only' ||
+      !Number.isInteger(grant.timeoutMs) || grant.timeoutMs<1000 || grant.timeoutMs>180000 ||
+      canonicalJson(grant.allowedPaths)!==canonicalJson(['events.cjs'])) {
+    throw new Error('WORKER_CODEX_FIXTURE_SCOPE_DENIED');
+  }
+}
+
+/** Opt-in VM fixture. No dispatch caller is enabled by this module. */
+export async function runApprovedCodexFixture(
+  client: WorkerControlClient, offer: WorkerTaskOffer, taskRoot: string, nativeRoot: string, signal?: AbortSignal,
+): Promise<string> {
+  assertCodexFixtureOffer(offer);
+  if (process.platform!=='win32' || process.env.USERNAME?.toLowerCase()!=='multiworkerdev' || !process.env.LOCALAPPDATA) {
+    throw new Error('WORKER_CODEX_STANDARD_GUEST_REQUIRED');
+  }
+  const inspector=safePath(nativeRoot,'worker-inspection.exe');
+  const launcher=safePath(nativeRoot,'auto-runner-launcher.exe');
+  const wrapper=safePath(process.env.LOCALAPPDATA,'MultiWorker-Tools/Codex-0.174.0/wrapper/bin/codex.js');
+  const {stdout}=await executeFile(inspector,['--require-execution-identity'],{
+    windowsHide:true,timeout:10000,maxBuffer:65536,signal,
+  });
+  if (JSON.parse(stdout)?.executionIdentity?.standardGuestIdentityEligible!==true) {
+    throw new Error('WORKER_CODEX_STANDARD_GUEST_REQUIRED');
+  }
+
+  const existing=new NodeTaskJournal(taskRoot,offer);
+  if (existing.phase==='FINISHED') return existing.returnFinished(client,signal);
+  const {directory,journal}=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
+  if (canonicalJson(filesUnder(directory,'',[],true))!==canonicalJson(fixturePaths)) {
+    throw new Error('WORKER_CODEX_FIXTURE_FILES_INVALID');
+  }
+  const implementation=safePath(directory,fixturePaths[0]);
+  const testFile=safePath(directory,fixturePaths[1]);
+  const initialHash=sha256(fs.readFileSync(implementation));
+  const testHash=sha256(fs.readFileSync(testFile));
+  if (initialHash!=='bebb31458643c6688549855d845661ee6eb607728ea890c0b42ab1f9de5161c6' || testHash!=='39d27ec520eb330972f754e4430b593ac78d271ceb623b9c9e3b351c58a2f99d') {
+    throw new Error('WORKER_CODEX_FIXTURE_CONTENT_INVALID');
+  }
+  const {jobObjectId}=await journal.requestStart(client,signal);
+  const deadline=AbortSignal.timeout(offer.grant.timeoutMs);
+  const executionSignal=signal?AbortSignal.any([signal,deadline]):deadline;
+  const env={...process.env,HTTP_PROXY:proxy,HTTPS_PROXY:proxy,ALL_PROXY:'',
+    NO_PROXY:'127.0.0.1,localhost',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'NUL',GIT_TERMINAL_PROMPT:'0'};
+  await executeFile(launcher,['--owner',String(process.pid),'--job',jobObjectId,process.execPath,wrapper,
+    'exec','-c','approvals_reviewer="auto_review"','--sandbox','workspace-write','--skip-git-repo-check','--cd',directory,prompt],{
+    cwd:directory,env,windowsHide:true,timeout:offer.grant.timeoutMs,maxBuffer:512*1024,signal:executionSignal,
+  });
+  if (canonicalJson(filesUnder(directory,'',[],true))!==canonicalJson(fixturePaths) ||
+      sha256(fs.readFileSync(safePath(directory,fixturePaths[1])))!==testHash) {
+    throw new Error('WORKER_CODEX_FIXTURE_UNAPPROVED_CHANGE');
+  }
+  const changed=fs.readFileSync(safePath(directory,fixturePaths[0]));
+  if (!changed.length || changed.length>16384 || sha256(changed)===initialHash) {
+    throw new Error('WORKER_CODEX_FIXTURE_OUTPUT_INVALID');
+  }
+  const testJob='Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-','');
+  await executeFile(launcher,['--owner',String(process.pid),'--job',testJob,process.execPath,'--test','events.test.cjs'],{
+    cwd:directory,windowsHide:true,timeout:10000,maxBuffer:65536,signal:executionSignal,
+  });
+  journal.recordFinished(0,changed);
+  return journal.returnFinished(client,signal);
+}

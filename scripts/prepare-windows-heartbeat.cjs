@@ -42,6 +42,7 @@ function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false
   }
   const files = [
     ['dist/src/worker/node-agent.js','app/worker/node-agent.js'],
+    ['dist/src/worker/codex-fixture-runner.js','app/worker/codex-fixture-runner.js'],
     ['dist/src/worker/process-lock.js','app/worker/process-lock.js'],
     ['dist/src/worker/observed-agent.js','app/worker/observed-agent.js'],
     ['dist/src/worker/exit-evidence.js','app/worker/exit-evidence.js'],
