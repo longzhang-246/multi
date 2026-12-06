@@ -84,10 +84,12 @@ export class ProjectService {
       const counts = new Map(evidence.map((row) => [row.taskId, Number(row.n)]));
       roadmap.nodes = roadmap.nodes.map((node: any) => ({ ...node, evidenceCount: counts.get(node.id) || 0 }));
     }
+    const evidenceGate = roadmap.nodes.filter((node: any) => node.status === 'COMPLETED' && Number(node.evidenceCount || 0) === 0);
     const pendingApprovals = Number((this.db.prepare('SELECT COUNT(*) AS n FROM boss_approvals WHERE consumed_at IS NULL').get() as any).n);
     const requirement = this.db.prepare('SELECT original_text AS goal FROM requirements WHERE project_id=? ORDER BY created_at DESC LIMIT 1').get(projectId) as any;
     return {
       project: { id: project.id, name: project.name, description: project.description || '', goal: requirement?.goal || project.description || '', status: project.status || 'ACTIVE', rootPath: project.root_path },
+      evidenceGate: { completedWithoutEvidence: evidenceGate.length, tasks: evidenceGate.map((node: any) => node.id) },
       plan, progress, roadmap,
       agents: new AgentPanelService(this.db).snapshot(),
       pendingApprovals,
