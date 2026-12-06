@@ -140,6 +140,10 @@ async function main() {
   assert.match(fs.readFileSync(path.join(root,'math.js'),'utf8'),/multiply/);
   modes.rollback(projectId);
   assert.equal(sha256(fs.readFileSync(path.join(root,'math.js'))),sha256(buggy));
+  fs.writeFileSync(path.join(worktree,'interrupted.tmp'),'partial');
+  modes.recoverWorktree(projectId);
+  assert.equal(fs.existsSync(path.join(worktree,'interrupted.tmp')),false);
+  assert.equal(fs.readFileSync(path.join(worktree,'math.js'),'utf8'),buggy);
   console.log(JSON.stringify({ok:true,worktree,originalUnchanged:true,originalHash:sha256(buggy),before:before.output,after:after.output,diff},null,2));
   db.close();
 }

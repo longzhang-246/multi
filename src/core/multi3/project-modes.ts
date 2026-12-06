@@ -209,6 +209,17 @@ export class ProjectModeService {
     return { applied: paths };
   }
 
+  recoverWorktree(projectId: string): { recovered: boolean } {
+    const project = this.db.prepare('SELECT root_path FROM projects WHERE id=?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const root = fs.realpathSync(project.root_path);
+    const worktree = this.executionRoot(projectId);
+    if (path.resolve(worktree) === path.resolve(root)) throw new Error('PROJECT_WORKTREE_IS_ROOT');
+    fs.rmSync(worktree, { recursive: true, force: true });
+    fs.cpSync(root, worktree, { recursive: true, force: true });
+    return { recovered: true };
+  }
+
   rollback(projectId: string): { restored: string[] } {
     const current = this.get(projectId) as any;
     const backupPath = current.baseline?.backupPath;
