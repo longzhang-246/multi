@@ -171,6 +171,10 @@
       if (/^\s*[\[{]/.test(text)) preview = '<pre class="ui-mono" style="max-height:260px;overflow:auto;white-space:pre-wrap">' + esc(text) + '</pre>';
       else if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) preview = '<img alt="产物预览" style="max-width:100%;max-height:260px" src="' + url + '">';
       else if (bytes[0] === 0xff && bytes[1] === 0xd8) preview = '<img alt="产物预览" style="max-width:100%;max-height:260px" src="' + url + '">';
+      else if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) preview = '<video controls style="max-width:100%;max-height:260px" src="' + url + '"></video>';
+      else if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) preview = '<video controls style="max-width:100%;max-height:260px" src="' + url + '"></video>';
+      else if ((bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) || (bytes[0] === 0xff && bytes[1] === 0xfb)) preview = '<audio controls style="width:100%" src="' + url + '"></audio>';
+      else if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) preview = '<audio controls style="width:100%" src="' + url + '"></audio>';
       artifactBox.innerHTML = '<p class="ui-sub">执行产物：' + esc(artifact.sha256) + '（' + esc(artifact.size) + ' 字节）</p>' + preview + '<a class="ui-btn sm" download="worker-' + esc(runId) + '.bin" href="' + url + '">下载产物</a>';
     } catch (error) {
       artifactBox.innerHTML = '<div class="ui-error">产物不可读取：' + esc(error.message) + '</div>';
