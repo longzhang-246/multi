@@ -2155,6 +2155,15 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
         });
         if (body.respond !== true || senderAgentId) return writeJson(res, 201, { message });
         const allAgents = settingsCenter.listAgents();
+        const taskId = body.taskId ? String(body.taskId) : '';
+        const task = taskId ? multi3.db.prepare('SELECT owner_agent_id AS ownerAgentId FROM plan_tasks WHERE id=?').get(taskId) as any : null;
+        if (taskId && !task) return writeJson(res, 404, { error: 'TASK_NOT_FOUND' });
+        const taskLeadId = project.leadAgentId || team.members.find((member) => member.isLead)?.agentId;
+        const assignedReviewer = taskId
+          ? (multi3.db.prepare('SELECT reviewer_agent_id AS reviewerAgentId FROM reviewer_assignments WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(taskId) as any)?.reviewerAgentId
+          : undefined;
+        const taskResponders = new Set([taskLeadId, task?.ownerAgentId, assignedReviewer].filter(Boolean) as string[]);
+        if (taskId && !taskResponders.size) return writeJson(res, 409, { error: 'TASK_RESPONDER_NOT_ASSIGNED', message });
         const mentioned = team.members
           .filter((member) => member.enabled)
           .map((member) => allAgents.find((agent) => agent.id === member.agentId))
@@ -2164,6 +2173,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
             return message.content.includes('@' + agent.name) || (Boolean(short) && message.content.includes('@' + short));
           })
           .sort((a, b) => b.name.length - a.name.length)[0];
+        if (taskId && mentioned && !taskResponders.has(mentioned.id)) return writeJson(res, 403, { error: 'TASK_RESPONDER_NOT_ASSIGNED', message });
         const allRequested = /@(?:所有人|全体成员|全体|everyone|all)/i.test(message.content) || body.broadcast === true;
         if (allRequested) {
           const results: Array<{ agentId: string; agentName: string; role: string; content?: string; error?: string }> = [];
