@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { WorkerTaskOffer } from '../core/multi3/worker-task-queue';
 import { canonicalJson, sha256 } from '../core/multi3/json-hash';
@@ -10,7 +10,21 @@ import type { WorkerControlClient } from './control-client';
 import { receiveApprovedWorkerTask } from './task-receiver';
 import { NodeTaskJournal } from './task-journal';
 
-const executeFile=promisify(execFile);
+export function executeFile(file: string, args: string[], options: {cwd?:string;env?:NodeJS.ProcessEnv;timeout?:number;maxBuffer?:number;signal?:AbortSignal;windowsHide?:boolean;shell?:boolean} = {}): Promise<{stdout:string;stderr:string}> {
+  return new Promise((resolve,reject)=>{
+    const child=spawn(file,args,{cwd:options.cwd,env:options.env,windowsHide:options.windowsHide!==false,shell:options.shell===true,stdio:['ignore','pipe','pipe'],signal:options.signal});
+    let stdout='',stderr='',settled=false;const max=options.maxBuffer??65536;
+    const fail=(error:any)=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);};
+    const finish=(code:number|null,signal:NodeJS.Signals|null)=>{if(settled)return;settled=true;clearTimeout(timer);
+      if(code===0)return resolve({stdout,stderr});
+      reject(Object.assign(new Error('COMMAND_FAILED'),{code:code===null?1:code,stdout,stderr,signal}));};
+    const timer=setTimeout(()=>{try{child.kill();}catch{}fail(Object.assign(new Error('COMMAND_TIMEOUT'),{code:124,stdout,stderr,killed:true}));},Math.max(1,options.timeout??600000));
+    child.stdout?.on('data',chunk=>{if(stdout.length<max)stdout+=String(chunk).slice(0,Math.max(0,max-stdout.length));});
+    child.stderr?.on('data',chunk=>{if(stderr.length<max)stderr+=String(chunk).slice(0,Math.max(0,max-stderr.length));});
+    child.once('error',error=>fail(error));
+    child.once('close',(code,signal)=>finish(code,signal));
+  });
+}
 const fixturePaths=['events.cjs','events.test.cjs'];
 const prompt='Fix the streaming NDJSON decoder in events.cjs so JSON records and UTF-8 characters spanning chunks are preserved. Edit only events.cjs. Leave tests and all other files unchanged.';
 const proxy='http://192.168.247.1:9447';
@@ -55,7 +69,7 @@ export async function runApprovedCodexFixture(
   const existing=new NodeTaskJournal(taskRoot,offer);
   if (existing.phase==='FINISHED') return existing.returnFinished(client,signal);
   const {directory,journal}=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
-  if (canonicalJson(filesUnder(directory,'',[],true))!==canonicalJson(fixturePaths)) {
+  if (canonicalJson(filesUnder(directory,'',[],true).filter(file=>!file.startsWith('.git/')))!==canonicalJson(fixturePaths)) {
     throw new Error('WORKER_CODEX_FIXTURE_FILES_INVALID');
   }
   const implementation=safePath(directory,fixturePaths[0]);
@@ -66,6 +80,11 @@ export async function runApprovedCodexFixture(
       sha256(fs.readFileSync(testFile,'utf8').replace(/\r\n/g,'\n'))!=='c6b2916ec3c5f3c71e4bd4d8cf2f1b4027bd3fe8cacbcc37f28ac6e4f7b6512e') {
     throw new Error('WORKER_CODEX_FIXTURE_CONTENT_INVALID');
   }
+  const git=process.env.ProgramFiles + '\\Git\\cmd\\git.exe';
+  const gitEnv={...process.env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'NUL',GIT_TERMINAL_PROMPT:'0'};
+  execFileSync(git,['init','--template=','--initial-branch=copy-fixture'],{cwd:directory,env:gitEnv,windowsHide:true,shell:false});
+  execFileSync(git,['add','--',fixturePaths[0],fixturePaths[1]],{cwd:directory,env:gitEnv,windowsHide:true,shell:false});
+  execFileSync(git,['-c','user.name=Multi3 Fixture','-c','user.email=fixture@localhost','-c','commit.gpgSign=false','commit','-qm','baseline'],{cwd:directory,env:gitEnv,windowsHide:true,shell:false});
   const {jobObjectId}=await journal.requestStart(client,signal);
   const deadline=AbortSignal.timeout(offer.grant.timeoutMs);
   const executionSignal=signal?AbortSignal.any([signal,deadline]):deadline;
@@ -73,10 +92,10 @@ export async function runApprovedCodexFixture(
     NO_PROXY:'127.0.0.1,localhost',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'NUL',GIT_TERMINAL_PROMPT:'0'};
   try {
     await executeFile(launcher,['--owner',String(process.pid),'--job',jobObjectId,process.execPath,wrapper,
-      'exec','-c','approvals_reviewer="auto_review"','-c','approval_policy="on-request"','--sandbox','workspace-write','--skip-git-repo-check','--cd',directory,prompt],{
+      'exec','-c','approvals_reviewer="auto_review"','-c','approval_policy="on-request"','--sandbox','workspace-write','--cd',directory,prompt],{
       cwd:directory,env,windowsHide:true,timeout:offer.grant.timeoutMs,maxBuffer:512*1024,signal:executionSignal,
     });
-    if (canonicalJson(filesUnder(directory,'',[],true))!==canonicalJson(fixturePaths) ||
+    if (canonicalJson(filesUnder(directory,'',[],true).filter(file=>!file.startsWith('.git/')))!==canonicalJson(fixturePaths) ||
         sha256(fs.readFileSync(safePath(directory,fixturePaths[1])))!==testHash) {
       throw new Error('WORKER_CODEX_FIXTURE_UNAPPROVED_CHANGE');
     }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { codexFailureArtifact } from '../src/worker/codex-fixture-runner';
+import { codexFailureArtifact, executeFile } from '../src/worker/codex-fixture-runner';
 
 test('Codex failure artifact is bounded and preserves exit/output diagnostics', () => {
   const artifact = codexFailureArtifact({
@@ -27,4 +27,10 @@ test('Codex failure artifact defaults to exit code 1 and never reports success',
   assert.equal(payload.signal, null);
   assert.equal(payload.killed, false);
   assert.match(payload.message, /spawn failed/);
+});
+
+test('Codex child stdin is closed, so a stdin-reading process cannot hang', async () => {
+  const started = Date.now();
+  await executeFile(process.execPath, ['-e', 'process.stdin.resume()'], { timeout: 2000 });
+  assert.ok(Date.now() - started < 1500);
 });
