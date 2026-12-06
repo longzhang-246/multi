@@ -96,12 +96,13 @@
       "id": "M3-09",
       "section": "09",
       "title": "受控工具行为级证明与 CI 防绕过",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [],
       "acceptance": [
         "每个 CONTROLLED_TOOL 有命令白名单、超时、输出上限、路径约束测试",
         "CI 阻止新增未登记 child_process 入口",
-        "不存在第四种未分类执行路径"
+        "不存在第四种未分类执行路径",
+        "全部受控入口已有直接行为测试"
       ]
     },
     {
