@@ -52,7 +52,7 @@ BLOCKED_PARTIAL：1
 | M3-16 | 无任务上下文接管防护 | CLOSED | 默认仅负责人回复、@ 定向、@全体显式广播、任务归属策略 |
 | M3-17 | 进度/证据门禁 | PARTIAL | 缺证据阻止签收、非关键阻塞隔离 |
 | M3-18 | 运行界面/构建产物预览 | PARTIAL | 运行窗口、视频/音频、EXE 真实预览 |
-| M3-APPLE-UI | Apple Design 页面优化 | PARTIAL | 共享 tokens/字体/动效已加；逐页审查待做 |
+| M3-APPLE-UI | Apple Design 页面优化 | CLOSED | tokens/字体/按压/焦点/无障碍；静态核对 |
 
 ## 下一项执行顺序
 

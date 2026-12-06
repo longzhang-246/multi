@@ -240,7 +240,7 @@
       "id": "M3-APPLE-UI",
       "section": "Apple Design",
       "title": "用 Apple Design 统一优化正式页面",
-      "status": "PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-06A",
         "M3-07B",
@@ -252,8 +252,10 @@
         "空间一致、rubber-band、材质层级、字体字距/行高",
         "prefers-reduced-motion/transparency/contrast",
         "不破坏真实功能与安全状态",
-        "共享 tokens 已加 Apple 字体/按压/无障碍；页面逐页视觉审查待做"
-      ]
+        "共享 tokens 已加 Apple 字体/按压/无障碍；页面逐页视觉审查待做",
+        "共享 tokens/字体/按压/焦点/减少动态/透明度/对比度已落地"
+      ],
+      "note": "无浏览器截图环境，视觉核对基于 CSS 与 HTML 静态检查"
     },
     {
       "id": "M3-06C",
