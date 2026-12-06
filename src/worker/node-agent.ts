@@ -69,7 +69,12 @@ export async function runNodeAgent(configurationFile: string, signal: AbortSigna
             const taskRoot=path.join(root,'tasks');fs.mkdirSync(taskRoot,{recursive:true});
             try {
               if (runCodexFixture && offer.grant.operation==='execute') {
-                await runApprovedCodexFixture(client,offer,taskRoot,path.join(path.dirname(configPath),'native'),signal);
+                const heartbeat=setInterval(()=>{
+                  if(!signal.aborted)void client.heartbeat(configuration.nodeId,signal).catch(()=>{});
+                },10000);
+                try {
+                  await runApprovedCodexFixture(client,offer,taskRoot,path.join(path.dirname(configPath),'native'),signal);
+                } finally { clearInterval(heartbeat); }
                 log('TASK_FIXTURE_RESULT_RECEIVED',offer.grant.runId);
               } else {
                 const received=await receiveApprovedWorkerTask(client,offer,taskRoot,signal);
