@@ -899,7 +899,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           type: principal.role === 'admin' ? 'BOSS' : principal.role === 'session' ? 'AI' : 'SYSTEM',
           id: principal.id,
           role: principal.role === 'admin' ? 'BOSS' : principal.role === 'session' ? 'AGENT' : 'DASHBOARD',
-        } : { type: 'SYSTEM', id: 'anonymous', role: 'DASHBOARD' };
+        } : { type: 'BOSS', id: 'local-dashboard', role: 'BOSS' };
         const response = multi3Api.handle({ method: req.method || 'GET', pathname, body, actor: actor as any });
         if (req.method === 'PATCH' && pathname === '/api/v3/settings' && response.status === 200) {
           const percent = Number((response.body as any)?.settings?.contextThreshold) * 100;
