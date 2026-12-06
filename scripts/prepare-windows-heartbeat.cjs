@@ -6,10 +6,10 @@ const crypto = require('node:crypto');
 const net = require('node:net');
 const {execFileSync} = require('node:child_process');
 
-function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false) {
+function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false, codexFixture=false) {
   if (process.platform !== 'win32' || net.isIP(host) !== 4) throw new Error('WINDOWS_IPV4_REQUIRED');
   if(!Number.isInteger(port)||port<1024||port>65535)throw new Error('DEPLOYMENT_PORT_INVALID');
-  if(copyOnly&&inspectOnly)throw new Error('DEPLOYMENT_SCOPE_CONFLICT');
+  if([copyOnly,inspectOnly,codexFixture].filter(Boolean).length>1)throw new Error('DEPLOYMENT_SCOPE_CONFLICT');
   const root = path.resolve(destination);
   if (fs.existsSync(root)) throw new Error('DEPLOYMENT_DESTINATION_EXISTS');
   const source = path.resolve(__dirname,'..');
@@ -70,14 +70,15 @@ function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false
   const configuration={nodeId,controllerUrl:'https://'+host+':'+port,
     controllerFingerprint:new crypto.X509Certificate(controllerCert).fingerprint256,
     certificateFile:'node.pem',privateKeyFile:'node.key',caFile:'ca.pem'};
-  if(copyOnly)configuration.receiveTasks=true;
+  if(copyOnly||codexFixture)configuration.receiveTasks=true;
+  if(codexFixture)configuration.runCodexFixture=true;
   fs.writeFileSync(path.join(media,'node-configuration.json'),JSON.stringify(configuration,null,2),{flag:'wx'});
   fs.writeFileSync(path.join(media,'Start-Worker-Node.cmd'),[
     '@echo off','"%ProgramFiles%\\nodejs\\node.exe" "%~dp0install-windows-heartbeat.cjs"',
     'echo Node exit code: %ERRORLEVEL%','pause','',
   ].join('\r\n'),{flag:'wx'});
   const head=execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8',windowsHide:true}).trim();
-  const scope=inspectOnly?'ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':
+  const scope=codexFixture?'CODEX_NDJSON_FIXTURE_ONLY; OS isolation UNPROVEN':inspectOnly?'ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':
     copyOnly?'PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN':'HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN';
   const manifest={sourceHead:head,nodeId,scope,
     files:[]};
@@ -91,9 +92,9 @@ function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false
   scan(media);
   fs.writeFileSync(path.join(media,'package-manifest.json'),JSON.stringify(manifest,null,2),{flag:'wx'});
   const metadata={sourceHead:head,nodeId,host,port,preparedAt:new Date().toISOString(),
-    ...(copyOnly?{projectId:'transport-'+crypto.randomUUID()}:{}),
+    ...((copyOnly||codexFixture)?{projectId:'transport-'+crypto.randomUUID()}:{}),
     nodeFingerprint:new crypto.X509Certificate(nodeCert).fingerprint256,
-    scope:manifest.scope,activationBasis:copyOnly?'User Stage9 approved project-copy transport test; no code execution or real AI acceptance.':
+    scope:manifest.scope,activationBasis:codexFixture?'Dedicated Codex NDJSON fixture only; no production authorization.':copyOnly?'User Stage9 approved project-copy transport test; no code execution or real AI acceptance.':
       inspectOnly?'User Stage9 authorized read-only Windows environment inspection; no security settings changed or execution approved.':
         'User Stage9 deployment instruction; heartbeat only. Not independent acceptance.',
     ...(inspectOnly?{inspectionToolSha256:manifest.files.find(file=>file.path==='native/worker-inspection.exe').sha256}:{}),
@@ -103,7 +104,7 @@ function prepare(destination, host, copyOnly=false, port=9443, inspectOnly=false
 }
 if(require.main===module) {
   try {const portArg=process.argv.find(arg=>arg.startsWith('--port='));
-    prepare(process.argv[2],process.argv[3],process.argv.includes('--copy-only'),portArg?Number(portArg.slice(7)):9443,process.argv.includes('--inspect-only'));
+    prepare(process.argv[2],process.argv[3],process.argv.includes('--copy-only'),portArg?Number(portArg.slice(7)):9443,process.argv.includes('--inspect-only'),process.argv.includes('--codex-fixture'));
   } catch(error) {console.error(error.message);process.exitCode=1;}
 }
 module.exports={prepare};

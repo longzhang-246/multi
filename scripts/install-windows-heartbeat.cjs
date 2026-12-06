@@ -21,6 +21,7 @@ async function main() {
   if(system.Manufacturer!=='Microsoft Corporation'||system.Model!=='Virtual Machine') throw new Error('HYPERV_GUEST_REQUIRED');
   const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'package-manifest.json'),'utf8'));
   const modes=new Map([
+    ['CODEX_NDJSON_FIXTURE_ONLY; OS isolation UNPROVEN',{message:'Dedicated Codex NDJSON fixture only.',receiveTasks:true,codexFixture:true}],
     ['HEARTBEAT_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',{message:'Heartbeat only.'}],
     ['PROJECT_COPY_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',{message:'Approved project copies may be received.',receiveTasks:true}],
     ['ENVIRONMENT_INSPECTION_ONLY; taskExecutionEnabled=false; OS isolation UNPROVEN',{message:'Read-only environment inspection.',inspect:true}],
@@ -41,9 +42,9 @@ async function main() {
     'app/worker/process-lock.js','app/worker/observed-agent.js','node-configuration.json','node.pem','node.key','ca.pem']) {
     if(!seen.has(required))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   }
-  if(mode.inspect && !seen.has('native/worker-inspection.exe'))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
+  if((mode.inspect || mode.codexFixture) && !seen.has('native/worker-inspection.exe'))throw new Error('PACKAGE_REQUIRED_FILE_MISSING');
   const configuration=JSON.parse(fs.readFileSync(path.join(__dirname,'node-configuration.json'),'utf8'));
-  if(configuration?.nodeId!==manifest.nodeId || configuration.runCodexFixture===true ||
+  if(configuration?.nodeId!==manifest.nodeId || (configuration.runCodexFixture===true)!==(mode.codexFixture===true) ||
      (configuration.receiveTasks===true)!==(mode.receiveTasks===true)) {
     throw new Error('PACKAGE_CONFIGURATION_SCOPE_MISMATCH');
   }
@@ -64,7 +65,7 @@ async function main() {
     }
     fs.copyFileSync(path.join(__dirname,'package-manifest.json'),path.join(root,'package-manifest.json'),fs.constants.COPYFILE_EXCL);
   }
-  console.log('Installed node. Task execution is disabled. '+mode.message);
+  console.log('Installed node. '+(mode.codexFixture?'':'Task execution is disabled. ')+mode.message);
   console.log('Node logs: '+path.join(process.env.LOCALAPPDATA,'MultiWorker-Node',manifest.nodeId));
   const {WorkerControlClient}=require(path.join(root,'app/worker/control-client.js'));
   const connection=new WorkerControlClient({endpoint:configuration.controllerUrl,

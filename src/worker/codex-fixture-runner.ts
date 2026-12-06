@@ -53,7 +53,8 @@ export async function runApprovedCodexFixture(
   const testFile=safePath(directory,fixturePaths[1]);
   const initialHash=sha256(fs.readFileSync(implementation));
   const testHash=sha256(fs.readFileSync(testFile));
-  if (initialHash!=='bebb31458643c6688549855d845661ee6eb607728ea890c0b42ab1f9de5161c6' || testHash!=='39d27ec520eb330972f754e4430b593ac78d271ceb623b9c9e3b351c58a2f99d') {
+  if (sha256(fs.readFileSync(implementation,'utf8').replace(/\r\n/g,'\n'))!=='b8bee95cfc4b6845cb98827b79a412163b3e076d15d44f9321cb08c524e4edb0' ||
+      sha256(fs.readFileSync(testFile,'utf8').replace(/\r\n/g,'\n'))!=='c6b2916ec3c5f3c71e4bd4d8cf2f1b4027bd3fe8cacbcc37f28ac6e4f7b6512e') {
     throw new Error('WORKER_CODEX_FIXTURE_CONTENT_INVALID');
   }
   const {jobObjectId}=await journal.requestStart(client,signal);
