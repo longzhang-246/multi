@@ -33,7 +33,7 @@
       "id": "M3-06B",
       "section": "06",
       "title": "构建/测试/运行/EXE 任务模板",
-      "status": "CLOSED",
+      "status": "PARTIAL",
       "dependsOn": [
         "M3-06A",
         "M3-07A"
@@ -238,6 +238,20 @@
         "空间一致、rubber-band、材质层级、字体字距/行高",
         "prefers-reduced-motion/transparency/contrast",
         "不破坏真实功能与安全状态"
+      ]
+    },
+    {
+      "id": "M3-06C",
+      "section": "06",
+      "title": "大型构建/EXE 产物分块回传与下载",
+      "status": "TODO",
+      "dependsOn": [
+        "M3-06B"
+      ],
+      "acceptance": [
+        "节点分块上传 EXE/构建产物并校验 SHA-256",
+        "控制端支持断点/重放保护与下载",
+        "task-center 能预览或下载真实 EXE"
       ]
     }
   ]
