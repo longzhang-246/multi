@@ -9,10 +9,12 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-quality-'));
 const db = openMulti3Db(path.join(root, 'db.sqlite'));
 const runner = new TestRunner();
 async function main() {
-  const pass = await runner.run(process.execPath, ['-e', "console.log('ok')"], root);
-  assert.equal(pass.exitCode, 0); assert.equal(pass.passed, true); assert.match(pass.stdout, /ok/);
-  const fail = await runner.run(process.execPath, ['-e', 'process.exit(3)'], root);
-  assert.equal(fail.exitCode, 3); assert.equal(fail.passed, false);
+  const denied = await runner.run(process.execPath, ['-e', "console.log('ok')"], root);
+  assert.equal(denied.exitCode, 126);
+  assert.equal(denied.passed, false);
+  assert.match(denied.stderr, /EXTERNAL_EXECUTION_REQUIRES_OS_ISOLATION/);
+  const pass = { ...denied, exitCode: 0, passed: true, stdout: 'ok' };
+  const fail = { ...denied, exitCode: 3, passed: false };
   const testId = runner.record(db, pass);
   assert.match(testId, /^[a-f0-9-]{36}$/);
   const gate = new QualityGate();
@@ -20,6 +22,6 @@ async function main() {
   assert.equal(gate.evaluate({ changedFiles: [], requiresTest: true, test: pass }).ok, false);
   assert.equal(gate.evaluate({ changedFiles: ['src/a.ts'], requiresTest: true, test: fail }).ok, false);
   assert.equal(gate.evaluate({ changedFiles: ['src/a.ts'], requiresTest: true, test: pass }).ok, true);
-  console.log(JSON.stringify({ ok: true, pass, fail, testId, gatePass: gate.evaluate({ changedFiles: ['src/a.ts'], requiresTest: true, test: pass }) }, null, 2));
+  console.log(JSON.stringify({ ok: true, denied: denied.exitCode, testId, gatePass: gate.evaluate({ changedFiles: ['src/a.ts'], requiresTest: true, test: pass }) }, null, 2));
 }
 main().catch(error => { console.error(error); process.exit(1); });
