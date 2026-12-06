@@ -45,6 +45,16 @@
     { href: '/team.html', label: 'AI 团队', icon: 'provider' },
     { href: '/results.html', label: '我的成果', icon: 'preview' },
     { href: '/settings3.html', label: '设置', icon: 'settings' },
+    { group: '3.0 全部功能' },
+    { href: '/task-center.html', label: '任务中心', icon: 'tasks' },
+    { href: '/requirements.html', label: '需求管理', icon: 'tasks' },
+    { href: '/exam-center.html', label: '考试中心', icon: 'exam' },
+    { href: '/quality-center.html', label: '质量审查', icon: 'quality' },
+    { href: '/context-center.html', label: '上下文中心', icon: 'context' },
+    { href: '/experience-center.html', label: '成本与经验', icon: 'cost' },
+    { href: '/release-center.html', label: '发布中心', icon: 'release' },
+    { href: '/skills.html', label: '技能库', icon: 'team' },
+    { href: '/vm-preview.html', label: '节点画面', icon: 'preview' },
   ];
 
   const PROVIDER_LINK = { href: '/provider-center.html', label: 'Provider', icon: 'provider' };
