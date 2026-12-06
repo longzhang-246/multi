@@ -15,6 +15,15 @@ const fixturePaths=['events.cjs','events.test.cjs'];
 const prompt='Fix the streaming NDJSON decoder in events.cjs so JSON records and UTF-8 characters spanning chunks are preserved. Edit only events.cjs. Leave tests and all other files unchanged.';
 const proxy='http://192.168.247.1:9447';
 
+export function codexFailureArtifact(error: unknown): Buffer {
+  const candidate=error as {code?:unknown;signal?:unknown;killed?:unknown;stdout?:unknown;stderr?:unknown;message?:unknown};
+  const payload={stage:'CODEX_FIXTURE_FAILED',exitCode:typeof candidate.code==='number'?candidate.code:1,
+    signal:candidate.signal==null?null:String(candidate.signal),killed:candidate.killed===true,
+    stdout:String(candidate.stdout??'').slice(-1000),stderr:String(candidate.stderr??'').slice(-1000),
+    message:String(candidate.message??error).slice(0,1000)};
+  return Buffer.from(JSON.stringify(payload),'utf8');
+}
+
 export function assertCodexFixtureOffer(offer: WorkerTaskOffer): void {
   const {grant}=offer;
   if (offer.grantHash!==sha256(canonicalJson(grant)) || grant.operation!=='execute' ||
@@ -62,22 +71,27 @@ export async function runApprovedCodexFixture(
   const executionSignal=signal?AbortSignal.any([signal,deadline]):deadline;
   const env={...process.env,HTTP_PROXY:proxy,HTTPS_PROXY:proxy,ALL_PROXY:'',
     NO_PROXY:'127.0.0.1,localhost',GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'NUL',GIT_TERMINAL_PROMPT:'0'};
-  await executeFile(launcher,['--owner',String(process.pid),'--job',jobObjectId,process.execPath,wrapper,
-    'exec','-c','approvals_reviewer="auto_review"','--sandbox','workspace-write','--skip-git-repo-check','--cd',directory,prompt],{
-    cwd:directory,env,windowsHide:true,timeout:offer.grant.timeoutMs,maxBuffer:512*1024,signal:executionSignal,
-  });
-  if (canonicalJson(filesUnder(directory,'',[],true))!==canonicalJson(fixturePaths) ||
-      sha256(fs.readFileSync(safePath(directory,fixturePaths[1])))!==testHash) {
-    throw new Error('WORKER_CODEX_FIXTURE_UNAPPROVED_CHANGE');
+  try {
+    await executeFile(launcher,['--owner',String(process.pid),'--job',jobObjectId,process.execPath,wrapper,
+      'exec','-c','approvals_reviewer="auto_review"','-c','approval_policy="on-request"','--sandbox','workspace-write','--skip-git-repo-check','--cd',directory,prompt],{
+      cwd:directory,env,windowsHide:true,timeout:offer.grant.timeoutMs,maxBuffer:512*1024,signal:executionSignal,
+    });
+    if (canonicalJson(filesUnder(directory,'',[],true))!==canonicalJson(fixturePaths) ||
+        sha256(fs.readFileSync(safePath(directory,fixturePaths[1])))!==testHash) {
+      throw new Error('WORKER_CODEX_FIXTURE_UNAPPROVED_CHANGE');
+    }
+    const changed=fs.readFileSync(safePath(directory,fixturePaths[0]));
+    if (!changed.length || changed.length>16384 || sha256(changed)===initialHash) {
+      throw new Error('WORKER_CODEX_FIXTURE_OUTPUT_INVALID');
+    }
+    const testJob='Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-','');
+    await executeFile(launcher,['--owner',String(process.pid),'--job',testJob,process.execPath,'--test','events.test.cjs'],{
+      cwd:directory,windowsHide:true,timeout:10000,maxBuffer:65536,signal:executionSignal,
+    });
+    journal.recordFinished(0,changed);
+  } catch (error) {
+    if (journal.phase!=='STARTING') throw error;
+    journal.recordFinished(1,codexFailureArtifact(error));
   }
-  const changed=fs.readFileSync(safePath(directory,fixturePaths[0]));
-  if (!changed.length || changed.length>16384 || sha256(changed)===initialHash) {
-    throw new Error('WORKER_CODEX_FIXTURE_OUTPUT_INVALID');
-  }
-  const testJob='Local\\Multi3Runner-'+crypto.randomUUID().replaceAll('-','');
-  await executeFile(launcher,['--owner',String(process.pid),'--job',testJob,process.execPath,'--test','events.test.cjs'],{
-    cwd:directory,windowsHide:true,timeout:10000,maxBuffer:65536,signal:executionSignal,
-  });
-  journal.recordFinished(0,changed);
   return journal.returnFinished(client,signal);
 }
