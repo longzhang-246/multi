@@ -20,7 +20,7 @@
       "id": "M3-06A",
       "section": "06",
       "title": "控制器 Job API 与 UI",
-      "status": "TODO",
+      "status": "PARTIAL",
       "dependsOn": [],
       "acceptance": [
         "BOSS 可准备 grant 并导出精确审批 payload/hash",

@@ -21,7 +21,7 @@
 
 | ID | 项目 | 状态 | 依赖 |
 |---|---|---|---|
-| M3-06A | 控制器 Job API/UI | TODO | — |
+| M3-06A | 控制器 Job API/UI | PARTIAL | — |
 | M3-06B | 构建/测试/运行/EXE 模板 | TODO | 06A/07A |
 | M3-07A | 节点实时进度/运行中取消 | PARTIAL | — |
 | M3-07B | 软件运行预览/构建产物 | TODO | 07A/06B |
@@ -42,8 +42,8 @@
 
 ```text
 子任务：16
-TODO：8
-PARTIAL：7
+TODO：7
+PARTIAL：8
 BLOCKED_PARTIAL：1（真实付费 AI 外部条件）
 完全关闭：0
 ```
