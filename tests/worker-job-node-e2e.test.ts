@@ -17,7 +17,7 @@ test('controller mTLS node executes a signed job and returns its result', { time
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-job-node-'));
   const projectRoot = path.join(root, 'project');
   fs.mkdirSync(path.join(projectRoot, 'src'), { recursive: true });
-  fs.writeFileSync(path.join(projectRoot, 'src', 'run.js'), "require('fs').writeFileSync('out.txt','job-ok')\n");
+  fs.writeFileSync(path.join(projectRoot, 'src', 'run.js'), "require('fs').writeFileSync('out.txt','x'.repeat(20000))\n");
   const context = createMulti3Context(path.join(root, 'db.sqlite'));
   const certFile = path.resolve('tests/fixtures/executor-tls/cert.pem');
   const keyFile = path.resolve('tests/fixtures/executor-tls/key.pem');
@@ -95,6 +95,12 @@ test('controller mTLS node executes a signed job and returns its result', { time
     assert.ok(status?.result, 'node did not return a result');
     assert.equal(status.result.exitCode, 0);
     assert.equal(status.progress?.stage, 'FINISHED');
+    let artifact: any = null;
+    const artifactDeadline = Date.now() + 5000;
+    while (Date.now() < artifactDeadline) {
+      try { artifact = context.workerTasks.readArtifact(claim.runId); break; } catch { await sleep(100); }
+    }
+    assert.ok(artifact && artifact.size > 16384, 'large artifact must reach the controller');
     const logDeadline = Date.now() + 3000;
     while (!stdout.includes('TASK_JOB_RESULT_RECEIVED') && Date.now() < logDeadline) await sleep(100);
     assert.match(stdout, /TASK_JOB_RESULT_RECEIVED/);
