@@ -4,14 +4,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 团队 · Multi 3.0</title>
 <link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
 <style>
   .member-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .member{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid var(--apple-line);border-radius:16px;background:#fff}
+  .member{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid var(--apple-line);border-radius:16px;background:#fff;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
+  .member:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.07)}
   .avatar{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e9f1ff,#dce8ff);color:var(--apple-blue);font-size:15px;font-weight:760;flex:none}
   .member h3{margin:0;font-size:15px;letter-spacing:-.015em}
   .member p{margin:4px 0 0;font-size:12px;color:var(--apple-muted)}
   .member .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
   @media(max-width:900px){.member-grid{grid-template-columns:1fr}}
+  .apple-stat{font-variant-numeric:tabular-nums}
+  @media(prefers-reduced-motion:reduce){.member{transition:none}}
 </style>
 </head>
 <body class="apple-page">
@@ -20,7 +24,7 @@
     <div>
       <span class="apple-eyebrow">Team</span>
       <h1 class="apple-title">AI 团队</h1>
-      <p class="apple-sub">默认团队已经就绪。每位成员绑定真实 Provider 和模型，权限、考试与运行记录来自本机数据库。</p>
+      <p class="apple-sub">成员、Provider 与运行记录。</p>
     </div>
     <div class="apple-actions">
       <a class="apple-btn secondary" href="/workbench.html">工作台</a>
@@ -36,7 +40,7 @@
 
   <section class="apple-card" style="margin-bottom:18px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-      <div><h2>成员档案</h2><p style="margin:0;font-size:13px">这是新版默认团队，不使用旧版 375 个历史 Agent。</p></div>
+      <div><h2>成员档案</h2><p style="margin:0;font-size:12px">默认团队</p></div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--apple-muted)">项目筛选
         <select id="project" style="min-width:210px;min-height:36px;padding:7px 10px"></select>
       </label>
@@ -49,8 +53,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    async function token() {
+    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
+  }
+
   async function api(path) {
-    const response = await fetch(path, { cache: 'no-store' });
+    const auth = await token();
+    const response = await fetch(path, { cache: 'no-store', headers: auth ? { 'x-mdc-token': auth } : {} });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
     return body;

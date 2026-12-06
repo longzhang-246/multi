@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -37,8 +37,10 @@ main{max-width:760px;margin:0 auto;padding:18px 18px 50px}
 .empty{padding:28px;text-align:center;color:#91a397;background:#fff;border:1px dashed #d7e6dc;border-radius:12px;font-size:11px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#27745a"><link rel="apple-touch-icon" href="/assets/pwa-192.png"><script src="/remote-auth.js"></script><script>if(!/Electron/i.test(navigator.userAgent) && "serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("/sw.js").catch(()=>{});}</script><link rel="stylesheet" href="/boss-ui.css">
+<link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
 </head>
-<body>
+<body class="apple-page">
 <header>
   <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
   <div><h1>Agent Moments</h1><p>记录项目进展、结论和值得留下的片段。</p></div>
@@ -47,7 +49,7 @@ main{max-width:760px;margin:0 auto;padding:18px 18px 50px}
   <a class="btn" href="/agents.html">Agent 主页</a>
 </header>
 <main>
-  <div class="note">这是本机动态流，不会发到公网，也不会自动生成虚假的“Agent 感悟”。你可以记录真实进展，或让 Agent 在后续任务里引用。</div>
+  <div class="note">本机动态流，不会发到公网。</div>
   <div class="compose">
     <textarea id="text" maxlength="2000" placeholder="写一条真实进展，例如：今天完成了登录链路修复，下一步补测试。"></textarea>
     <div class="row"><span class="status" id="status"></span><button class="btn primary" id="post" type="button">发布</button></div>

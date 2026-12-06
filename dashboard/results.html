@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的成果 · Multi 3.0</title>
 <link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
 </head>
 <body class="apple-page">
 <main class="apple-shell">
@@ -11,14 +12,14 @@
     <div>
       <span class="apple-eyebrow">Deliveries</span>
       <h1 class="apple-title">我的成果</h1>
-      <p class="apple-sub">真实交付记录、文件、SHA-256 和验收状态。没有证据时明确显示空状态，不生成演示数据。</p>
+      <p class="apple-sub">交付记录、文件、SHA-256 与验收状态。</p>
     </div>
     <div class="apple-actions"><a class="apple-btn secondary" href="/workbench.html">工作台</a><button id="refresh" class="apple-btn secondary" type="button">刷新</button></div>
   </header>
 
   <section class="apple-card" style="margin-bottom:18px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-      <div><h2>交付记录</h2><p style="margin:0;font-size:13px">完成 Worker、测试、审查和交付扫描后才会出现。</p></div>
+      <div><h2>交付记录</h2><p style="margin:0;font-size:12px">完成 Worker、测试与审查后出现</p></div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--apple-muted)">项目
         <select id="project" style="min-width:230px;min-height:36px;padding:7px 10px"><option value="">加载中…</option></select>
       </label>
@@ -32,8 +33,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    async function token() {
+    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
+  }
+
   async function api(path, options = {}) {
-    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
+    const auth = await token();
+    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
     return body;
