@@ -87,13 +87,14 @@ export class WorkerDispatchAuthorization {
       }
       const run = db.prepare(`SELECT r.*,t.plan_version_id,t.owner_agent_id,t.status AS task_status,
         v.status AS plan_status,p.project_id,l.fencing_token AS lease_token,l.lease_expires_at,l.owner AS lease_owner,
-        c.credential_id FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id
+        c.credential_id,a.exam_status AS agent_exam_status FROM task_runs r JOIN plan_tasks t ON t.id=r.task_id
+        JOIN agents a ON a.id=r.developer_agent_id
         JOIN plan_versions v ON v.id=t.plan_version_id JOIN plans p ON p.id=v.plan_id
         JOIN task_leases l ON l.task_id=t.id JOIN task_run_credentials c ON c.task_run_id=r.id
         WHERE r.id=? AND r.task_id=?`).get(grant.runId, grant.taskId);
       if (!run || run.project_id !== grant.projectId || run.plan_version_id !== grant.planVersion ||
           run.developer_agent_id !== grant.agentId || run.owner_agent_id !== grant.agentId ||
-          run.status !== 'RUNNING' || run.task_status !== 'RUNNING' || run.plan_status !== 'ACTIVE' ||
+          run.status !== 'RUNNING' || run.task_status !== 'RUNNING' || run.plan_status !== 'ACTIVE' || run.agent_exam_status !== 'PASSED' ||
           run.lease_owner !== grant.nodeId ||
           String(run.fencing_token) !== grant.fencingToken || run.lease_token !== run.fencing_token ||
           run.lease_expires_at <= Date.now() + remainingMs) {
