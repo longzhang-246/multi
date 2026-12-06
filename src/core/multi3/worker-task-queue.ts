@@ -255,7 +255,15 @@ export class WorkerTaskQueue {
   }
 
   /** Requeue only dispatches that never got a START; started ones require review. */
+  private recovering = false;
   recoverStale(ttlMs = 120_000): {requeued:number;reviews:number} {
+    if (this.recovering) return {requeued:0,reviews:0};
+    this.recovering = true;
+    try { return this.recoverStaleUnlocked(ttlMs); }
+    finally { this.recovering = false; }
+  }
+
+  private recoverStaleUnlocked(ttlMs: number): {requeued:number;reviews:number} {
     const cutoff = Date.now() - Math.max(10_000, ttlMs);
     const rows = this.context.db.prepare(`SELECT q.run_id AS runId,q.node_id AS nodeId,s.run_id AS started
       FROM worker_task_queue q LEFT JOIN worker_execution_starts s ON s.run_id=q.run_id
