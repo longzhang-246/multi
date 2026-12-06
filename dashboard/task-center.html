@@ -104,7 +104,9 @@
     const labels = { QUEUED: '排队中', DISPATCHED: '已派发', CANCELLED: '派发已取消' };
     const copy = row.snapshotReceived ? '副本已签收' : '副本未签收';
     const start = row.startIssued ? '启动凭证已发放' : '启动凭证未发放';
-    dispatchResult.textContent = [labels[row.dispatchStatus] || '状态未知', copy, start].join(' · ');
+    const summary = [labels[row.dispatchStatus] || '状态未知', copy, start];
+    if (row.result) summary.push('已收到执行回执，退出码 ' + row.result.exitCode);
+    dispatchResult.textContent = summary.join(' · ');
     selectedDispatch = row;
     cancelDispatch.hidden = row.startIssued || !['QUEUED', 'DISPATCHED'].includes(row.dispatchStatus);
   }

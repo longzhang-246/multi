@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import type { WorkerTaskOffer } from '../core/multi3/worker-task-queue';
+import type { WorkerExecutionResult, WorkerTaskOffer } from '../core/multi3/worker-task-queue';
 import type { WorkerControlClient } from './control-client';
 import { canonicalJson, sha256 } from '../core/multi3/json-hash';
 
@@ -80,6 +80,36 @@ export class NodeTaskJournal {
     this.record('STARTING',{attemptId,jobObjectId});
     await client.start(this.offer,attemptId,signal);
     return {attemptId,jobObjectId};
+  }
+
+  recordFinished(exitCode: number, artifactSha256: string | null): void {
+    if (this.phase!=='STARTING' || this.offer.grant.operation==='receive-only') {
+      throw new Error('NODE_TASK_FINISH_REQUIRES_STARTED_EXECUTION');
+    }
+    const attemptId=(this.lastDetail as {attemptId?:string})?.attemptId;
+    if (!attemptId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(attemptId) ||
+        !Number.isInteger(exitCode) || exitCode < -2147483648 || exitCode > 4294967295 ||
+        (artifactSha256!==null && !/^[0-9a-f]{64}$/.test(artifactSha256))) {
+      throw new Error('NODE_TASK_RESULT_INVALID');
+    }
+    this.record('FINISHED',{attemptId,exitCode,artifactSha256});
+  }
+
+  async returnFinished(client: WorkerControlClient, signal?: AbortSignal): Promise<string> {
+    if (this.phase!=='FINISHED' || this.offer.grant.operation==='receive-only') {
+      throw new Error('NODE_TASK_RESULT_REQUIRES_FINISHED_EXECUTION');
+    }
+    const detail=this.lastDetail as Partial<WorkerExecutionResult> | null;
+    const start=this.entries.find(entry=>entry.phase==='STARTING')?.detail as {attemptId?:string} | null;
+    if (!detail?.attemptId || detail.attemptId!==start?.attemptId || !Number.isInteger(detail.exitCode) ||
+        (detail.artifactSha256!==null && !/^[0-9a-f]{64}$/.test(detail.artifactSha256 ?? ''))) {
+      throw new Error('NODE_TASK_RESULT_INVALID');
+    }
+    const {nodeId,runId}=this.offer.grant;
+    const receiptSha256=await client.reportResult({nodeId,runId,grantHash:this.offer.grantHash,
+      attemptId:detail.attemptId,exitCode:detail.exitCode!,artifactSha256:detail.artifactSha256!},signal);
+    if (this.phase==='FINISHED') this.record('RETURNED',{receiptSha256});
+    return receiptSha256;
   }
 
   private canTransition(next: NodeTaskPhase): boolean {

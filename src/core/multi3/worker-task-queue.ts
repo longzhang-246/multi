@@ -138,13 +138,20 @@ export class WorkerTaskQueue {
     dispatchStatus: 'QUEUED' | 'DISPATCHED' | 'CANCELLED';
     snapshotReceived: boolean;
     startIssued: boolean;
+    result?: {exitCode:number; artifactSha256:string|null; receiptSha256:string};
   } {
     const row=this.context.db.prepare(`SELECT q.status,
       EXISTS(SELECT 1 FROM worker_snapshot_receipts r WHERE r.run_id=q.run_id) AS snapshot_received,
-      EXISTS(SELECT 1 FROM worker_execution_starts s WHERE s.run_id=q.run_id) AS start_issued
-      FROM worker_task_queue q WHERE q.run_id=?`).get(runId);
+      EXISTS(SELECT 1 FROM worker_execution_starts s WHERE s.run_id=q.run_id) AS start_issued,
+      result.receipt_json,result.receipt_sha256
+      FROM worker_task_queue q LEFT JOIN worker_execution_results result ON result.run_id=q.run_id
+      WHERE q.run_id=?`).get(runId);
     if (!row) throw new Error('WORKER_QUEUED_TASK_NOT_FOUND');
-    return {runId,dispatchStatus:row.status,snapshotReceived:row.snapshot_received===1,startIssued:row.start_issued===1};
+    const base={runId,dispatchStatus:row.status,snapshotReceived:row.snapshot_received===1,startIssued:row.start_issued===1};
+    if (!row.receipt_json) return base;
+    if (sha256(row.receipt_json)!==row.receipt_sha256) throw new Error('WORKER_RESULT_RECEIPT_INVALID');
+    const {exitCode,artifactSha256}=JSON.parse(row.receipt_json) as WorkerExecutionResult;
+    return {...base,result:{exitCode,artifactSha256,receiptSha256:row.receipt_sha256}};
   }
 
   cancel(runId: string, bossId?: string): void {

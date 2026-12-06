@@ -178,7 +178,17 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
         grantHash:offer.grantHash,exitCode:0,artifactSha256:sha256('test artifact')};
       await assert.rejects(client.reportResult({...result,attemptId:crypto.randomUUID()}),/START_MISMATCH/);
       await assert.rejects(client.reportResult({...result,artifactSha256:'invalid'}),/RESULT_INVALID/);
-      const receipt=await client.reportResult(result);
+      start.journal.recordFinished(result.exitCode,result.artifactSha256);
+      await assert.rejects(start.journal.returnFinished({
+        reportResult:async()=>{throw new Error('fixture connection lost');},
+      } as unknown as WorkerControlClient),/connection lost/);
+      const restarted=new NodeTaskJournal(tasksRoot,offer);
+      assert.equal(restarted.phase,'FINISHED');
+      const receipt=await restarted.returnFinished(client);
+      assert.equal(restarted.phase,'RETURNED');
+      assert.deepEqual(ctx.workerTasks.status(grant.runId).result,{
+        exitCode:0,artifactSha256:result.artifactSha256,receiptSha256:receipt,
+      });
       assert.equal(await client.reportResult(result),receipt);
       await assert.rejects(client.reportResult({...result,exitCode:1}),/RESULT_CONFLICT/);
       assert.equal(ctx.db.prepare('SELECT COUNT(*) AS n FROM worker_execution_results').get().n,1);
