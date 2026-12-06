@@ -52,6 +52,10 @@ export class WorkerTaskQueue {
       run_id TEXT PRIMARY KEY REFERENCES worker_execution_starts(run_id),
       receipt_json TEXT NOT NULL, receipt_sha256 TEXT NOT NULL, received_at INTEGER NOT NULL
     )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_execution_artifacts (
+      run_id TEXT PRIMARY KEY REFERENCES worker_execution_results(run_id),
+      bytes BLOB NOT NULL, sha256 TEXT NOT NULL, received_at INTEGER NOT NULL
+    )`);
     context.db.exec(`CREATE TABLE IF NOT EXISTS worker_snapshot_receipts (
       run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),node_id TEXT NOT NULL,
       receipt_json TEXT NOT NULL,receipt_sha256 TEXT NOT NULL,received_at INTEGER NOT NULL
@@ -260,6 +264,49 @@ export class WorkerTaskQueue {
         action:'WORKER_EXECUTION_RESULT_RECEIVED',targetType:'TASK_RUN',targetId:runId,afterHash:receiptSha256,result:'OK'});
       return {receiptSha256};
     });
+  }
+
+  /** Receive one small artifact as opaque bytes, bound to the recorded result. */
+  storeArtifact(input: {nodeId:string;runId:string;attemptId:string;base64:string}, fingerprint: string): {sha256:string;size:number} {
+    const {nodeId,runId,attemptId,base64}=input;
+    if ([nodeId,runId,attemptId,base64].some(value=>typeof value!=='string') || base64.length > 21848) {
+      throw new Error('WORKER_ARTIFACT_INVALID');
+    }
+    const bytes=Buffer.from(base64,'base64');
+    if (!bytes.length || bytes.length > 16384 || bytes.toString('base64')!==base64) throw new Error('WORKER_ARTIFACT_INVALID');
+    return transaction(this.context.db,()=>{
+      this.requireNode(nodeId,fingerprint);
+      const {db}=this.context;
+      const row=db.prepare(`SELECT r.receipt_json,r.receipt_sha256,s.node_id,s.attempt_id
+        FROM worker_execution_results r JOIN worker_execution_starts s ON s.run_id=r.run_id
+        WHERE r.run_id=?`).get(runId);
+      if (!row || row.node_id!==nodeId || row.attempt_id!==attemptId) throw new Error('WORKER_ARTIFACT_RESULT_MISMATCH');
+      if (sha256(row.receipt_json)!==row.receipt_sha256) throw new Error('WORKER_RESULT_RECEIPT_INVALID');
+      const digest=sha256(bytes);
+      if (JSON.parse(row.receipt_json).artifactSha256!==digest) throw new Error('WORKER_ARTIFACT_HASH_MISMATCH');
+      const existing=db.prepare('SELECT bytes,sha256 FROM worker_execution_artifacts WHERE run_id=?').get(runId);
+      if (existing) {
+        if (existing.sha256!==digest || !bytes.equals(existing.bytes)) throw new Error('WORKER_ARTIFACT_CONFLICT');
+      } else {
+        db.prepare('INSERT INTO worker_execution_artifacts VALUES (?,?,?,?)').run(runId,bytes,digest,Date.now());
+        this.context.audit.append({correlationId:runId,actorType:'SYSTEM',actorId:nodeId,
+          action:'WORKER_EXECUTION_ARTIFACT_RECEIVED',targetType:'TASK_RUN',targetId:runId,afterHash:digest,result:'OK'});
+      }
+      return {sha256:digest,size:bytes.length};
+    });
+  }
+
+  readArtifact(runId: string): {sha256:string;size:number;base64:string} {
+    const row=this.context.db.prepare(`SELECT a.bytes,a.sha256,r.receipt_json,r.receipt_sha256
+      FROM worker_execution_artifacts a JOIN worker_execution_results r ON r.run_id=a.run_id
+      WHERE a.run_id=?`).get(runId);
+    if (!row) throw new Error('WORKER_ARTIFACT_NOT_FOUND');
+    const bytes=row.bytes as Buffer;
+    if (sha256(row.receipt_json)!==row.receipt_sha256) throw new Error('WORKER_RESULT_RECEIPT_INVALID');
+    if (sha256(bytes)!==row.sha256 || JSON.parse(row.receipt_json).artifactSha256!==row.sha256) {
+      throw new Error('WORKER_ARTIFACT_HASH_MISMATCH');
+    }
+    return {sha256:row.sha256,size:bytes.length,base64:bytes.toString('base64')};
   }
 
   private snapshotReceipt(grant: AuthorizedExecution, grantHash: string): string {

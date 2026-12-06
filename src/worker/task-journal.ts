@@ -82,32 +82,41 @@ export class NodeTaskJournal {
     return {attemptId,jobObjectId};
   }
 
-  recordFinished(exitCode: number, artifactSha256: string | null): void {
+  recordFinished(exitCode: number, artifact: Buffer | null): void {
     if (this.phase!=='STARTING' || this.offer.grant.operation==='receive-only') {
       throw new Error('NODE_TASK_FINISH_REQUIRES_STARTED_EXECUTION');
     }
     const attemptId=(this.lastDetail as {attemptId?:string})?.attemptId;
     if (!attemptId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(attemptId) ||
         !Number.isInteger(exitCode) || exitCode < -2147483648 || exitCode > 4294967295 ||
-        (artifactSha256!==null && !/^[0-9a-f]{64}$/.test(artifactSha256))) {
+        (artifact!==null && (!Buffer.isBuffer(artifact) || !artifact.length || artifact.length>16384))) {
       throw new Error('NODE_TASK_RESULT_INVALID');
     }
-    this.record('FINISHED',{attemptId,exitCode,artifactSha256});
+    this.record('FINISHED',{attemptId,exitCode,artifactSha256:artifact===null?null:sha256(artifact),
+      artifactBase64:artifact===null?null:artifact.toString('base64')});
   }
 
   async returnFinished(client: WorkerControlClient, signal?: AbortSignal): Promise<string> {
     if (this.phase!=='FINISHED' || this.offer.grant.operation==='receive-only') {
       throw new Error('NODE_TASK_RESULT_REQUIRES_FINISHED_EXECUTION');
     }
-    const detail=this.lastDetail as Partial<WorkerExecutionResult> | null;
+    const detail=this.lastDetail as (Partial<WorkerExecutionResult> & {artifactBase64?:string|null}) | null;
     const start=this.entries.find(entry=>entry.phase==='STARTING')?.detail as {attemptId?:string} | null;
     if (!detail?.attemptId || detail.attemptId!==start?.attemptId || !Number.isInteger(detail.exitCode) ||
         (detail.artifactSha256!==null && !/^[0-9a-f]{64}$/.test(detail.artifactSha256 ?? ''))) {
       throw new Error('NODE_TASK_RESULT_INVALID');
     }
+    const artifact=typeof detail.artifactBase64==='string' && detail.artifactBase64.length<=21848
+      ? Buffer.from(detail.artifactBase64,'base64') : null;
+    if (detail.artifactSha256!==null && (!artifact || !artifact.length || artifact.length>16384 ||
+        artifact.toString('base64')!==detail.artifactBase64 || sha256(artifact)!==detail.artifactSha256)) {
+      throw new Error('NODE_TASK_RESULT_ARTIFACT_REQUIRES_REVIEW');
+    }
     const {nodeId,runId}=this.offer.grant;
-    const receiptSha256=await client.reportResult({nodeId,runId,grantHash:this.offer.grantHash,
-      attemptId:detail.attemptId,exitCode:detail.exitCode!,artifactSha256:detail.artifactSha256!},signal);
+    const result={nodeId,runId,grantHash:this.offer.grantHash,attemptId:detail.attemptId,
+      exitCode:detail.exitCode!,artifactSha256:detail.artifactSha256!};
+    const receiptSha256=await client.reportResult(result,signal);
+    if (artifact && result.artifactSha256!==null) await client.uploadArtifact(result,artifact,signal);
     if (this.phase==='FINISHED') this.record('RETURNED',{receiptSha256});
     return receiptSha256;
   }

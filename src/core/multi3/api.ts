@@ -43,6 +43,11 @@ export class Multi3Api {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         return { status: 200, body: this.ctx.workerTasks.status(decodeURIComponent(workerDispatch[1])) };
       }
+      const workerArtifact = /^\/api\/v3\/worker-tasks\/([^/]+)\/artifact$/.exec(pathname);
+      if (method === 'GET' && workerArtifact) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: this.ctx.workerTasks.readArtifact(decodeURIComponent(workerArtifact[1])) };
+      }
       const workerDispatchCancel = /^\/api\/v3\/worker-tasks\/([^/]+)\/cancel$/.exec(pathname);
       if (method === 'POST' && workerDispatchCancel) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };

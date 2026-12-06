@@ -79,6 +79,15 @@ export class WorkerControlClient {
     return reply.receiptSha256;
   }
 
+  async uploadArtifact(result: WorkerExecutionResult, bytes: Buffer, signal?: AbortSignal): Promise<void> {
+    const {nodeId,runId,attemptId,artifactSha256}=result;
+    if (sha256(bytes)!==artifactSha256) throw new WorkerControlError('WORKER_ARTIFACT_HASH_MISMATCH');
+    const reply=await this.send('/result-artifact',{nodeId,runId,attemptId,base64:bytes.toString('base64')},signal);
+    if (reply?.sha256!==artifactSha256 || reply?.size!==bytes.length) {
+      throw new WorkerControlError('WORKER_ARTIFACT_RECEIPT_INVALID');
+    }
+  }
+
   async claim(nodeId: string, signal?: AbortSignal): Promise<WorkerTaskOffer | null> {
     const reply = await this.send('/claim', {nodeId}, signal);
     if (reply?.offer === null) return null;
