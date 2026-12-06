@@ -83,7 +83,7 @@ test('父进程异常退出时 JobKeeper 关闭 Job 并清理后代', async () =
   assert.equal(alive(grand), false, 'grandchild escaped after parent crash');
 });
 
-test('runProcess 返回 supervised=true，且命令在 Job Object 中执行', async () => {
+test('runProcess 在未证明 OS 隔离前 fail-closed，不启动宿主进程', async () => {
   const result = await runProcess(
     {
       file: process.execPath,
@@ -92,6 +92,7 @@ test('runProcess 返回 supervised=true，且命令在 Job Object 中执行', as
     },
     { cwd: process.cwd(), timeoutMs: 5000 },
   );
-  assert.equal(result.exitCode, 0);
-  assert.equal(result.supervised, true);
+  assert.equal(result.exitCode, 126);
+  assert.equal(result.supervised, false);
+  assert.match(result.stderr, /EXTERNAL_EXECUTION_REQUIRES_OS_ISOLATION/);
 });
