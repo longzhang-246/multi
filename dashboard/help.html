@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 帮助文档</title>
+<style>
+:root{--green:#27745a;--deep:#183c2c;--ink:#263b30;--muted:#7c9184;--line:#dfeae3;--bg:#f3f7f4;--soft:#fbfdfb;--warm:#fff7ea}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.8}
+a{color:var(--green);text-decoration:none}
+a:hover{text-decoration:underline}
+.hero{background:radial-gradient(90% 140% at 10% 0%,#d9f0e2,#f8fcf9 60%,#fff);border-bottom:1px solid var(--line);padding:38px 28px 30px}
+.hero-inner{max-width:1180px;margin:0 auto;display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap}
+.logo{width:58px;height:58px;border-radius:16px;background:linear-gradient(145deg,#9ee9bd,#2f8b64);display:grid;place-items:center;color:#07301e;font-size:30px;font-weight:900;box-shadow:0 8px 24px rgba(39,116,91,.18)}
+h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.04em}
+.hero p{margin:6px 0 0;color:var(--muted);max-width:760px}
+.badge{display:inline-block;border:1px solid #cfe5d8;background:#eef8f2;color:#2c6b4f;border-radius:99px;padding:2px 9px;font-size:10px;font-weight:700;margin-left:8px;vertical-align:middle}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;padding:24px 24px 70px}
+.toc{position:sticky;top:16px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;max-height:calc(100vh - 32px);overflow:auto}
+.toc b{display:block;font-size:11px;color:#70877a;letter-spacing:.08em;margin:0 0 7px 4px}
+.toc a{display:block;padding:5px 7px;border-radius:6px;color:#4e6c5b;font-size:11px}
+.toc a:hover{background:#eef8f2;text-decoration:none}
+main{min-width:0}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:21px 25px 23px;margin-bottom:16px;scroll-margin-top:16px}
+h2{font-size:20px;line-height:1.3;margin:0 0 12px;color:var(--deep);letter-spacing:-.02em}
+h3{font-size:14px;margin:18px 0 7px;color:#355a46}
+p{margin:6px 0 10px}
+ul,ol{margin:7px 0 11px;padding-left:22px}
+li{margin:4px 0}
+code{background:#f2f8f4;border:1px solid #e0ece5;border-radius:4px;padding:1px 4px;font-size:11px;color:#28563f}
+.shot{margin:12px 0 16px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbfdfb}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{font-size:10px;color:#84998b;padding:7px 10px;border-top:1px solid #edf4ef;background:#fbfdfb}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--soft)}
+.card b{display:block;font-size:12px;color:#38634c;margin-bottom:2px}
+.card small{color:#85998b;font-size:10px}
+.note{border-left:3px solid #8fc7a7;background:#f4faf6;border-radius:0 8px 8px 0;padding:9px 12px;color:#5f7b6b;margin:10px 0}
+.warn{border-left-color:#e0b06a;background:#fff9ef;color:#80623b}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:11px}
+th,td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#f4faf6;color:#476956;font-weight:700}
+.kbd{display:inline-block;border:1px solid #cfddd3;border-bottom-width:2px;background:#fff;border-radius:4px;padding:0 5px;font-size:10px;color:#4e6658}
+.pill{display:inline-block;background:#eef8f2;border:1px solid #d5eadc;color:#2e6c50;border-radius:99px;padding:1px 7px;font-size:10px;font-weight:700;margin:0 3px 3px 0}
+.footer{max-width:1180px;margin:0 auto;padding:0 24px 30px;color:#93a498;font-size:10px}
+@media(max-width:820px){.layout{grid-template-columns:1fr;padding:14px}.toc{position:static;max-height:none}.hero{padding:24px 18px}.grid2{grid-template-columns:1fr}h1{font-size:28px}section{padding:16px 16px 18px}}
+</style>
+<link rel="stylesheet" href="/ui/apple.css">
+</head>
+<body class="apple-page">
+<header class="hero">
+  <div class="hero-inner">
+    <div class="logo">M</div>
+    <div style="flex:1;min-width:260px">
+      <h1>Multi 帮助文档<span class="badge">版本 2.0.0</span></h1>
+      <p>完整功能说明 · 从建群、模型配置、群聊规则，到任务分配、建议清单和故障排查。</p>
+    </div>
+    <a href="/group-chat.html" style="border:1px solid #cfe3d7;background:#fff;border-radius:8px;padding:8px 13px;font-weight:700;color:#2c6b4f">← 返回群聊</a>
+  </div>
+</header>
+<div class="layout">
+  <nav class="toc">
+    <b>目录</b>
+    <a href="#start">1. 快速开始</a>
+    <a href="#project-navigation">项目分类与侧栏</a>
+    <a href="#live-process">实时预览与制作过程</a>
+    <a href="#chat">2. 群聊界面</a>
+    <a href="#new-group">3. 新建群聊</a>
+    <a href="#models">4. 模型与服务商</a>
+    <a href="#model-access">4.1 所有模型接入方法</a>
+    <a href="#brain">5. 大脑与分配顺序</a>
+    <a href="#group-info">6. 群信息与添加成员</a>
+    <a href="#chat-rules">7. 群聊规则</a>
+    <a href="#task">8. 任务模式与方案确认</a>
+    <a href="#execution">9. 执行、审查与交付</a>
+    <a href="#suggestion">10. 建议群流程</a>
+    <a href="#inspector">11. 右侧交付轨道</a>
+    <a href="#settings">12. 设置页</a>
+    <a href="#security">13. 安全边界</a>
+    <a href="#shortcuts">14. 快捷键</a>
+    <a href="#faq">15. 常见问题</a>
+    <a href="#help-group">16. 使用帮助群</a>
+    <a href="#sync">17. 文档同步规则</a>
+  </nav>
+  <main>
+    <section id="start">
+      <h2>1. 快速开始</h2>
+      <p>Multi 是一个本地优先的多模型项目群聊工具。每个群可以把多个模型放在一起讨论、分配任务、执行代码、审查和交付。</p>
+      <div class="grid2">
+        <div class="card"><b>第一步：配置模型</b><small>设置 → API 服务商，填 Key 并测试连接。</small></div>
+        <div class="card"><b>第二步：建群</b><small>左侧“建群”，选择项目目录和模型。</small></div>
+        <div class="card"><b>第三步：对话或分配</b><small>在项目群聊中写下任务，然后点击「▶ 开始任务」并确认。</small></div>
+        <div class="card"><b>第四步：看交付轨道</b><small>右侧查看任务、模型联动、消耗和交接。</small></div>
+      </div>
+      <div class="note"><b>重要：</b>Multi 不会把源码直接暴露给群聊。执行任务时使用隔离 worktree，并受文件声明、角色权限和源码保护约束。</div>
+    </section>
+
+    <section id="project-navigation">
+      <h2>项目分类与侧栏</h2>
+      <ol>
+        <li>打开项目列表里的「管理分类」，选择新建分类并填写名称。上一级选「无」就是一级分类，选择一个一级分类即可创建二级分类。</li>
+        <li>在同一个窗口选择项目和目标分类，点「移动项目」。未分配分类的项目位于「未分类」。</li>
+        <li>点分类标题可展开或折叠。可以用项目名或分类名搜索。</li>
+        <li>点群聊顶部的项目栏按钮可以收起或重新打开左栏。桌面端会记住该状态和分类。</li>
+      </ol>
+    </section>
+    <section id="live-process">
+      <h2>实时预览与制作过程</h2>
+      <ol>
+        <li>在项目群聊中点击「▶ 开始任务」。点击顶部「实时预览」查看当前任务工作区的网页、图片或其他受支持文件。</li>
+        <li>任务分步保存时，画面会自动更新。例如制作时钟可先保存表盘，再保存指针。可在任务要求里明确要求逐步保存到允许修改的文件。</li>
+        <li>窗口底部「制作过程」显示已记录的阶段和改动文件。点任意阶段可回看，点「回到实时」恢复跟随最新画面。</li>
+      </ol>
+      <div class="note">系统约每 2.5 秒检查活动工作区，每个项目保留最近 12 个符合大小限制的快照。如果工具最后才写文件，制作过程只会看到保存后的结果。</div>
+      <p>设置中的「成品预览」用来查看项目目录中已经保存的文件。</p>
+    </section>
+
+    <section id="chat">
+      <h2>2. 群聊界面</h2>
+      <figure class="shot"><img src="/assets/help/01-group-chat.png" alt="Multi 群聊主界面"><figcaption>群聊主界面：左侧项目群、中间对话、右侧交付轨道。</figcaption></figure>
+      <h3>区域说明</h3>
+      <ul>
+        <li><b>左侧项目列表</b>：切换项目群；显示模型数量和最近一条消息。</li>
+        <li><b>顶部余额条</b>：显示各服务商余额、Codex 5 小时/周额度、Kimi 余额，可刷新。</li>
+        <li><b>中间对话区</b>：用户消息、模型回复、系统回执和任务卡片。</li>
+        <li><b>右侧交付轨道</b>：方案状态、建议列表、消耗、模型联动、本群模型、历史交接。</li>
+        <li><b>底部输入框</b>：普通聊天或作为任务发送；Enter 发送，Shift+Enter 换行。</li>
+      </ul>
+      <h3>常用按钮</h3>
+      <table><tr><th>按钮</th><th>作用</th></tr>
+        <tr><td>建群</td><td>创建新的项目群，选择项目目录和模型组合。</td></tr>
+        <tr><td>API 连接</td><td>打开设置页，配置服务商和模型。</td></tr>
+        <tr><td>齿轮</td><td>打开群信息，查看模型、添加成员、建议列表、重命名/归档。</td></tr>
+        <tr><td>@</td><td>指定某个成员回复；不 @ 则全员参与。</td></tr>
+        <tr><td>作为任务</td><td>把下一条消息作为任务描述，进入任务执行流程。</td></tr>
+        <tr><td>确认方案，开始分配</td><td>让大脑根据方案分配任务和权限。</td></tr>
+        <tr><td>刷新</td><td>刷新余额或建议列表。</td></tr>
+      </table>
+    </section>
+
+    <section id="new-group">
+      <h2>3. 新建群聊</h2>
+      <figure class="shot"><img src="/assets/help/04-new-group.png" alt="新建项目群对话框"><figcaption>新建群：群名、项目目录、模型组合和角色预览。</figcaption></figure>
+      <ol>
+        <li>点击左侧“建群”。</li>
+        <li>填写群名。</li>
+        <li>选择项目目录。源码项目必须使用 Git 仓库；测试项目可放在 <code>test-projects/</code>。</li>
+        <li>选择模型组合。默认自动使用已连接模型；也可以只用 DeepSeek。</li>
+        <li>点击“创建群聊”。</li>
+      </ol>
+      <div class="note">默认 GPT 先当大脑；GPT 不可用时按默认顺序自动降级。其他模型先作为待分配成员，方案确认后由大脑统一分配。</div>
+      <p>新建群不需要手动设置方案/开发/审查/测试/交付五个角色；角色和权限由大脑在任务分配时决定。</p>
+    </section>
+
+    <section id="models">
+      <h2>4. 模型与服务商</h2>
+      <figure class="shot"><img src="/assets/help/06-settings.png" alt="API 服务商设置"><figcaption>设置页：服务商、模型、强项、余额和职务权限模板。</figcaption></figure>
+      <h3>支持的服务商</h3>
+      <table><tr><th>服务商</th><th>接入方式</th><th>额度</th></tr>
+        <tr><td>DeepSeek</td><td>API Key</td><td>自动余额</td></tr>
+        <tr><td>OpenAI GPT</td><td>API Key</td><td>自动余额/额度</td></tr>
+        <tr><td>Qwen</td><td>API Key / 阿里云</td><td>自动余额</td></tr>
+        <tr><td>Codex CLI</td><td>CLI 登录；自动读取 <code>codex debug models</code>，支持 GPT-6.x / 5.6 系列</td><td>5 小时/周额度，按门槛分配</td></tr>
+        <tr><td>豆包</td><td>火山方舟 API</td><td>自动免费额度/余额</td></tr>
+        <tr><td>WorkBuddy CLI</td><td>本地 CLI 网关</td><td>积分/签到</td></tr>
+        <tr><td>Kimi K3</td><td>Moonshot API</td><td>自动人民币余额</td></tr>
+      </table>
+      <h3>自动补充模型</h3>
+      <p>保存 Key 或创建带 Key 的服务商后，Multi 会自动请求服务商的 <code>/v1/models</code>，过滤掉 embedding、语音、图片等非聊天模型，并把缺失的聊天模型自动补进来。</p>
+      <p>也可以点设置页的“自动补充模型”，一次检查所有已配置服务商。Codex 会读取 CLI 的模型目录，补充 GPT-6.2、6.1、6、5.6 等模型；任务执行和群聊会把选中的模型通过 <code>-m</code> 传给 Codex CLI。</p>
+      <h3>当前模型目录（会随服务商更新）</h3>
+      <table><tr><th>服务商</th><th>模型</th><th>来源</th></tr>
+        <tr><td>DeepSeek</td><td><code>deepseek-flash</code>、<code>deepseek-chat</code>、<code>deepseek-reasoner</code></td><td>DeepSeek <code>/v1/models</code></td></tr>
+        <tr><td>OpenAI GPT</td><td><code>gpt-6.2-sol</code>、<code>gpt-4o</code>、<code>gpt-4o-mini</code>、<code>gpt-4.1</code></td><td>OpenAI 模型目录</td></tr>
+        <tr><td>Qwen</td><td><code>qwen-max</code>、<code>qwen-plus</code>、<code>qwen-turbo</code>、<code>qwen-long</code></td><td>Qwen 模型目录</td></tr>
+        <tr><td>Codex CLI</td><td>GPT-6.2-Sol / 6.2-Astra / 6.1-Terra / 6.1-Sol / 6-Astra / 6-Sol / 6-Luna / 5.6-Sol / 5.6-Terra / 5.6-Luna</td><td><code>codex debug models</code></td></tr>
+        <tr><td>Kimi</td><td><code>kimi-k3</code></td><td>Moonshot <code>/v1/models</code></td></tr>
+        <tr><td>豆包</td><td>当前配置的方舟 Endpoint ID</td><td>火山方舟</td></tr>
+        <tr><td>WorkBuddy</td><td><code>auto</code>、<code>glm-5.1</code>、<code>deepseek-v3-2-volc</code></td><td>WorkBuddy CLI 网关</td></tr>
+      </table>
+      <div class="note">模型数量不是固定的。DeepSeek 目前 API 只暴露 3 个模型，所以不会像 Codex 一样出现十几个；如果服务商以后新增模型，点“自动补充模型”即可。不要手动添加服务商目录里不存在的 ID，否则调用会失败。</div>
+      <div class="note">如果服务商没有提供模型目录接口，自动补充不会失败保存配置，只保留当前已有模型；可以手动新增。</div>
+      <h3>新增模型</h3>
+      <ol>
+        <li>打开设置 → API 服务商 → “+ 新增模型”。</li>
+        <li>填写 Model ID、显示名称、上下文长度。</li>
+        <li>填写强项标签，例如 <code>代码实现,长上下文,低成本</code>。</li>
+        <li>保存后即可在“添加成员”里选择。</li>
+      </ol>
+      <p>已有模型可以点“编辑模型强项”修改标签。强项会参与任务分配，但不会突破角色权限。</p>
+      <div class="note">如果新增的是全新私有协议服务商，才需要写 Provider 适配器；OpenAI 兼容接口直接选“OpenAI 兼容/自定义”。</div>
+    </section>
+
+    <section id="model-access">
+      <h2>4.1 所有模型接入方法</h2>
+      <p>所有服务商都从同一个入口进入：<b>设置 → API 服务商</b>。下面按服务商列出准备条件、Base URL、模型和验证方式。</p>
+
+      <h3>DeepSeek</h3>
+      <ol>
+        <li>打开 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">DeepSeek API 控制台</a>，创建 API Key。</li>
+        <li>设置 → API 服务商 → 选择 DeepSeek，填 Key，Base URL 留空使用默认值。</li>
+        <li>保存并验证；验证通过后点“自动补充模型”。</li>
+        <li>接口根地址：<code>https://api.deepseek.com</code>；最终请求 <code>/chat/completions</code>。</li>
+        <li>当前模型：<code>deepseek-flash</code>、<code>deepseek-chat</code>、<code>deepseek-reasoner</code>。DeepSeek 目前只暴露这 3 个，不会像 Codex 一样有十几个。</li>
+      </ol>
+      <div class="note">DeepSeek 余额通过官方余额接口自动读取；余额不足时大脑分配会跳过它。</div>
+
+      <h3>OpenAI GPT</h3>
+      <ol>
+        <li>打开 <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API Keys</a>，创建 Key。</li>
+        <li>设置 → API 服务商 → OpenAI GPT，填 Key；Base URL 留空使用默认 <code>https://api.openai.com/v1</code>。</li>
+        <li>保存并验证，再点“自动补充模型”。</li>
+        <li>可用模型示例：<code>gpt-6.2-sol</code>、<code>gpt-4o</code>、<code>gpt-4o-mini</code>、<code>gpt-4.1</code>。</li>
+      </ol>
+      <p>如果使用中转/代理服务，把 Base URL 改成代理的 OpenAI 兼容根地址（通常以 <code>/v1</code> 结尾），Key 用代理提供的 Key。</p>
+
+      <h3>Qwen（阿里云百炼 / DashScope）</h3>
+      <ol>
+        <li>打开 <a href="https://bailian.console.aliyun.com/" target="_blank" rel="noopener">阿里云百炼控制台</a>，创建 DashScope API Key。</li>
+        <li>设置 → API 服务商 → Qwen，填 Key；Base URL 默认 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code>。</li>
+        <li>保存并验证，再自动补充模型。</li>
+        <li>当前模型示例：<code>qwen-max</code>、<code>qwen-plus</code>、<code>qwen-turbo</code>、<code>qwen-long</code>。</li>
+      </ol>
+      <p>如果需要阿里云账户余额，可在设置里另外配置阿里云 AccessKey；这和 DashScope API Key 不是同一个东西。</p>
+
+      <h3>Codex CLI</h3>
+      <ol>
+        <li>安装 OpenAI Codex CLI，并执行 <code>codex login</code> 完成 ChatGPT 登录。</li>
+        <li>在终端执行 <code>codex login status</code>，确认显示已登录。</li>
+        <li>Multi 设置 → API 服务商 → Codex CLI → 保存并验证；Codex 类型不需要 API Key。</li>
+        <li>点“自动补充模型”，Multi 会执行 <code>codex debug models</code> 读取真实目录。</li>
+        <li>选择模型后，任务执行和群聊会传递 <code>codex exec ... -m &lt;model&gt;</code>。</li>
+      </ol>
+      <table><tr><th>Codex 模型</th><th>模型</th></tr>
+        <tr><td>GPT-6.2-Sol / Astra</td><td><code>gpt-6.2-sol</code> / <code>gpt-6.2-astra</code></td></tr>
+        <tr><td>GPT-6.1-Terra / Sol</td><td><code>gpt-6.1-terra</code> / <code>gpt-6.1-sol</code></td></tr>
+        <tr><td>GPT-6-Astra / Sol / Luna</td><td><code>gpt-6-astra</code> / <code>gpt-6-sol</code> / <code>gpt-6-luna</code></td></tr>
+        <tr><td>GPT-5.6-Sol / Terra / Luna</td><td><code>gpt-5.6-sol</code> / <code>gpt-5.6-terra</code> / <code>gpt-5.6-luna</code></td></tr>
+      </table>
+      <div class="note">Codex 使用 5 小时/周额度门槛：大脑和审查需两项都 &gt;20%，开发任务需 5 小时 &gt;30% 且周 &gt;20%。额度不可读时会暂不参与。</div>
+
+      <h3>Kimi（Moonshot）</h3>
+      <ol>
+        <li>打开 <a href="https://platform.kimi.com/" target="_blank" rel="noopener">Kimi 开放平台</a>，登录并创建 API Key；K3 需要账户有余额。</li>
+        <li>设置 → API 服务商 → 新增服务商，类型选“OpenAI 兼容/自定义”，名称填 Kimi。</li>
+        <li>Base URL：<code>https://api.moonshot.cn/v1</code>；模型 ID：<code>kimi-k3</code>。</li>
+        <li>保存 Key 并验证；余额自动读取，余额接口是 <code>/v1/users/me/balance</code>。</li>
+      </ol>
+      <p>K3 是常驻推理模型，Multi 已放宽验证/聊天 token，并兼容 <code>reasoning_content</code>。如果回复为空，先检查余额和模型 ID。</p>
+
+      <h3>豆包（火山方舟）</h3>
+      <ol>
+        <li>打开 <a href="https://console.volcengine.com/ark" target="_blank" rel="noopener">火山方舟控制台</a>，开通模型服务。</li>
+        <li>创建推理接入点（Endpoint），复制 Endpoint ID（形如 <code>ep-...</code>）。</li>
+        <li>设置 → API 服务商 → 豆包，填火山方舟 API Key；Base URL 默认 <code>https://ark.cn-beijing.volces.com/api/v3</code>。</li>
+        <li>模型 ID 填 Endpoint ID，而不是模型展示名。</li>
+        <li>保存并验证；免费额度/余额可在设置里配置火山账单后自动读取。</li>
+      </ol>
+
+      <h3>WorkBuddy CLI</h3>
+      <ol>
+        <li>安装 WorkBuddy / CodeBuddy CLI，并完成登录。</li>
+        <li>启动 Multi 时会自动启动本地 WorkBuddy 网关。</li>
+        <li>设置 → API 服务商 → WorkBuddy CLI；连接地址由网关自动写入，不需要手填 API Key。</li>
+        <li>模型：<code>auto</code>、<code>glm-5.1</code>、<code>deepseek-v3-2-volc</code>。</li>
+        <li>群聊强制只读 plan 模式，不能通过它写源码。</li>
+      </ol>
+
+      <h3>Claude / Anthropic</h3>
+      <ol>
+        <li>打开 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a> 创建 API Key。</li>
+        <li>设置 → 新增服务商 → 类型选“Anthropic / Claude”。</li>
+        <li>Base URL：<code>https://api.anthropic.com/v1</code>；模型填写 Anthropic 实际模型 ID，例如 <code>claude-sonnet-4-20250514</code>。</li>
+        <li>保存并验证。Claude 使用 Anthropic Messages 协议，不是 OpenAI 兼容协议。</li>
+      </ol>
+
+      <h3>OpenAI 兼容 / 自定义服务商</h3>
+      <ol>
+        <li>设置 → 新增服务商 → 类型选“OpenAI 兼容/自定义”。</li>
+        <li>Base URL 填到 <code>/v1</code> 级别，例如 <code>https://your-host/v1</code>；Multi 会请求 <code>/chat/completions</code>。</li>
+        <li>填 API Key 和模型 ID，保存验证。</li>
+        <li>点“自动补充模型”读取该服务商的 <code>/v1/models</code>；没有目录接口时手动新增。</li>
+      </ol>
+      <div class="note warn"><b>不要</b>在 Base URL 后面重复写 <code>/chat/completions</code>；也不要手动添加服务商目录里不存在的模型 ID，否则调用会失败。</div>
+
+      <h3>通用验证与故障</h3>
+      <table><tr><th>现象</th><th>处理</th></tr>
+        <tr><td>401 / 403</td><td>Key 错误、过期或没有该模型权限；重新创建 Key。</td></tr>
+        <tr><td>404</td><td>Base URL 或模型 ID 错误；检查是否多写/少写 <code>/v1</code>。</td></tr>
+        <tr><td>402 / 余额不足</td><td>充值；或让大脑跳过该服务商。</td></tr>
+        <tr><td>429</td><td>限流；降低并发或稍后重试。</td></tr>
+        <tr><td>模型不存在</td><td>先用“自动补充模型”或服务商目录确认真实 ID。</td></tr>
+        <tr><td>Codex 找不到</td><td>确认 <code>codex login status</code> 正常，重启 Multi。</td></tr>
+        <tr><td>PowerShell 禁止运行 codex.ps1</td><td>这是系统脚本策略；Multi 直接调用 codex.exe，不受影响。</td></tr>
+      </table>
+    </section>
+
+    <section id="brain">
+      <h2>5. 大脑与分配顺序</h2>
+      <p>每个群有一个“大脑”。大脑先定调，其他模型只能补充，不能推翻最终结论。</p>
+      <h3>默认顺序</h3>
+      <table><tr><th>任务类型</th><th>顺序</th></tr>
+        <tr><td>简单任务</td><td>DeepSeek → Qwen → Codex → GPT → 其他已配置模型</td></tr>
+        <tr><td>复杂任务</td><td>GPT → Codex → Qwen → DeepSeek → 其他已配置模型</td></tr>
+      </table>
+      <p>“其他已配置模型”包括 Kimi K3、豆包和自定义 OpenAI 兼容模型，排在上面四个之后。Codex 仍受额度门槛限制。</p>
+      <h3>余额不足时</h3>
+      <p>大脑选择会跳过不可用或余额不足的模型。Codex 规则：</p>
+      <ul>
+        <li>当大脑：5 小时剩余 &gt; 20%，周剩余 &gt; 20%；</li>
+        <li>开发任务：5 小时剩余 &gt; 30%，周剩余 &gt; 20%；</li>
+        <li>审查任务：5 小时剩余 &gt; 20%，周剩余 &gt; 20%；</li>
+        <li>额度不可读时暂不参与。</li>
+      </ul>
+      <p>普通聊天只要求模型有正余额，不套用 Codex 的 20/30 门槛。</p>
+    </section>
+
+    <section id="group-info">
+      <h2>6. 群信息与添加成员</h2>
+      <figure class="shot"><img src="/assets/help/02-group-info.png" alt="群信息与模型卡片"><figcaption>群信息：按模型去重显示图标、名称和服务商。</figcaption></figure>
+      <h3>群信息能做什么</h3>
+      <ul>
+        <li>查看本群模型；同一个模型不会按多个角色重复显示。</li>
+        <li>添加成员、提交改进建议、查看建议记录。</li>
+        <li>重命名、归档群聊、彻底删除。</li>
+        <li>建议群可查看收到的建议列表。</li>
+      </ul>
+      <h3>添加成员</h3>
+      <figure class="shot"><img src="/assets/help/03-add-member.png" alt="图标形式添加成员"><figcaption>添加成员：图标卡片；已经在群里的模型自动隐藏。</figcaption></figure>
+      <ol>
+        <li>群信息 → 添加成员。</li>
+        <li>点击模型图标卡片选择模型。</li>
+        <li>点“添加到本群”。</li>
+        <li>新成员先进入成员池，职务由大脑分配任务时决定。</li>
+      </ol>
+      <p>如果所有模型都已在群里，界面会提示“所有已配置模型都已经在群里了”。</p>
+      <h3>移除成员</h3>
+      <ol>
+        <li>群信息 → 找到要移除的模型卡片。</li>
+        <li>点击卡片下方的“移除”。</li>
+        <li>确认后，该模型只会被移出本群，不会删除 Agent 配置，可以再次添加。</li>
+      </ol>
+      <p>大脑成员不能直接移除；需要先更换大脑。群里至少要保留一个启用成员。</p>
+    </section>
+
+    <section id="chat-rules">
+      <h2>7. 群聊规则</h2>
+      <h3>@ 规则</h3>
+      <ul>
+        <li>没有 @：所有成员参与回复，大脑先给结论。</li>
+        <li>@某个成员：只有被 @ 的成员回复。</li>
+        <li>@所有人：所有成员回复，大脑仍然最终定调。</li>
+      </ul>
+      <h3>大脑规则</h3>
+      <ul>
+        <li>大脑先说结论和分工；其他模型只能补充风险、数据或执行细节。</li>
+        <li>其他模型不得反对、推翻或另起结论。</li>
+        <li>方案确认后，新选出的总指挥会更新为项目负责人。</li>
+      </ul>
+      <h3>统一规则</h3>
+      <p>所有模型都注入同一套软件硬规则、工程规则、权限边界和交接规则。群聊不直接修改源码。</p>
+    </section>
+
+    <section id="task">
+      <h2>8. 任务模式与方案确认</h2>
+      <ol>
+        <li>输入任务描述，打开“作为任务”。</li>
+        <li>发送后，大脑给出方案、风险和分工。</li>
+        <li>用户确认方案，点击“确认方案，开始分配”。</li>
+        <li>大脑根据强项和余额选择模型，分配角色、文件、权限和验收标准。</li>
+        <li>任务进入执行、测试、审查、修复、交付流程。</li>
+      </ol>
+      <div class="note">方案确认前不要手动分配五个职务；确认后由大脑统一分配。角色是硬权限边界，不是选模型的唯一依据。</div>
+      <h3>角色权限上限</h3>
+      <table><tr><th>角色</th><th>默认权限</th></tr>
+        <tr><td>planner</td><td>读项目、读文件、创建任务，只读规划</td></tr>
+        <tr><td>worker / fixer</td><td>读、写、Git、终端，只能改声明文件</td></tr>
+        <tr><td>reviewer / tester</td><td>读文件、终端；默认不能改源码</td></tr>
+        <tr><td>integrator</td><td>读、写、Git、终端、集成交付</td></tr>
+      </table>
+    </section>
+
+    <section id="execution">
+      <h2>9. 执行、审查与交付</h2>
+      <h3>执行隔离</h3>
+      <ul>
+        <li>每个任务使用独立 Git worktree。</li>
+        <li>只允许修改 fileClaims 中声明的文件。</li>
+        <li>测试文件和验收测试默认不可修改。</li>
+        <li>源码根目录、软件源码子目录和旧项目路径都受保护。</li>
+        <li>建议群禁止分配代码任务、启动 autonomous run 和合并源码。</li>
+      </ul>
+      <h3>验收与审查</h3>
+      <ul>
+        <li>代码任务必须跑验收测试；纯文档/方案任务可由大脑标记 <code>testRequired=false</code>。</li>
+        <li>验收失败必须修复，不允许假完成。</li>
+        <li>ReviewGate 对 Critical/High 问题不能静默通过。</li>
+        <li>交付前执行集成和最终检查。</li>
+      </ul>
+      <h3>预算与额度</h3>
+      <p>任务执行前检查余额、预算和 Codex 门槛；余额不足会阻断或换模型，不会静默赊账。</p>
+    </section>
+
+    <section id="suggestion">
+      <h2>10. 建议群流程</h2>
+      <p>建议群用于收集其他项目群对软件本身的改进建议；它不修改源码，不派发代码任务。</p>
+      <figure class="shot"><img src="/assets/help/05-suggestions.png" alt="建议列表"><figcaption>建议列表：查看来源、状态和整改清单进度。</figcaption></figure>
+      <h3>提交建议</h3>
+      <ol>
+        <li>普通群 → 群信息 → 提交改进建议。</li>
+        <li>填写标题、范围、问题和期望。</li>
+        <li>建议进入建议群讨论。</li>
+      </ol>
+      <h3>建议群处理</h3>
+      <ul>
+        <li>讨论后若无需修改，选择“无需修改，回执原群”，自动 @ 原群大脑并留记录。</li>
+        <li>需要修改时保存整改清单。</li>
+        <li>用户线下把清单交给 Codex/DeepSeek 处理。</li>
+        <li>完成后逐项勾选；每勾一项自动回执原群并 @ 大脑。</li>
+        <li>全部完成自动发送总回执；取消勾选会回退状态，避免假完成。</li>
+      </ul>
+      <h3>建议记录</h3>
+      <p>普通群可以打开“我的建议记录”查看自己提交的建议状态；建议群可以查看收到的全部建议、来源和清单进度。</p>
+    </section>
+
+    <section id="inspector">
+      <h2>11. 右侧交付轨道</h2>
+      <h3>模型联动</h3>
+      <p>群里有几个模型就显示几个图标，图标下面有模型名。待机时轻微浮动；真实运行任务时显示脉冲环和动态扫光，状态变为“实时运行”。</p>
+      <h3>其他区域</h3>
+      <ul>
+        <li><b>交付轨道</b>：方案确认后才显示五步进度；未确认时只提示等待大脑分配。</li>
+        <li><b>建议列表</b>：建议群显示收到的建议；普通群显示自己提交的建议。</li>
+        <li><b>消耗</b>：本群累计、今日和全部项目消耗。</li>
+        <li><b>本群模型</b>：当前模型名称和服务商。</li>
+        <li><b>历史交接</b>：模型之间的交接记录。</li>
+      </ul>
+    </section>
+
+    <section id="settings">
+      <h2>12. 设置页</h2>
+      <figure class="shot"><img src="/assets/help/06-settings.png" alt="设置页全貌"><figcaption>设置页：API 服务商、模型强项、职务权限模板、规则经验、额度与源码目录。</figcaption></figure>
+      <h3>API 服务商</h3>
+      <ul>
+        <li>保存 Key、Base URL，测试连接。</li>
+        <li>新增模型、获取服务商模型、编辑模型强项。</li>
+        <li>Kimi、豆包、WorkBuddy、Codex 都有对应图标。</li>
+      </ul>
+      <h3>职务权限模板</h3>
+      <p>设置每个职务的默认权限上限。修改后保存，后续新建群和任务分配使用新模板。角色权限只收紧，不会因为模型强项而越权。</p>
+      <h3>规则经验</h3>
+      <p>记录工程规则、踩坑和审批经验；后续 Agent 和任务会参考这些规则。</p>
+      <h3>额度与源码</h3>
+      <ul>
+        <li>手动余额：没有自动余额接口的服务商可手动填写。</li>
+        <li>阿里云/火山账单：配置后读取余额和免费额度。</li>
+        <li>软件源码目录：只有受信任的软件本体项目可绑定；普通群和建议群不能绑定。</li>
+      </ul>
+    </section>
+
+    <section id="security">
+      <h2>13. 安全边界</h2>
+      <ul>
+        <li>群聊、任务、建议群都不能直接修改 Multi 软件源码。</li>
+        <li>运行时源码保护会拒绝把软件源码根目录或子目录作为普通项目/任务 worktree。</li>
+        <li>旧任务没有权限快照时，按任务角色上限执行，不再默认放行全部权限。</li>
+        <li>WorkBuddy 群聊强制只读 plan 模式，不能调用写工具。</li>
+        <li>Provider Key 只保存在本机，前端不回显完整 Key。</li>
+        <li>删除群采用归档；彻底删除需要二次确认，不影响其他项目。</li>
+      </ul>
+      <div class="note warn"><b>注意：</b>不要把 API Key 发到群聊或截图里；如果泄露，立即在服务商后台删除并重建。</div>
+    </section>
+
+    <section id="shortcuts">
+      <h2>14. 快捷键</h2>
+      <table><tr><th>快捷键</th><th>作用</th></tr>
+        <tr><td><span class="kbd">Alt</span> + <span class="kbd">↑</span> / <span class="kbd">↓</span></td><td>切换项目群</td></tr>
+        <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">K</span></td><td>打开 API/设置</td></tr>
+        <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">,</span></td><td>打开设置</td></tr>
+        <tr><td><span class="kbd">Alt</span> + <span class="kbd">R</span></td><td>重播历史交接（有记录时）</td></tr>
+        <tr><td><span class="kbd">Enter</span></td><td>发送消息</td></tr>
+        <tr><td><span class="kbd">Shift</span> + <span class="kbd">Enter</span></td><td>换行</td></tr>
+        <tr><td><span class="kbd">Esc</span></td><td>关闭弹窗/取消 @</td></tr>
+      </table>
+    </section>
+
+    <section id="faq">
+      <h2>15. 常见问题</h2>
+      <h3>添加成员失败？</h3>
+      <p>先确认服务商已连接、模型已启用；已在群里的模型会被隐藏。若提示名称已存在，清理同名 Agent 后重试。</p>
+      <h3>群聊没有回复？</h3>
+      <ul>
+        <li>看顶部余额是否为正；</li>
+        <li>看模型是否启用、Key 是否通过测试；</li>
+        <li>看是否 @ 了不存在的成员；</li>
+        <li>看右侧是否有错误/阻塞提示。</li>
+      </ul>
+      <h3>Kimi K3 验证通过但回复空？</h3>
+      <p>K3 是推理模型；新版本已提高验证和聊天输出 token 上限，并兼容 reasoning_content。若仍为空，检查余额和模型 ID。</p>
+      <h3>Codex 不参与分配？</h3>
+      <p>检查 5 小时/周剩余是否达到门槛；额度不可读时会暂不参与。充值后点顶部刷新。</p>
+      <h3>为什么群信息只显示一个模型？</h3>
+      <p>建议群按设计只展示大脑模型；普通群按模型去重展示，多个角色使用同一个模型不会重复。</p>
+      <h3>为什么任务没有验收测试？</h3>
+      <p>只有大脑明确标记 <code>testRequired=false</code> 的纯文档/方案类任务才允许跳过；代码任务必须测试。</p>
+      <h3>如何恢复已归档项目？</h3>
+      <p>左侧“归档箱 · 恢复已完成项目”，选择项目恢复。</p>
+      <h3>重命名没有反应？</h3>
+      <p>现在使用软件内“重命名群聊”弹窗：群信息 → 重命名 → 输入新名称 → 保存名称。旧版本使用系统 prompt，Electron 环境可能不显示；新版本已改为应用内弹窗。</p>
+    </section>
+
+    <section id="help-group">
+      <h2>16. 使用帮助群</h2>
+      <p>软件内有一个 <b>Multi 使用帮助</b> 群，用于回答本软件的功能、配置和使用问题。当前已加入 DeepSeek、GPT、Qwen、Kimi、豆包、Codex、WorkBuddy 多个模型。</p>
+      <ul>
+        <li>可以问：怎么加模型、怎么配 Kimi、为什么不能添加成员、任务为什么不执行、建议清单怎么用。</li>
+        <li>不 @ 时所有成员都会回复；建议 @ 指定模型，例如 @Kimi，减少等待和消耗。</li>
+        <li>帮助群只回答软件使用问题，不修改源码，不执行代码任务。</li>
+        <li>复杂问题请附带截图或报错文本，回答会更准确。</li>
+      </ul>
+      <p>如果帮助群回答不了，再回到本页查对应章节，或查看“常见问题”。</p>
+    </section>
+
+    <section id="sync">
+      <h2>17. 文档同步规则</h2>
+      <p>帮助文档是产品的一部分，不是一次性说明。以后每次新增/修改功能，必须同步更新本页和变更记录。</p>
+      <h3>同步要求</h3>
+      <ul>
+        <li>新增按钮/入口：补对应章节和截图。</li>
+        <li>修改流程：同步改步骤、规则和常见问题。</li>
+        <li>修改权限/额度/模型顺序：同步改“安全边界”和“大脑顺序”。</li>
+        <li>删除功能：从文档移除或标记“已废弃”，不能保留错误说明。</li>
+        <li>每次变更在 <code>docs/help/CHANGELOG.md</code> 记录日期、版本、变更点和对应截图。</li>
+      </ul>
+      <div class="note"><b>验收规则：</b>功能改完但帮助文档没更新，视为未完成。发布安装包前检查帮助页链接、图片和新增入口。</div>
+      <p style="margin-top:14px;color:#8a9d90;font-size:11px">文档版本：2.0.0 · 最后更新：2026-11-25 · 适用：Multi 2.0.0</p>
+    </section>
+  </main>
+</div>
+<div class="footer">Multi · 本地多模型项目群聊 · 帮助文档会随功能更新同步维护</div>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "version": "2.1.3",
+  "gitCommit": "f9982b63fab685ab85a9ff4a9dda4d604600e97f",
+  "builtAt": "2026-11-29T07:49:35.657Z",
+  "installer": "Multi-AI-Studio-2.1.3-win-x64.msi",
+  "installerSha256": "d501a052f808033032b4c57e7a7fdfe79fc83d3a0e02b3bbf7075c87f35e7cd2",
+  "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
+  "sourceArchiveSha256": "39c06bcadc2e215faca18e0b07c4ba06d242e81eb381252dbf4cf8595c56416c",
+  "status": "CANDIDATE",
+  "tests": {
+    "total": 424,
+    "passed": 424,
+    "failed": 0,
+    "log": "MULTI-1.0-FINAL-REGRESSION.log"
+  },
+  "preview": {
+    "projectId": "",
+    "entrypoint": "",
+    "verified": false
+  },
+  "approvals": [],
+  "sourceCommit": "f9982b6",
+  "installerCommit": "f9982b6",
+  "signature": "NotSigned",
+  "installation": {
+    "version": "2.1.3",
+    "installed": true,
+    "installExitCode": 0,
+    "previousVersion": "2.1.2",
+    "projectStateUnchanged": true,
+    "projectCount": 15,
+    "backupPath": "E:/codex/multi-1.0-release/backup-before-2.1.3-20261129-154636"
+  },
+  "knownBlockedUnits": 5,
+  "note": "2.1.3 installed; project categories and live preview timeline verified; BOSS signature and 5 external exam exceptions remain."
+}

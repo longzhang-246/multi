@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "daily": { "costUsd": 5 },
+  "monthly": {},
+  "providers": {},
+  "models": {},
+  "warningPercent": [50, 80, 100],
+  "routing": { "mode": "auto", "allowFallback": false, "unknownPricePenalty": 5 },
+  "prices": [
+    {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputPerMillionUsd": 2,
+      "cachedInputPerMillionUsd": 0.1,
+      "outputPerMillionUsd": 10,
+      "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "effectiveAt": "2026-11-23T00:00:00Z",
+      "priceVersion": "openai-gpt-6.2-sol-standard-2026-11-23"
+    }
+  ]
+}

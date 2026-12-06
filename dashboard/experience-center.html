@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>成本与经验 · Multi-AI Studio</title><link rel="stylesheet" href="/ui/apple.css">
+</head>
+<body class="apple-page">
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">COST & EXPERIENCE</span><h1>成本与项目经验</h1><p>Provider 费用、Token 用量和任务历史来自真实账本；未知价格显示 unknown，不按 0 成本伪装。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/settings3.html">预算设置</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <div class="ui-grid">
+    <section class="ui-card"><h2>Provider 实际用量</h2><p class="ui-sub">按真实 usage 聚合；未返回 usage 的调用不编造金额。</p><div id="providers"></div></section>
+    <section class="ui-card"><h2>项目任务历史</h2><p class="ui-sub">最近任务状态与成本字段。</p><div id="projects"></div></section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s); const esc = window.mdcEscape; const time = window.mdcTime;
+  const money = (value) => value === null || value === undefined ? 'unknown' : '$' + Number(value).toFixed(4);
+  async function load() {
+    try {
+      const state = await window.mdcApi('/api/state');
+      const usage = state.usage || [];
+      const tasks = state.tasks || [];
+      const knownCost = usage.filter((row) => Number.isFinite(Number(row.costUsd)) && row.usageStatus !== 'unknown');
+      const total = knownCost.reduce((sum, row) => sum + Number(row.costUsd || 0), 0);
+      const unknown = usage.filter((row) => row.usageStatus === 'unknown' || row.costUsd === undefined || row.costUsd === null).length;
+      const tokens = usage.reduce((sum, row) => sum + Number(row.inputTokens || 0) + Number(row.outputTokens || 0), 0);
+      const completed = tasks.filter((t) => /completed|done/i.test(t.status || '')).length;
+      $('#metrics').innerHTML = `<div class="ui-metric"><small>已记录成本</small><b>${money(total)}</b><span>${knownCost.length} 条实际 usage</span></div><div class="ui-metric"><small>Token</small><b>${tokens.toLocaleString('zh-CN')}</b><span>输入 + 输出</span></div><div class="ui-metric"><small>未知成本</small><b>${unknown}</b><span>不伪造成 0</span></div><div class="ui-metric"><small>完成任务</small><b>${completed}</b><span>任务历史</span></div>`;
+      const byProvider = new Map();
+      for (const row of usage) {
+        const key = String(row.provider || 'unknown') + ' / ' + String(row.model || '—');
+        const item = byProvider.get(key) || { provider: row.provider || 'unknown', model: row.model || '—', calls: 0, tokens: 0, cost: 0, unknown: 0 };
+        item.calls++; item.tokens += Number(row.inputTokens || 0) + Number(row.outputTokens || 0);
+        if (Number.isFinite(Number(row.costUsd)) && row.usageStatus !== 'unknown') item.cost += Number(row.costUsd); else item.unknown++;
+        byProvider.set(key, item);
+      }
+      $('#providers').innerHTML = byProvider.size ? `<div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Provider / 模型</th><th>调用</th><th>Token</th><th>成本</th></tr></thead><tbody>${[...byProvider.values()].sort((a, b) => b.cost - a.cost).map((row) => `<tr><td><b>${esc(row.provider)}</b><div class="ui-mono">${esc(row.model)}</div></td><td>${row.calls}</td><td>${row.tokens.toLocaleString('zh-CN')}</td><td>${money(row.cost)}${row.unknown ? `<div class="ui-badge warn" style="margin-top:4px">${row.unknown} 条 unknown</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="ui-empty">还没有 Provider 实际 usage。</div>';
+      $('#projects').innerHTML = tasks.length ? `<div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>任务</th><th>状态</th><th>成本</th><th>时间</th></tr></thead><tbody>${tasks.slice().reverse().slice(0, 40).map((task) => `<tr><td><b>${esc(task.title || task.id)}</b><div class="ui-mono">${esc(task.provider || '')} ${esc(task.model || '')}</div></td><td>${window.mdcStatusBadge(task.status)}</td><td>${money(task.costUsd)}</td><td>${esc(time(task.updatedAt || task.createdAt))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="ui-empty">还没有任务历史。</div>';
+    } catch (error) { $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
+  }
+  $('#refresh').addEventListener('click', load); load();
+})();
+</script>
+</body></html>

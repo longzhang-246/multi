@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { ReleaseManifestService } from '../../src/core/multi3/release-manifest';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-release-'));
+const msi = path.join(root, 'Multi-3.0.0.msi');
+fs.writeFileSync(msi, 'fake-msi');
+const svc = new ReleaseManifestService();
+const manifest = svc.build({ version: '3.0.0', commit: 'abc', msiPath: msi, signed: true, regression: { tests: 415, passed: 415, failed: 0 }, blockers: [] });
+assert.equal(manifest.signed, true); assert.equal(manifest.releaseBlocked, false);
+const file = path.join(root, 'manifest.json'); svc.write(manifest, file);
+assert.equal(svc.verify(file, msi).ok, true);
+const unsigned = svc.build({ version: '3.0.0', commit: 'abc', msiPath: msi, signed: false, regression: { tests: 415, passed: 415, failed: 0 }, blockers: ['no certificate'] });
+svc.write(unsigned, file);
+const blocked = svc.verify(file, msi);
+assert.equal(blocked.ok, false); assert.ok(blocked.reasons.includes('MSI_NOT_SIGNED')); assert.ok(blocked.reasons.includes('RELEASE_BLOCKED'));
+fs.writeFileSync(msi, 'tampered');
+const tampered = svc.verify(file, msi);
+assert.ok(tampered.reasons.includes('MSI_HASH_MISMATCH'));
+console.log(JSON.stringify({ ok: true, signedManifest: manifest.manifestHash, blocked, tampered }, null, 2));

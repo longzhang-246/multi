@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>任务中心 · Multi-AI Studio</title><link rel="stylesheet" href="/ui/apple.css">
+</head>
+<body class="apple-page">
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">WORK ORCHESTRATION</span><h1>任务中心</h1><p>Task、Run、依赖和执行状态读取真实状态机；这里不创建假任务，也不把失败显示成完成。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/vm-preview.html">节点画面</a><a class="ui-btn" href="/group-chat.html">回到工作台</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <section class="ui-card">
+    <div class="ui-row" style="margin-bottom:12px"><h2 style="margin:0">任务列表</h2><div class="ui-actions" id="filters" style="margin-left:auto"></div></div>
+    <div id="tasks" class="ui-table-wrap"><div class="ui-loading">读取任务…</div></div>
+  </section>
+  <section class="ui-card" style="margin-top:16px"><h2>Run 执行记录</h2><p class="ui-sub">OrchestrationRun 的真实状态；队列、暂停和失败原因均不在前端伪造。</p><div id="runs" class="ui-table-wrap"></div></section>
+  <section class="ui-card" style="margin-top:16px">
+    <div class="ui-row" style="margin-bottom:12px"><h2 style="margin:0">执行节点</h2><div class="ui-actions" style="margin-left:auto"><button class="ui-btn sm" id="refreshNodes" type="button">刷新节点</button></div></div>
+    <p class="ui-sub">节点状态、证书指纹和最近心跳来自控制端。授权必须使用 BOSS 已签发的 approvalId，不在前端伪造。</p>
+    <div id="executionNodes" class="ui-table-wrap"><div class="ui-loading">读取执行节点…</div></div>
+    <div id="nodeNotice" role="status"></div>
+  </section>
+  <section class="ui-card" style="margin-top:16px">
+    <h2>执行节点派发</h2>
+    <form id="workerDispatchForm" class="ui-actions">
+      <label for="workerRunId">派发 Run ID</label>
+      <input id="workerRunId" class="ui-input" required maxlength="128">
+      <button class="ui-btn" type="submit">查询派发</button>
+      <button class="ui-btn danger" type="button" id="cancelWorkerDispatch" hidden>取消派发</button>
+    </form>
+    <div id="workerDispatchResult" role="status"></div>
+    <div id="workerArtifact"></div>
+  </section>
+  <section class="ui-card" style="margin-top:16px">
+    <h2>受控 Job</h2>
+    <p class="ui-sub">先准备 grant，复制 canonical payload 给 BOSS 离线签名，再粘贴签名派发。私钥不会进入 Multi。</p>
+    <form id="jobForm" class="ui-actions">
+      <label>项目 ID<input id="jobProject" class="ui-input" required maxlength="128"></label>
+      <label>Task ID<input id="jobTask" class="ui-input" required maxlength="128"></label>
+      <label>Run ID<input id="jobRun" class="ui-input" required maxlength="128"></label>
+      <label>节点 ID<input id="jobNode" class="ui-input" required maxlength="128"></label>
+      <label>模板<select id="jobTemplate" class="ui-input"><option value="node-build">Node 构建</option><option value="npm-test">Node 测试</option><option value="node-run">Node 运行</option><option value="pyinstaller-exe">Python EXE</option></select></label>
+      <label>BOSS ID<input id="jobBoss" class="ui-input" required maxlength="128" value="boss"></label>
+      <label>Session ID<input id="jobSession" class="ui-input" required maxlength="128" value="boss-session"></label>
+      <label>允许路径<input id="jobPaths" class="ui-input" placeholder="dist,coverage" maxlength="500"></label>
+      <button class="ui-btn" type="submit">准备 Job</button>
+    </form>
+    <div id="jobStatus" role="status"></div>
+    <pre id="jobPayload" class="ui-mono" style="white-space:pre-wrap;max-height:260px;overflow:auto;background:#f5f7fa;padding:10px;border-radius:8px"></pre>
+    <textarea id="jobSignature" class="ui-input" placeholder="粘贴 BOSS 对 canonical payload 的 Ed25519 签名（base64）" style="width:100%;min-height:64px"></textarea>
+    <button id="dispatchJob" class="ui-btn" type="button" hidden>派发 Job</button>
+  </section>
+</main>
+<dialog class="ui-drawer" id="taskDrawer" aria-labelledby="taskDrawerTitle">
+  <div class="ui-drawer-head"><div><span class="eyebrow">TASK DETAIL</span><h2 id="taskDrawerTitle">任务详情</h2><p id="taskDrawerSub"></p></div><button class="close" id="taskDrawerClose" type="button" aria-label="关闭">×</button></div>
+  <div class="ui-drawer-body" id="taskDrawerBody"><div class="ui-loading">读取任务详情…</div></div>
+</dialog>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = window.mdcEscape;
+  const time = window.mdcTime;
+  let state = null; let filter = 'all';
+  const groups = [
+    ['all', '全部'], ['pending', '待处理'], ['running', '执行中'], ['blocked', '阻塞'], ['review', '审查中'], ['completed', '完成'], ['failed', '失败']
+  ];
+  function tone(status) {
+    const s = String(status || '').toLowerCase();
+    if (/completed|done|passed|approved/.test(s)) return 'good';
+    if (/blocked|failed|error|denied/.test(s)) return 'bad';
+    if (/running|review|testing|queued|starting/.test(s)) return 'warn';
+    return 'info';
+  }
+  function matches(task, key) {
+    const s = String(task.status || '').toLowerCase();
+    if (key === 'all') return true;
+    if (key === 'pending') return /pending|ready|queued|waiting/.test(s);
+    if (key === 'review') return /review|testing/.test(s);
+    return s === key || s.startsWith(key);
+  }
+  function render() {
+    if (!state) return;
+    const tasks = state.tasks || [];
+    const runs = state.orchestrationRuns || state.runs || [];
+    const counts = { pending: 0, running: 0, blocked: 0, completed: 0, failed: 0 };
+    for (const task of tasks) {
+      const s = String(task.status || '').toLowerCase();
+      if (/pending|ready|queued/.test(s)) counts.pending++;
+      else if (/running|review|testing/.test(s)) counts.running++;
+      else if (/blocked/.test(s)) counts.blocked++;
+      else if (/completed|done/.test(s)) counts.completed++;
+      else if (/failed|error/.test(s)) counts.failed++;
+    }
+    $('#metrics').innerHTML = `
+      <div class="ui-metric"><small>总任务</small><b>${tasks.length}</b><span>来自真实状态</span></div>
+      <div class="ui-metric"><small>待处理</small><b>${counts.pending}</b><span>Pending / Ready</span></div>
+      <div class="ui-metric"><small>执行中</small><b>${counts.running}</b><span>Running / Review</span></div>
+      <div class="ui-metric"><small>阻塞</small><b>${counts.blocked}</b><span>需要处理原因</span></div>
+      <div class="ui-metric"><small>完成</small><b>${counts.completed}</b><span>有验收证据</span></div>`;
+    $('#filters').innerHTML = groups.map(([key, label]) => `<button class="ui-btn sm ${filter === key ? 'primary' : ''}" data-filter="${key}" type="button">${label}</button>`).join('');
+    const visible = tasks.filter((task) => matches(task, filter));
+    $('#tasks').innerHTML = visible.length ? `<table class="ui-table"><thead><tr><th>任务</th><th>角色</th><th>状态</th><th>Provider / 模型</th><th>更新时间</th><th>失败 / 阻塞原因</th></tr></thead><tbody>${visible.map((task) => `<tr data-task="${esc(task.id)}" style="cursor:pointer"><td><b>${esc(task.title || task.id)}</b><div class="ui-mono">${esc(task.id)}</div></td><td>${esc(task.role || '—')}</td><td><span class="ui-badge ${tone(task.status)}">${esc(task.status || 'unknown')}</span></td><td>${esc(task.provider || '—')}<div class="ui-mono">${esc(task.model || '')}</div></td><td>${esc(time(task.updatedAt || task.createdAt))}</td><td>${esc(task.error || task.blockedReason || task.reason || '—')}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">当前筛选下没有任务。</div>';
+    $('#filters').querySelectorAll('[data-filter]').forEach((button) => button.addEventListener('click', () => { filter = button.dataset.filter; render(); }));
+    $('#runs').innerHTML = runs.length ? `<table class="ui-table"><thead><tr><th>Run</th><th>目标</th><th>状态</th><th>创建</th><th>事件 / 错误</th><th>操作</th></tr></thead><tbody>${runs.slice().reverse().slice(0, 50).map((run) => `<tr><td class="ui-mono">${esc(run.id)}</td><td>${esc(String(run.goal || '').slice(0, 70))}</td><td><span class="ui-badge ${tone(run.status)}">${esc(run.status || 'unknown')}</span></td><td>${esc(time(run.createdAt))}</td><td>${esc(run.error || (run.events || []).slice(-1)[0]?.message || '—')}</td><td>${['queued','running','paused'].includes(run.status) ? `<button class="ui-btn sm" data-run-action="pause" data-run-id="${esc(run.id)}">暂停</button> <button class="ui-btn sm" data-run-action="resume" data-run-id="${esc(run.id)}">恢复</button> <button class="ui-btn sm danger" data-run-action="cancel" data-run-id="${esc(run.id)}">取消</button>` : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有 Run 执行记录。</div>';
+    $('#runs').querySelectorAll('[data-run-action]').forEach((button) => button.addEventListener('click', async () => {
+      const action = button.dataset.runAction; const runId = button.dataset.runId;
+      const originalLabel = button.textContent;
+      button.disabled = true; button.textContent = '处理中…';
+      try { await window.mdcApi('/api/orchestrator/runs/' + encodeURIComponent(runId) + '/' + action, { method: 'POST', body: JSON.stringify({}) }); await load(); }
+      catch (error) { $('#notice').innerHTML = `<div class="ui-error">控制失败：${esc(error.message)}</div>`; }
+      finally { button.disabled = false; button.textContent = originalLabel; }
+    }));
+  }
+  async function load() {
+    $('#notice').innerHTML = '';
+    try { state = await window.mdcApi('/api/state'); render(); }
+    catch (error) { $('#tasks').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
+  }
+  const nodesBox = $('#executionNodes');
+  const nodeNotice = $('#nodeNotice');
+  async function loadNodes() {
+    nodeNotice.innerHTML = '';
+    try {
+      const payload = await window.mdcApi('/api/v3/execution-nodes');
+      const nodes = payload.nodes || [];
+      nodesBox.innerHTML = nodes.length ? `<table class="ui-table"><thead><tr><th>节点</th><th>状态</th><th>能力</th><th>项目</th><th>最近心跳</th><th>证书指纹</th><th>操作</th></tr></thead><tbody>${nodes.map((node) => `<tr><td><b>${esc(node.id)}</b><div class="ui-mono">${esc(node.endpoint || '')}</div></td><td><span class="ui-badge ${tone(node.status)}">${esc(node.status || 'unknown')}</span></td><td>${esc((node.capabilities || []).join(', '))}</td><td class="ui-mono">${esc(node.projectId || '—')}</td><td>${esc(node.lastSeenAt ? time(node.lastSeenAt) : '从未')}</td><td class="ui-mono" title="${esc(node.certificateFingerprint || '')}">${esc(String(node.certificateFingerprint || '').slice(0, 23))}…</td><td>${node.status === 'APPROVED' ? `<button class="ui-btn sm danger" data-node-action="revoke" data-node-id="${esc(node.id)}">撤销</button>` : `<button class="ui-btn sm" data-node-action="approve" data-node-id="${esc(node.id)}">用审批 ID 授权</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有注册的执行节点。</div>';
+      nodesBox.querySelectorAll('[data-node-action]').forEach((button) => button.addEventListener('click', async () => {
+        const id = button.dataset.nodeId;
+        const action = button.dataset.nodeAction;
+        let body = {};
+        if (action === 'approve') {
+          const approvalId = prompt('输入 BOSS 已签发的 EXECUTION_NODE 审批 ID：');
+          if (!approvalId) return;
+          body = { approvalId };
+        } else if (!confirm('确认撤销节点 ' + id + '？撤销后该节点不能领取或回传任务。')) return;
+        button.disabled = true;
+        try {
+          await window.mdcApi('/api/v3/execution-nodes/' + encodeURIComponent(id) + '/' + action, { method: 'POST', body: JSON.stringify(body) });
+          await loadNodes();
+        } catch (error) {
+          nodeNotice.innerHTML = `<div class="ui-error">节点操作失败：${esc(error.message)}</div>`;
+        } finally { button.disabled = false; }
+      }));
+    } catch (error) {
+      nodesBox.innerHTML = '';
+      if (String(error.message).includes('BOSS_REQUIRED')) {
+        nodeNotice.innerHTML = '<div class="ui-empty">执行节点需要 BOSS 权限。<br>请使用 BOSS 身份登录后查看。</div>';
+      } else {
+        nodeNotice.innerHTML = `<div class="ui-error">读取节点失败：${esc(error.message)}</div>`;
+      }
+    }
+  }
+  $('#refreshNodes').addEventListener('click', loadNodes);
+  const dispatchForm = $('#workerDispatchForm');
+  const dispatchInput = $('#workerRunId');
+  const dispatchResult = $('#workerDispatchResult');
+  const cancelDispatch = $('#cancelWorkerDispatch');
+  const artifactBox = $('#workerArtifact');
+  const queryDispatch = dispatchForm.querySelector('button[type="submit"]');
+  let selectedDispatch = null;
+  let dispatchTimer = null;
+  function clearDispatch() {
+    selectedDispatch = null;
+    cancelDispatch.hidden = true;
+    artifactBox.innerHTML = '';
+    if (dispatchTimer) { clearTimeout(dispatchTimer); dispatchTimer = null; }
+  }
+  async function loadArtifact(runId) {
+    try {
+      const artifact = await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(runId) + '/artifact');
+      const bytes = Uint8Array.from(atob(artifact.base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      const text = new TextDecoder().decode(bytes);
+      let preview = '';
+      if (bytes[0] === 0x4d && bytes[1] === 0x5a) preview = '<p class="ui-sub">Windows EXE · 下载后在隔离节点或客户机运行</p>';
+      else if (/^\s*[\[{]/.test(text)) preview = '<pre class="ui-mono" style="max-height:260px;overflow:auto;white-space:pre-wrap">' + esc(text) + '</pre>';
+      else if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) preview = '<img alt="产物预览" style="max-width:100%;max-height:260px" src="' + url + '">';
+      else if (bytes[0] === 0xff && bytes[1] === 0xd8) preview = '<img alt="产物预览" style="max-width:100%;max-height:260px" src="' + url + '">';
+      else if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) preview = '<video controls style="max-width:100%;max-height:260px" src="' + url + '"></video>';
+      else if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) preview = '<video controls style="max-width:100%;max-height:260px" src="' + url + '"></video>';
+      else if ((bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) || (bytes[0] === 0xff && bytes[1] === 0xfb)) preview = '<audio controls style="width:100%" src="' + url + '"></audio>';
+      else if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) preview = '<audio controls style="width:100%" src="' + url + '"></audio>';
+      artifactBox.innerHTML = '<p class="ui-sub">执行产物：' + esc(artifact.sha256) + '（' + esc(artifact.size) + ' 字节）</p>' + preview + '<a class="ui-btn sm" download="worker-' + esc(runId) + '.bin" href="' + url + '">下载产物</a>';
+    } catch (error) {
+      artifactBox.innerHTML = '<div class="ui-error">产物不可读取：' + esc(error.message) + '</div>';
+    }
+  }
+  function showDispatch(row) {
+    const labels = { QUEUED: '排队中', DISPATCHED: '已派发', CANCELLED: '派发已取消' };
+    const copy = row.snapshotReceived ? '副本已签收' : '副本未签收';
+    const start = row.startIssued ? '启动凭证已发放' : '启动凭证未发放';
+    const summary = [labels[row.dispatchStatus] || '状态未知', copy, start];
+    if (row.progress?.stage) summary.push('阶段 ' + row.progress.stage);
+    if (row.result) summary.push('已收到执行回执，退出码 ' + row.result.exitCode);
+    dispatchResult.textContent = summary.join(' · ');
+    selectedDispatch = row;
+    cancelDispatch.hidden = row.startIssued || !['QUEUED', 'DISPATCHED'].includes(row.dispatchStatus);
+    if (row.result && row.result.artifactSha256) void loadArtifact(row.runId);
+    else artifactBox.innerHTML = '';
+    if (dispatchTimer) clearTimeout(dispatchTimer);
+    if (row.runId && !row.result && row.dispatchStatus !== 'CANCELLED') {
+      dispatchTimer = setTimeout(() => { void refreshDispatch(row.runId); }, 3000);
+    }
+  }
+  async function refreshDispatch(runId) {
+    if (!selectedDispatch || selectedDispatch.runId !== runId || dispatchInput.disabled) return;
+    try { showDispatch(await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(runId))); }
+    catch { dispatchTimer = setTimeout(() => { void refreshDispatch(runId); }, 5000); }
+  }
+  function setDispatchBusy(busy) {
+    dispatchInput.disabled = busy;
+    queryDispatch.disabled = busy;
+    cancelDispatch.disabled = busy;
+  }
+  dispatchInput.addEventListener('input', () => {
+    clearDispatch();
+    dispatchResult.textContent = '';
+  });
+  dispatchForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const runId = dispatchInput.value.trim();
+    if (!runId || queryDispatch.disabled) return;
+    clearDispatch();
+    setDispatchBusy(true);
+    dispatchResult.textContent = '正在查询派发…';
+    try {
+      showDispatch(await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(runId)));
+    } catch (error) {
+      if (error.status === 404) dispatchResult.textContent = '没有找到此 Run 的节点派发记录。';
+      else if (error.status === 401 || error.status === 403) dispatchResult.textContent = '请使用 BOSS 账号查询。';
+      else dispatchResult.textContent = '读取派发状态失败。';
+    } finally {
+      setDispatchBusy(false);
+    }
+  });
+  cancelDispatch.addEventListener('click', async () => {
+    const row = selectedDispatch;
+    if (!row || cancelDispatch.hidden || cancelDispatch.disabled || row.runId !== dispatchInput.value.trim()) return;
+    if (!confirm('确认取消 Run ' + row.runId + ' 的派发？此操作只取消派发。')) return;
+    const path = '/api/v3/worker-tasks/' + encodeURIComponent(row.runId);
+    clearDispatch();
+    setDispatchBusy(true);
+    dispatchResult.textContent = '正在取消派发…';
+    try {
+      await window.mdcApi(path + '/cancel', { method: 'POST' });
+      dispatchResult.textContent = '派发已取消。';
+      try { showDispatch(await window.mdcApi(path)); } catch { /* The cancellation was already confirmed. */ }
+    } catch (error) {
+      dispatchResult.textContent = error.status === 401 || error.status === 403
+        ? '请使用 BOSS 账号取消派发。'
+        : '取消结果未确认，请重新查询此 Run。';
+    } finally {
+      setDispatchBusy(false);
+    }
+  });
+  let preparedJob = null;
+  const jobForm = $('#jobForm');
+  const dispatchJob = $('#dispatchJob');
+  jobForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('#jobStatus').textContent = '准备 grant…';
+    dispatchJob.hidden = true;
+    preparedJob = null;
+    const paths = $('#jobPaths').value.split(',').map((value) => value.trim()).filter(Boolean);
+    const body = {
+      projectId: $('#jobProject').value.trim(), taskId: $('#jobTask').value.trim(),
+      runId: $('#jobRun').value.trim(), nodeId: $('#jobNode').value.trim(),
+      templateId: $('#jobTemplate').value, budgetCents: 0,
+      bossId: $('#jobBoss').value.trim(), sessionId: $('#jobSession').value.trim(),
+    };
+    if (paths.length) body.allowedPaths = paths;
+    try {
+      preparedJob = await window.mdcApi('/api/v3/worker-jobs/prepare', { method: 'POST', body: JSON.stringify(body) });
+      $('#jobPayload').textContent = preparedJob.approvalCanonical;
+      $('#jobStatus').textContent = 'grant ' + preparedJob.grantHash.slice(0, 16) + '… 已准备。请签名 canonical payload。';
+      dispatchJob.hidden = false;
+    } catch (error) {
+      $('#jobPayload').textContent = '';
+      $('#jobStatus').textContent = '准备失败：' + error.message;
+    }
+  });
+  dispatchJob.addEventListener('click', async () => {
+    if (!preparedJob) return;
+    const signature = $('#jobSignature').value.trim();
+    if (!signature) { $('#jobStatus').textContent = '请先粘贴 BOSS 签名。'; return; }
+    dispatchJob.disabled = true;
+    try {
+      const result = await window.mdcApi('/api/v3/worker-jobs/dispatch', {
+        method: 'POST', body: JSON.stringify({ ...preparedJob, signature }),
+      });
+      $('#jobStatus').textContent = '已派发：' + result.runId;
+      dispatchInput.value = result.runId;
+      showDispatch(await window.mdcApi('/api/v3/worker-tasks/' + encodeURIComponent(result.runId)));
+    } catch (error) {
+      $('#jobStatus').textContent = '派发失败：' + error.message;
+    } finally { dispatchJob.disabled = false; }
+  });
+  async function loadRecovery() {
+    try {
+      const data = await window.mdcApi('/api/v3/worker-recovery');
+      const open = (data.reviews || []).filter((row) => !row.resolvedAt);
+      $('#recoveryList').innerHTML = open.length ? open.map((row) => '<div class="ui-actions" style="border-bottom:1px solid var(--line);padding:8px 0"><div style="flex:1"><b>' + esc(row.runId) + '</b><div class="ui-sub">' + esc(row.nodeId) + ' · ' + esc(row.reason) + '</div></div><button class="ui-btn sm" data-recovery="' + esc(row.runId) + '">标记已处理</button></div>').join('') : '无待处理恢复项';
+      $('#recoveryList').querySelectorAll('[data-recovery]').forEach((button) => button.addEventListener('click', async () => {
+        const note = prompt('处理说明（会记录到审查）') || '人工确认现场已处理';
+        try { await window.mdcApi('/api/v3/worker-recovery/' + encodeURIComponent(button.dataset.recovery) + '/resolve', { method: 'POST', body: JSON.stringify({ note }) }); await loadRecovery(); }
+        catch (error) { $('#recoveryList').textContent = error.message; }
+      }));
+    } catch (error) { $('#recoveryList').textContent = error.message; }
+  }
+  $('#refresh').addEventListener('click', () => { load(); loadNodes(); loadRecovery(); }); load(); loadNodes(); loadRecovery();
+  setInterval(loadNodes, 10000);
+})();
+</script>
+<script src="/task-drawer.js"></script>
+</body></html>

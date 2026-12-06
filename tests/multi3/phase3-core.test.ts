@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { ApprovalCenter } from '../../src/core/multi3/approvals';
+import { AuditLog } from '../../src/core/multi3/audit';
+import { canonicalJson, openMulti3Db, sha256 } from '../../src/core/multi3/db';
+import { OutboxRelay } from '../../src/core/multi3/outbox-relay';
+import { HandoffService } from '../../src/core/multi3/handoff';
+import { TaskScheduler } from '../../src/core/multi3/tasks';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-phase3-'));
+const db = openMulti3Db(path.join(root, 'db.sqlite'));
+const audit = new AuditLog(db, path.join(root, 'anchor.json'));
+db.prepare("INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES ('o1','T','1','OK','{}',?)").run(Date.now());
+db.prepare("INSERT INTO outbox (id,aggregate_type,aggregate_id,event_type,payload_json,created_at) VALUES ('o2','T','2','FAIL','{}',?)").run(Date.now());
+const relay = new OutboxRelay(db, audit);
+let calls = 0;
+const handler = (row: any) => { calls++; if (row.id === 'o2') throw new Error('relay failed'); };
+assert.deepEqual(relay.run(handler, 2), { published: 1, retried: 1, deadLettered: 0 });
+assert.deepEqual(relay.run(handler, 2), { published: 0, retried: 1, deadLettered: 1 });
+assert.deepEqual(relay.run(handler, 2), { published: 0, retried: 0, deadLettered: 0 });
+assert.equal((db.prepare("SELECT COUNT(*) AS n FROM outbox_dead_letters").get() as any).n, 1);
+
+db.prepare('INSERT INTO projects VALUES (?,?,?,?)').run('p', 'P', root, Date.now());
+db.prepare('INSERT INTO requirements VALUES (?,?,?,?)').run('r', 'p', 'goal', Date.now());
+db.prepare("INSERT INTO requirement_versions VALUES ('rv','r',1,'h','{}','FROZEN',?)").run(Date.now());
+db.prepare('INSERT INTO plans VALUES (?,?,?,?)').run('plan', 'p', 'rv', Date.now());
+db.prepare("INSERT INTO plan_versions VALUES ('pv','plan',1,'h','{}','PROPOSED',?)").run(Date.now());
+for (const id of ['a', 'b']) {
+  db.prepare("INSERT INTO agents VALUES (?,?, 'developer','PASSED','[]')").run(id, id);
+  db.prepare("INSERT INTO project_agents VALUES ('p',?)").run(id);
+}
+db.prepare("INSERT INTO plan_tasks (id,plan_version_id,task_key,title,owner_agent_id,acceptance_json,output_artifacts_json,status) VALUES ('t','pv','T','T','a','[]','[]','READY')").run();
+const keys = crypto.generateKeyPairSync('ed25519');
+const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+db.prepare("INSERT INTO boss_identities VALUES ('boss',?,'ACTIVE',?)").run(pub, Date.now());
+db.prepare("INSERT INTO boss_sessions VALUES ('s','boss',?,NULL)").run(Date.now() + 60000);
+const approvals = new ApprovalCenter(db, audit);
+const content = { taskId: 't', planVersionId: 'pv', fromAgentId: 'a', toAgentId: 'b' };
+const targetHash = sha256(canonicalJson(content));
+const payload = { approvalId: 'ap', bossId: 'boss', sessionId: 's', targetType: 'HANDOFF', targetId: 't', targetHash, purpose: 'HANDOFF', decision: 'APPROVED' as const, nonce: 'n', issuedAt: Date.now(), expiresAt: Date.now() + 60000 };
+approvals.create({ ...payload, signature: crypto.sign(null, Buffer.from(canonicalJson(payload)), keys.privateKey).toString('base64') });
+const handoff = new HandoffService(db, audit, approvals);
+const result = handoff.request('t', 'b', 'ap');
+assert.match(result.handoffId, /^[a-f0-9-]{36}$/);
+assert.equal((db.prepare("SELECT owner_agent_id FROM plan_tasks WHERE id='t'").get() as any).owner_agent_id, 'b');
+assert.equal((db.prepare('SELECT status FROM handoff_records WHERE id=?').get(result.handoffId) as any).status, 'APPROVED');
+const scheduler = new TaskScheduler(db, audit);
+scheduler.pause('t', 'operator pause');
+assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t'").get() as any).status, 'PAUSED');
+scheduler.resume('t');
+assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t'").get() as any).status, 'READY');
+db.prepare("UPDATE plan_tasks SET status='FAILED' WHERE id='t'").run();
+scheduler.retry('t');
+assert.equal((db.prepare("SELECT status FROM plan_tasks WHERE id='t'").get() as any).status, 'READY');
+console.log(JSON.stringify({ ok: true, outboxCalls: calls, handoff: result.handoffId, owner: 'b', audit: audit.verify().ok }, null, 2));

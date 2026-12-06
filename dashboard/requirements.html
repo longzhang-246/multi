@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>需求管理 · Multi 3.0</title>
+<link rel="stylesheet" href="/ui/apple.css">
+<style>
+  .req-layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  .req-list{display:grid;gap:8px;margin-top:14px;max-height:460px;overflow:auto;padding-right:4px}
+  .req-item{appearance:none;text-align:left;border:1px solid var(--apple-line);background:#fff;border-radius:14px;padding:13px 14px;cursor:pointer;transition:border-color .15s ease,transform .1s ease}
+  .req-item:hover{border-color:rgba(0,113,227,.35)}.req-item:active{transform:scale(.99)}
+  .req-item.active{border-color:var(--apple-blue);box-shadow:0 0 0 3px rgba(0,113,227,.1)}
+  .req-item b{display:block;font-size:13px;letter-spacing:-.01em}.req-item span{display:block;margin-top:4px;color:var(--apple-muted);font-size:11px;line-height:1.45;max-height:32px;overflow:hidden}
+  .req-tabs{display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.05);border-radius:12px;width:max-content;margin-bottom:18px}
+  .req-tab{appearance:none;border:0;background:transparent;border-radius:9px;padding:7px 13px;font:650 12px system-ui;color:var(--apple-muted);cursor:pointer}
+  .req-tab.active{background:#fff;color:var(--apple-ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .req-pane{display:none}.req-pane.active{display:block}
+  .req-form{display:grid;gap:10px}.req-form textarea{min-height:120px;resize:vertical}
+  .version-row{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--apple-line);font-size:12px}
+  .version-row:first-child{border-top:0}
+  @media(max-width:960px){.req-layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="apple-page">
+<main class="apple-shell">
+  <header class="apple-head">
+    <div><span class="apple-eyebrow">Requirements</span><h1 class="apple-title">需求管理</h1><p class="apple-sub">原始需求永久保存；冻结和变更必须 BOSS 审批。这里不覆盖历史，不把变更当默认。</p></div>
+    <div class="apple-actions"><a class="apple-btn secondary" href="/workbench.html">工作台</a><button id="refresh" class="apple-btn secondary" type="button">刷新</button></div>
+  </header>
+
+  <section class="apple-card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding:16px 20px">
+    <span style="font-size:12px;color:var(--apple-muted);font-weight:650">项目</span>
+    <select id="project" style="max-width:360px;min-height:38px;padding:8px 12px"><option value="">加载中…</option></select>
+    <span id="error" style="color:var(--apple-red);font-size:13px;white-space:pre-wrap"></span>
+  </section>
+
+  <div class="req-layout">
+    <section class="apple-card">
+      <h2>原始需求</h2>
+      <p style="margin:0 0 12px;font-size:12px">先保存原文，再整理版本。</p>
+      <textarea id="text" rows="4" placeholder="粘贴完整原始需求，不要先改写"></textarea>
+      <div style="height:12px"></div>
+      <button id="create" class="apple-btn" type="button">保存原始需求</button>
+      <div style="height:18px"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:13px">需求列表</b><span id="reqCount" class="apple-pill">0</span></div>
+      <div id="list" class="req-list"><div class="apple-meta">还没有需求。</div></div>
+    </section>
+
+    <section class="apple-card">
+      <div id="detail" class="apple-empty" style="min-height:180px"><b>选择一条需求</b><span>查看版本、冻结状态和变更申请。</span></div>
+      <div id="detailBody" hidden>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:10px">
+          <div><h2 id="reqTitle" style="margin:0">需求</h2><div id="reqOriginal" class="apple-meta" style="max-width:640px;margin-top:6px"></div></div>
+          <span id="reqState" class="apple-pill">—</span>
+        </div>
+        <div class="req-tabs" role="tablist">
+          <button class="req-tab active" data-tab="versions">版本</button>
+          <button class="req-tab" data-tab="freeze">冻结</button>
+          <button class="req-tab" data-tab="changes">变更</button>
+        </div>
+        <div class="req-pane active" data-pane="versions"><div id="versions"></div></div>
+        <div class="req-pane" data-pane="freeze">
+          <div class="req-form">
+            <label class="apple-label">要冻结的版本 ID</label><input id="freezeVersion" placeholder="版本 ID">
+            <label class="apple-label">整理后的需求 JSON</label><textarea id="freezeContent" placeholder='{"goal":"…"}'></textarea>
+            <label class="apple-label">BOSS 审批 ID</label><input id="freezeApproval" placeholder="审批 ID">
+            <div><button id="freeze" class="apple-btn" type="button">提交冻结</button></div>
+          </div>
+        </div>
+        <div class="req-pane" data-pane="changes">
+          <div class="req-form">
+            <label class="apple-label">变更原因</label><textarea id="changeReason" placeholder="为什么必须改"></textarea>
+            <label class="apple-label">新版本 JSON</label><textarea id="changeContent" placeholder='{"goal":"…"}'></textarea>
+            <div><button id="change" class="apple-btn secondary" type="button">提交变更申请</button></div>
+            <label class="apple-label">审批变更</label><div style="display:flex;gap:8px"><input id="changeApproval" placeholder="BOSS 审批 ID"><button id="approve" class="apple-btn" type="button">审批</button></div>
+          </div>
+          <div id="changes" style="margin-top:18px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let selected = null, versions = [];
+  async function api(path, options = {}) {
+    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    return body;
+  }
+  const tone = (status) => status === 'FROZEN' || status === 'APPROVED' ? 'ok' : status === 'REJECTED' ? 'bad' : 'warn';
+  async function projects() {
+    const body = await api('/api/v3/projects');
+    const list = body.projects || [];
+    $('project').innerHTML = list.length ? list.map((project) => `<option value="${esc(project.id)}">${esc(project.name)}</option>`).join('') : '<option value="">没有项目</option>';
+    if ($('project').value) await loadList();
+  }
+  async function loadList() {
+    const projectId = $('project').value;
+    if (!projectId) { $('list').innerHTML = '<div class="apple-meta">请先创建项目。</div>'; return; }
+    const body = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/requirements`);
+    const list = body.requirements || [];
+    $('reqCount').textContent = `${list.length} 条`;
+    $('list').innerHTML = list.length ? list.map((req) => `<button class="req-item" data-id="${esc(req.id)}"><b>${esc(req.id)}</b><span>${esc(req.original_text || '')}</span></button>`).join('') : '<div class="apple-meta">还没有需求，先保存原始需求。</div>';
+  }
+  async function detail(id) {
+    selected = id;
+    document.querySelectorAll('.req-item').forEach((item) => item.classList.toggle('active', item.dataset.id === id));
+    const [req, versionBody, changeBody] = await Promise.all([
+      api(`/api/v3/requirements/${encodeURIComponent(id)}`),
+      api(`/api/v3/requirements/${encodeURIComponent(id)}/versions`),
+      api(`/api/v3/requirements/${encodeURIComponent(id)}/changes`),
+    ]);
+    versions = versionBody.versions || [];
+    $('detail').hidden = true; $('detailBody').hidden = false;
+    $('reqTitle').textContent = `需求 ${id.slice(0, 8)}`;
+    $('reqOriginal').textContent = req.original_text || '';
+    $('reqState').textContent = req.status || 'DRAFT';
+    $('reqState').className = `apple-pill ${tone(req.status)}`;
+    $('versions').innerHTML = versions.length ? versions.map((v) => `<div class="version-row"><div><b>v${esc(v.version)}</b><div class="apple-meta">${esc(v.id)}</div></div><div style="text-align:right"><span class="apple-pill ${tone(v.status)}">${esc(v.status)}</span><div class="apple-meta">${esc(String(v.content_hash || '').slice(0, 16))}…</div></div></div>`).join('') : '<div class="apple-meta">还没有冻结版本。</div>';
+    $('changes').innerHTML = (changeBody.changes || []).length ? (changeBody.changes || []).map((change) => `<div class="version-row"><div><b>${esc(change.reason || '变更')}</b><div class="apple-meta">${esc(change.id)}</div></div><span class="apple-pill ${tone(change.status)}">${esc(change.status)}</span></div>`).join('') : '<div class="apple-meta">没有变更申请。</div>';
+    $('freezeVersion').value = versions[0]?.id || '';
+  }
+  async function create() {
+    if (!$('project').value) throw new Error('请选择项目');
+    await api(`/api/v3/projects/${encodeURIComponent($('project').value)}/requirements`, { method: 'POST', body: JSON.stringify({ text: $('text').value }) });
+    $('text').value = ''; await loadList();
+  }
+  async function freeze() {
+    if (!selected) throw new Error('请选择需求');
+    const content = JSON.parse($('freezeContent').value || '{}');
+    await api(`/api/v3/requirements/${encodeURIComponent(selected)}/freeze`, { method: 'POST', body: JSON.stringify({ versionId: $('freezeVersion').value, content, approvalId: $('freezeApproval').value }) });
+    await detail(selected);
+  }
+  async function change() {
+    if (!selected) throw new Error('请选择需求');
+    const proposed = JSON.parse($('changeContent').value || '{}');
+    await api(`/api/v3/requirements/${encodeURIComponent(selected)}/changes`, { method: 'POST', body: JSON.stringify({ reason: $('changeReason').value, proposed, requestedBy: 'boss' }) });
+    await detail(selected);
+  }
+  async function approve() {
+    const id = prompt('变更申请 ID');
+    if (!id) return;
+    await api(`/api/v3/changes/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify({ approvalId: $('changeApproval').value }) });
+    await detail(selected);
+  }
+  document.addEventListener('click', async (event) => {
+    const item = event.target.closest('.req-item');
+    if (item) { try { await detail(item.dataset.id); } catch (error) { $('error').textContent = error.message; } return; }
+    const tab = event.target.closest('[data-tab]');
+    if (tab) {
+      document.querySelectorAll('.req-tab').forEach((button) => button.classList.toggle('active', button === tab));
+      document.querySelectorAll('.req-pane').forEach((pane) => pane.classList.toggle('active', pane.dataset.pane === tab.dataset.tab));
+    }
+    if (event.target.id === 'create') create().catch((error) => { $('error').textContent = error.message; });
+    if (event.target.id === 'freeze') freeze().catch((error) => { $('error').textContent = error.message; });
+    if (event.target.id === 'change') change().catch((error) => { $('error').textContent = error.message; });
+    if (event.target.id === 'approve') approve().catch((error) => { $('error').textContent = error.message; });
+  });
+  $('project').addEventListener('change', () => loadList().catch((error) => { $('error').textContent = error.message; }));
+  $('refresh').addEventListener('click', () => projects().catch((error) => { $('error').textContent = error.message; }));
+  projects().catch((error) => { $('error').textContent = error.message; });
+})();
+</script>
+</body>
+</html>

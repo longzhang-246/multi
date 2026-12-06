@@ -1,0 +1,26 @@
+/artifacts/releases/
+node_modules/
+dist/
+data/
+runs/
+logs/
+workspaces/
+.scratch/
+.env
+.env.*
+*.log
+!docs/evidence/*.log
+.DS_Store
+Thumbs.db
+# Release binaries (local build artifacts)
+release/*.zip
+release/*.sha256
+release/v1.0.0-rc1/
+release/extract-test/
+# V1.1 UI preview artifacts
+.ui-data/
+.ui-worker-id
+runs/
+.ui-empty/
+
+dashboard/vm-preview.png

@@ -1,0 +1,490 @@
+import { Multi3Context } from './bootstrap';
+import { BudgetService } from './budget';
+import { PluginRegistry } from './plugins';
+import { PluginScheduler } from './plugin-scheduler';
+import { ProjectModeService } from './project-modes';
+import { transitionRow } from './state-machine';
+import { PluginExamService } from './plugin-exams';
+import { catalog } from './plugin-catalog';
+import { WorkerJobDispatch } from './worker-job-dispatch';
+
+export interface ApiActor {
+  type: 'BOSS' | 'AI' | 'SYSTEM';
+  id: string;
+  role: 'BOSS' | 'DASHBOARD' | 'AGENT';
+}
+
+export interface ApiRequest {
+  method: string;
+  pathname: string;
+  body?: any;
+  actor?: ApiActor;
+}
+
+export interface ApiResponse {
+  status: number;
+  body: any;
+}
+
+export class Multi3Api {
+  constructor(private readonly ctx: Multi3Context) {}
+
+  handle(req: ApiRequest): ApiResponse {
+    try {
+      const method = req.method.toUpperCase();
+      const pathname = req.pathname.replace(/\/+$/, '') || '/';
+      if(method==='POST'&&pathname==='/api/v3/worker-tasks') {
+        if(req.actor?.role!=='BOSS')return {status:403,body:{error:'BOSS_REQUIRED'}};
+        if(!req.body?.grant||!Array.isArray(req.body.files))return {status:400,body:{error:'WORKER_TASK_PACKAGE_REQUIRED'}};
+        this.ctx.workerTasks.enqueue(req.body.grant,req.body.files);
+        return {status:201,body:{queued:true,runId:req.body.grant.runId}};
+      }
+      if (method === 'POST' && pathname === '/api/v3/worker-jobs/prepare') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { return { status: 200, body: new WorkerJobDispatch(this.ctx).prepare(req.body as any) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
+      if (method === 'GET' && pathname === '/api/v3/worker-recovery') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: { reviews: this.ctx.workerTasks.recoveryReviews() } };
+      }
+      const recoveryResolve = /^\/api\/v3\/worker-recovery\/([^/]+)\/resolve$/.exec(pathname);
+      if (method === 'POST' && recoveryResolve) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { this.ctx.workerTasks.resolveRecovery(decodeURIComponent(recoveryResolve[1]), req.actor.id, String(req.body?.note || '')); return { status: 200, body: { ok: true } }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
+      if (method === 'POST' && pathname === '/api/v3/worker-jobs/dispatch') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { return { status: 201, body: new WorkerJobDispatch(this.ctx).dispatch(req.body as any) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
+      const workerDispatch = /^\/api\/v3\/worker-tasks\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && workerDispatch) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: this.ctx.workerTasks.status(decodeURIComponent(workerDispatch[1])) };
+      }
+      const workerArtifact = /^\/api\/v3\/worker-tasks\/([^/]+)\/artifact$/.exec(pathname);
+      if (method === 'GET' && workerArtifact) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: this.ctx.workerTasks.readArtifact(decodeURIComponent(workerArtifact[1])) };
+      }
+      const workerDispatchCancel = /^\/api\/v3\/worker-tasks\/([^/]+)\/cancel$/.exec(pathname);
+      if (method === 'POST' && workerDispatchCancel) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const runId = decodeURIComponent(workerDispatchCancel[1]);
+        this.ctx.workerTasks.cancel(runId, req.actor.id);
+        return { status: 200, body: { runId, dispatchStatus: 'CANCELLED' } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/execution-nodes') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const nodes = this.ctx.db.prepare('SELECT id,configuration_json,status,last_seen_at,created_at,crash_count FROM execution_nodes ORDER BY created_at DESC').all() as any[];
+        return { status: 200, body: { nodes: nodes.map((row) => {
+          let configuration: any = {};
+          try { configuration = JSON.parse(row.configuration_json); } catch { configuration = {}; }
+          return { id: row.id, status: row.status, lastSeenAt: row.last_seen_at, createdAt: row.created_at, crashCount: row.crash_count || 0,
+            endpoint: configuration.endpoint, certificateFingerprint: configuration.certificateFingerprint,
+            projectId: configuration.projectId, capabilities: configuration.capabilities || [],
+            workerPackageSha256: configuration.workerPackageSha256 };
+        }) } };
+      }
+      if (method === 'POST' && pathname === '/api/v3/execution-nodes') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body) return { status: 400, body: { error: 'NODE_CONFIGURATION_REQUIRED' } };
+        const configurationHash = this.ctx.executionNodes.register(req.body);
+        return { status: 201, body: { configurationHash, status: 'PENDING' } };
+      }
+      const nodeAction = /^\/api\/v3\/execution-nodes\/([^/]+)\/(approve|revoke)$/.exec(pathname);
+      const nodeReset = /^\/api\/v3\/execution-nodes\/([^/]+)\/reset-crashes$/.exec(pathname);
+      if (method === 'POST' && nodeReset) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.executionNodes.resetCrashes(decodeURIComponent(nodeReset[1]));
+        return { status: 200, body: { ok: true } };
+      }
+      if (method === 'POST' && nodeAction) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const id = decodeURIComponent(nodeAction[1]);
+        if (nodeAction[2] === 'approve') {
+          if (typeof req.body?.approvalId !== 'string') return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+          this.ctx.executionNodes.approve(id, req.body.approvalId);
+        } else {
+          this.ctx.executionNodes.revoke(id);
+        }
+        return { status: 200, body: { ok: true } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/health') {
+        const audit = this.ctx.audit.verify();
+        const counts = {
+          projects: (this.ctx.db.prepare('SELECT COUNT(*) AS n FROM projects').get() as any).n,
+          plans: (this.ctx.db.prepare('SELECT COUNT(*) AS n FROM plan_versions').get() as any).n,
+          tasks: (this.ctx.db.prepare('SELECT COUNT(*) AS n FROM plan_tasks').get() as any).n,
+        };
+        return { status: audit.ok ? 200 : 503, body: { ok: audit.ok, audit, counts } };
+      }
+      const requirements = /^\/api\/v3\/projects\/([^/]+)\/requirements$/.exec(pathname);
+      if (method === 'GET' && requirements) return { status: 200, body: { requirements: this.ctx.requirements.list(decodeURIComponent(requirements[1])) } };
+      if (method === 'POST' && requirements) {
+        if (!req.body?.text) return { status: 400, body: { error: 'TEXT_REQUIRED' } };
+        const created = this.ctx.requirements.create(decodeURIComponent(requirements[1]), String(req.body.text), String(req.actor?.id || 'unknown'));
+        return { status: 201, body: { ok: true, ...created } };
+      }
+      const requirementOne = /^\/api\/v3\/requirements\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && requirementOne) return { status: 200, body: this.ctx.requirements.get(decodeURIComponent(requirementOne[1])) };
+      const reqVersions = /^\/api\/v3\/requirements\/([^/]+)\/versions$/.exec(pathname);
+      if (method === 'GET' && reqVersions) return { status: 200, body: { versions: this.ctx.requirements.versions(decodeURIComponent(reqVersions[1])) } };
+      const reqChanges = /^\/api\/v3\/requirements\/([^/]+)\/changes$/.exec(pathname);
+      if (method === 'GET' && reqChanges) return { status: 200, body: { changes: this.ctx.requirements.changes(decodeURIComponent(reqChanges[1])) } };
+      const freeze = /^\/api\/v3\/requirements\/([^/]+)\/freeze$/.exec(pathname);
+      if (method === 'POST' && freeze) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.versionId || !req.body?.content || !req.body?.approvalId) return { status: 400, body: { error: 'VERSION_ID_CONTENT_APPROVAL_REQUIRED' } };
+        const result = this.ctx.requirements.freeze(decodeURIComponent(freeze[1]), String(req.body.versionId), req.body.content, String(req.body.approvalId));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const change = /^\/api\/v3\/requirements\/([^/]+)\/changes$/.exec(pathname);
+      if (method === 'POST' && change) {
+        if (!req.body?.reason || !req.body?.proposed) return { status: 400, body: { error: 'REASON_AND_PROPOSED_REQUIRED' } };
+        const result = this.ctx.requirements.createChange(decodeURIComponent(change[1]), String(req.body.requestedBy || req.actor?.id || 'unknown'), String(req.body.reason), req.body.proposed);
+        return { status: 201, body: { ok: true, ...result, status: 'PENDING' } };
+      }
+      const changeApprove = /^\/api\/v3\/changes\/([^/]+)\/approve$/.exec(pathname);
+      if (method === 'POST' && changeApprove) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        const result = this.ctx.requirements.approve(decodeURIComponent(changeApprove[1]), String(req.body.approvalId));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const changeReject = /^\/api\/v3\/changes\/([^/]+)\/reject$/.exec(pathname);
+      if (method === 'POST' && changeReject) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.requirements.reject(decodeURIComponent(changeReject[1]), String(req.actor.id), String(req.body?.reason || 'rejected'));
+        return { status: 200, body: { ok: true, status: 'REJECTED' } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/projects') return { status: 200, body: { projects: this.ctx.projects.list() } };
+      if (method === 'POST' && pathname === '/api/v3/projects') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.name || !req.body?.rootPath) return { status: 400, body: { error: 'NAME_AND_ROOT_REQUIRED' } };
+        const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
+        return { status: 201, body: { ok: true, projectId: id } };
+      }
+      const planList = /^\/api\/v3\/projects\/([^/]+)\/plans$/.exec(pathname);
+      if (method === 'GET' && planList) {
+        const projectId = decodeURIComponent(planList[1]);
+        const rows = this.ctx.db.prepare(`SELECT v.id,v.plan_id AS planId,v.version,v.status,v.content_hash AS contentHash,v.created_at AS createdAt,(SELECT COUNT(*) FROM plan_tasks t WHERE t.plan_version_id=v.id) AS taskCount,(SELECT COUNT(*) FROM plan_approvals a WHERE a.plan_version_id=v.id) AS approvalCount FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.created_at DESC`).all(projectId);
+        return { status: 200, body: { projectId, plans: rows } };
+      }
+      const planDispatch = /^\/api\/v3\/projects\/([^/]+)\/plans\/([^/]+)\/dispatch$/.exec(pathname);
+      if (method === 'POST' && planDispatch) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.conversationId) return { status: 400, body: { error: 'CONVERSATION_REQUIRED' } };
+        const result = this.ctx.chat.dispatchPlan(decodeURIComponent(planDispatch[1]), String(req.body.conversationId), decodeURIComponent(planDispatch[2]));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const conversations = /^\/api\/v3\/projects\/([^/]+)\/conversations$/.exec(pathname);
+      if (method === 'GET' && conversations) return { status: 200, body: { conversations: this.ctx.chat.conversations(decodeURIComponent(conversations[1])) } };
+      if (method === 'POST' && conversations) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.name) return { status: 400, body: { error: 'NAME_REQUIRED' } };
+        return { status: 201, body: { ok: true, conversationId: this.ctx.chat.createConversation(decodeURIComponent(conversations[1]), String(req.body.name)) } };
+      }
+      const messages = /^\/api\/v3\/conversations\/([^/]+)\/messages$/.exec(pathname);
+      if (method === 'GET' && messages) return { status: 200, body: { messages: this.ctx.chat.messages(decodeURIComponent(messages[1])) } };
+      if (method === 'POST' && messages) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const result = this.ctx.chat.send({ conversationId: decodeURIComponent(messages[1]), senderType: 'USER', senderId: String(req.actor?.id || 'boss'), content: String(req.body?.content || ''), mentionedAgentIds: Array.isArray(req.body?.mentionedAgentIds) ? req.body.mentionedAgentIds.map(String) : [], requestId: String(req.body?.requestId || '') });
+        return { status: 201, body: { ok: true, ...result } };
+      }
+      const dispatchBind = /^\/api\/v3\/dispatches\/([^/]+)\/bind$/.exec(pathname);
+      if (method === 'POST' && dispatchBind) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.chat.bindToTask(decodeURIComponent(dispatchBind[1]), String(req.body?.planVersionId || ''), String(req.body?.taskId || ''), String(req.body?.projectId || ''));
+        return { status: 200, body: { ok: true } };
+      }
+      const dispatches = /^\/api\/v3\/conversations\/([^/]+)\/dispatches$/.exec(pathname);
+      if (method === 'GET' && dispatches) return { status: 200, body: { dispatches: this.ctx.chat.dispatches(decodeURIComponent(dispatches[1])) } };
+      const dispatchComplete = /^\/api\/v3\/dispatches\/([^/]+)\/complete$/.exec(pathname);
+      if (method === 'POST' && dispatchComplete) {
+        const result = this.ctx.chat.complete(decodeURIComponent(dispatchComplete[1]), String(req.body?.actualAgentId || ''), String(req.body?.provider || ''), String(req.body?.model || ''), String(req.body?.content || ''));
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const dispatchFail = /^\/api\/v3\/dispatches\/([^/]+)\/fail$/.exec(pathname);
+      if (method === 'POST' && dispatchFail) {
+        this.ctx.chat.fail(decodeURIComponent(dispatchFail[1]), String(req.body?.error || 'DISPATCH_FAILED'));
+        return { status: 200, body: { ok: true } };
+      }
+      const budget = /^\/api\/v3\/projects\/([^/]+)\/budget$/.exec(pathname);
+      if (method === 'GET' && budget) {
+        const projectId = decodeURIComponent(budget[1]);
+        const service = new BudgetService(this.ctx.db);
+        return { status: 200, body: { projectId, settings: this.ctx.settings3.get(), usage: service.usage(projectId), remainingUsd: service.remaining(projectId), pause: service.status(projectId) } };
+      }
+      const team = /^\/api\/v3\/projects\/([^/]+)\/team$/.exec(pathname);
+      if (method === 'GET' && team) return { status: 200, body: { agents: this.ctx.projects.team(decodeURIComponent(team[1])) } };
+      const results = /^\/api\/v3\/projects\/([^/]+)\/results$/.exec(pathname);
+      if (method === 'GET' && results) return { status: 200, body: { results: this.ctx.projects.results(decodeURIComponent(results[1])) } };
+      const workbench = /^\/api\/v3\/projects\/([^/]+)\/workbench$/.exec(pathname);
+      if (method === 'GET' && workbench) return { status: 200, body: { ok: true, ...this.ctx.projects.workbench(decodeURIComponent(workbench[1])) } };
+      const projectAction = /^\/api\/v3\/projects\/([^/]+)\/actions\/(pause|resume|close)$/.exec(pathname);
+      if (method === 'POST' && projectAction) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const status = projectAction[2] === 'pause' ? 'PAUSED' : projectAction[2] === 'resume' ? 'ACTIVE' : 'CLOSED';
+        this.ctx.projects.setStatus(decodeURIComponent(projectAction[1]), status as any);
+        return { status: 200, body: { ok: true, status } };
+      }
+      const projectOne = /^\/api\/v3\/projects\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && projectOne) {
+        const project = this.ctx.projects.get(decodeURIComponent(projectOne[1]));
+        return project ? { status: 200, body: project } : { status: 404, body: { error: 'PROJECT_NOT_FOUND' } };
+      }
+      if (method === 'PATCH' && projectOne) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.projects.update(decodeURIComponent(projectOne[1]), { name: req.body?.name, description: req.body?.description });
+        return { status: 200, body: { ok: true } };
+      }
+      const agents = /^\/api\/v3\/projects\/([^/]+)\/agents$/.exec(pathname);
+      if (method === 'GET' && agents) return { status: 200, body: { agents: this.ctx.panel.snapshot() } };
+      const defects = /^\/api\/v3\/projects\/([^/]+)\/defects$/.exec(pathname);
+      if (method === 'POST' && defects && req.body?.title) {
+        const id = this.ctx.defects.open(decodeURIComponent(defects[1]), String(req.body.title), String(req.body.severity || 'P2'), String(req.actor?.id || 'unknown'), req.body.taskId ? String(req.body.taskId) : undefined);
+        return { status: 201, body: { ok: true, defectId: id, status: 'OPEN' } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/settings') return { status: 200, body: this.ctx.settings3.get() };
+      if (method === 'PATCH' && pathname === '/api/v3/settings') {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        return { status: 200, body: { ok: true, settings: this.ctx.settings3.save(req.body || {}) } };
+      }
+      const pluginPerms = /^\/api\/v3\/plugins\/([^/]+)\/permissions$/.exec(pathname);
+      if (method === 'PATCH' && pluginPerms) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!Array.isArray(req.body?.permissions)) return { status: 400, body: { error: 'PERMISSIONS_REQUIRED' } };
+        const id = decodeURIComponent(pluginPerms[1]);
+        const registry = new PluginRegistry(this.ctx.db);
+        const plugin = registry.get(id);
+        if (!plugin) return { status: 404, body: { error: 'PLUGIN_NOT_FOUND' } };
+        const manifest = JSON.parse(plugin.manifest_json); manifest.permissions = req.body.permissions;
+        registry.update(manifest);
+        return { status: 200, body: { ok: true, pluginId: id, permissions: manifest.permissions, examInvalidated: true } };
+      }
+      const pluginUninstall = /^\/api\/v3\/plugins\/([^/]+)$/.exec(pathname);
+      if (method === 'DELETE' && pluginUninstall) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        new PluginRegistry(this.ctx.db).uninstall(decodeURIComponent(pluginUninstall[1]));
+        return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginUninstall[1]) } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/plugin-assignments') {
+        return { status: 200, body: { assignments: this.ctx.db.prepare('SELECT id,task_id AS taskId,plugin_id AS pluginId,status,created_at AS createdAt FROM plugin_assignments ORDER BY created_at DESC LIMIT 200').all() } };
+      }
+      const pluginAssignConfirm = /^\/api\/v3\/plugin-assignments\/([^/]+)\/confirm$/.exec(pathname);
+      if (method === 'POST' && pluginAssignConfirm) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const id = decodeURIComponent(pluginAssignConfirm[1]);
+        const result = this.ctx.db.prepare("UPDATE plugin_assignments SET status='CONFIRMED' WHERE id=? AND status='SUGGESTED'").run(id);
+        if (result.changes !== 1) return { status: 409, body: { error: 'ASSIGNMENT_NOT_SUGGESTED' } };
+        return { status: 200, body: { ok: true, assignmentId: id, status: 'CONFIRMED' } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/rework-requests') {
+        return { status: 200, body: { reworkRequests: this.ctx.db.prepare('SELECT id,task_id AS taskId,task_run_id AS taskRunId,review_id AS reviewId,status,created_at AS createdAt FROM rework_requests ORDER BY created_at DESC LIMIT 200').all() } };
+      }
+      const reworkPlan = /^\/api\/v3\/rework-requests\/([^/]+)\/plan$/.exec(pathname);
+      if (method === 'POST' && reworkPlan) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const rework = this.ctx.db.prepare('SELECT r.*,t.plan_version_id AS planVersionId,t.owner_agent_id AS ownerAgentId,t.output_artifacts_json AS outputArtifacts FROM rework_requests r JOIN plan_tasks t ON t.id=r.task_id WHERE r.id=?').get(decodeURIComponent(reworkPlan[1])) as any;
+        if (!rework) return { status: 404, body: { error: 'REWORK_NOT_FOUND' } };
+        if (rework.status !== 'OPEN') return { status: 409, body: { error: 'REWORK_NOT_OPEN' } };
+        const version = this.ctx.db.prepare('SELECT v.snapshot_json,p.id AS planId FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(rework.planVersionId) as any;
+        if (!version) return { status: 404, body: { error: 'PLAN_VERSION_NOT_FOUND' } };
+        const snapshot = JSON.parse(version.snapshot_json);
+        const findings = JSON.parse(rework.findings_json || '[]');
+        const messages = findings.map((f: any) => String(f.message || f.finding || f)).filter(Boolean);
+        if (messages.length) snapshot.tasks.push({ taskKey: `rework-${Date.now()}`, title: `返工：${messages.join('；').slice(0, 120)}`, ownerAgentId: rework.ownerAgentId, dependsOn: [], acceptance: messages, outputArtifacts: JSON.parse(rework.outputArtifacts || '[]') });
+        const proposed = this.ctx.plans.propose(version.planId, snapshot);
+        this.ctx.db.prepare('INSERT OR REPLACE INTO rework_plan_versions (rework_id,plan_version_id,created_at) VALUES (?,?,?)').run(rework.id, proposed.planVersionId, Date.now());
+        return { status: 201, body: { ok: true, reworkId: rework.id, planVersionId: proposed.planVersionId, contentHash: proposed.contentHash, status: 'PROPOSED' } };
+      }
+      const reworkActivate = /^\/api\/v3\/rework-requests\/([^/]+)\/activate$/.exec(pathname);
+      if (method === 'POST' && reworkActivate) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        const id = decodeURIComponent(reworkActivate[1]);
+        const mapping = this.ctx.db.prepare('SELECT plan_version_id AS planVersionId FROM rework_plan_versions WHERE rework_id=?').get(id) as any;
+        if (!mapping) return { status: 409, body: { error: 'REWORK_PLAN_REQUIRED' } };
+        this.ctx.plans.approve(mapping.planVersionId, String(req.body.approvalId));
+        const newPlan = this.ctx.db.prepare('SELECT plan_id AS planId FROM plan_versions WHERE id=?').get(mapping.planVersionId) as any;
+        const oldActive = this.ctx.db.prepare("SELECT id FROM plan_versions WHERE plan_id=? AND status='ACTIVE' AND id<>?").get(newPlan.planId, mapping.planVersionId) as any;
+        if (oldActive) transitionRow(this.ctx.db, 'Plan', 'plan_versions', oldActive.id, 'ACTIVE', 'SUPERSEDED');
+        this.ctx.plans.activate(mapping.planVersionId);
+        this.ctx.db.prepare("UPDATE rework_requests SET status='CLOSED' WHERE id=?").run(id);
+        return { status: 200, body: { ok: true, reworkId: id, planVersionId: mapping.planVersionId, status: 'ACTIVE' } };
+      }
+      const reworkClose = /^\/api\/v3\/rework-requests\/([^/]+)\/close$/.exec(pathname);
+      if (method === 'POST' && reworkClose) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const result = this.ctx.db.prepare("UPDATE rework_requests SET status='CLOSED' WHERE id=? AND status='OPEN'").run(decodeURIComponent(reworkClose[1]));
+        if (result.changes !== 1) return { status: 409, body: { error: 'REWORK_NOT_OPEN' } };
+        return { status: 200, body: { ok: true, status: 'CLOSED' } };
+      }
+      const taskClaim = /^\/api\/v3\/tasks\/([^/]+)\/claim$/.exec(pathname);
+      if (method === 'POST' && taskClaim) {
+        if (!req.body?.owner || !req.body?.idempotencyKey) return { status: 400, body: { error: 'OWNER_AND_IDEMPOTENCY_REQUIRED' } };
+        const claim = this.ctx.scheduler.claim(decodeURIComponent(taskClaim[1]), String(req.body.owner), String(req.body.idempotencyKey));
+        return { status: 200, body: { ok: true, ...claim } };
+      }
+      const taskComplete = /^\/api\/v3\/tasks\/([^/]+)\/complete$/.exec(pathname);
+      if (method === 'POST' && taskComplete) {
+        if (!req.body?.runId || req.body?.fencingToken === undefined) return { status: 400, body: { error: 'RUN_AND_FENCING_REQUIRED' } };
+        this.ctx.scheduler.complete(decodeURIComponent(taskComplete[1]), String(req.body.runId), Number(req.body.fencingToken), req.body.result || {});
+        return { status: 200, body: { ok: true, taskId: decodeURIComponent(taskComplete[1]) } };
+      }
+      const reviewStart = /^\/api\/v3\/reviews\/([^/]+)\/start$/.exec(pathname);
+      if (method === 'POST' && reviewStart) {
+        if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
+        this.ctx.reviews.start(decodeURIComponent(reviewStart[1]), String(req.body.reviewerAgentId));
+        return { status: 200, body: { ok: true, assignmentId: decodeURIComponent(reviewStart[1]), status: 'IN_PROGRESS' } };
+      }
+      const reviewSubmit = /^\/api\/v3\/reviews\/([^/]+)\/submit$/.exec(pathname);
+      if (method === 'POST' && reviewSubmit) {
+        if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
+        if (!['APPROVED', 'CHANGES_REQUESTED'].includes(req.body?.decision)) return { status: 400, body: { error: 'DECISION_REQUIRED' } };
+        const assignment = this.ctx.db.prepare('SELECT task_id AS taskId FROM reviewer_assignments WHERE id=?').get(decodeURIComponent(reviewSubmit[1])) as any;
+        if (!assignment) return { status: 404, body: { error: 'REVIEW_ASSIGNMENT_NOT_FOUND' } };
+        const run = this.ctx.db.prepare('SELECT id FROM task_runs WHERE task_id=? ORDER BY started_at DESC LIMIT 1').get(assignment.taskId) as any;
+        if (!run) return { status: 404, body: { error: 'TASK_RUN_NOT_FOUND' } };
+        const findings = Array.isArray(req.body.findings) ? req.body.findings : [];
+        this.ctx.reviews.submit(run.id, String(req.body.reviewerAgentId), req.body.decision, findings);
+        return { status: 200, body: { ok: true, assignmentId: decodeURIComponent(reviewSubmit[1]), decision: req.body.decision } };
+      }
+      const taskReview = /^\/api\/v3\/tasks\/([^/]+)\/reviews$/.exec(pathname);
+      if (method === 'POST' && taskReview) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const taskId = decodeURIComponent(taskReview[1]);
+        const task = this.ctx.db.prepare('SELECT plan_version_id AS planVersionId FROM plan_tasks WHERE id=?').get(taskId) as any;
+        if (!task) return { status: 404, body: { error: 'TASK_NOT_FOUND' } };
+        if (!req.body?.reviewerAgentId) return { status: 400, body: { error: 'REVIEWER_REQUIRED' } };
+        this.ctx.reviews.assign(task.planVersionId, taskId, String(req.body.reviewerAgentId));
+        const assignment = this.ctx.db.prepare('SELECT id,status FROM reviewer_assignments WHERE task_id=? ORDER BY rowid DESC LIMIT 1').get(taskId) as any;
+        return { status: 201, body: { ok: true, ...assignment } };
+      }
+      const taskPlugins = /^\/api\/v3\/tasks\/([^/]+)\/plugin-candidates$/.exec(pathname);
+      if (method === 'POST' && taskPlugins) {
+        const taskId = decodeURIComponent(taskPlugins[1]);
+        const task = this.ctx.db.prepare('SELECT owner_agent_id AS ownerAgentId FROM plan_tasks WHERE id=?').get(taskId) as any;
+        if (!task) return { status: 404, body: { error: 'TASK_NOT_FOUND' } };
+        const profile = this.ctx.db.prepare("SELECT json_extract(snapshot_json,'$.credentialId') AS credentialId,json_extract(snapshot_json,'$.provider') AS provider,json_extract(snapshot_json,'$.model') AS model,json_extract(snapshot_json,'$.modelVersion') AS modelVersion FROM agent_profile_history WHERE agent_id=? ORDER BY created_at DESC LIMIT 1").get(task.ownerAgentId) as any;
+        if (!profile?.credentialId) return { status: 404, body: { error: 'AGENT_PROFILE_NOT_FOUND' } };
+        const taskType = String(req.body?.taskType || 'code');
+        if (!['code','analysis','test','git','file'].includes(taskType)) return { status: 400, body: { error: 'INVALID_TASK_TYPE' } };
+        const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId: task.ownerAgentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
+        if (candidates[0]) this.ctx.db.prepare('INSERT INTO plugin_assignments (id,plugin_id,task_id,status,created_at) VALUES (?,?,?,?,?)').run(require('node:crypto').randomUUID(), candidates[0].pluginId, taskId, 'SUGGESTED', Date.now());
+        return { status: 200, body: { taskId, ownerAgentId: task.ownerAgentId, taskType, candidates } };
+      }
+      if (method === 'POST' && pathname === '/api/v3/plugin-candidates') {
+        const agentId = String(req.body?.agentId || '');
+        const taskType = String(req.body?.taskType || '');
+        if (!agentId || !['code','analysis','test','git','file'].includes(taskType)) return { status: 400, body: { error: 'AGENT_AND_TASK_TYPE_REQUIRED' } };
+        const profile = this.ctx.db.prepare("SELECT json_extract(snapshot_json,'$.credentialId') AS credentialId,json_extract(snapshot_json,'$.provider') AS provider,json_extract(snapshot_json,'$.model') AS model,json_extract(snapshot_json,'$.modelVersion') AS modelVersion FROM agent_profile_history WHERE agent_id=? ORDER BY created_at DESC LIMIT 1").get(agentId) as any;
+        if (!profile?.credentialId) return { status: 404, body: { error: 'AGENT_PROFILE_NOT_FOUND' } };
+        const candidates = new PluginScheduler(this.ctx.db).candidates({ agentId, taskType: taskType as any, credentialId: profile.credentialId, provider: profile.provider, model: profile.model, modelVersion: profile.modelVersion });
+        return { status: 200, body: { agentId, taskType, candidates } };
+      }
+      const deliveryVerify = /^\/api\/v3\/projects\/([^/]+)\/deliveries\/verify$/.exec(pathname);
+      if (method === 'POST' && deliveryVerify) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.planVersionId) return { status: 400, body: { error: 'PLAN_VERSION_REQUIRED' } };
+        const project = this.ctx.db.prepare('SELECT root_path AS rootPath FROM projects WHERE id=?').get(decodeURIComponent(deliveryVerify[1])) as any;
+        if (!project) return { status: 404, body: { error: 'PROJECT_NOT_FOUND' } };
+        const result = this.ctx.delivery.verify(String(req.body.planVersionId), decodeURIComponent(deliveryVerify[1]), project.rootPath);
+        return { status: 200, body: { ok: true, ...result } };
+      }
+      const projectRollback = /^\/api\/v3\/projects\/([^/]+)\/rollback$/.exec(pathname);
+      if (method === 'POST' && projectRollback) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        try { return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).rollback(decodeURIComponent(projectRollback[1])) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
+      const projectBaseline = /^\/api\/v3\/projects\/([^/]+)\/baseline\/verify$/.exec(pathname);
+      if (method === 'GET' && projectBaseline) {
+        try { return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).verifyBaseline(decodeURIComponent(projectBaseline[1])) }; }
+        catch (error) { return { status: 409, body: { error: (error as Error).message } }; }
+      }
+      const projectMode = /^\/api\/v3\/projects\/([^/]+)\/mode$/.exec(pathname);
+      if (projectMode) {
+        const projectId = decodeURIComponent(projectMode[1]);
+        if (method === 'GET') return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).get(projectId) };
+        if (method === 'PATCH') {
+          if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+          return { status: 200, body: new ProjectModeService(this.ctx.db,this.ctx.approvals).set(projectId, String(req.body?.mode || '') as any, { approvalId: req.body?.approvalId ? String(req.body.approvalId) : undefined, actor: req.actor.id }) };
+        }
+      }
+      if (method === 'GET' && pathname === '/api/v3/plugins/cost') {
+        const rows = this.ctx.db.prepare('SELECT plugin_id AS pluginId,COUNT(*) AS calls,COALESCE(SUM(cost_usd),0) AS totalUsd FROM plugin_usage GROUP BY plugin_id ORDER BY plugin_id').all();
+        return { status: 200, body: { source: 'DECLARED_PER_CALL', plugins: rows } };
+      }
+      const pluginCost = /^\/api\/v3\/plugins\/([^/]+)\/cost$/.exec(pathname);
+      if (method === 'GET' && pluginCost) {
+        const id = decodeURIComponent(pluginCost[1]);
+        const row = this.ctx.db.prepare('SELECT COUNT(*) AS calls,COALESCE(SUM(cost_usd),0) AS total FROM plugin_usage WHERE plugin_id=?').get(id) as any;
+        return { status: 200, body: { pluginId: id, calls: row.calls, totalUsd: row.total, source: 'DECLARED_PER_CALL' } };
+      }
+      const pluginRuns = /^\/api\/v3\/plugins\/([^/]+)\/runs$/.exec(pathname);
+      if (method === 'GET' && pluginRuns) {
+        const runs = this.ctx.db.prepare('SELECT id,status,error,started_at AS startedAt,ended_at AS endedAt FROM plugin_runs WHERE plugin_id=? ORDER BY started_at DESC LIMIT 50').all(decodeURIComponent(pluginRuns[1]));
+        return { status: 200, body: { pluginId: decodeURIComponent(pluginRuns[1]), runs } };
+      }
+      const pluginToggle = /^\/api\/v3\/plugins\/([^/]+)\/(enable|disable)$/.exec(pathname);
+      if (method === 'POST' && pluginToggle) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const registry = new PluginRegistry(this.ctx.db);
+        if (pluginToggle[2] === 'enable') registry.enable(decodeURIComponent(pluginToggle[1])); else registry.disable(decodeURIComponent(pluginToggle[1]));
+        return { status: 200, body: { ok: true, pluginId: decodeURIComponent(pluginToggle[1]), enabled: pluginToggle[2] === 'enable' } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/plugins') {
+        const registry = new PluginRegistry(this.ctx.db);
+        const exams = new PluginExamService(this.ctx.db);
+        const plugins = registry.list().map(p => {
+          let exam = null;
+          try { exam = exams.current(p.id, catalog(p.id as any).entry); } catch { exam = null; }
+          return { id: p.id, name: p.name, version: p.version, enabled: Boolean(p.enabled), permissions: JSON.parse(p.manifest_json).permissions || [], cost: JSON.parse(p.manifest_json).cost || null, exam: exam ? { valid: Boolean(exam.valid), score: exam.score, reason: exam.reason || '' } : null };
+        });
+        return { status: 200, body: { plugins } };
+      }
+      if (method === 'GET' && pathname === '/api/v3/state-consistency') return { status: 200, body: this.ctx.stateConsistency.check() };
+      const deliveryAccept = /^\/api\/v3\/deliveries\/([^/]+)\/accept$/.exec(pathname);
+      if (method === 'POST' && deliveryAccept) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        this.ctx.delivery.accept(decodeURIComponent(deliveryAccept[1]), String(req.body.approvalId));
+        return { status: 200, body: { ok: true, deliveryId: decodeURIComponent(deliveryAccept[1]), status: 'DELIVERED' } };
+      }
+      const trace = /^\/api\/v3\/deliveries\/([^/]+)\/trace$/.exec(pathname);
+      if (method === 'GET' && trace) return { status: 200, body: this.ctx.trace.traceDelivery(decodeURIComponent(trace[1])) };
+      const roadmap = /^\/api\/v3\/plans\/([^/]+)\/roadmap$/.exec(pathname);
+      if (method === 'GET' && roadmap) return { status: 200, body: this.ctx.roadmap.get(decodeURIComponent(roadmap[1])) };
+      const progress = /^\/api\/v3\/plans\/([^/]+)\/progress$/.exec(pathname);
+      if (method === 'GET' && progress) return { status: 200, body: this.ctx.progress.compute(decodeURIComponent(progress[1])) };
+      const plan = /^\/api\/v3\/plans\/([^/]+)$/.exec(pathname);
+      if (method === 'GET' && plan) {
+        const row = this.ctx.db.prepare('SELECT v.id,v.plan_id,p.project_id,v.version,v.content_hash,v.snapshot_json,v.status,v.created_at FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE v.id=?').get(decodeURIComponent(plan[1])) as any;
+        if (!row) return { status: 404, body: { error: 'PLAN_NOT_FOUND' } };
+        return { status: 200, body: { ...row, snapshot: JSON.parse(row.snapshot_json) } };
+      }
+      const approve = /^\/api\/v3\/plans\/([^/]+)\/approve$/.exec(pathname);
+      if (method === 'POST' && approve) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        if (!req.body?.approvalId) return { status: 400, body: { error: 'APPROVAL_ID_REQUIRED' } };
+        this.ctx.plans.approve(decodeURIComponent(approve[1]), String(req.body.approvalId));
+        return { status: 200, body: { ok: true, planVersionId: decodeURIComponent(approve[1]), status: 'APPROVED' } };
+      }
+      const activate = /^\/api\/v3\/plans\/([^/]+)\/activate$/.exec(pathname);
+      if (method === 'POST' && activate) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.plans.activate(decodeURIComponent(activate[1]));
+        return { status: 200, body: { ok: true, planVersionId: decodeURIComponent(activate[1]), status: 'ACTIVE' } };
+      }
+      return { status: 404, body: { error: 'NOT_FOUND' } };
+    } catch (error) {
+      const message = (error as Error).message;
+      const status = message.includes('NOT_FOUND') ? 404 : message.includes('BOSS_') || message.includes('PERMISSION') ? 403 : 409;
+      return { status, body: { error: message } };
+    }
+  }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 团队中心 · Multi-AI Studio</title>
+</head>
+<body>
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">AI TEAM</span><h1>AI 团队中心</h1><p>成员、角色、模型能力和考试状态都来自本机真实配置；未完成考核的能力不会伪装成已认证。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/exam-center.html">能力考试</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <div class="ui-grid" id="members"></div>
+  <section class="ui-card" style="margin-top:16px">
+    <h2>团队与分工</h2><p class="ui-sub">来自 Settings / Team；能力状态会和考试中心的最新记录对应。</p>
+    <div id="teams"></div>
+  </section>
+</main>
+<dialog class="ui-drawer" id="teamDrawer" aria-labelledby="teamDrawerTitle">
+  <div class="ui-drawer-head"><div><span class="eyebrow">MEMBER PROFILE</span><h2 id="teamDrawerTitle">成员详情</h2><p id="teamDrawerSub"></p></div><button class="close" id="teamDrawerClose" type="button" aria-label="关闭">×</button></div>
+  <div class="ui-drawer-body" id="teamDrawerBody"><div class="ui-loading">读取成员…</div></div>
+</dialog>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = window.mdcEscape;
+  let loading = false;
+  function renderNotice(message, bad = false) {
+    $('#notice').innerHTML = message ? `<div class="${bad ? 'ui-error' : 'ui-badge info'}" style="margin-bottom:14px">${esc(message)}</div>` : '';
+  }
+  function radar(dimensions) {
+    const values = Object.values(dimensions).map((value) => Math.max(0, Math.min(100, Number(value) || 0)));
+    if (values.length < 3) return '';
+    const center = 50; const radius = 38; const step = (Math.PI * 2) / values.length;
+    const points = values.map((value, index) => { const angle = -Math.PI / 2 + index * step; const r = radius * (value / 100); return [center + Math.cos(angle) * r, center + Math.sin(angle) * r]; });
+    const axes = values.map((_, index) => { const angle = -Math.PI / 2 + index * step; return [center, center, center + Math.cos(angle) * radius, center + Math.sin(angle) * radius]; });
+    const polygon = points.map((p) => p.join(',')).join(' ');
+    return '<div class="team-radar"><svg viewBox="0 0 100 100" aria-label="能力雷达图"><circle cx="50" cy="50" r="38"></circle><circle cx="50" cy="50" r="25"></circle>' + axes.map((a) => '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + a[2] + '" y2="' + a[3] + '"></line>').join('') + '<polygon points="' + polygon + '"></polygon></svg><small>真实考试维度</small></div>';
+  }
+  function score(unit) {
+    if (!unit || !unit.dimensions) return null;
+    const values = Object.values(unit.dimensions).map(Number).filter(Number.isFinite);
+    return values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
+  }
+  async function load() {
+    if (loading) return; loading = true;
+    $('#members').innerHTML = '<div class="ui-loading">读取团队配置…</div>';
+    try {
+      const [settings, exams, teamData] = await Promise.all([window.mdcApi('/api/settings'), window.mdcApi('/api/exams').catch(() => ({ units: [], teams: [] })), window.mdcApi('/api/settings/teams').catch(() => ({ teams: [] }))]);
+      const agents = settings.agents || [];
+      const providers = settings.providers || [];
+      const teams = teamData.teams || settings.teams || [];
+      const units = exams.units || [];
+      const byAgent = new Map();
+      for (const unit of units) {
+        const key = String(unit.modelRecordId || unit.modelId || '');
+        if (!key) continue;
+        const list = byAgent.get(key) || [];
+        list.push(unit);
+        byAgent.set(key, list);
+      }
+      const completed = units.filter((unit) => unit.status === 'COMPLETED').length;
+      const blocked = units.filter((unit) => unit.status === 'BLOCKED').length;
+      $('#metrics').innerHTML = `
+        <div class="ui-metric"><small>AI 成员</small><b>${agents.length}</b><span>本机已配置</span></div>
+        <div class="ui-metric"><small>Provider</small><b>${providers.length}</b><span>API 连接</span></div>
+        <div class="ui-metric"><small>团队</small><b>${teams.length}</b><span>可分配协作</span></div>
+        <div class="ui-metric"><small>能力认证</small><b>${completed}<span style="font-size:13px;color:var(--ui-muted)">/${units.length}</span></b><span>${blocked} 个 BLOCKED</span></div>`;
+      if (!agents.length) {
+        $('#members').innerHTML = '<div class="ui-empty">还没有 AI 成员。请先在设置中配置 Provider 和成员。</div>';
+      } else {
+        $('#members').innerHTML = agents.map((agent) => {
+          const provider = providers.find((p) => p.id === agent.providerId);
+          const related = byAgent.get(String(agent.modelId || '')) || units.filter((unit) => unit.providerId === agent.providerId);
+          const latest = related.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')))[0];
+          const capability = latest ? `${latest.status || 'UNKNOWN'} · ${score(latest) ?? '—'} 分` : '尚未考试';
+          const tone = latest?.status === 'COMPLETED' ? 'good' : latest?.status === 'BLOCKED' ? 'bad' : 'info';
+          return `<article class="ui-card" data-agent="${esc(agent.id)}" style="cursor:pointer">
+            <div class="ui-member"><div class="ui-avatar">${esc(String(agent.name || 'A').slice(0, 1))}</div><div style="min-width:0"><b>${esc(agent.name)}</b><small>${esc(agent.role || '成员')} · ${esc(provider?.name || 'Provider 未绑定')}</small><div style="margin-top:5px"><span class="ui-badge ${tone}">${esc(capability)}</span></div></div></div>
+            ${latest?.dimensions ? radar(latest.dimensions) : ''}
+            <div class="ui-sep"></div>
+            <dl class="ui-kv"><dt>模型</dt><dd>${esc(agent.modelId || '—')}</dd><dt>能力</dt><dd>${esc((agent.capabilities || agent.permissions || []).join(' / ') || '未配置')}</dd><dt>预算</dt><dd>${agent.budgetUsd === undefined ? '未设置' : '$' + agent.budgetUsd}</dd></dl>
+          </article>`;
+        }).join('');
+      }
+      if (!teams.length) {
+        $('#teams').innerHTML = '<div class="ui-empty">还没有团队。团队由设置中的默认团队/成员管理维护。</div>';
+      } else {
+        $('#teams').innerHTML = teams.map((team) => `<div style="padding:10px 0;border-bottom:1px solid var(--ui-line)"><div class="ui-row"><b>${esc(team.name)}</b><span class="ui-badge">${(team.members || []).length} 成员</span></div><div style="font-size:10px;color:var(--ui-muted);margin-top:5px">${(team.members || []).map((m) => esc(m.name || m.agentId)).join(' · ') || '暂无成员'}</div></div>`).join('');
+      }
+      renderNotice(units.length ? '' : '考试中心暂无数据；不展示演示分数。');
+    } catch (error) {
+      $('#members').innerHTML = '';
+      renderNotice('读取失败：' + error.message, true);
+    } finally { loading = false; }
+  }
+  $('#refresh').addEventListener('click', load);
+  load();
+})();
+</script>
+<script src="/team-drawer.js"></script>
+</body>
+</html>

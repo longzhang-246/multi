@@ -1,0 +1,16 @@
+{
+  "name": "Multi · AI 项目群",
+  "short_name": "Multi",
+  "description": "本地多模型项目群与 Agent 协作台",
+  "start_url": "/group-chat.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f7f3",
+  "theme_color": "#27745a",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "/assets/pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

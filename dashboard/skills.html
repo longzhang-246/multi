@@ -1,0 +1,227 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 公共技能</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f2f7f3;--gold:#b98b4e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.7}
+a{color:var(--green)}
+header{background:linear-gradient(135deg,#e4f3e9,#f9fcf9);border-bottom:1px solid var(--line);padding:20px 24px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+header .logo{width:46px;height:46px;border-radius:12px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none;box-shadow:0 6px 18px rgba(39,116,91,.18)}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:24px;letter-spacing:-.03em}
+header p{margin:2px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;cursor:pointer;text-decoration:none}
+.btn.primary{background:#2b7a58;border-color:#2b7a58;color:#fff}
+main{max-width:1220px;margin:0 auto;padding:18px 18px 50px}
+.note{background:#f3faf5;border:1px solid #d5e8dc;border-radius:10px;padding:10px 13px;color:#4f6d5a;font-size:11px;margin-bottom:12px}
+.note b{color:#285d45}
+.skill-tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.skill-tools input{flex:1;min-width:220px;border:1px solid #d7e6dc;border-radius:8px;background:#fff;padding:8px 11px;font-size:12px;color:#385a48;outline:none;font-family:inherit}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.cat-tab{border:1px solid #d7e6dc;background:#fff;color:#557564;border-radius:99px;padding:4px 11px;font-size:11px;cursor:pointer}
+.cat-tab.active{background:#2b7a58;border-color:#2b7a58;color:#fff}
+.cat-tab .n{opacity:.65;margin-left:3px;font-size:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.cat-section{margin-bottom:18px}
+.cat-head{display:flex;align-items:baseline;gap:8px;margin:0 0 8px 2px}
+.cat-head h2{font-size:14px;margin:0;color:#2a5841;letter-spacing:.01em}
+.cat-head span{font-size:10px;color:#91a397}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.skill-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 13px 10px;box-shadow:0 3px 12px rgba(29,65,45,.035);display:flex;flex-direction:column;min-height:128px;transition:box-shadow .15s,transform .15s}
+.skill-card:hover{box-shadow:0 8px 22px rgba(29,65,45,.08);transform:translateY(-1px)}
+.skill-main{display:flex;gap:10px;align-items:flex-start}
+.skill-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;flex:none;background:#eef7f1;border:1px solid #e0efe6}
+.skill-main h3{font-size:13px;margin:0;color:#244b37;line-height:1.45}
+.skill-main p{font-size:11px;color:#6c8376;margin:3px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55;min-height:34px}
+.skill-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:9px}
+.minor{display:flex;gap:8px}
+.minor button{border:0;background:none;color:#8aa094;font-size:10px;cursor:pointer;padding:0}
+.minor button:hover{color:#2b7a58}
+.minor button.danger:hover{color:#a15348}
+.switch{border:1px solid #d7e6dc;background:#fff;color:#7b9184;border-radius:99px;padding:3px 9px 3px 4px;display:inline-flex;align-items:center;gap:6px;font-size:10px;cursor:pointer;white-space:nowrap}
+.switch .dot{width:16px;height:16px;border-radius:50%;background:#c8d8ce;display:inline-block;transition:background .15s}
+.switch.on{background:#eaf6ee;border-color:#bfe0cb;color:#2b6b4c}
+.switch.on .dot{background:#2b7a58}
+.form{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;position:sticky;top:14px}
+.form h2{font-size:15px;margin:0 0 10px;color:#2a5841}
+.form label{display:block;font-size:10px;color:#71887a;margin:8px 0 3px}
+.form input,.form textarea,.form select{width:100%;border:1px solid #d7e6dc;border-radius:7px;background:#fbfdfb;padding:7px 8px;font-size:12px;color:#385a48;outline:none;font-family:inherit}
+.form textarea{min-height:150px;resize:vertical;line-height:1.6}
+.form .hint{font-size:9px;color:#94a69a;margin-top:3px}
+.form-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+.empty{padding:22px;text-align:center;color:#91a397;background:#fff;border:1px dashed #d7e6dc;border-radius:10px;font-size:11px}
+.status{font-size:10px;color:#71887a;margin-top:6px;min-height:16px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.form{position:static}}
+</style>
+<link rel="stylesheet" href="/boss-ui.css">
+<link rel="stylesheet" href="/ui/apple.css">
+</head>
+<body class="apple-page">
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>公共技能</h1><p>所有 Agent 默认继承；只读注入群聊、任务分配和任务执行。</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+  <a class="btn" href="/settings3.html">设置</a>
+  <a class="btn" href="/help.html">帮助文档</a>
+</header>
+<main>
+  <div class="note"><b>默认继承：</b>这里启用的技能会注入每一个 Agent，不需要逐个配置。技能只是提示词和流程，不授予文件、终端或桌面权限，也不能绕过规则、预算和 ReviewGate。<br><b>技能库：</b><span id="skillSummary">正在读取…</span></div>
+  <div class="skill-tools"><input id="skillSearch" placeholder="搜索技能名称、说明或内容…"></div>
+  <div class="cat-tabs" id="catTabs"></div>
+  <div class="layout">
+    <div id="list"><div class="empty">正在读取公共技能…</div></div>
+    <div class="form">
+      <h2 id="formTitle">新增公共技能</h2>
+      <input type="hidden" id="skillId">
+      <label>名称</label>
+      <input id="skillName" maxlength="80" placeholder="例如：代码提交前检查">
+      <label>分类</label>
+      <select id="skillCategory"><option>工程</option><option>产品/文档</option><option>数据/媒体</option><option>运维/安全</option><option>通用</option></select>
+      <label>一句话说明</label>
+      <input id="skillDescription" maxlength="300" placeholder="例如：改代码前先读文件，改完跑测试。">
+      <label>技能内容</label>
+      <textarea id="skillContent" placeholder="写给所有 Agent 的指令或流程。例如：&#10;修改代码前先读相关文件；&#10;提交前必须运行 npm test；&#10;不要修改未声明文件。"></textarea>
+      <div class="hint">建议写可执行的步骤，不要放 API Key 或密码。</div>
+      <div class="form-actions"><button class="btn" id="resetForm" type="button">清空</button><button class="btn primary" id="saveSkill" type="button">保存技能</button></div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+</main>
+<script>
+let token = '';
+let skills = [];
+let searchTerm = '';
+let activeCategory = 'all';
+const CATEGORY_ORDER = ['工程', '产品/文档', '数据/媒体', '运维/安全', '通用'];
+const CATEGORY_ICON = { '工程': '⚙', '产品/文档': '📄', '数据/媒体': '◒', '运维/安全': '🛡', '通用': '✦' };
+const ICONS = {
+  skill_rec_code: '⌘', skill_rec_review: '⌕', skill_rec_testing: '✓', skill_rec_security: '🛡', skill_rec_git: '⑂',
+  skill_rec_refactor: '↻', skill_rec_perf: '↗', skill_rec_database: '▤', skill_rec_bug: '◉', skill_rec_api: '⇄',
+  skill_rec_explain: '☰', skill_rec_changelog: '≡', skill_rec_big_tool: '▦', skill_rec_prd: '◎', skill_rec_docs: '✎',
+  skill_rec_deck: '▷', skill_rec_i18n: '文', skill_rec_uiux: '▧', skill_rec_finance: '¥', skill_rec_meeting: '☷',
+  skill_rec_a11y: '◍', skill_rec_compete: '⚑', skill_rec_data: '▥', skill_rec_chart: '◔', skill_rec_ppt: '▣',
+  skill_rec_media: '✦', skill_rec_research: '⌕', skill_rec_video: '▷', skill_rec_prompt: '✧', skill_rec_privacy: '◇',
+  skill_rec_monitor: '⌁', skill_rec_deploy: '↑', skill_rec_office_roleplay: '☕', skill_rec_plain_language: '💬'
+};
+const $ = (selector) => document.querySelector(selector);
+const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+async function authFetch(url, options = {}) {
+  let response = await fetch(url, { ...options, headers: { 'content-type': 'application/json', ...(token ? { 'x-mdc-token': token } : {}), ...(options.headers || {}) }, cache: 'no-store' });
+  if (response.status === 401 && window.mdcAuth?.refreshToken) {
+    try {
+      token = await window.mdcAuth.refreshToken();
+      response = await fetch(url, { ...options, headers: { 'content-type': 'application/json', 'x-mdc-token': token, ...(options.headers || {}) }, cache: 'no-store' });
+    } catch { /* keep original */ }
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error || 'HTTP ' + response.status);
+  return data;
+}
+function categoryOf(skill) { return skill.category || '通用'; }
+function iconOf(skill) { return ICONS[skill.id] || CATEGORY_ICON[categoryOf(skill)] || '✦'; }
+function filteredSkills() {
+  const query = searchTerm.trim().toLowerCase();
+  return skills.filter((skill) => (activeCategory === 'all' || categoryOf(skill) === activeCategory) && (!query || [skill.name, skill.description, skill.content, skill.category].join(' ').toLowerCase().includes(query)));
+}
+function renderTabs() {
+  const counts = { all: skills.length };
+  for (const skill of skills) { const cat = categoryOf(skill); counts[cat] = (counts[cat] || 0) + 1; }
+  const cats = ['all', ...CATEGORY_ORDER.filter((cat) => counts[cat])];
+  $('#catTabs').innerHTML = cats.map((cat) => `<button class="cat-tab ${activeCategory === cat ? 'active' : ''}" data-cat="${esc(cat)}">${cat === 'all' ? '全部' : esc(cat)}<span class="n">${counts[cat] || 0}</span></button>`).join('');
+}
+function render() {
+  const list = filteredSkills();
+  const groups = CATEGORY_ORDER.map((cat) => ({ cat, items: list.filter((skill) => categoryOf(skill) === cat) })).filter((group) => group.items.length);
+  $('#list').innerHTML = groups.length ? groups.map((group) => `<section class="cat-section"><div class="cat-head"><h2>${esc(group.cat)}</h2><span>${group.items.length} 条</span></div><div class="grid">${group.items.map((skill) => `<article class="skill-card" data-id="${esc(skill.id)}">
+    <div class="skill-main"><div class="skill-icon">${esc(iconOf(skill))}</div><div><h3>${esc(skill.name)}</h3><p title="${esc(skill.description || '')}">${esc(skill.description || '未填写说明')}</p></div></div>
+    <div class="skill-foot"><div class="minor"><button data-edit="${esc(skill.id)}">编辑</button><button class="danger" data-delete="${esc(skill.id)}">删除</button></div><button class="switch ${skill.enabled === false ? '' : 'on'}" data-toggle="${esc(skill.id)}"><span class="dot"></span>${skill.enabled === false ? '启用' : '停用'}</button></div>
+  </article>`).join('')}</div></section>`).join('') : `<div class="empty">${skills.length ? '没有匹配的技能。' : '还没有公共技能。右侧新增后，所有 Agent 会自动继承。'}</div>`;
+  renderTabs();
+  const enabled = skills.filter((skill) => skill.enabled !== false).length;
+  $('#skillSummary').textContent = `${skills.length} 条，${enabled} 条启用。按工程、产品/文档、数据/媒体、运维/安全分类；点击右下角开关启用/停用。`;
+}
+function reset() {
+  $('#skillId').value = '';
+  $('#skillName').value = '';
+  $('#skillCategory').value = '通用';
+  $('#skillDescription').value = '';
+  $('#skillContent').value = '';
+  $('#formTitle').textContent = '新增公共技能';
+  $('#status').textContent = '';
+}
+async function save() {
+  const name = $('#skillName').value.trim();
+  const category = $('#skillCategory').value;
+  const description = $('#skillDescription').value.trim();
+  const content = $('#skillContent').value.trim();
+  if (!name || !content) { $('#status').textContent = '名称和技能内容必填'; return; }
+  const id = $('#skillId').value;
+  const next = [...skills];
+  const index = next.findIndex((skill) => skill.id === id);
+  if (index >= 0) next[index] = { ...next[index], name, category, description, content, updatedAt: new Date().toISOString() };
+  else next.push({ id: 'skill_' + Date.now(), name, category, description, content, enabled: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+  $('#saveSkill').disabled = true;
+  $('#status').textContent = '保存中…';
+  try {
+    const result = await authFetch('/api/settings', { method: 'PATCH', body: JSON.stringify({ publicSkills: next }) });
+    skills = result.settings?.publicSkills || result.publicSkills || next;
+    render(); reset();
+    $('#status').textContent = '已保存，所有 Agent 立即继承';
+  } catch (error) {
+    $('#status').textContent = '保存失败：' + error.message;
+  } finally { $('#saveSkill').disabled = false; }
+}
+async function persist(next) {
+  const result = await authFetch('/api/settings', { method: 'PATCH', body: JSON.stringify({ publicSkills: next }) });
+  skills = result.settings?.publicSkills || result.publicSkills || next;
+  render();
+}
+(async () => {
+  try { token = await window.mdcAuth.getToken(); } catch { /* no token */ }
+  try {
+    const data = await authFetch('/api/settings');
+    const settings = data.settings || data;
+    skills = Array.isArray(settings.publicSkills) ? settings.publicSkills : [];
+    render();
+  } catch (error) {
+    $('#list').innerHTML = `<div class="empty">读取失败：${esc(error.message)}</div>`;
+  }
+  $('#saveSkill').addEventListener('click', save);
+  $('#resetForm').addEventListener('click', reset);
+  $('#skillSearch').addEventListener('input', (event) => { searchTerm = event.target.value; render(); });
+  $('#catTabs').addEventListener('click', (event) => { const tab = event.target.closest('[data-cat]'); if (!tab) return; activeCategory = tab.dataset.cat; render(); });
+  $('#list').addEventListener('click', async (event) => {
+    const edit = event.target.closest('[data-edit]');
+    const toggle = event.target.closest('[data-toggle]');
+    const remove = event.target.closest('[data-delete]');
+    if (edit) {
+      const skill = skills.find((item) => item.id === edit.dataset.edit);
+      if (!skill) return;
+      $('#skillId').value = skill.id;
+      $('#skillName').value = skill.name;
+      $('#skillCategory').value = skill.category || '通用';
+      $('#skillDescription').value = skill.description || '';
+      $('#skillContent').value = skill.content;
+      $('#formTitle').textContent = '编辑公共技能';
+      $('#status').textContent = '';
+    }
+    if (toggle) {
+      const next = skills.map((skill) => skill.id === toggle.dataset.toggle ? { ...skill, enabled: skill.enabled === false } : skill);
+      try { await persist(next); } catch (error) { $('#status').textContent = '操作失败：' + error.message; }
+    }
+    if (remove) {
+      if (!confirm('删除这条公共技能？所有 Agent 将不再继承。')) return;
+      try { await persist(skills.filter((skill) => skill.id !== remove.dataset.remove)); } catch (error) { $('#status').textContent = '删除失败：' + error.message; }
+    }
+  });
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

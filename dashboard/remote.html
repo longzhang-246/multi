@@ -1,0 +1,55 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · 配对登录</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#e8f4ec,#f7fbf8);color:#263b30;font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:18px}
+.card{width:min(390px,100%);background:#fff;border:1px solid #dce9e0;border-radius:16px;padding:24px;box-shadow:0 24px 70px rgba(18,54,35,.13)}
+.logo{width:50px;height:50px;border-radius:13px;background:#242b34;display:grid;place-items:center;overflow:hidden;margin-bottom:14px}
+.logo img{width:100%;height:100%;object-fit:cover}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
+p{margin:0 0 16px;font-size:11px;color:#758a7d;line-height:1.6}
+label{display:block;font-size:10px;color:#71887a;margin:10px 0 4px}
+input{width:100%;border:1px solid #d7e6dc;border-radius:8px;background:#fbfdfb;padding:11px 12px;font-size:17px;letter-spacing:.28em;text-align:center;text-transform:uppercase;font-family:ui-monospace,Consolas,monospace;color:#2a5841;outline:none}
+button{width:100%;margin-top:13px;border:1px solid #2b7a58;border-radius:8px;background:#2b7a58;color:#fff;padding:10px;font-size:12px;font-weight:650;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.6;cursor:wait}
+.status{min-height:18px;font-size:10px;color:#9b5b4f;margin-top:7px;text-align:center}
+.note{background:#f4faf6;border:1px solid #dcebe1;border-radius:8px;padding:9px 10px;font-size:10px;color:#5e7769;line-height:1.6;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <h1>连接 Multi</h1>
+  <p>输入桌面端“局域网访问”页面显示的 8 位配对码。配对码只在本机生成，不通过公网发送。</p>
+  <label>配对码</label>
+  <input id="code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ABCD2345">
+  <button id="login" type="button">连接</button>
+  <div class="status" id="status"></div>
+  <div class="note">只建议在可信局域网使用。当前连接是 HTTP；安装 PWA 或通过公网访问需要 HTTPS 反向代理。</div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const next = params.get('next') && params.get('next').startsWith('/') ? params.get('next') : '/group-chat.html';
+$('#login').addEventListener('click', async () => {
+  const code = $('#code').value.trim().toUpperCase();
+  if (code.length < 6) { $('#status').textContent = '请输入完整配对码'; return; }
+  $('#login').disabled = true; $('#status').textContent = '连接中…';
+  try {
+    const response = await fetch('/api/auth/remote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || '连接失败');
+    localStorage.setItem('mdcRemoteToken', data.credential.token);
+    location.replace(next);
+  } catch (error) {
+    $('#status').textContent = error.message;
+  } finally { $('#login').disabled = false; }
+});
+$('#code').addEventListener('keydown', (event) => { if (event.key === 'Enter') $('#login').click(); });
+</script>
+</body>
+</html>

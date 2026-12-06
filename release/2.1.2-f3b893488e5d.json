@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "version": "2.1.2",
+  "gitCommit": "f3b893488e5dd5590e755d7cd9b66cb210027402",
+  "builtAt": "2026-11-29T07:23:15.018Z",
+  "installer": "Multi-AI-Studio-2.1.2-win-x64.msi",
+  "installerSha256": "f53d0049c28aa9b357143cbad5bffae2eb9db6d65d9a51efc444639588f218a9",
+  "sourceArchive": "Multi-AI-Studio-1.0-source.zip",
+  "sourceArchiveSha256": "2032df8a2becd5d2cdf918bf29feeb0db883892613994e040121cff3ce99ad8e",
+  "status": "CANDIDATE",
+  "tests": {
+    "total": 424,
+    "passed": 424,
+    "failed": 0,
+    "log": "MULTI-1.0-FINAL-REGRESSION.log"
+  },
+  "preview": {
+    "projectId": "",
+    "entrypoint": "",
+    "verified": false
+  },
+  "approvals": [],
+  "sourceCommit": "f3b8934",
+  "installerCommit": "925e400",
+  "signature": "NotSigned",
+  "installation": {
+    "version": "2.1.2",
+    "installed": true,
+    "installExitCode": 0,
+    "productCode": "{0DD1B280-C13D-4ECA-A007-8B1CCAFE007A}",
+    "dataCopyProjects": 1,
+    "dataCopyProviders": 5,
+    "rollbackOldBuildStarts": true
+  },
+  "knownBlockedUnits": 5,
+  "note": "2.1.2 installed; start-task button verified; 5 external exam exceptions and unsigned remain."
+}

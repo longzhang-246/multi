@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createMulti3Context } from '../../src/core/multi3/bootstrap';
+import { Multi3Api } from '../../src/core/multi3/api';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-req-api-'));
+const ctx = createMulti3Context(path.join(root, 'db.sqlite'));
+const api = new Multi3Api(ctx);
+const projectRoot = path.join(root, 'p'); fs.mkdirSync(projectRoot);
+const project = ctx.projects.create('P', projectRoot);
+const created = api.handle({ method: 'POST', pathname: `/api/v3/projects/${project}/requirements`, body: { text: '原始需求全文' }, actor: { type: 'BOSS', id: 'boss', role: 'BOSS' } });
+assert.equal(created.status, 201);
+const id = created.body.id;
+const list = api.handle({ method: 'GET', pathname: `/api/v3/projects/${project}/requirements` });
+assert.equal(list.body.requirements.length, 1);
+assert.equal(list.body.requirements[0].original_text, '原始需求全文');
+const one = api.handle({ method: 'GET', pathname: `/api/v3/requirements/${id}` });
+assert.equal(one.body.id, id);
+const versions = api.handle({ method: 'GET', pathname: `/api/v3/requirements/${id}/versions` });
+assert.deepEqual(versions.body.versions, []);
+const changes = api.handle({ method: 'GET', pathname: `/api/v3/requirements/${id}/changes` });
+assert.deepEqual(changes.body.changes, []);
+assert.equal(api.handle({ method: 'POST', pathname: `/api/v3/requirements/${id}/freeze`, body: {}, actor: { type: 'AI', id: 'x', role: 'AGENT' } }).status, 403);
+console.log(JSON.stringify({ ok: true, project, requirement: id, original: one.body.original_text, versions: 0, changes: 0 }, null, 2));

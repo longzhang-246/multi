@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>上下文与续接 · Multi-AI Studio</title><link rel="stylesheet" href="/ui/apple.css">
+</head>
+<body class="apple-page">
+<main class="ui-page">
+  <header class="ui-page-head">
+    <div><span class="eyebrow">CONTEXT LIFECYCLE</span><h1>上下文与记忆中心</h1><p>使用真实 Token 与后端阈值：65% 预警、70% 准备续接、75% 禁止继续追加。阈值不在前端改写。</p></div>
+    <div class="ui-actions"><a class="ui-btn" href="/task-center.html">任务中心</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+  </header>
+  <div id="notice"></div>
+  <div class="ui-metrics" id="metrics"></div>
+  <section class="ui-card"><h2>任务上下文</h2><p class="ui-sub">只有存在实际 usage 的任务才显示百分比；未知保持 UNKNOWN。</p><div id="context"></div></section>
+  <section class="ui-card" style="margin-top:16px"><h2>续接与交接</h2><p class="ui-sub">父任务、续接任务和 Provider 来自当前状态。</p><div id="handoffs"></div></section>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s); const esc = window.mdcEscape;
+  function pct(value) { return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(1) + '%'; }
+  async function load() {
+    try {
+      const state = await window.mdcApi('/api/state');
+      const rows = state.context || [];
+      const known = rows.filter((row) => row.percent !== null && row.percent !== undefined);
+      const thresholds = rows[0]?.thresholds || { warning: 65, continuation: 70, hardStop: 75 };
+      const warning = known.filter((row) => row.percent >= thresholds.warning).length;
+      const ready = known.filter((row) => row.percent >= thresholds.continuation).length;
+      const blocked = known.filter((row) => row.percent >= thresholds.hardStop).length;
+      $('#metrics').innerHTML = `<div class="ui-metric"><small>任务上下文</small><b>${rows.length}</b><span>真实任务</span></div><div class="ui-metric"><small>预警</small><b>${warning}</b><span>≥ ${thresholds.warning}%</span></div><div class="ui-metric"><small>准备续接</small><b>${ready}</b><span>≥ ${thresholds.continuation}%</span></div><div class="ui-metric"><small>禁止追加</small><b>${blocked}</b><span>≥ ${thresholds.hardStop}%</span></div>`;
+      $('#context').innerHTML = rows.length ? `<div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>任务</th><th>Provider / 模型</th><th>Token</th><th>使用率</th><th>状态</th></tr></thead><tbody>${rows.slice().reverse().slice(0, 80).map((row) => `<tr><td><b>${esc(row.taskId)}</b></td><td>${esc(row.provider || '—')}<div class="ui-mono">${esc(row.model || '')}</div></td><td>${row.usedTokens ?? '—'} / ${row.limitTokens ?? '—'}</td><td style="min-width:150px">${pct(row.percent)}<div class="ui-bar"><i style="width:${Math.min(100, Number(row.percent) || 0)}%"></i></div></td><td>${window.mdcStatusBadge(row.state)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="ui-empty">还没有可计算的上下文 usage。没有 Token 数据时不会伪造百分比。</div>';
+      const links = rows.filter((row) => row.parentTaskId || row.continuationTaskId);
+      $('#handoffs').innerHTML = links.length ? `<div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>任务</th><th>父任务</th><th>续接任务</th></tr></thead><tbody>${links.map((row) => `<tr><td class="ui-mono">${esc(row.taskId)}</td><td class="ui-mono">${esc(row.parentTaskId || '—')}</td><td class="ui-mono">${esc(row.continuationTaskId || '—')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="ui-empty">当前没有父子任务或续接记录。</div>';
+    } catch (error) { $('#context').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
+  }
+  $('#refresh').addEventListener('click', load); load();
+})();
+</script>
+</body></html>

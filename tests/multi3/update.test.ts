@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { UpdateService, UpgradeSimulator, SignedUpdate } from '../../src/core/multi3/update';
+
+const keys = crypto.generateKeyPairSync('ed25519');
+const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+const manifest = { version: '3.0.1', msiSha256: 'a'.repeat(64), url: 'https://example.invalid/m3.msi', publishedAt: new Date().toISOString() };
+const signature = crypto.sign(null, Buffer.from(JSON.stringify(manifest)), keys.privateKey).toString('base64');
+const bundle: SignedUpdate = { manifest, signature, publicKeyPem: pub };
+const svc = new UpdateService();
+assert.equal(svc.check('3.0.0', bundle, pub).ok, true);
+assert.equal(svc.check('3.0.1', bundle, pub).reason, 'UPDATE_NOT_NEWER');
+assert.equal(svc.check('3.0.0', { ...bundle, signature: 'bad' }, pub).reason, 'UPDATE_SIGNATURE_INVALID');
+assert.equal(svc.check('3.0.0', { ...bundle, manifest: { ...manifest, msiSha256: 'bad' } }, pub).reason, 'UPDATE_SIGNATURE_INVALID');
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'm3-upgrade-'));
+const current = path.join(root, 'current'); const next = path.join(root, 'next'); const backup = path.join(root, 'backup');
+fs.mkdirSync(current); fs.mkdirSync(next);
+fs.writeFileSync(path.join(current, 'old.txt'), 'old');
+fs.writeFileSync(path.join(next, 'new.txt'), 'new');
+const sim = new UpgradeSimulator();
+assert.equal(sim.apply(current, next, backup).files, 1);
+assert.equal(fs.existsSync(path.join(current, 'new.txt')), true);
+assert.equal(fs.existsSync(path.join(current, 'old.txt')), false);
+assert.equal(sim.rollback(current, backup).files, 1);
+assert.equal(fs.readFileSync(path.join(current, 'old.txt'), 'utf8'), 'old');
+console.log(JSON.stringify({ ok: true, update: svc.check('3.0.0', bundle, pub), upgradedFiles: 1, rollbackRestored: true }, null, 2));
