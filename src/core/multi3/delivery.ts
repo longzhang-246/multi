@@ -117,6 +117,10 @@ export class DeliveryService {
       const delivery = this.db.prepare('SELECT * FROM deliveries WHERE id=?').get(deliveryId) as any;
       if (!delivery) throw new Error('DELIVERY_NOT_FOUND');
       if (delivery.status !== 'PASSED') throw new Error('DELIVERY_NOT_PASSED');
+      const withoutEvidence = this.db.prepare(`SELECT t.id FROM plan_tasks t
+        WHERE t.plan_version_id=(SELECT plan_version_id FROM deliveries WHERE id=?) AND t.status='COMPLETED'
+          AND NOT EXISTS (SELECT 1 FROM task_evidence e JOIN task_runs r ON r.id=e.task_run_id WHERE r.task_id=t.id)`).all(deliveryId) as any[];
+      if (withoutEvidence.length) throw new Error('DELIVERY_EVIDENCE_REQUIRED:' + withoutEvidence.map((row) => row.id).join(','));
       const artifacts = this.reverify(delivery.project_id, delivery);
       const manifestHash = sha256(canonicalJson(artifacts));
       this.approvals.consume(approvalId, { targetType: 'DELIVERY', targetId: deliveryId, targetHash: manifestHash, purpose: 'DELIVERY_ACCEPTANCE' }, (boss) => {

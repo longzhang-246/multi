@@ -36,6 +36,7 @@ const selected = [
   'brain-model-independence.test.js',
   'agent-lifecycle.test.js',
   'agent-exam-failure.test.js',
+  'delivery-evidence-gate.test.js',
   'worker-job-dispatch-e2e.test.js',
   'worker-job-build-e2e.test.js',
   'worker-job-test-run-e2e.test.js',
