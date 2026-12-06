@@ -66,7 +66,7 @@
       "id": "M3-07B",
       "section": "07",
       "title": "软件运行预览与构建产物",
-      "status": "TODO",
+      "status": "BLOCKED_PARTIAL",
       "dependsOn": [
         "M3-07A",
         "M3-06B"
@@ -75,7 +75,8 @@
         "HTML/图片/文档/视频/音频/EXE 构建产物可预览或下载",
         "运行中的软件界面按真实阶段更新",
         "无执行活动时不播放虚假过程"
-      ]
+      ],
+      "blockedReason": "Hyper-V/图形节点需要管理员权限"
     },
     {
       "id": "M3-07C",
@@ -140,7 +141,7 @@
       "id": "M3-12",
       "section": "12",
       "title": "多项目并行与 OS 级隔离",
-      "status": "PARTIAL",
+      "status": "BLOCKED_PARTIAL",
       "dependsOn": [
         "M3-07C"
       ],
@@ -148,7 +149,8 @@
         "两个真实项目并行，Task/Run/审批/目录/进度/成果隔离",
         "一个项目失败不影响另一个",
         "OS 级越权读写测试通过"
-      ]
+      ],
+      "blockedReason": "Hyper-V/图形节点需要管理员权限"
     },
     {
       "id": "M3-13",
@@ -226,7 +228,7 @@
       "id": "M3-18",
       "section": "18",
       "title": "软件运行界面/构建产物预览",
-      "status": "PARTIAL",
+      "status": "BLOCKED_PARTIAL",
       "dependsOn": [
         "M3-07B"
       ],
@@ -234,7 +236,8 @@
         "真实运行界面、构建产物、文档、图片、视频、音频",
         "按实际阶段更新",
         "无执行活动时不循环播放虚假开发过程"
-      ]
+      ],
+      "blockedReason": "Hyper-V/图形节点需要管理员权限"
     },
     {
       "id": "M3-APPLE-UI",
