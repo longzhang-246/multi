@@ -37,6 +37,7 @@ const selected = [
   'agent-lifecycle.test.js',
   'node-process-lock.test.js',
   'job-keeper.test.js',
+  'secret-store.test.js',
   'agent-exam-failure.test.js',
   'delivery-evidence-gate.test.js',
   'requirement-freeze-gate.test.js',
