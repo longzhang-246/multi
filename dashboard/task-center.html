@@ -143,7 +143,11 @@
       }));
     } catch (error) {
       nodesBox.innerHTML = '';
-      nodeNotice.innerHTML = `<div class="ui-error">读取节点失败：${esc(error.message)}</div>`;
+      if (String(error.message).includes('BOSS_REQUIRED')) {
+        nodeNotice.innerHTML = '<div class="ui-empty">执行节点需要 BOSS 权限。<br>请使用 BOSS 身份登录后查看。</div>';
+      } else {
+        nodeNotice.innerHTML = `<div class="ui-error">读取节点失败：${esc(error.message)}</div>`;
+      }
     }
   }
   $('#refreshNodes').addEventListener('click', loadNodes);
