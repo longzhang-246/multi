@@ -14,10 +14,10 @@ th,td{border-bottom:1px solid #e5e7eb;padding:9px;text-align:left}th{background:
 .pill{padding:2px 8px;border-radius:99px;font-weight:600}.COMPLETED{background:#dcfce7;color:#166534}.FAILED{background:#fee2e2;color:#991b1b}.BLOCKED{background:#fef3c7;color:#92400e}.NOT_EXAMINED{background:#e5e7eb;color:#374151}
 .muted{color:#6b7280}.detail{font-size:12px;color:#4b5563}.empty{padding:30px;text-align:center;color:#6b7280}
 .ability-chart{display:block;max-width:100%;margin:8px auto}.ability-values{display:grid;grid-template-columns:repeat(2,minmax(95px,1fr));gap:2px 12px;padding-left:20px}
-</style>
+body.apple-page.exam-page>header{background:transparent;color:var(--apple-ink);padding:54px 32px 0;max-width:1240px;margin:0 auto;align-items:flex-end}body.apple-page.exam-page>header h1{font-size:clamp(30px,3.6vw,42px);line-height:1.06;letter-spacing:-.03em;font-weight:760}body.apple-page.exam-page>header a{color:var(--apple-blue);font-size:13px;font-weight:650}body.apple-page.exam-page>main{max-width:1240px;padding:24px 32px 90px}body.apple-page.exam-page .cards{grid-template-columns:repeat(5,1fr);gap:12px}body.apple-page.exam-page .card{border:1px solid var(--apple-line);border-radius:14px;background:#fff;box-shadow:var(--apple-shadow)}body.apple-page.exam-page table{border-radius:14px;overflow:hidden;border:1px solid var(--apple-line)}body.apple-page.exam-page th{background:rgba(0,0,0,.035);color:var(--apple-muted);font-size:11px}@media(max-width:900px){body.apple-page.exam-page .cards{grid-template-columns:repeat(2,1fr)}}</style>
 <link rel="stylesheet" href="/ui/apple.css">
 </head>
-<body class="apple-page">
+<body class="apple-page exam-page">
 <header><h1>AI 能力考试中心</h1><a href="/settings3.html">返回设置</a></header>
 <main>
   <div class="cards" id="cards"></div>
