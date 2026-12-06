@@ -101,6 +101,9 @@ test('controller mTLS node executes a signed job and returns its result', { time
       try { artifact = context.workerTasks.readArtifact(claim.runId); break; } catch { await sleep(100); }
     }
     assert.ok(artifact && artifact.size > 16384, 'large artifact must reach the controller');
+    const identity = context.db.prepare('SELECT node_pid,process_start_file_time FROM execution_nodes WHERE id=?').get('node') as any;
+    assert.ok(Number(identity.node_pid) > 0 && identity.process_start_file_time);
+    assert.throws(() => context.executionNodes.heartbeat('node', fingerprint, 999999, 'different-start-time'), /EXECUTION_NODE_PROCESS_IDENTITY_CHANGED/);
     const logDeadline = Date.now() + 3000;
     while (!stdout.includes('TASK_JOB_RESULT_RECEIVED') && Date.now() < logDeadline) await sleep(100);
     assert.match(stdout, /TASK_JOB_RESULT_RECEIVED/);
