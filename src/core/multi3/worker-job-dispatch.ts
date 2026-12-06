@@ -6,6 +6,7 @@ import type { AuthorizedExecution } from '../isolated-executor';
 import type { WorkerSnapshotFile } from '../../worker/snapshot-transfer';
 import { canonicalJson, sha256 } from './json-hash';
 import { filesUnder, safePath } from './plugin-resources';
+import { resolveJobTemplate } from './job-templates';
 
 export interface PrepareWorkerJobInput {
   projectId: string;
@@ -18,6 +19,7 @@ export interface PrepareWorkerJobInput {
   timeoutMs: number;
   network: 'deny' | 'approved-only';
   budgetCents: number;
+  templateId?: string;
   bossId: string;
   sessionId: string;
 }
@@ -33,6 +35,12 @@ export class WorkerJobDispatch {
   constructor(private readonly ctx: Multi3Context) {}
 
   prepare(input: PrepareWorkerJobInput): PreparedWorkerJob {
+    const template = input.templateId ? resolveJobTemplate(input.templateId, { allowedPaths: input.allowedPaths, timeoutMs: input.timeoutMs }) : null;
+    const executable = template?.executable ?? input.executable;
+    const args = template ? template.args : input.args;
+    const allowedPaths = template ? template.allowedPaths : input.allowedPaths;
+    const timeoutMs = template ? template.timeoutMs : input.timeoutMs;
+    const network = template ? template.network : input.network;
     const run = this.ctx.db.prepare(`SELECT r.status AS runStatus,r.fencing_token AS fencingToken,
         r.developer_agent_id AS agentId,t.id AS taskId,t.owner_agent_id AS ownerAgentId,t.plan_version_id AS planVersion,
         p.project_id AS projectId,pr.root_path AS rootPath,v.status AS planStatus,
@@ -70,8 +78,8 @@ export class WorkerJobDispatch {
       operation: 'execute', projectId: input.projectId, taskId: input.taskId, runId: input.runId,
       agentId: run.agentId, planVersion: run.planVersion, approvalId, nodeId: input.nodeId,
       fencingToken: String(run.fencingToken), snapshotSha256, allowedPaths: input.allowedPaths,
-      network: input.network, budgetCents: input.budgetCents, timeoutMs: input.timeoutMs,
-      executable: input.executable, args: input.args,
+      network, budgetCents: input.budgetCents, timeoutMs,
+      executable, args,
     };
     const grantHash = sha256(canonicalJson(grant));
     const approvalPayload = {
