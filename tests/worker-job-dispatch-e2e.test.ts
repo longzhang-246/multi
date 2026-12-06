@@ -55,6 +55,16 @@ test('prepared worker job dispatches only after a valid BOSS signature', () => {
     const queued = new WorkerJobDispatch(ctx).dispatch({ grant: prepared.grant, grantHash: prepared.grantHash, approvalPayload: prepared.approvalPayload, files: prepared.files, signature });
     assert.equal(queued.runId, claim.runId);
     assert.equal(ctx.workerTasks.status(claim.runId).dispatchStatus, 'QUEUED');
+    ctx.db.prepare("UPDATE worker_task_queue SET status='DISPATCHED',created_at=0 WHERE run_id=?").run(claim.runId);
+    const recovered = ctx.workerTasks.recoverStale(1000);
+    assert.equal(recovered.requeued, 1);
+    assert.equal(ctx.workerTasks.status(claim.runId).dispatchStatus, 'QUEUED');
+    ctx.db.prepare("UPDATE worker_task_queue SET status='DISPATCHED',created_at=0 WHERE run_id=?").run(claim.runId);
+    ctx.db.prepare("INSERT INTO worker_execution_starts (run_id,attempt_id,node_id,grant_hash,started_at) VALUES (?,?,?,?,?)").run(claim.runId, 'attempt-stale', 'node', prepared.grantHash, Date.now());
+    const reviewed = ctx.workerTasks.recoverStale(1000);
+    assert.equal(reviewed.reviews, 1);
+    assert.equal(ctx.workerTasks.status(claim.runId).dispatchStatus, 'DISPATCHED');
+    assert.ok(ctx.workerTasks.recoveryReviews().some((row: any) => row.runId === claim.runId));
   } finally {
     ctx.db.close();
     fs.rmSync(root, { recursive: true, force: true });
