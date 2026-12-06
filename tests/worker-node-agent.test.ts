@@ -12,6 +12,11 @@ import { createWorkerControlServer } from '../src/core/multi3/worker-control-ser
 import { nodeProcessStart } from '../src/worker/process-lock';
 import { WorkerControlClient } from '../src/worker/control-client';
 
+function sourceHead(): string {
+  try { return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', windowsHide: true }).trim(); }
+  catch { return 'source-archive'; }
+}
+
 test('standalone node process authenticates, prevents duplicate startup and exits after revocation', {timeout:30000}, async () => {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'m3-live-node-'));
   const context=createMulti3Context(path.join(root,'db.sqlite'));
@@ -40,7 +45,7 @@ test('standalone node process authenticates, prevents duplicate startup and exit
     context.plans.createBoss('boss',keys.publicKey.export({type:'spki',format:'pem'}).toString());
     context.plans.createSession('session','boss',Date.now()+60000);
     const packageBytes=JSON.stringify({fixture:true,scope:'Local mechanism only; not a VM or real AI acceptance',
-      sourceHead:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',windowsHide:true}).trim()});
+      sourceHead:sourceHead()});
     fs.writeFileSync(path.join(root,'package-manifest.json'),packageBytes);
     const workerPackageSha256=crypto.createHash('sha256').update(packageBytes).digest('hex');
     const hash=context.executionNodes.register({id:'node',endpoint:'https://node.invalid',
