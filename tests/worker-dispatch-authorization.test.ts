@@ -1,3 +1,4 @@
+import { NodeTaskJournal } from '../src/worker/task-journal';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -135,6 +136,23 @@ test('worker dispatch binds the live run, certificate, signed approval and one-t
       assert.deepEqual(fs.readFileSync(path.join(copied.directory,'src/main.txt')),content);
       assert.equal(fs.existsSync(path.join(folder,'src/main.txt')),false,'the source directory is never overwritten');
       const tasksRoot=path.join(folder,'node-tasks');fs.mkdirSync(tasksRoot);
+      const interruptedRoot=path.join(folder,'interrupted-tasks');fs.mkdirSync(interruptedRoot);
+      const interrupted=new NodeTaskJournal(interruptedRoot,offer);
+      const copies=path.join(interrupted.directory,'copies');fs.mkdirSync(copies);
+      const savedCopy=receiveWorkerSnapshot(copies,transferred,grant.snapshotSha256);
+      fs.mkdirSync(path.join(savedCopy.directory,'.git'));
+      await assert.rejects(receiveApprovedWorkerTask(client,offer,interruptedRoot),/PARTIAL_COPY_REQUIRES_REVIEW/);
+      assert.equal(fs.existsSync(path.join(savedCopy.directory,'.git')),true);
+      fs.rmdirSync(path.join(savedCopy.directory,'.git'));
+      const partialFile=path.join(savedCopy.directory,'src/main.txt');
+      fs.writeFileSync(partialFile,'incomplete');
+      await assert.rejects(receiveApprovedWorkerTask(client,offer,interruptedRoot),/PARTIAL_COPY_REQUIRES_REVIEW/);
+      assert.equal(fs.readFileSync(partialFile,'utf8'),'incomplete');
+      fs.writeFileSync(partialFile,content);
+      const recovered=await receiveApprovedWorkerTask(client,offer,interruptedRoot);
+      assert.equal(recovered.reused,true);
+      assert.equal(recovered.directory,savedCopy.directory);
+      assert.equal(recovered.journal.phase,'RECEIVED');
       const taskCopy=await receiveApprovedWorkerTask(client,offer,tasksRoot);
       assert.equal(taskCopy.reused,false);
       assert.deepEqual(fs.readFileSync(path.join(taskCopy.directory,'src/main.txt')),content);

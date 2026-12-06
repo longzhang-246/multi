@@ -38,12 +38,12 @@ export function safePath(root: string, relative: string): string {
   }
   return target;
 }
-export function filesUnder(root: string, relative = '', skip: string[] = []): string[] {
+export function filesUnder(root: string, relative = '', skip: string[] = [], rejectGit = false): string[] {
   const files: string[] = [];
   function visit(dir: string) {
     const base = dir ? safePath(root, dir) : root;
     for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
-      if (entry.name.toLowerCase() === '.git' || skip.includes(entry.name)) continue;
+      if ((!rejectGit && entry.name.toLowerCase() === '.git') || skip.includes(entry.name)) continue;
       const name = path.posix.join(dir, entry.name);
       const target = safePath(root, name);
       if (fs.statSync(target).isDirectory()) visit(name);
