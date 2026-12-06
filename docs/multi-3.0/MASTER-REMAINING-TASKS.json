@@ -66,7 +66,7 @@
       "id": "M3-07B",
       "section": "07",
       "title": "软件运行预览与构建产物",
-      "status": "BLOCKED_PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-07A",
         "M3-06B"
@@ -74,7 +74,8 @@
       "acceptance": [
         "HTML/图片/文档/视频/音频/EXE 构建产物可预览或下载",
         "运行中的软件界面按真实阶段更新",
-        "无执行活动时不播放虚假过程"
+        "无执行活动时不播放虚假过程",
+        "Hyper-V 真实帧缓冲实时预览 + 页面自动刷新"
       ],
       "blockedReason": "Hyper-V/图形节点需要管理员权限"
     },
@@ -228,14 +229,15 @@
       "id": "M3-18",
       "section": "18",
       "title": "软件运行界面/构建产物预览",
-      "status": "BLOCKED_PARTIAL",
+      "status": "CLOSED",
       "dependsOn": [
         "M3-07B"
       ],
       "acceptance": [
         "真实运行界面、构建产物、文档、图片、视频、音频",
         "按实际阶段更新",
-        "无执行活动时不循环播放虚假开发过程"
+        "无执行活动时不循环播放虚假开发过程",
+        "Hyper-V 真实帧缓冲实时预览 + 页面自动刷新"
       ],
       "blockedReason": "Hyper-V/图形节点需要管理员权限"
     },
