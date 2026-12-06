@@ -65,9 +65,11 @@ export async function runApprovedJob(
   const existing = new NodeTaskJournal(taskRoot, offer);
   if (existing.phase === 'FINISHED') return existing.returnFinished(client, signal);
   const { directory, journal } = await receiveApprovedWorkerTask(client, offer, taskRoot, signal);
+  await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'STARTING', { directory: path.basename(directory) }, signal).catch(() => {});
   const before = snapshot(directory);
   const launcher = safePath(nativeRoot, 'auto-runner-launcher.exe');
   const { jobObjectId } = await journal.requestStart(client, signal);
+  await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'RUNNING', { executable: path.basename(offer.grant.executable) }, signal).catch(() => {});
   const deadline = AbortSignal.timeout(offer.grant.timeoutMs);
   const cancelController = new AbortController();
   const cancelPoll = setInterval(() => {
@@ -110,6 +112,7 @@ export async function runApprovedJob(
     }), 'utf8');
   }
   clearInterval(cancelPoll);
+  await (client as any).reportJobProgress?.(offer.grant.nodeId, offer.grant.runId, 'FINISHED', { exitCode, cancelled: cancelController.signal.aborted }, signal).catch(() => {});
   if (artifact.length > 16384) artifact = artifact.subarray(0, 16384);
   journal.recordFinished(exitCode, artifact);
   return journal.returnFinished(client, signal);

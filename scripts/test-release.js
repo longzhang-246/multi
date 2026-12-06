@@ -28,6 +28,7 @@ const selected = [
   'worker-node-agent.test.js',
   'worker-job-runner.test.js',
   'worker-job-runner-e2e.test.js',
+  'worker-job-cancel-e2e.test.js',
   'worker-dispatch-authorization.test.js',
   'worker-copy-only.test.js',
   'worker-snapshot-transfer.test.js',

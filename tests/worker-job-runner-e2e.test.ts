@@ -31,6 +31,7 @@ test('approved job runs inside the node copy, writes only declared paths, and re
   };
   let reported: any = null;
   let uploaded: Buffer | null = null;
+  const progress: string[] = [];
   const client: any = {
     async verifyAuthorization() {},
     async receiveSnapshot() { return [file]; },
@@ -38,11 +39,13 @@ test('approved job runs inside the node copy, writes only declared paths, and re
     async start() {},
     async reportResult(result: any) { reported = result; return sha256('receipt'); },
     async uploadArtifact(_result: any, bytes: Buffer) { uploaded = bytes; },
+    async reportJobProgress(_nodeId: string, _runId: string, stage: string) { progress.push(stage); },
   };
   try {
     const receipt = await runApprovedJob(client, offer, taskRoot, nativeRoot);
     assert.equal(receipt, sha256('receipt'));
     assert.equal(reported?.exitCode, 0);
+    assert.deepEqual(progress, ['STARTING', 'RUNNING', 'FINISHED']);
     assert.equal(reported?.artifactSha256, sha256(uploaded!));
     const payload = JSON.parse(uploaded!.toString('utf8'));
     assert.deepEqual(payload.changed, ['out.txt']);

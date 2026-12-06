@@ -48,6 +48,10 @@ export class WorkerTaskQueue {
       attempt_id TEXT NOT NULL UNIQUE, node_id TEXT NOT NULL, grant_hash TEXT NOT NULL,
       started_at INTEGER NOT NULL
     )`);
+    context.db.exec(`CREATE TABLE IF NOT EXISTS worker_job_progress (
+      run_id TEXT PRIMARY KEY REFERENCES worker_task_queue(run_id),
+      node_id TEXT NOT NULL, stage TEXT NOT NULL, detail_json TEXT, updated_at INTEGER NOT NULL
+    )`);
     context.db.exec(`CREATE TABLE IF NOT EXISTS worker_execution_results (
       run_id TEXT PRIMARY KEY REFERENCES worker_execution_starts(run_id),
       receipt_json TEXT NOT NULL, receipt_sha256 TEXT NOT NULL, received_at INTEGER NOT NULL
@@ -149,20 +153,44 @@ export class WorkerTaskQueue {
     dispatchStatus: 'QUEUED' | 'DISPATCHED' | 'CANCELLED';
     snapshotReceived: boolean;
     startIssued: boolean;
+    progress?: {stage:string;updatedAt:number;detail:unknown};
     result?: {exitCode:number; artifactSha256:string|null; receiptSha256:string};
   } {
     const row=this.context.db.prepare(`SELECT q.status,
       EXISTS(SELECT 1 FROM worker_snapshot_receipts r WHERE r.run_id=q.run_id) AS snapshot_received,
       EXISTS(SELECT 1 FROM worker_execution_starts s WHERE s.run_id=q.run_id) AS start_issued,
+      progress.stage AS progress_stage,progress.detail_json AS progress_detail,progress.updated_at AS progress_updated_at,
       result.receipt_json,result.receipt_sha256
       FROM worker_task_queue q LEFT JOIN worker_execution_results result ON result.run_id=q.run_id
+      LEFT JOIN worker_job_progress progress ON progress.run_id=q.run_id
       WHERE q.run_id=?`).get(runId);
     if (!row) throw new Error('WORKER_QUEUED_TASK_NOT_FOUND');
-    const base={runId,dispatchStatus:row.status,snapshotReceived:row.snapshot_received===1,startIssued:row.start_issued===1};
+    const base:any={runId,dispatchStatus:row.status,snapshotReceived:row.snapshot_received===1,startIssued:row.start_issued===1};
+    if(row.progress_stage){let detail:unknown={};try{detail=JSON.parse(row.progress_detail||'{}');}catch{}base.progress={stage:row.progress_stage,updatedAt:row.progress_updated_at,detail};}
     if (!row.receipt_json) return base;
     if (sha256(row.receipt_json)!==row.receipt_sha256) throw new Error('WORKER_RESULT_RECEIPT_INVALID');
     const {exitCode,artifactSha256}=JSON.parse(row.receipt_json) as WorkerExecutionResult;
     return {...base,result:{exitCode,artifactSha256,receiptSha256:row.receipt_sha256}};
+  }
+
+  recordProgress(runId: string, nodeId: string, stage: string, detail: unknown, fingerprint: string): void {
+    this.requireNode(nodeId, fingerprint);
+    if (!['STARTING', 'RUNNING', 'FINISHED', 'CANCEL_REQUESTED'].includes(stage)) throw new Error('WORKER_PROGRESS_STAGE_INVALID');
+    const row = this.context.db.prepare('SELECT node_id FROM worker_task_queue WHERE run_id=?').get(runId) as any;
+    if (!row || row.node_id !== nodeId) throw new Error('WORKER_PROGRESS_RUN_NOT_FOUND');
+    const detailJson = JSON.stringify(detail ?? {});
+    if (detailJson.length > 8192) throw new Error('WORKER_PROGRESS_TOO_LARGE');
+    this.context.db.prepare(`INSERT INTO worker_job_progress (run_id,node_id,stage,detail_json,updated_at) VALUES (?,?,?,?,?)
+      ON CONFLICT(run_id) DO UPDATE SET node_id=excluded.node_id,stage=excluded.stage,detail_json=excluded.detail_json,updated_at=excluded.updated_at`)
+      .run(runId, nodeId, stage, detailJson, Date.now());
+  }
+
+  progress(runId: string): { stage: string; updatedAt: number; detail: unknown } | null {
+    const row = this.context.db.prepare('SELECT stage,detail_json,updated_at FROM worker_job_progress WHERE run_id=?').get(runId) as any;
+    if (!row) return null;
+    let detail: unknown = {};
+    try { detail = JSON.parse(row.detail_json); } catch { detail = {}; }
+    return { stage: row.stage, updatedAt: row.updated_at, detail };
   }
 
   cancelRequested(runId: string, nodeId: string, fingerprint: string): boolean {

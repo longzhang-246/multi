@@ -73,6 +73,10 @@ export class WorkerControlClient {
     }
   }
 
+  async reportJobProgress(nodeId:string,runId:string,stage:string,detail:unknown,signal?:AbortSignal):Promise<void> {
+    await this.send('/job-progress',{nodeId,runId,stage,detail},signal);
+  }
+
   async cancelRequested(nodeId: string, runId: string, signal?: AbortSignal): Promise<boolean> {
     const reply = await this.send('/cancel-check', { nodeId, runId }, signal);
     return reply.cancelled === true;
