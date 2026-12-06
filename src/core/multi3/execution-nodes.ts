@@ -79,6 +79,7 @@ export class ExecutionNodeRegistry {
   heartbeat(id: string, authenticatedFingerprint: string, nodePid?: number, processStartFileTime?: string): void {
     const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
     if (!row || row.status !== 'APPROVED') throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
+    if (Number(row.crash_count || 0) >= 5) throw new Error('EXECUTION_NODE_CRASH_LIMIT');
     const configuration = this.verifyApproved(row);
     if (configuration.certificateFingerprint !== authenticatedFingerprint) {
       throw new Error('EXECUTION_NODE_AUTHENTICATION_DENIED');
@@ -101,11 +102,16 @@ export class ExecutionNodeRegistry {
   requireOnline(id: string): ExecutionNodeRegistration {
     const row = this.db.prepare('SELECT * FROM execution_nodes WHERE id=?').get(id);
     const configuration = this.verifyApproved(row);
-    if (!row || row.status !== 'APPROVED' || !row.last_seen_at ||
+    if (!row || row.status !== 'APPROVED' || Number(row.crash_count || 0) >= 5 || !row.last_seen_at ||
         row.last_seen_at > Date.now() || Date.now() - row.last_seen_at > 30000) {
       throw new Error('EXECUTION_NODE_UNAVAILABLE');
     }
     return configuration;
+  }
+
+  resetCrashes(id: string): void {
+    const result = this.db.prepare('UPDATE execution_nodes SET crash_count=0 WHERE id=?').run(id);
+    if (!result.changes) throw new Error('EXECUTION_NODE_NOT_FOUND');
   }
 
   revoke(id: string): void {

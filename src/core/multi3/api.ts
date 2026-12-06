@@ -95,6 +95,12 @@ export class Multi3Api {
         return { status: 201, body: { configurationHash, status: 'PENDING' } };
       }
       const nodeAction = /^\/api\/v3\/execution-nodes\/([^/]+)\/(approve|revoke)$/.exec(pathname);
+      const nodeReset = /^\/api\/v3\/execution-nodes\/([^/]+)\/reset-crashes$/.exec(pathname);
+      if (method === 'POST' && nodeReset) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        this.ctx.executionNodes.resetCrashes(decodeURIComponent(nodeReset[1]));
+        return { status: 200, body: { ok: true } };
+      }
       if (method === 'POST' && nodeAction) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
         const id = decodeURIComponent(nodeAction[1]);
