@@ -1,24 +1,118 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 团队 · Multi 3.0</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 团队 · Multi 3.0</title>
+<link rel="stylesheet" href="/ui/apple.css">
 <style>
-:root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--bad:#b42318;--warn:#b54708}
-*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1180px;margin:0 auto;padding:28px}
-.head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
-select,button{font:inherit}select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:320px}.btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.btn.secondary{background:#eef3ff;color:var(--accent)}
-table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{color:var(--muted);font-weight:600}
-.pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.bad{background:#fff0ee;color:var(--bad)}.pill.warn{background:#fff4e5;color:var(--warn)}
-.error{color:var(--bad);white-space:pre-wrap;margin-top:8px}
-</style></head><body><main class="wrap">
-<header class="head"><div><h1>AI 团队</h1><p class="muted">成员、Provider、Model、版本、考试和岗位权限，全部来自本机数据库。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
-<section class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted">项目</label><select id="project"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button><span id="status" class="muted"></span></div><div id="error" class="error"></div></section>
-<section class="card"><b>成员档案</b><div id="list" class="muted" style="margin-top:10px">加载中…</div></section>
-</main><script>
-(() => {const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(p){const r=await fetch(p,{cache:'no-store'});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
-function pill(s){return s==='PASSED'?'ok':s==='FAILED'?'bad':'warn';}
-async function projects(){const b=await api('/api/v3/projects');$('project').innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">没有项目</option>';if($('project').value)await load();}
-async function load(){try{$('error').textContent='';const pid=$('project').value;if(!pid)return;const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/team`);$('status').textContent=`${b.agents.length} 名成员`;if(!b.agents.length){$('list').innerHTML='<div class="ui-empty">还没有成员。请先在项目中注册并通过考试。</div>';return;}
-$('list').innerHTML=`<table><thead><tr><th>成员</th><th>岗位</th><th>Provider / Model</th><th>版本</th><th>考试</th><th>权限</th><th>运行</th></tr></thead><tbody>${b.agents.map(a=>`<tr><td><b>${esc(a.name||a.id)}</b><div class="muted">${esc(a.id)}</div></td><td>${esc(a.profileRole||a.role)}</td><td>${esc(a.provider||'—')} / ${esc(a.model||'—')}</td><td>${esc(a.modelVersion||'—')}</td><td><span class="pill ${pill(a.profileExamStatus||a.examStatus)}">${esc(a.profileExamStatus||a.examStatus)}</span></td><td>${esc((a.permissions||[]).join('、')||'—')}</td><td>${a.runs} 次 · ${esc(a.lastRunStatus||'—')}</td></tr>`).join('')}</tbody></table>`;}catch(e){$('error').textContent=e.message;}}
-$('project').addEventListener('change',load);$('refresh').addEventListener('click',projects);projects().catch(e=>$('error').textContent=e.message);})();
-</script></body></html>
+  .member-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .member{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid var(--apple-line);border-radius:16px;background:#fff}
+  .avatar{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e9f1ff,#dce8ff);color:var(--apple-blue);font-size:15px;font-weight:760;flex:none}
+  .member h3{margin:0;font-size:15px;letter-spacing:-.015em}
+  .member p{margin:4px 0 0;font-size:12px;color:var(--apple-muted)}
+  .member .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  @media(max-width:900px){.member-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="apple-page">
+<main class="apple-shell">
+  <header class="apple-head">
+    <div>
+      <span class="apple-eyebrow">Team</span>
+      <h1 class="apple-title">AI 团队</h1>
+      <p class="apple-sub">默认团队已经就绪。每位成员绑定真实 Provider 和模型，权限、考试与运行记录来自本机数据库。</p>
+    </div>
+    <div class="apple-actions">
+      <a class="apple-btn secondary" href="/workbench.html">工作台</a>
+      <button id="refresh" class="apple-btn secondary" type="button">刷新</button>
+    </div>
+  </header>
+
+  <div class="apple-grid" style="margin-bottom:18px">
+    <section class="apple-card apple-span-4"><div class="apple-stat" id="memberCount">—</div><div class="apple-stat-label">默认团队成员</div></section>
+    <section class="apple-card apple-span-4"><div class="apple-stat" id="providerCount">—</div><div class="apple-stat-label">可用 Provider</div></section>
+    <section class="apple-card apple-span-4"><div class="apple-stat" id="teamCount">—</div><div class="apple-stat-label">团队</div></section>
+  </div>
+
+  <section class="apple-card" style="margin-bottom:18px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div><h2>成员档案</h2><p style="margin:0;font-size:13px">这是新版默认团队，不使用旧版 375 个历史 Agent。</p></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--apple-muted)">项目筛选
+        <select id="project" style="min-width:210px;min-height:36px;padding:7px 10px"></select>
+      </label>
+    </div>
+    <div id="error" style="margin-top:12px;color:var(--apple-red);font-size:13px"></div>
+    <div id="list" class="apple-empty" style="margin-top:16px"><b>正在读取团队…</b><span>默认成员来自新版设置。</span></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function api(path) {
+    const response = await fetch(path, { cache: 'no-store' });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    return body;
+  }
+  let settings = null;
+  const initials = (name) => String(name || 'AI').slice(0, 2).toUpperCase();
+  const modelName = (agent) => {
+    if (agent.provider || agent.model) return `${agent.provider || '未配置 Provider'} · ${agent.model || '未配置模型'}`;
+    const provider = (settings?.providers || []).find((item) => item.id === agent.providerId);
+    const model = provider?.models?.find((item) => item.id === agent.modelId) || provider?.models?.find((item) => item.modelId === agent.modelId) || provider?.models?.[0];
+    return `${provider?.name || '未配置 Provider'} · ${model?.name || model?.modelId || '未配置模型'}`;
+  };
+  function memberCard(agent) {
+    const provider = (settings?.providers || []).find((item) => item.id === agent.providerId);
+    const ready = Boolean(provider?.hasKey || agent.provider);
+    return `<article class="member">
+      <div class="avatar">${esc(initials(agent.name))}</div>
+      <div style="min-width:0">
+        <h3>${esc(agent.name)} <span class="apple-pill ${ready ? 'ok' : 'warn'}">${ready ? '就绪' : '待配置'}</span></h3>
+        <p>${esc(agent.description || agent.role || '')}</p>
+        <div class="meta"><span class="apple-pill">${esc(agent.role || 'member')}</span><span class="apple-pill">${esc(modelName(agent))}</span><span class="apple-pill">${esc(agent.lifecycle || 'ENABLED')}</span></div>
+      </div>
+    </article>`;
+  }
+  async function load() {
+    try {
+      $('error').textContent = '';
+      const body = await api('/api/settings');
+      settings = body.settings || body;
+      const agents = settings.agents || [];
+      $('memberCount').textContent = agents.length;
+      $('providerCount').textContent = (settings.providers || []).filter((provider) => provider.hasKey).length;
+      $('teamCount').textContent = (settings.teams || []).length;
+      $('list').className = agents.length ? 'member-grid' : 'apple-empty';
+      $('list').innerHTML = agents.length ? agents.map(memberCard).join('') : '<b>还没有成员</b><span>在设置或团队中心添加 Agent。</span>';
+    } catch (error) {
+      $('error').textContent = error.message;
+      $('list').className = 'apple-empty';
+      $('list').innerHTML = '<b>读取失败</b><span>请确认本地服务仍在运行。</span>';
+    }
+  }
+  async function projects() {
+    try {
+      const body = await api('/api/v3/projects');
+      const options = body.projects || [];
+      $('project').innerHTML = '<option value="">全部默认成员</option>' + options.map((project) => `<option value="${esc(project.id)}">${esc(project.name)}</option>`).join('');
+    } catch { $('project').innerHTML = '<option value="">全部默认成员</option>'; }
+  }
+  $('refresh').addEventListener('click', load);
+  $('project').addEventListener('change', async () => {
+    if (!$('project').value) { await load(); return; }
+    try {
+      const body = await api(`/api/v3/projects/${encodeURIComponent($('project').value)}/team`);
+      const agents = body.agents || [];
+      $('list').className = agents.length ? 'member-grid' : 'apple-empty';
+      $('list').innerHTML = agents.length
+        ? agents.map((agent) => memberCard({ ...agent, providerId: agent.providerId, modelId: agent.modelId, name: agent.name, role: agent.profileRole || agent.role, description: `${agent.provider || ''} ${agent.model || ''}`.trim() })).join('')
+        : '<b>这个项目还没有成员</b><span>回到群聊启动规划后会自动分配。</span>';
+    } catch (error) { $('error').textContent = error.message; }
+  });
+  projects(); load();
+})();
+</script>
+</body>
+</html>
