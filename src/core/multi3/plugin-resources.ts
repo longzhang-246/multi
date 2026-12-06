@@ -18,14 +18,19 @@ export function privateStore(dbFile: string) {
   }
   return { state, pool };
 }
-export function safePath(root: string, relative: string): string {
+export function relativePathParts(relative: string): string[] {
   if (typeof relative !== 'string' || !relative || path.win32.isAbsolute(relative) || path.isAbsolute(relative)) throw new Error('PLUGIN_PATH_INVALID');
   const parts = relative.split(/[\\/]/);
-  let target = root;
   for (const part of parts) {
     if (!part || part === '.' || part === '..' || /[<>:"|?*~\x00-\x1f]|[. ]$/.test(part) ||
         /^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part) ||
         /^\.git(?:$|attributes$|modules$)/i.test(part)) throw new Error('PLUGIN_PATH_INVALID');
+  }
+  return parts;
+}
+export function safePath(root: string, relative: string): string {
+  let target = root;
+  for (const part of relativePathParts(relative)) {
     target = path.join(target, part);
     const st = fs.lstatSync(target, { throwIfNoEntry: false });
     if (st && (st.isSymbolicLink() || (!st.isDirectory() && (!st.isFile() || st.nlink !== 1)) ||

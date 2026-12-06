@@ -1,6 +1,6 @@
 import type { Multi3Context } from './bootstrap';
 import type { AuthorizedExecution } from '../isolated-executor';
-import type { WorkerSnapshotFile } from '../../worker/snapshot-transfer';
+import { type WorkerSnapshotFile, validateWorkerSnapshotPaths } from '../../worker/snapshot-transfer';
 import { canonicalJson, sha256, transaction } from './db';
 import { BudgetService } from './budget';
 import { WorkerDispatchAuthorization } from './worker-dispatch-authorization';
@@ -51,17 +51,13 @@ export class WorkerTaskQueue {
       const node = this.context.executionNodes.requireOnline(grant.nodeId);
       this.authorization.verifyPending(grant, node.certificateFingerprint);
       if (!Array.isArray(files) || files.length > 10000) throw new Error('WORKER_SNAPSHOT_INVALID');
+      validateWorkerSnapshotPaths(files);
       let total = 0;
-      const names = new Set<string>();
       for (const file of files) {
-        if (!file || typeof file.path !== 'string' || !file.path || file.path.includes('\\') ||
-            file.path.split('/').some(part => !part || part === '.' || part === '..' ||
-              /[<>:"|?*~\x00-\x1f]|[. ]$/.test(part) || /^\.git(?:$|attributes$|modules$)/i.test(part)) ||
-            !Number.isSafeInteger(file.size) || file.size < 0 || typeof file.base64 !== 'string' ||
-            !/^[0-9a-f]{64}$/.test(file.sha256) || names.has(file.path.toLowerCase())) {
+        if (!Number.isSafeInteger(file.size) || file.size < 0 || typeof file.base64 !== 'string' ||
+            !/^[0-9a-f]{64}$/.test(file.sha256)) {
           throw new Error('WORKER_SNAPSHOT_INVALID');
         }
-        names.add(file.path.toLowerCase());
         total += file.size;
         if (total > 64 * 1024 * 1024 || file.base64.length > 90 * 1024 * 1024) throw new Error('WORKER_SNAPSHOT_SIZE_LIMIT');
         const bytes = Buffer.from(file.base64, 'base64');

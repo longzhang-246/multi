@@ -66,6 +66,9 @@ test('copy-only node receives an approved binary project copy without acquiring 
     assert.throws(()=>context.workerTasks.enqueue({...grant,approvalId:'wrong-purpose'},files),/BINDING_MISMATCH/);
     approve('copy','WORKER_RUN',run.runId,sha256(canonicalJson(grant)),'RECEIVE_PROJECT_COPY');
     assert.throws(()=>context.workerTasks.enqueue({...grant,executable:'node',args:['-e','throw 1']},files),/COPY_ONLY_COMMAND_DENIED/);
+    assert.throws(()=>context.workerTasks.enqueue(grant,[{...files[0],path:'src/CON.txt'}]),/PATH_INVALID/);
+    assert.throws(()=>context.workerTasks.enqueue(grant,[{...files[0],path:'src/a'},{...files[0],path:'SRC/b'}]),/CASE_CONFLICT/);
+    assert.throws(()=>context.workerTasks.enqueue(grant,[{...files[0],path:'src/a'},{...files[0],path:'src/a/b'}]),/PATH_CONFLICT/);
     const api=new Multi3Api(context);
     assert.equal(api.handle({method:'POST',pathname:'/api/v3/worker-tasks',body:{grant,files},
       actor:{type:'AI',id:'fixture-agent',role:'AGENT'}}).status,403);
