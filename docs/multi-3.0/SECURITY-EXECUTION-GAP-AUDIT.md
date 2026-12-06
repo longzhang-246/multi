@@ -55,7 +55,7 @@
 - 没有经过验证的 OS 文件安全沙箱；Git Worktree / Job Object 没有被当作文件沙箱使用。
 - “受控工具模式 + 隔离执行模式”两套模式未统一到同一个调度协议。
 
-补充：`tests/execution-entry-inventory.test.ts` 已登记所有生产子进程入口；`tests/worker-job-runner.test.ts` 验证受限 job 参数。
+补充：`tests/execution-entry-inventory.test.ts` 已登记所有生产子进程入口；`tests/worker-job-runner.test.ts` 验证受限 job 参数；`tests/worker-job-runner-e2e.test.ts` 已用真实快照 + Job Object 验证声明路径写入与结果回传。
 
 结论：通信/队列/授权基础 + 受限 job 执行器完成，**统一执行体系仍未完成**。
 
