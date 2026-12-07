@@ -556,6 +556,72 @@ async function outlineFeedback(section: any, requirement: string, allSections: a
   return { agree: data.agree !== false, comment: String(data.comment).slice(0, 300) };
 }
 // 考试准入：按服务商查考试记录，没通过就不让它独立负责
+// 按维度打分：同一个 AI 在不同维度分数不同，不能只看总分
+type ExamDim = 'requirements' | 'architecture' | 'development' | 'testing' | 'independent_review' | 'documentation' | 'collaboration' | 'task_split' | 'bug_fix' | 'long_task';
+
+// 能力画像：通过项 / 强项 / 弱项
+function examCapabilityProfile(providerKind: string): { passed: string[]; strongest: string[]; weakest: string[]; scores: any } {
+  try {
+    const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
+    const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
+    if (!fs.existsSync(inventoryPath)) return { passed: [], strongest: [], weakest: [], scores: {} };
+    const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
+    const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
+    const view = buildExamCenterView(inventory, archive.records || [], [], examDecisions.list());
+    const units = (view.units || []).filter((unit: any) => String(unit.providerKind || '') === providerKind
+      && unit.status === 'COMPLETED' && unit.decision !== 'REJECTED' && unit.access !== 'DENIED');
+    if (!units.length) return { passed: [], strongest: [], weakest: [], scores: {} };
+    const best = units.sort((a: any, b: any) => Number(b.score || 0) - Number(a.score || 0))[0];
+    const dims = best.dimensions || {};
+    const passed = Object.keys(dims).filter((key) => Number(dims[key]) >= 60);
+    return {
+      passed,
+      strongest: Array.isArray(best.strongest) ? best.strongest.map(String) : [],
+      weakest: Array.isArray(best.weakest) ? best.weakest.map(String) : [],
+      scores: dims,
+    };
+  } catch {
+    return { passed: [], strongest: [], weakest: [], scores: {} };
+  }
+}
+function examDimensionScores(providerKind: string): Partial<Record<ExamDim, number>> {
+  try {
+    const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
+    const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
+    if (!fs.existsSync(inventoryPath)) return {};
+    const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
+    const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
+    const view = buildExamCenterView(inventory, archive.records || [], [], examDecisions.list());
+    const units = (view.units || []).filter((unit: any) => String(unit.providerKind || '') === providerKind
+      && unit.status === 'COMPLETED' && unit.decision !== 'REJECTED' && unit.access !== 'DENIED');
+    const out: Partial<Record<ExamDim, number>> = {};
+    for (const unit of units) {
+      const dims = unit.dimensions || {};
+      for (const key of Object.keys(dims)) {
+        const value = Number(dims[key]);
+        if (!Number.isFinite(value)) continue;
+        const prev = out[key as ExamDim];
+        if (prev === undefined || value > prev) out[key as ExamDim] = value;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+// 章节语义 → 对应维度
+function sectionDimension(title: string): ExamDim {
+  const text = String(title || '');
+  if (/需求|边界|范围/.test(text)) return 'requirements';
+  if (/架构|设计|数据模型|接口/.test(text)) return 'architecture';
+  if (/测试|验收|质量/.test(text)) return 'testing';
+  if (/文档|交付|说明|手册/.test(text)) return 'documentation';
+  if (/评审|风险|审查/.test(text)) return 'independent_review';
+  if (/文案|内容|运营/.test(text)) return 'collaboration';
+  if (/实现|开发|功能|工程/.test(text)) return 'development';
+  return 'development';
+}
 function examGateFor(providerKind: string): { allowed: boolean; label: string; score?: number } {
   try {
     const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
@@ -583,20 +649,49 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
     const skeletonInitial = await outlineSkeleton(requirement);
     if (!skeletonInitial) return null;
     let skeleton: any[] = skeletonInitial;
-    // 考试准入：没通过考试的 AI 不独立负责，改派给通过的
-    skeleton = skeleton.map((section: any) => {
-      const role = String(section.owner || 'planner');
-      const conf = OUTLINE_AI[role] || OUTLINE_AI.planner;
-      const gate = examGateFor(conf.provider);
-      if (gate.allowed) return section;
-      const fallback = OUTLINE_AI.planner;
-      try {
-        if (report) {
-          report(role, 'BOSS，我这边' + gate.label + '，这块任务先交给 ' + fallback.label + ' 负责，我做辅助。');
+    // 能力准入（看强项，不看总分）：只有通过该维度、且不是其弱项的 AI 才能负责
+    try {
+      const roles = Object.keys(OUTLINE_AI);
+      const profile = new Map<string, { passed: string[]; strongest: string[]; weakest: string[]; scores: any }>();
+      for (const role of roles) {
+        profile.set(role, examCapabilityProfile(OUTLINE_AI[role].provider));
+      }
+      const missing = new Set<string>();
+      const next: any[] = [];
+      for (const section of skeleton) {
+        const dim = sectionDimension(String(section.title || ''));
+        const eligible = roles
+          .map((role) => {
+            const info = profile.get(role)!;
+            const score = Number(info.scores?.[dim] ?? -1);
+            return { role, score, strong: info.strongest.includes(dim), passed: info.passed.includes(dim), weak: info.weakest.includes(dim) };
+          })
+          .filter((item) => item.passed && !item.weak)
+          .sort((a, b) => Number(b.strong) - Number(a.strong) || b.score - a.score);
+        if (!eligible.length) {
+          missing.add(dim);
+          try {
+            if (report) report('planner', 'BOSS，没有 AI 通过「' + dim + '」考核（或该维度是它们的弱项），' + String(section.key || '') + ' 类任务不派发。');
+          } catch { /* ignore */ }
+          continue;
         }
-      } catch { /* ignore */ }
-      return { ...section, owner: 'planner' };
-    });
+        const pick = eligible[0];
+        const original = String(section.owner || 'planner');
+        if (report && pick.role !== original) {
+          try {
+            report(pick.role, 'BOSS，我在「' + dim + '」是通过项' + (pick.strong ? '且是我的强项' : '') + '，' + String(section.key || '') + ' 类由我负责。');
+          } catch { /* ignore */ }
+        }
+        next.push({ ...section, owner: pick.role });
+      }
+      if (missing.size && report) {
+        report('planner', 'BOSS，本项目缺少这些能力：' + Array.from(missing).join('、') + '，相关类别已不派发；建议安排对应 AI 补考。');
+      }
+      if (!next.length) {
+        return null;
+      }
+      skeleton = next;
+    } catch { /* 准入失败不阻塞 */ }
     try {
       if (report) {
         const lines = skeleton.map((section: any) => {
@@ -4162,6 +4257,16 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'GET' && pathname === '/api/releases') {
         return writeJson(res, 200, releaseCenter.view());
+      }
+      if (req.method === 'GET' && pathname === '/api/exams/gate') {
+        const roles = Object.keys(OUTLINE_AI);
+        const out = roles.map((role) => ({
+          role,
+          label: OUTLINE_AI[role].label,
+          provider: OUTLINE_AI[role].provider,
+          dims: examDimensionScores(OUTLINE_AI[role].provider),
+        }));
+        return writeJson(res, 200, { roles: out, sample: sectionDimension('系统架构与数据模型设计') });
       }
       if (req.method === 'GET' && pathname === '/api/exams') {
         const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
