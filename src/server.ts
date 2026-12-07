@@ -3202,6 +3202,20 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
           return writeJson(res, 200, { ok: true, openaiConfigured: true });
         } catch (error) { return writeJson(res, 400, { error: (error as Error).message }); }
       }
+      if (pathname === '/api/quotas/manual' && (req.method === 'GET' || req.method === 'POST')) {
+        const manualFile = path.join(dataDir, 'manual-balance.json');
+        const readManual = () => {
+          try { return fs.existsSync(manualFile) ? JSON.parse(fs.readFileSync(manualFile, 'utf8')) : {}; } catch { return {}; }
+        };
+        if (req.method === 'GET') return writeJson(res, 200, { openai: readManual().openai || null });
+        const body = await readBody(req);
+        const amount = Number(body.amountUsd);
+        if (!Number.isFinite(amount) || amount < 0) return writeJson(res, 400, { error: '请输入有效的余额金额' });
+        const current = readManual();
+        current.openai = { amountUsd: amount, updatedAt: new Date().toISOString(), note: String(body.note || '').slice(0, 200) };
+        fs.writeFileSync(manualFile, JSON.stringify(current, null, 2), 'utf8');
+        return writeJson(res, 200, { ok: true, openai: current.openai });
+      }
       if (req.method === 'GET' && pathname === '/api/quotas') {
         const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
         // Kimi（Moonshot）余额：额度面板配置里没有，直接用本机 Provider 的 Key 查询
@@ -3233,6 +3247,15 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
           const weekly = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
           modelRegistry.refresh({ codex: { health: codexConnectionHealth, model: 'codex-cli', quota: five > 30 && weekly > 20 ? 'ok' : 'unknown' } });
         }
+        try {
+          const manualFile = path.join(dataDir, 'manual-balance.json');
+          if (fs.existsSync(manualFile)) {
+            const manual = JSON.parse(fs.readFileSync(manualFile, 'utf8'));
+            if (manual?.openai && Number(manual.openai.amountUsd) >= 0 && !quotas.openai?.ok) {
+              quotas.openai = { ok: true, manual: true, creditUsd: Number(manual.openai.amountUsd), updatedAt: manual.openai.updatedAt } as any;
+            }
+          }
+        } catch { /* manual balance optional */ }
         const providers = settingsCenter.listProviders().map((provider) => {
           const kind = String(provider.kind);
           const configured = Boolean(provider.hasKey) || kind === 'codex' || kind === 'scripted';
