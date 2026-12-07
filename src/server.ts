@@ -514,19 +514,50 @@ function mergeOutline(sections: Array<{ section: any; items: any[] }>): Array<{ 
   return tasks;
 }
 
-async function generateOutlineTasks(requirement: string): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
+async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
     const skeleton = await outlineSkeleton(requirement);
     if (!skeleton) return null;
+    try {
+      if (report) {
+        const lines = skeleton.map((section: any) => {
+          const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
+          return String(section.key || '') + ' ' + String(section.title || '') + ' → 交给 ' + conf.label;
+        });
+        report('planner', '收到需求，先定框架：分 ' + skeleton.length + ' 类。' + String.fromCharCode(10) + lines.join(String.fromCharCode(10)) + String.fromCharCode(10, 10) + '各位按分工补细节。');
+      }
+    } catch { /* ignore */ }
     const expanded = await Promise.all(
-      skeleton.map(async (section) => ({ section, items: await outlineSectionItems(section, requirement) })),
+      skeleton.map(async (section) => {
+        const items = await outlineSectionItems(section, requirement);
+        try {
+          if (report && items.length) {
+            const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
+            const list = items.map((item: any, index: number) => String(section.key || '') + (index + 1) + ' ' + String(item.title || '')).join(String.fromCharCode(10));
+            report(String(section.owner || 'planner'), '我负责 ' + String(section.key || '') + ' ' + String(section.title || '') + '，列了 ' + items.length + ' 项：' + String.fromCharCode(10) + list);
+          }
+        } catch { /* ignore */ }
+        return { section, items };
+      }),
     );
     const tasks = mergeOutline(expanded);
+    try {
+      if (report && tasks.length) {
+        const groups = new Map<string, number>();
+        for (const task of tasks) {
+          const key = task.key.slice(0, 1);
+          groups.set(key, (groups.get(key) || 0) + 1);
+        }
+        const detail = Array.from(groups.entries()).map(([key, count]) => key + ' 类 ' + count + ' 项').join('，');
+        report('planner', '汇总完成：共 ' + tasks.length + ' 个任务（' + detail + '），已按依赖排序，请审批。');
+      }
+    } catch { /* ignore */ }
     return tasks.length >= 3 ? tasks : null;
   } catch {
     return null;
   }
 }
+
 async function autoPlanFromMessage(project: any, text: string, conversationId?: string): Promise<void> {
   try {
     const clean = String(text || '').trim();
@@ -542,7 +573,28 @@ async function autoPlanFromMessage(project: any, text: string, conversationId?: 
     } as any);
     const list = existing?.body?.plans || [];
     if (list.some((one: any) => one.status === 'PROPOSED')) return;
-    const outlineTasks = await generateOutlineTasks(clean);
+    const roleAgent: Record<string, string> = {
+      planner: 'agent-planner', dev: 'agent-local-dev', review: 'agent-local-review',
+      docs: 'agent-local-docs', gpt: 'agent-local-gpt', doubao: 'agent-local-doubao', workbuddy: 'agent-local-workbuddy',
+    };
+    const chatSender = (role: string): string => {
+      try {
+        const label = (OUTLINE_AI[role] || OUTLINE_AI.planner).label;
+        const found = (settingsCenter.listAgents() as any[]).find((agent: any) => { const name = String(agent.name || ''); return name === label || name.indexOf(label) >= 0 || (label === 'OpenAI' && /openai|gpt/i.test(name)) || (label === 'Qwen' && /qwen|千问/i.test(name)); });
+        if (found) return String(found.id);
+      } catch { /* ignore */ }
+      return 'agent-planner';
+    };
+    const outlineTasks = await generateOutlineTasks(clean, (role, text) => {
+      if (!conversationId) return;
+      try {
+        collaboration.appendMessage(project.id, conversationId, {
+          senderAgentId: chatSender(role),
+          messageType: 'text',
+          content: String(text).slice(0, 1500),
+        } as any);
+      } catch { /* ignore */ }
+    });
     const plan = {
       goal: clean.slice(0, 120),
       tasks: outlineTasks || [
