@@ -460,8 +460,10 @@ async function outlineSkeleton(requirement: string): Promise<any[] | null> {
   const data = await askAI('planner',
     '你是项目总负责人。只输出 JSON，不要解释。',
     [
-      '针对下面的需求，先给出方案框架：分成 4-6 个大类，用 A、B、C、D 编号。',
-      '每个大类指定由谁负责细化，负责人只能从这些里选：planner（需求/边界）、dev（实现/工程）、review（测试/验收）、docs（文档/交付）、gpt（方案评审/风险分析）、doubao（内容/文案）、workbuddy（工具/集成）。',
+      '针对下面的需求，先给出方案框架。',
+      '类别数量按项目复杂度决定：简单需求 2-3 类，中等 4 类，复杂才 5-6 类；不要为了凑数硬分。',
+      '负责人也按需要指派：简单的项目 1-2 个 AI 就够，只有确实需要不同专长时才拆给多个 AI。',
+      '每个大类指定负责人，可选：planner、dev、review、docs、gpt、doubao、workbuddy；只用真正需要的，不要每个都用一遍。',
       '输出格式：{"sections":[{"key":"A","title":"需求与边界","owner":"planner","goal":"这一块要解决什么"}]}',
       '',
       '需求：' + requirement.slice(0, 1000),
