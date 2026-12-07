@@ -226,6 +226,8 @@ $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value
   setTimeout(refreshFlow, 2500);
 })();
 </script>
+</body>
+
 <script>
 (function () {
   var AGENT_LABEL = {
@@ -233,47 +235,111 @@ $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value
     'agent-local-dev': 'Qwen',
     'agent-local-review': 'OpenAI'
   };
-  var wasRunning = false;
-  function setText(text) {
-    var el = document.getElementById('flowStatus');
-    if (el) el.textContent = text;
+  var HUMAN = {
+    'NO_ACTIVE_PLAN': '这个项目还没有已激活的计划，请先生成计划并审批激活',
+    'NO_READY_TASK': '没有可以执行的任务，可能都已完成或还在等待前置任务',
+    'NO_USABLE_PROVIDER': '没有可用的服务商，请到 Provider 中心确认已连接',
+    'NO_MODEL': '选中的服务商下没有可用模型',
+    'NO_API_KEY': '这个服务商还没有配置 API Key',
+    'MODEL_CALL_FAILED': '模型调用失败，请检查网络或 Provider 状态',
+    'MODEL_OUTPUT_NOT_JSON': '模型返回的内容无法解析，已自动重试一次仍未成功',
+    'MODEL_OUTPUT_NO_FILES': '模型没有产出任何文件',
+    'PROJECT_ROOT_NOT_FOUND': '项目目录不存在，请检查项目设置里的路径',
+    'PLAN_NOT_APPROVED': '计划还没审批，请先点「审批」',
+    'PLAN_NOT_PROPOSED': '这个计划不处于待审批状态',
+    'LOCAL_RUNNER_DISABLED': '本地执行器未启用',
+    '还没有已激活的计划': '还没有已激活的计划，请先生成并激活计划'
+  };
+  function human(text) {
+    var s = String(text || '');
+    for (var key in HUMAN) { if (s.indexOf(key) >= 0) return HUMAN[key]; }
+    return s;
   }
-  async function tick() {
+
+  var runBtn = document.getElementById('flowRun');
+  var flowCard = document.getElementById('flowCard');
+  if (!flowCard) return;
+
+  // 1) 追加「重试失败任务」按钮
+  var retryBtn = document.createElement('button');
+  retryBtn.id = 'flowRetry';
+  retryBtn.type = 'button';
+  retryBtn.className = 'btn secondary';
+  retryBtn.style.cssText = 'font-size:11px;padding:4px 10px';
+  retryBtn.textContent = '重试失败任务';
+  if (runBtn && runBtn.parentNode) runBtn.parentNode.insertBefore(retryBtn, runBtn.nextSibling);
+
+  // 2) 追加状态行（第 n/m 个 · 已用 X 秒）
+  var detail = document.createElement('div');
+  detail.id = 'flowDetail';
+  detail.style.cssText = 'margin-top:8px;font-size:11.5px;color:#6b7784';
+  flowCard.appendChild(detail);
+
+  var startedAt = 0;
+  var lastRunningCount = 0;
+
+  function fmt(sec) {
+    if (sec < 60) return sec + ' 秒';
+    return Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
+  }
+
+  async function refreshDetail() {
+    var sel = document.getElementById('project');
+    if (!sel || !sel.value) { detail.textContent = ''; return; }
     try {
-      var res = await fetch('/api/v3/running', { cache: 'no-store' });
-      if (!res.ok) return;
-      var data = await res.json();
-      var list = data.running || [];
-      var sel = document.getElementById('project');
-      if (list.length) {
-        wasRunning = true;
-        var text = list.map(function (r) {
-          var who = AGENT_LABEL[r.ownerAgentId] || r.ownerAgentId || 'AI';
-          return r.projectName + ' · ' + r.title + '（' + who + '）';
-        }).join('；');
-        setText('执行中：' + text);
+      var runRes = await fetch('/api/v3/running', { cache: 'no-store' });
+      var running = (await runRes.json()).running || [];
+      var wb = await (await fetch('/api/v3/projects/' + encodeURIComponent(sel.value) + '/workbench', { cache: 'no-store' })).json();
+      var nodes = (wb.roadmap && wb.roadmap.nodes) || [];
+      var total = nodes.length;
+      var done = nodes.filter(function (n) { return n.status === 'COMPLETED'; }).length;
+      var failed = nodes.filter(function (n) { return n.status === 'FAILED'; }).length;
+      var nowRunning = running.length;
+      if (nowRunning > 0) {
+        if (!startedAt) startedAt = Date.now();
+        var sec = Math.floor((Date.now() - startedAt) / 1000);
+        var who = running.map(function (r) { return AGENT_LABEL[r.ownerAgentId] || r.ownerAgentId || 'AI'; }).join('、');
+        detail.textContent = '第 ' + (done + 1) + '/' + total + ' 个任务 · 已用 ' + fmt(sec) + ' · 正在执行：' + who;
       } else {
-        if (wasRunning) {
-          wasRunning = false;
-          if (sel && sel.value && typeof load === 'function') { try { load(sel.value); } catch (e) {} }
-        }
-        if (sel && sel.value) {
-          var res2 = await fetch('/api/v3/projects/' + encodeURIComponent(sel.value) + '/workbench', { cache: 'no-store' });
-          if (res2.ok) {
-            var wb = await res2.json();
-            var nodes = (wb.roadmap && wb.roadmap.nodes) || [];
-            var done = nodes.filter(function (n) { return n.status === 'COMPLETED'; }).length;
-            setText('进度 ' + (wb.progress ? wb.progress.percent : 0) + '%　已完成 ' + done + '/' + nodes.length);
-          }
+        if (lastRunningCount > 0 && startedAt) {
+          var used = Math.floor((Date.now() - startedAt) / 1000);
+          detail.textContent = '本次执行结束：完成 ' + done + '/' + total + (failed ? '，失败 ' + failed + ' 个（可点「重试失败任务」）' : '') + ' · 用时 ' + fmt(used);
+          startedAt = 0;
+        } else if (!startedAt) {
+          detail.textContent = '完成 ' + done + '/' + total + (failed ? ' · 失败 ' + failed + ' 个' : '');
         }
       }
-    } catch (error) { /* ignore */ }
+      lastRunningCount = nowRunning;
+    } catch (e) { /* ignore */ }
   }
-  setInterval(tick, 2500);
-  setTimeout(tick, 1000);
+  setInterval(refreshDetail, 2000);
+  setTimeout(refreshDetail, 800);
+
+  // 3) 重试失败任务
+  retryBtn.addEventListener('click', async function () {
+    var sel = document.getElementById('project');
+    if (!sel || !sel.value) { detail.textContent = '先选择项目'; return; }
+    retryBtn.disabled = true;
+    detail.textContent = '正在重置失败任务…';
+    try {
+      var res = await fetch('/api/v3/projects/' + encodeURIComponent(sel.value) + '/retry-failed', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      var data = await res.json();
+      if (!res.ok) throw new Error(human(data.error));
+      detail.textContent = data.reset ? ('已重置 ' + data.reset + ' 个失败任务，可以点「开始执行」') : '没有失败的任务';
+      if (typeof load === 'function') { try { await load(sel.value); } catch (e) {} }
+    } catch (error) {
+      detail.textContent = '重试失败：' + human(error.message);
+    } finally {
+      retryBtn.disabled = false;
+    }
+  });
+
+  // 4) 错误信息人话化（拦截 alert 里的英文错误码）
+  var rawAlert = window.alert;
+  window.alert = function (msg) { return rawAlert.call(window, human(msg)); };
 })();
 </script>
 </body>
-</body>
+
 
 </html>
