@@ -555,12 +555,48 @@ async function outlineFeedback(section: any, requirement: string, allSections: a
   if (!data || typeof data.comment !== 'string') return null;
   return { agree: data.agree !== false, comment: String(data.comment).slice(0, 300) };
 }
+// 考试准入：按服务商查考试记录，没通过就不让它独立负责
+function examGateFor(providerKind: string): { allowed: boolean; label: string; score?: number } {
+  try {
+    const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
+    const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
+    if (!fs.existsSync(inventoryPath)) return { allowed: true, label: '无考试数据' };
+    const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
+    const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
+    const view = buildExamCenterView(inventory, archive.records || [], [], examDecisions.list());
+    const sameKind = (view.units || []).filter((unit: any) => String(unit.providerKind || '') === providerKind);
+    if (!sameKind.length) return { allowed: true, label: '该服务商无考试单元' };
+    const passed = sameKind.filter((unit: any) => unit.status === 'COMPLETED' && Number(unit.score || 0) >= 60 && unit.decision !== 'REJECTED');
+    if (!passed.length) {
+      const blocked = sameKind.find((unit: any) => unit.status === 'BLOCKED');
+      return { allowed: false, label: blocked ? '考试阻塞' : '未通过考试' };
+    }
+    const best = passed.sort((a: any, b: any) => Number(b.score || 0) - Number(a.score || 0))[0];
+    return { allowed: true, label: '考试 ' + Number(best.score || 0).toFixed(1) + ' 分', score: Number(best.score || 0) };
+  } catch {
+    return { allowed: true, label: '考试数据不可读' };
+  }
+}
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
     const L = String.fromCharCode(10);
     const skeletonInitial = await outlineSkeleton(requirement);
     if (!skeletonInitial) return null;
     let skeleton: any[] = skeletonInitial;
+    // 考试准入：没通过考试的 AI 不独立负责，改派给通过的
+    skeleton = skeleton.map((section: any) => {
+      const role = String(section.owner || 'planner');
+      const conf = OUTLINE_AI[role] || OUTLINE_AI.planner;
+      const gate = examGateFor(conf.provider);
+      if (gate.allowed) return section;
+      const fallback = OUTLINE_AI.planner;
+      try {
+        if (report) {
+          report(role, 'BOSS，我这边' + gate.label + '，这块任务先交给 ' + fallback.label + ' 负责，我做辅助。');
+        }
+      } catch { /* ignore */ }
+      return { ...section, owner: 'planner' };
+    });
     try {
       if (report) {
         const lines = skeleton.map((section: any) => {
