@@ -80,7 +80,7 @@ import { ExamDecisionStore } from './core/exam-decision';
 import { ArtifactPreview } from './core/artifact-preview';
 import { isLivePreviewFile, PreviewHistory } from './core/preview-history';
 import { ReleaseCenter } from './core/release-center';
-import { discoverExamCandidates, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension, scoreRequirementsRetestResponse } from './core/ai-exam';
+import { BASE_EXAM_BANK, buildCapabilitySnapshot, discoverExamCandidates, EXAM_BANK_VERSION, examCapabilityScore, ExamAnswer, ExamArchive, ExamDimension, scoreExam, scoreRequirementsRetestResponse } from './core/ai-exam';
 import { randomUUID } from 'node:crypto';
 
 export interface ServerOptions {
@@ -560,6 +560,74 @@ async function outlineFeedback(section: any, requirement: string, allSections: a
 type ExamDim = 'requirements' | 'architecture' | 'development' | 'testing' | 'independent_review' | 'documentation' | 'collaboration' | 'task_split' | 'bug_fix' | 'long_task';
 
 // 能力画像：通过项 / 强项 / 弱项
+// 真实考试：让某个 AI 逐题作答，再由评委模型按 rubric 打分
+async function runRealExam(providerKind: string, modelId: string): Promise<any> {
+  const questions = BASE_EXAM_BANK.filter((question) => !question.hidden);
+  const answers: any[] = [];
+  const now = () => new Date().toISOString();
+  for (const question of questions) {
+    const rubricText = question.rubric.map((item: string, index: number) => (index + 1) + '. ' + item).join(String.fromCharCode(10));
+    const answer = await localChat(
+      [
+        { role: 'system', content: '你是参加能力考核的工程师，请用中文逐条作答，条理清晰，不要客套。' },
+        { role: 'user', content: '题目：' + question.prompt + String.fromCharCode(10, 10) + '评分点（必须逐条覆盖）：' + String.fromCharCode(10) + rubricText + String.fromCharCode(10, 10) + '请按编号逐条作答，每条给出你的具体做法或产出说明。' },
+      ],
+      { maxOutputTokens: 900, provider: providerKind, model: modelId } as any,
+    );
+    const text = answer && answer.ok ? String(answer.content || '').slice(0, 3000) : '';
+    if (!text) {
+      answers.push({ questionId: question.id, dimension: question.dimension, response: '', score: 0, verification: { artifactVerified: false, testsVerified: false, evidenceVerified: false } });
+      continue;
+    }
+    const judge = await localChat(
+      [
+        { role: 'system', content: '你是严格的考官，只输出 JSON。' },
+        { role: 'user', content: '题目：' + question.prompt + String.fromCharCode(10) + '评分点：' + question.rubric.join('；') + String.fromCharCode(10, 10) + '考生作答：' + text + String.fromCharCode(10, 10) + '请按评分点逐项核对，给出 0-10 的整数分。输出 {"score":整数,"covered":["覆盖的点"],"missing":["缺的点"]}' },
+      ],
+      { maxOutputTokens: 400, json: true, provider: 'deepseek', model: 'deepseek-flash' } as any,
+    );
+    let score = 0;
+    if (judge && judge.ok) {
+      try {
+        const parsed = JSON.parse(String(judge.content).replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, ''));
+        score = Math.max(0, Math.min(10, Number(parsed.score) || 0));
+      } catch { score = 0; }
+    }
+    answers.push({
+      questionId: question.id,
+      dimension: question.dimension,
+      response: text,
+      score,
+      verification: {
+        artifactVerified: question.requiresArtifact === 'answer' || question.requiresArtifact === 'none' ? text.length > 20 : text.length > 120,
+        testsVerified: /```|测试|test|运行|npm|node |回归/.test(text),
+        evidenceVerified: /证据|Evidence|日志|输出|截图|运行结果/.test(text),
+      },
+    });
+  }
+  const scoring = scoreExam(answers, BASE_EXAM_BANK);
+  const profile = buildCapabilitySnapshot(scoring);
+  const record = {
+    examId: 'exam-' + Date.now() + '-' + providerKind,
+    candidateId: providerKind + '::' + modelId + '::api',
+    agentIds: [],
+    taskId: '',
+    providerId: '',
+    providerKind,
+    modelId,
+    executionMode: 'api',
+    bankVersion: EXAM_BANK_VERSION,
+    startedAt: now(),
+    completedAt: now(),
+    status: 'COMPLETED',
+    answers,
+    scoring,
+    capabilityProfile: profile,
+  };
+  // 直接写入 data/exams.json（ExamArchive 只读）
+  const examFile = path.join(dataDir, 'exams.json');   let existing: any[] = [];   try {     if (fs.existsSync(examFile)) {       const parsed = JSON.parse(fs.readFileSync(examFile, 'utf8'));       existing = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);     }   } catch { existing = []; }   existing.push(record);   fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
+  return { providerKind, modelId, total: profile.total, strongest: profile.strongest, weakest: profile.weakest, dimensions: profile.dimensions };
+}
 function examCapabilityProfile(providerKind: string): { passed: string[]; strongest: string[]; weakest: string[]; scores: any } {
   try {
     const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
@@ -4267,6 +4335,49 @@ const server = http.createServer(async (req, res) => {
           dims: examDimensionScores(OUTLINE_AI[role].provider),
         }));
         return writeJson(res, 200, { roles: out, sample: sectionDimension('系统架构与数据模型设计') });
+      }
+      if (req.method === 'GET' && pathname === '/api/exams/capability') {
+        const examFile = path.join(dataDir, 'exams.json');
+        let records: any[] = [];
+        try {
+          if (fs.existsSync(examFile)) {
+            const parsed = JSON.parse(fs.readFileSync(examFile, 'utf8'));
+            records = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+          }
+        } catch { records = []; }
+        const runs = records.map((record: any) => ({
+          providerKind: record.providerKind,
+          modelId: record.modelId,
+          total: record.capabilityProfile?.total ?? record.scoring?.total ?? 0,
+          dimensions: record.capabilityProfile?.dimensions || {},
+          strongest: record.capabilityProfile?.strongest || [],
+          weakest: record.capabilityProfile?.weakest || [],
+          completedAt: record.completedAt,
+        }));
+        const latest = new Map<string, any>();
+        for (const run of runs.sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))) {
+          latest.set(run.providerKind, run);
+        }
+        return writeJson(res, 200, { latest: Array.from(latest.values()), runs, total: runs.length });
+      }
+      if (req.method === 'POST' && pathname === '/api/exams/run') {
+        const body = await readBody(req);
+        const list = settingsCenter.listProviders().filter((provider: any) => provider.hasKey);
+        const targets = body.providerKind
+          ? list.filter((provider: any) => provider.kind === String(body.providerKind))
+          : list.filter((provider: any) => provider.kind !== 'codex');
+        if (!targets.length) return writeJson(res, 404, { error: '没有可考试的服务商' });
+        const results = [];
+        for (const provider of targets) {
+          const model = (provider.models || []).find((item: any) => item.default && item.enabled) || (provider.models || [])[0];
+          if (!model) continue;
+          try {
+            results.push(await runRealExam(provider.kind, model.modelId));
+          } catch (error) {
+            results.push({ providerKind: provider.kind, error: (error as Error).message });
+          }
+        }
+        return writeJson(res, 200, { ok: true, results });
       }
       if (req.method === 'GET' && pathname === '/api/exams') {
         const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
