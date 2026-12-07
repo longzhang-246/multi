@@ -226,5 +226,54 @@ $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value
   setTimeout(refreshFlow, 2500);
 })();
 </script>
+<script>
+(function () {
+  var AGENT_LABEL = {
+    'agent-local-planner': 'DeepSeek',
+    'agent-local-dev': 'Qwen',
+    'agent-local-review': 'OpenAI'
+  };
+  var wasRunning = false;
+  function setText(text) {
+    var el = document.getElementById('flowStatus');
+    if (el) el.textContent = text;
+  }
+  async function tick() {
+    try {
+      var res = await fetch('/api/v3/running', { cache: 'no-store' });
+      if (!res.ok) return;
+      var data = await res.json();
+      var list = data.running || [];
+      var sel = document.getElementById('project');
+      if (list.length) {
+        wasRunning = true;
+        var text = list.map(function (r) {
+          var who = AGENT_LABEL[r.ownerAgentId] || r.ownerAgentId || 'AI';
+          return r.projectName + ' · ' + r.title + '（' + who + '）';
+        }).join('；');
+        setText('执行中：' + text);
+      } else {
+        if (wasRunning) {
+          wasRunning = false;
+          if (sel && sel.value && typeof load === 'function') { try { load(sel.value); } catch (e) {} }
+        }
+        if (sel && sel.value) {
+          var res2 = await fetch('/api/v3/projects/' + encodeURIComponent(sel.value) + '/workbench', { cache: 'no-store' });
+          if (res2.ok) {
+            var wb = await res2.json();
+            var nodes = (wb.roadmap && wb.roadmap.nodes) || [];
+            var done = nodes.filter(function (n) { return n.status === 'COMPLETED'; }).length;
+            setText('进度 ' + (wb.progress ? wb.progress.percent : 0) + '%　已完成 ' + done + '/' + nodes.length);
+          }
+        }
+      }
+    } catch (error) { /* ignore */ }
+  }
+  setInterval(tick, 2500);
+  setTimeout(tick, 1000);
+})();
+</script>
 </body>
+</body>
+
 </html>
