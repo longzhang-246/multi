@@ -1,0 +1,109 @@
+/* Multi 3.0 — 与「AI 群聊」一致的设计语言
+   取自 group-chat.html 的 :root 令牌：鼠尾草绿体系 / 22px 圆角 / 柔和投影。
+   只覆盖通用类，不改页面结构。 */
+
+:root {
+  --ink: #20372b;
+  --ink2: #5e7366;
+  --ink3: #8b9d91;
+  --line: #e0e9e2;
+  --line2: #cfdfd4;
+  --bg: #e9efea;
+  --shell: #f8fbf8;
+  --rail: #eff5f0;
+  --soft: #f4f9f5;
+  --green: #27745b;
+  --green2: #1f5d49;
+  --green-soft: #e5f2e9;
+  --green-pale: #f0f8f3;
+  --violet: #6d5bd0;
+  --blue: #356ca8;
+  --orange: #a65f23;
+  --red: #ad4b42;
+  --shadow: 0 30px 90px rgba(26, 55, 42, .18), 0 8px 24px rgba(26, 55, 42, .07);
+  --r: 22px;
+}
+
+body {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 卡片：更圆、更柔 */
+.card {
+  background: var(--shell) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 10px rgba(26, 55, 42, .05) !important;
+  color: var(--ink) !important;
+}
+.card > b,
+.card > div > b {
+  color: var(--ink) !important;
+  letter-spacing: -.01em;
+}
+
+/* 标题 */
+h1 { color: var(--ink) !important; letter-spacing: -.025em; }
+p, .muted { color: var(--ink2) !important; }
+
+/* 按钮：绿色主按钮 + 白底细边次按钮 */
+.btn {
+  border-radius: 10px !important;
+  border: 1px solid var(--green) !important;
+  background: var(--green) !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.btn:hover { background: var(--green2) !important; border-color: var(--green2) !important; }
+.btn.secondary {
+  background: var(--white, #fff) !important;
+  border: 1px solid var(--line2) !important;
+  color: var(--ink2) !important;
+  font-weight: 600 !important;
+}
+.btn.secondary:hover { background: var(--soft) !important; border-color: #b9d3c2 !important; }
+.btn.small { padding: 5px 9px !important; font-size: 11.5px !important; }
+
+/* 状态标签 */
+.pill {
+  border-radius: 7px !important;
+  background: var(--green-soft) !important;
+  color: var(--green) !important;
+  border: 0 !important;
+  font-weight: 700 !important;
+}
+.pill.ok { background: var(--green-soft) !important; color: var(--green) !important; }
+.pill.warn { background: #fdf3e3 !important; color: var(--orange) !important; }
+.pill.bad { background: #fbeeec !important; color: var(--red) !important; }
+
+/* 指标块 */
+.kpi {
+  background: var(--white, #fff) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+}
+.kpi b { color: var(--ink) !important; }
+.kpi span { color: var(--ink3) !important; }
+
+/* 表单 */
+input, textarea, select {
+  background: var(--white, #fff) !important;
+  border: 1px solid var(--line2) !important;
+  border-radius: 10px !important;
+  color: var(--ink) !important;
+  font-family: inherit;
+}
+input::placeholder, textarea::placeholder { color: var(--ink3) !important; }
+input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  border-color: var(--green) !important;
+  box-shadow: 0 0 0 3px rgba(39, 116, 91, .12) !important;
+}
+
+/* 列表分隔线 */
+.row { border-color: var(--line) !important; }
+hr { border-color: var(--line) !important; }

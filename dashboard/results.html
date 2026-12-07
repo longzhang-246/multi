@@ -9,7 +9,8 @@ select,button{font:inherit}select{padding:9px 11px;border:1px solid var(--line);
 .delivery{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.files{margin-top:10px;display:grid;gap:8px}.file{border-top:1px solid var(--line);padding-top:8px;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
 .pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.bad{background:#fff0ee;color:var(--bad)}.pill.warn{background:#fff4e5;color:var(--warn)}
 code{background:#f4f6fa;border-radius:6px;padding:2px 6px}.error{color:var(--bad);white-space:pre-wrap;margin-top:8px}
-</style></head><body><main class="wrap">
+</style><link rel="stylesheet" href="/ui/studio.css">
+</head><body><main class="wrap">
 <header class="head"><div><h1>我的成果</h1><p class="muted">真实交付记录、文件、SHA-256 和验收状态；不展示演示数据。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
 <section class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted">项目</label><select id="project"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button><span id="status" class="muted"></span></div><div id="error" class="error"></div></section>
 <section class="card"><b>交付记录</b><div id="list" class="muted" style="margin-top:10px">加载中…</div></section>
