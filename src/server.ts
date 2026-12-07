@@ -3204,6 +3204,30 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
       }
       if (req.method === 'GET' && pathname === '/api/quotas') {
         const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
+        // Kimi（Moonshot）余额：额度面板配置里没有，直接用本机 Provider 的 Key 查询
+        if (!quotas.moonshot || !quotas.moonshot.ok) {
+          try {
+            const kimiProvider = settingsCenter.listProviders().find((p: any) => p.kind === 'custom' && /kimi|moonshot/i.test(String(p.name || '')));
+            if (kimiProvider) {
+              const kimiSecret = settingsCenter.providerSecret(kimiProvider.id) as any;
+              if (kimiSecret?.apiKey) {
+                const response = await fetch('https://api.moonshot.cn/v1/users/me/balance', {
+                  headers: { authorization: `Bearer ${kimiSecret.apiKey}`, accept: 'application/json' },
+                  signal: AbortSignal.timeout(10_000),
+                });
+                const payload: any = await response.json().catch(() => ({}));
+                const available = Number(payload?.data?.available_balance ?? payload?.available_balance ?? 0);
+                if (response.ok) {
+                  quotas.moonshot = { ok: true, currency: 'CNY', total: available };
+                } else {
+                  quotas.moonshot = { ok: false, error: `HTTP ${response.status}` };
+                }
+              }
+            }
+          } catch (kimiError) {
+            quotas.moonshot = { ok: false, error: (kimiError as Error).message };
+          }
+        }
         if (quotas.codex?.ok) {
           const five = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
           const weekly = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
