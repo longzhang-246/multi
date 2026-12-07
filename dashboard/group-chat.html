@@ -955,7 +955,14 @@ function renderPlan(){
   const g=active();const section=document.querySelector('#planSection');const body=document.querySelector('#planBody');if(!section||!body)return;
   const plan=g.pendingPlan||g.activePlan;
   if(!plan||!Array.isArray(plan.tasks)||!plan.tasks.length){
-    section.style.display='none';
+    section.style.display='block';
+    const st0=document.querySelector('#planStatus'); if(st0) st0.textContent='尚未生成';
+    body.innerHTML='<div style="padding:14px;border:1px dashed #d8e0e8;border-radius:10px;background:#fafcff;color:#5b6b7a;font-size:12.5px;line-height:1.75">这个群还没有方案。直接在下方输入需求即可；也可以先让团队看一遍项目现状，再给出方案。<div style="margin-top:10px"><button type="button" id="planMakeBtn" style="font-size:12px;padding:5px 12px;border:1px solid #cfe0f5;background:#eaf3ff;color:#2c5d94;border-radius:8px;cursor:pointer">让团队先看现状并生成方案</button></div></div>';
+    const makeBtn=document.getElementById('planMakeBtn');
+    if(makeBtn) makeBtn.onclick=function(){
+      const input=document.getElementById('input');
+      if(input){ input.value='帮我检查一下当前项目的状态，列出接下来最值得做的三件事'; input.focus(); input.dispatchEvent(new Event('input',{bubbles:true})); }
+    };
     return;
   }
   section.style.display='block';
