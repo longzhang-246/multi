@@ -359,6 +359,32 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
   const autoRecovery = new AutoRecoveryService(multi3.db, multi3.audit, multi3.scheduler);
   autoRecovery.start(5000);
   const multi3Api = new Multi3Api(multi3);
+// 群（v1 项目）与 3.0 项目自动绑定：建群时顺手建一个同名 3.0 项目，
+// 群聊右侧「本群执行进度」即可显示真实任务状态。
+async function ensureGroupV3Link(project: any): Promise<string | null> {
+  try {
+    const linkFile = path.join(dataDir, 'group-v3-links.json');
+    let links: Record<string, string> = {};
+    if (fs.existsSync(linkFile)) {
+      try { links = JSON.parse(fs.readFileSync(linkFile, 'utf8')) || {}; } catch { links = {}; }
+    }
+    if (links[project.id]) return links[project.id];
+    const safeName = String(project.name || project.id).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+    const rootPath = path.join(dataDir, 'group-workspaces', safeName + '-' + String(project.id).slice(-6));
+    fs.mkdirSync(rootPath, { recursive: true });
+    const created = multi3Api.handle({
+      method: 'POST',
+      pathname: '/api/v3/projects',
+      body: { name: project.name, rootPath, description: project.description || '' },
+      actor: { id: 'boss-local', role: 'BOSS', name: 'BOSS' } as any,
+    });
+    const v3Id = created?.body?.projectId || created?.body?.project?.id;
+    if (!v3Id) return null;
+    links[project.id] = v3Id;
+    fs.writeFileSync(linkFile, JSON.stringify(links, null, 2), 'utf8');
+    return v3Id;
+  } catch { return null; }
+}
   const pluginRoutes = new PluginRoutes(multi3);
   const store = new StateStore(dataDir, { writerLease: true });
   store.load();
@@ -1164,6 +1190,22 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
         return writeJson(res, 405, { error: 'method not allowed' });
       }
 
+      if (pathname === '/api/group-links/backfill' && req.method === 'POST') {
+        try {
+          const all = store.state.projects || [];
+          let created = 0;
+          for (const one of all) {
+            if (one.archived) continue;
+            const before = fs.existsSync(path.join(dataDir, 'group-v3-links.json'))
+              ? JSON.parse(fs.readFileSync(path.join(dataDir, 'group-v3-links.json'), 'utf8')) : {};
+            const linked = await ensureGroupV3Link(one);
+            if (linked && !before[one.id]) created += 1;
+          }
+          return writeJson(res, 200, { ok: true, created, total: all.length });
+        } catch (error) {
+          return writeJson(res, 500, { error: (error as Error).message });
+        }
+      }
       if (pathname === '/api/projects' && req.method === 'POST') {
         const body = await readBody(req);
         const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -1204,6 +1246,7 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
         } catch (error) {
           return writeJson(res, 400, { error: (error as Error).message });
         }
+        try { await ensureGroupV3Link(project); } catch { /* ignore */ }
         return writeJson(res, 201, { project });
       }
       if (pathname === '/api/projects' && req.method === 'GET') {

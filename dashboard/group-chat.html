@@ -1490,11 +1490,17 @@ $('#input').focus();
     return true;
   }
 
-  function render(snap) {
+  function render(snap, item) {
     var list = document.getElementById('mdcV3List');
     var pct = document.getElementById('mdcV3Pct');
     if (!snap || !snap.tasks || !snap.tasks.length) {
-      panel.style.display = 'none';
+      if (item && item.v3ProjectId) {
+        panel.style.display = 'block';
+        pct.textContent = '已就绪';
+        list.innerHTML = '<div style="color:#6b7784;line-height:1.7">这个群的项目已建好，还没有任务方案。<br>在下方输入需求并生成方案后，这里会实时显示每个任务的进度。</div>';
+      } else {
+        panel.style.display = 'none';
+      }
       return;
     }
     panel.style.display = 'block';
@@ -1519,7 +1525,7 @@ $('#input').focus();
       .then(function (data) {
         var item = (data.items || []).filter(function (x) { return x.id === groupId; })[0];
         cache = item && item.v3Snapshot ? item.v3Snapshot : null;
-        render(cache);
+        render(cache, item);
       })
       .catch(function () { /* ignore */ });
   }
