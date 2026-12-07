@@ -580,7 +580,17 @@
   }
   B.clearProjectTasks = clearProjectTasks;
   async function loadAll() {
-    const [settingsResponse, projectsResponse] = await Promise.all([api('/api/settings'), api('/api/projects?size=500')]);
+    
+  // 3.0 的 /api/settings 不返回 teams，这里从专用接口补齐（否则群成员与方案无法解析）
+  async function attachTeams(settings) {
+    if (settings && Array.isArray(settings.teams) && settings.teams.length) return settings;
+    try {
+      const data = await api('/api/settings/teams');
+      if (settings && Array.isArray(data.teams)) settings.teams = data.teams;
+    } catch (e) { /* 忽略 */ }
+    return settings;
+  }
+  const [settingsResponse, projectsResponse] = await Promise.all([attachTeams(await api('/api/settings')), api('/api/projects?size=500')]);
     settings = {
       ...settingsResponse,
       ...(settingsResponse.settings || {}),
@@ -655,7 +665,7 @@
   }
   async function openRealApi() {
     try {
-      const fresh = await api('/api/settings');
+      const fresh = await attachTeams(await api('/api/settings'));
       settings = {
         ...fresh,
         ...(fresh.settings || {}),
@@ -723,7 +733,7 @@
       if (!name) { if (status) status.textContent = '请填写显示名称'; return; }
       try {
         await api('/api/settings/providers', { method: 'POST', body: JSON.stringify({ name, kind, baseUrl: baseUrl || undefined, apiKey: apiKey || undefined }) });
-        settings = await api('/api/settings');
+        settings = await attachTeams(await api('/api/settings'));
         setApiLive();
         B.toast('服务商已新增；请继续新增模型并设置价格');
         openRealApi();
@@ -746,7 +756,7 @@
       if (!modelId) { if (status) status.textContent = '模型 ID 必填'; return; }
       try {
         await api(`/api/settings/providers/${encodeURIComponent(providerId)}/models`, { method: 'POST', body: JSON.stringify({ modelId, name: name || modelId, contextLimit }) });
-        settings = await api('/api/settings');
+        settings = await attachTeams(await api('/api/settings'));
         setApiLive();
         B.toast('模型已添加；现在可以设置价格');
         openRealApi();
@@ -804,7 +814,7 @@
       if (!body.reason) { if (status) status.textContent = '请填写修改原因'; return; }
       try {
         await api('/api/settings/budget', { method: 'PATCH', body: JSON.stringify(body) });
-        settings = await api('/api/settings');
+        settings = await attachTeams(await api('/api/settings'));
         B.toast('费用限额已保存');
         openRealApi();
         showBudgetForm();
@@ -829,7 +839,7 @@
       if (Object.keys(patch).length) await api(`/api/settings/providers/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
       const result = await api(`/api/settings/providers/${encodeURIComponent(id)}/test`, { method: 'POST', body: '{}' });
       const value = result.result || result;
-      settings = await api('/api/settings');
+      settings = await attachTeams(await api('/api/settings'));
       setApiLive();
       const key = document.querySelector('#apiKey'); if (key) key.value = '';
       const nextStatus = value.ok ? `验证通过 · ${value.httpStatus || 200} · ${value.model || ''}` : `验证失败：${value.error || value.verification || '未通过'}`;
@@ -1696,7 +1706,7 @@
         B.activeId = createdId;
         localStorage.setItem('mdcActiveGroup', createdId);
       }
-      settings = await api('/api/settings');
+      settings = await attachTeams(await api('/api/settings'));
       await loadAll();
       B.toast('项目群已创建 · ' + (projectResponse.project?.name || name));
     } catch (cause) {
@@ -3079,7 +3089,7 @@
   async function resolveLead() {
     const current = group();
     if (!current) throw new Error('没有当前项目群');
-    const response = await api('/api/settings');
+    const response = await attachTeams(await api('/api/settings'));
     const settings = response.settings || response;
     lastSettings = settings;
     let teamId = current.teamId;
