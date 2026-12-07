@@ -2860,6 +2860,15 @@
 
   function showCodeIdle(section) {
     section.hidden = false;
+    if (window.__mdcV3Code && window.__mdcV3Code.content) {
+      const p0 = document.querySelector('#csCode');
+      if (p0) p0.textContent = window.__mdcV3Code.content.split('\n').slice(0, 60).join('\n');
+      const t0 = document.querySelector('#csTask');
+      if (t0 && window.__mdcV3Code.title) t0.textContent = window.__mdcV3Code.title;
+      const m0 = document.querySelector('#csMeta');
+      if (m0 && window.__mdcV3Code.meta) m0.textContent = window.__mdcV3Code.meta;
+      return;
+    }
     const title = document.querySelector('#csTask');
     if (title) title.textContent = '系统待机';
     const meta = document.querySelector('#csMeta');
