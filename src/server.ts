@@ -414,7 +414,7 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
   }
   const reply = await localChat(
     [
-      { role: 'system', content: '你是项目群里的' + target.name + '，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
+      { role: 'system', content: '你是项目群里的' + target.name + '，称呼提问者为 BOSS，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
       { role: 'user', content: String(text) },
     ],
     { maxOutputTokens: 500, ...route } as any,
@@ -448,7 +448,7 @@ function extractJson(text: string): any {
 async function askAI(role: string, system: string, user: string, maxTokens = 1200): Promise<any> {
   const conf = OUTLINE_AI[role] || OUTLINE_AI.planner;
   const reply = await localChat(
-    [{ role: 'system', content: system }, { role: 'user', content: user }],
+    [{ role: 'system', content: '称呼项目负责人为 BOSS。' + system }, { role: 'user', content: user }],
     { maxOutputTokens: maxTokens, json: true, provider: conf.provider, model: conf.model } as any,
   );
   if (!reply || !reply.ok || !reply.content) return null;
@@ -548,7 +548,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
           const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
           return String(section.key || '') + ' ' + String(section.title || '') + ' → 交给 ' + conf.label;
         });
-        report('planner', '收到需求，先定框架：分 ' + skeleton.length + ' 类。' + L + lines.join(L) + L + L + '各位按分工补细节。');
+        report('planner', 'BOSS，收到需求，先定框架：分 ' + skeleton.length + ' 类。' + L + lines.join(L) + L + L + '各位按分工补细节。');
       }
     } catch { /* ignore */ }
 
@@ -572,7 +572,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
       if (issues.length) {
         if (report) {
           const list = issues.map((issue) => '· ' + String(issue.section || '') + ' 类：' + String(issue.problem || '') + '（要求：' + String(issue.advice || '') + '）').join(L);
-          report('planner', '我先审一遍，发现 ' + issues.length + ' 个问题：' + L + list);
+          report('planner', 'BOSS，我先审一遍，发现 ' + issues.length + ' 个问题：' + L + list);
         }
         const bySection = new Map<string, string[]>();
         for (const issue of issues) {
@@ -595,7 +595,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
         }));
         tasks = mergeOutline(expanded);
       } else if (report) {
-        report('planner', '我审过了，没有发现问题，可以定稿。');
+        report('planner', 'BOSS，我审过了，没有发现问题，可以定稿。');
       }
     } catch { /* 审阅失败不阻塞 */ }
 
@@ -607,7 +607,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
           groups.set(key, (groups.get(key) || 0) + 1);
         }
         const detail = Array.from(groups.entries()).map(([key, count]) => key + ' 类 ' + count + ' 项').join('，');
-        report('planner', '整合完成：共 ' + tasks.length + ' 个任务（' + detail + '），已按依赖排序，请审批。');
+        report('planner', 'BOSS，整合完成：共 ' + tasks.length + ' 个任务（' + detail + '），已按依赖排序，请审批。');
       }
     } catch { /* ignore */ }
     return tasks.length >= 3 ? tasks : null;
@@ -680,7 +680,7 @@ async function autoPlanFromMessage(project: any, text: string, conversationId?: 
           'agent-local-docs': 'Kimi', 'agent-local-gpt': 'GPT', 'agent-local-doubao': '豆包', 'agent-local-workbuddy': 'WorkBuddy',
         };
         const summaryLines: string[] = [];
-        summaryLines.push('方案已生成：共 ' + taskList.length + ' 个任务，分 ' + groups.size + ' 个类别。');
+        summaryLines.push('BOSS，方案已生成：共 ' + taskList.length + ' 个任务，分 ' + groups.size + ' 个类别。');
         summaryLines.push('');
         for (const [key, value] of groups.entries()) {
           const firstTask: any = taskList.find((task: any) => String(task.key || '').startsWith(key));
