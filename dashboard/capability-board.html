@@ -150,16 +150,23 @@ load();
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
         + '<div><b style="font-size:15px">推举大脑：' + top.providerKind + '</b>'
         + '<div class="total" style="margin-top:4px">适配度 ' + top.fit + ' 分（总分 ' + Number(top.total).toFixed(1) + '）· 看的是：' + reasons + '</div>'
-        + '<div class="total">当前大脑：' + (cur.name || '未知') + (cur.providerKind ? '（' + cur.providerKind + '）' : '') + (same ? ' · 已经是它' : '') + '</div></div>'
-        + (same ? '' : '<button id="applyBrain">设为大脑</button>')
+        + '<div class="total">当前大脑：' + (cur.name || '未知') + (cur.providerKind ? '（' + cur.providerKind + '）' : '') + '</div></div>'
+        + '<div style="display:flex;gap:8px;align-items:center">'
+        + '<select id="brainPick" style="padding:7px 10px;border:1px solid #cfe0f5;border-radius:8px;font-size:13px">'
+        + (data.ranking || []).map(function (item) { return '<option value="' + item.providerKind + '"' + (item.providerKind === (cur.providerKind || '') ? ' selected' : '') + '>' + item.providerKind + '（适配度 ' + item.fit + '）</option>'; }).join('')
+        + '</select>'
+        + '<button id="applyBrain">设为大脑</button>'
+        + '</div>'
         + '</div>'
         + '<div class="total" style="margin-top:8px">评分权重：需求理解 40% · 架构设计 30% · 任务拆解 30%（大脑只看这三项）</div>';
       const btn = document.getElementById('applyBrain');
+      const pick = document.getElementById('brainPick');
       if (btn) btn.onclick = async () => {
+        const chosen = pick ? pick.value : top.providerKind;
         btn.disabled = true;
         btn.textContent = '切换中…';
         try {
-          await fetch('/api/exams/brain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ providerKind: top.providerKind }) });
+          await fetch('/api/exams/brain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ providerKind: chosen }) });
           await refreshBrain();
         } catch (e) { btn.textContent = '失败'; }
       };
