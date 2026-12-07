@@ -50,7 +50,7 @@
           <div class="kpi"><b id="kPercent">0%</b><span>关键路径</span></div>
         </div>
       </div>
-      <div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><b>Plan 审批 / 激活</b><a class="btn secondary" style="font-size:11px;padding:4px 10px;text-decoration:none" href="/plan-editor.html">+ 生成计划</a></div><div id="plans" class="list muted">选择项目后显示审批</div></div>
+      <div class="card"><div style="display:flex;align-items:center;gap:8px"><b>Plan 审批 / 激活</b><span id="runStatus" class="muted" style="font-size:11px;margin-left:4px"></span><button class="btn" id="runAll" type="button" style="font-size:11px;padding:4px 10px">▶ 开始执行</button><a class="btn secondary" style="font-size:11px;padding:4px 10px;text-decoration:none" href="/plan-editor.html">+ 生成计划</a></div><div id="plans" class="list muted">选择项目后显示审批</div></div>
       <div class="card"><b>项目总框架 · 分步骤</b><div id="tasks" class="list muted">暂无任务</div></div>
     </div>
     <div class="stack">
@@ -76,6 +76,39 @@ async function activatePlan(id){try{await api(`/api/v3/plans/${encodeURIComponen
 document.addEventListener('click',e=>{const a=e.target.closest('[data-plan-approve]');if(a)approvePlan(a.dataset.planApprove);const b=e.target.closest('[data-plan-activate]');if(b)activatePlan(b.dataset.planActivate);const c=e.target.closest('[data-plan-verify]');if(c)verifyPlan(c.dataset.planVerify);});
 $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value)}); $('refresh').addEventListener('click',()=>{if($('project').value)load($('project').value)});
   loadProjects().catch(e=>$('error').textContent=e.message);
+})();
+</script>
+<script>
+(function () {
+  var btn = document.getElementById('runAll');
+  var status = document.getElementById('runStatus');
+  if (!btn || !status) return;
+  btn.addEventListener('click', async function () {
+    var sel = document.getElementById('project');
+    var pid = sel && sel.value;
+    if (!pid) { status.textContent = '先选择项目'; return; }
+    btn.disabled = true;
+    status.textContent = '执行中，请稍候…';
+    try {
+      var res = await fetch('/api/v3/projects/' + encodeURIComponent(pid) + '/run-all', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ maxTasks: 6 })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        status.textContent = '完成 ' + data.completed + '/' + data.total;
+      } else {
+        var last = (data.results || []).filter(function (r) { return !r.ok; })[0];
+        status.textContent = '失败：' + ((last && last.error) || data.error || '未知错误');
+      }
+      if (typeof load === 'function') { try { await load(pid); } catch (e) {} }
+    } catch (error) {
+      status.textContent = '失败：' + error.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 })();
 </script>
 </body>
