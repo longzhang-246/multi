@@ -481,11 +481,11 @@ async function outlineSectionItems(section: any, requirement: string): Promise<a
       '整个项目需求：' + requirement.slice(0, 600),
       '你负责的部分：' + String(section.key || '') + ' ' + String(section.title || ''),
       '这一块的目标：' + String(section.goal || ''),
-      '请列出 3-6 个具体可执行的小项（每项只做一件事，能单独验收）。',
-      '输出格式：{"items":[{"title":"小项标题","detail":"做什么、产出什么"}]}',
-    ].join('\n'), 900);
-  const items = Array.isArray(data?.items) ? data.items : [];
-  return items.slice(0, 6);
+      '请把这一块拆成 2-4 个小节，每个小节再列 2-4 个具体可执行事项。',
+      '输出格式：{"groups":[{"title":"小节名","items":[{"title":"事项"}]}]}',
+    ].join(String.fromCharCode(10)), 1100);
+  const groups = Array.isArray(data?.groups) ? data.groups : [];
+  return groups.slice(0, 4);
 }
 
 // ③ 大脑整合：统一编号、去重、定顺序
@@ -496,19 +496,26 @@ function mergeOutline(sections: Array<{ section: any; items: any[] }>): Array<{ 
     const sectionKey = String(entry.section.key || 'A').toUpperCase().slice(0, 1);
     const sectionTitle = String(entry.section.title || '').trim();
     const ownerAgentId = (OUTLINE_AI[String(entry.section.owner || 'planner')] || OUTLINE_AI.planner).agent;
-    let index = 0;
-    for (const item of entry.items) {
-      const title = String(item.title || '').trim();
-      if (!title) continue;
-      index += 1;
-      const key = sectionKey + index;
-      tasks.push({
-        key,
-        title: (sectionKey + ' ' + sectionTitle + ' · ' + title).slice(0, 90),
-        ownerAgentId,
-        dependsOn: previous ? [previous] : [],
-      });
-      previous = key;
+    let groupIndex = 0;
+    for (const group of entry.items) {
+      groupIndex += 1;
+      const groupKey = sectionKey + groupIndex;
+      const groupTitle = String(group && group.title ? group.title : '小节').trim();
+      const items = Array.isArray(group && group.items) ? group.items : [];
+      let itemIndex = 0;
+      for (const item of items) {
+        const title = String(item && item.title ? item.title : '').trim();
+        if (!title) continue;
+        itemIndex += 1;
+        const key = groupKey + '.' + itemIndex;
+        tasks.push({
+          key,
+          title: (sectionKey + ' ' + sectionTitle + ' · ' + groupTitle + ' · ' + title).slice(0, 90),
+          ownerAgentId,
+          dependsOn: previous ? [previous] : [],
+        });
+        previous = key;
+      }
     }
   }
   return tasks;
