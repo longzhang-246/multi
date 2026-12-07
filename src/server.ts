@@ -3261,7 +3261,11 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
           const configured = Boolean(provider.hasKey) || kind === 'codex' || kind === 'scripted';
           let ok = false;
           let label = configured ? '需手动配置余额' : '未配置';
-          if (kind === 'deepseek' && quotas.deepseek?.ok) { ok = true; label = `${quotas.deepseek.currency || ''} ${Number(quotas.deepseek.total || 0).toFixed(2)}`; }
+          if (kind === 'custom' && /workbuddy/i.test(String(provider.name)) && quotas.workbuddy?.ok) {
+            ok = true;
+            label = `积分 ${Math.round(Number(quotas.workbuddy.credits || 0)).toLocaleString('zh-CN')}`;
+          }
+          else if (kind === 'deepseek' && quotas.deepseek?.ok) { ok = true; label = `${quotas.deepseek.currency || ''} ${Number(quotas.deepseek.total || 0).toFixed(2)}`; }
           else if (kind === 'custom' && /kimi|moonshot/i.test(provider.name) && quotas.moonshot?.ok) { ok = true; label = `${quotas.moonshot.currency || 'CNY'} ${Number(quotas.moonshot.total || 0).toFixed(2)}`; }
           else if (kind === 'openai' && quotas.openai?.ok) { ok = true; label = `$${Number(quotas.openai.creditUsd || 0).toFixed(2)}`; }
           else if (kind === 'qwen' && quotas.qwen?.ok) { ok = true; label = `${Number(quotas.qwen.remaining || 0).toFixed(2)}`; }

@@ -30,7 +30,7 @@ function Build-Text($data) {
       if ($q.workbuddy.checkedIn) { $lines.Add("              今日已签到") }
     } else {
       $lines.Add("WorkBuddy     失败：" + $q.workbuddy.error)
-      $lines.Add("              点下面「启动 WorkBuddy 调试模式」再查")
+      $lines.Add("              请先手动完全退出 WorkBuddy，再点下面按钮")
     }
   }
   if ($q.codex -and $q.codex.ok) { $lines.Add("Codex 计划    " + $q.codex.plan + " · 5h 已用 " + $q.codex.primaryUsed + "% · 周 已用 " + $q.codex.secondaryUsed + "%") }
