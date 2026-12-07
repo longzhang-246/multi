@@ -514,6 +514,141 @@ hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
 .ui-topbar, .mdc-topbar {
   background: var(--ui-topbar) !important;
   border-bottom: 1px solid var(--ui-line) !important;
-}</style>
+}
+/* ============ 第 1 轮修复：统一框景与节奏 ============ */
+/* 1) 整个 body 就是那块浮起的面板——所有页面统一，不再依赖 .wrap */
+html { background: #e9efea !important; }
+body {
+  max-width: 1320px !important;
+  margin: 14px auto 28px !important;
+  background: #ffffff !important;
+  border: 1px solid #e3ebe6 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 20px 56px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  overflow: hidden !important;
+  padding-bottom: 8px;
+}
+/* 面板内的 .wrap 不再二次加壳 */
+.wrap, .apple-shell, main.wrap {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 24px 32px 36px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* 2) 去掉重复的底部胶囊导航（顶部已有导航） */
+.boss-dock { display: none !important; }
+body.has-boss-dock { padding-bottom: 8px !important; }
+
+/* 3) 顶部导航与内容之间的节奏 */
+header, .head { margin-bottom: 20px !important; }
+header h1, .head h1 { font-size: 26px !important; }
+header p, .head p { margin-top: 6px !important; }
+
+/* 4) 指标块收紧：数字与标签对齐，减少空高 */
+.kpi, .ui-metric { padding: 14px 16px !important; min-height: 0 !important; }
+.kpi b, .ui-metric b, .ui-metric strong { font-size: 28px !important; line-height: 1.1 !important; }
+
+/* 5) 卡片内边距统一，标题与内容间距统一 */
+.card { padding: 18px 20px !important; }
+.card > b:first-child, .card > div > b:first-child { margin-bottom: 10px !important; }
+
+/* 6) 表格：表头轻、行高统一 */
+th { padding: 10px 12px !important; }
+td { padding: 12px !important; }
+/* ============ 第 2 轮修复 ============ */
+/* 1) 顶部导航回到正常流，避免压住页面标题 */
+#mdcRail {
+  position: static !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+body > .wrap, body > main, body > header { padding-top: 26px !important; }
+.wrap > header, .wrap > .head, main > header, main > .head { margin-top: 0 !important; }
+
+/* 2) 空状态：虚线框改为柔和平铺 */
+[class*="empty"], .empty, .placeholder, .none {
+  border-style: solid !important;
+  border-color: #eef3f0 !important;
+  background: #fafcfb !important;
+  border-radius: 12px !important;
+  color: var(--sk-text-3) !important;
+}
+
+/* 3) 指标数字统一 26px，卡片更紧凑 */
+.kpi, .ui-metric { padding: 13px 15px !important; }
+.kpi b, .ui-metric b, .ui-metric strong, .metric-value { font-size: 26px !important; line-height: 1.1 !important; }
+
+/* 4) 章节标题统一 */
+h2, .h2, .section-title {
+  font-size: 17px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+}
+h1 + p, .head h1 + p { margin-top: 7px !important; }
+
+/* 5) 表格内的迷你按钮不要太抢 */
+td .btn, td .ui-btn, td button {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+
+/* 6) 面板内不要出现横向滚动条 */
+body { overflow-x: hidden !important; }
+/* ============ 第 3 轮修复 ============ */
+/* 导航是本项目挂在 body 末尾的固定条：保持 fixed，改为给 body 预留空间 */
+#mdcRail {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+  height: auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  z-index: 30 !important;
+}
+body {
+  padding-top: 58px !important;
+  margin-top: 10px !important;
+}
+/* 面板顶部与标题的呼吸 */
+body > .wrap, body > main { padding-top: 28px !important; }
+/* ============ 第 4 轮修复（细节） ============ */
+/* 1) 卡片内嵌指标去掉双层描边 */
+.card .kpi, .card .ui-metric {
+  border-color: #f0f4f1 !important;
+  background: #fbfcfb !important;
+}
+/* 2) 进度条统一绿色 */
+[class*="progress"] > i, [class*="progress"] > span, .bar > i, progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #2f8a6b, #27745b) !important;
+}
+progress { accent-color: #27745b; }
+/* 3) 表头底色更轻 */
+thead tr, th { background: #fbfcfb !important; }
+/* 4) 卡片操作行右对齐、间距统一 */
+.card > div[style*="justify-content:space-between"] { align-items: center; }
+/* 5) 页面里所有裸按钮补上基础质感 */
+button:not(.btn):not(.ui-btn) {
+  border-radius: 8px;
+  border: 1px solid var(--sk-line-strong);
+  background: #fff;
+  color: var(--sk-text-2);
+  font: 500 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background var(--sk-fast) var(--sk-ease), border-color var(--sk-fast) var(--sk-ease);
+}
+button:not(.btn):not(.ui-btn):hover { background: #f7faf8; border-color: #c6d4cb; }
+button:not(.btn):not(.ui-btn):active { transform: scale(.98); }
+/* 6) 主内容与右栏的间距节奏 */
+.wrap > * + *, main > * + * { margin-top: 16px; }
+.wrap > .card, main > .card { margin-top: 16px !important; }</style>
 </body>
 </html>
