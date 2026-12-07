@@ -50,7 +50,7 @@
           <div class="kpi"><b id="kPercent">0%</b><span>关键路径</span></div>
         </div>
       </div>
-      <div class="card"><b>Plan 审批 / 激活</b><div id="plans" class="list muted">选择项目后显示审批</div></div>
+      <div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><b>Plan 审批 / 激活</b><button class="btn secondary small" id="makePlan" type="button">+ 生成计划</button></div><div id="plans" class="list muted">选择项目后显示审批</div></div>
       <div class="card"><b>项目总框架 · 分步骤</b><div id="tasks" class="list muted">暂无任务</div></div>
     </div>
     <div class="stack">
@@ -78,5 +78,109 @@ $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value
   loadProjects().catch(e=>$('error').textContent=e.message);
 })();
 </script>
+<div id="planModal" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(15,23,42,.35)">
+  <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;max-width:92vw;max-height:86vh;overflow:auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px rgba(15,23,42,.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <b style="font-size:15px">生成计划</b>
+      <button class="btn secondary small" id="planClose" type="button">关闭</button>
+    </div>
+    <div class="muted" style="font-size:12px;margin-bottom:4px">目标</div>
+    <input id="planGoal" placeholder="例如：给官网做一次改版" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #e2e6ee;border-radius:8px;font:inherit">
+    <div class="muted" style="font-size:12px;margin:14px 0 4px">任务清单</div>
+    <div id="planTasks"></div>
+    <button class="btn secondary small" id="planAdd" type="button">+ 添加任务</button>
+    <div id="planError" class="error"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+      <button class="btn secondary" id="planCancel" type="button">取消</button>
+      <button class="btn" id="planSubmit" type="button">生成计划</button>
+    </div>
+  </div>
+</div>
+<style>
+  #planTasks .ptask{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  #planTasks .ptask span{width:20px;flex:none;color:#94a3b8;font-size:12px;text-align:center}
+  #planTasks .ptask input.pt{flex:1;min-width:0;padding:7px 9px;border:1px solid #e2e6ee;border-radius:8px;font:inherit;font-size:13px}
+  #planTasks .ptask input.pd{width:88px;flex:none;padding:7px 9px;border:1px solid #e2e6ee;border-radius:8px;font:inherit;font-size:13px}
+  #planTasks .ptask button{border:0;background:transparent;color:#94a3b8;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px}
+  #planTasks .ptask button:hover{color:#dc2626}
+</style>
+<script>
+(function () {
+  var modal = document.getElementById('planModal');
+  var list = document.getElementById('planTasks');
+  var goal = document.getElementById('planGoal');
+  var err = document.getElementById('planError');
+  if (!modal || !list) return;
+
+  function renumber() {
+    var rows = list.querySelectorAll('.ptask');
+    for (var i = 0; i < rows.length; i++) rows[i].querySelector('span').textContent = String(i + 1);
+  }
+  function addRow(title, dep) {
+    var row = document.createElement('div');
+    row.className = 'ptask';
+    row.innerHTML = '<span>1</span><input class="pt" placeholder="任务名称，例如：整理现有页面清单"><input class="pd" placeholder="依赖(可空)"><button type="button" title="删除">&times;</button>';
+    row.querySelector('.pt').value = title || '';
+    row.querySelector('.pd').value = dep || '';
+    row.querySelector('button').addEventListener('click', function () { row.remove(); renumber(); });
+    list.appendChild(row);
+    renumber();
+  }
+  function open() {
+    err.textContent = '';
+    if (!list.children.length) { addRow(); addRow(); addRow(); }
+    modal.style.display = 'block';
+    goal.focus();
+  }
+  function close() { modal.style.display = 'none'; }
+
+  function collect() {
+    var tasks = [];
+    var rows = list.querySelectorAll('.ptask');
+    for (var i = 0; i < rows.length; i++) {
+      var title = rows[i].querySelector('.pt').value.trim();
+      if (!title) continue;
+      var dep = rows[i].querySelector('.pd').value.trim();
+      tasks.push({ key: 'T' + (tasks.length + 1), title: title, dependsOn: dep ? [/^\d+$/.test(dep) ? 'T' + dep : dep] : [] });
+    }
+    return tasks;
+  }
+
+  async function submit() {
+    try {
+      err.textContent = '';
+      var pid = document.getElementById('project').value;
+      if (!pid) throw new Error('先选择一个项目');
+      if (!goal.value.trim()) throw new Error('请填写目标');
+      var tasks = collect();
+      if (!tasks.length) throw new Error('至少填写一个任务');
+      var btn = document.getElementById('planSubmit');
+      btn.disabled = true;
+      btn.textContent = '生成中…';
+      await api('/api/v3/projects/' + encodeURIComponent(pid) + '/plans', {
+        method: 'POST',
+        body: JSON.stringify({ goal: goal.value.trim(), tasks: tasks })
+      });
+      close();
+      if (typeof loadPlans === 'function') await loadPlans(pid);
+      if (typeof load === 'function') await load(pid);
+    } catch (e) {
+      err.textContent = e.message;
+    } finally {
+      var b = document.getElementById('planSubmit');
+      b.disabled = false;
+      b.textContent = '生成计划';
+    }
+  }
+
+  var openBtn = document.getElementById('makePlan');
+  if (openBtn) openBtn.addEventListener('click', function (e) { e.preventDefault(); open(); });
+  document.getElementById('planClose').addEventListener('click', close);
+  document.getElementById('planCancel').addEventListener('click', close);
+  document.getElementById('planAdd').addEventListener('click', function () { addRow(); });
+  document.getElementById('planSubmit').addEventListener('click', submit);
+})();
+</script>
+
 </body>
 </html>
