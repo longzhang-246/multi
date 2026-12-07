@@ -603,7 +603,17 @@ export class Multi3Api {
   /** 需要异步执行的入口（本地执行器）。同步路由仍走 handle()。 */
   async handleAsync(req: ApiRequest): Promise<ApiResponse> {
     const method = req.method.toUpperCase();
+
     const pathname = req.pathname.replace(/\/+$/, '') || '/';
+    const retryFailed = /^\/api\/v3\/projects\/([^/]+)\/retry-failed$/.exec(pathname);
+    if (method === 'POST' && retryFailed) {
+      if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+      const projectId = decodeURIComponent(retryFailed[1]);
+      const version = this.ctx.db.prepare("SELECT v.id FROM plan_versions v JOIN plans p ON p.id = v.plan_id WHERE p.project_id = ? AND v.status = 'ACTIVE' ORDER BY v.created_at DESC LIMIT 1").get(projectId) as any;
+      if (!version) return { status: 409, body: { error: '还没有已激活的计划' } };
+      const changed = this.ctx.db.prepare("UPDATE plan_tasks SET status = 'READY' WHERE plan_version_id = ? AND status = 'FAILED'").run(version.id);
+      return { status: 200, body: { ok: true, reset: changed.changes || 0 } };
+    }
     const runNext = /^\/api\/v3\/projects\/([^/]+)\/run-next$/.exec(pathname);
     if (method === 'POST' && runNext) {
       if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
