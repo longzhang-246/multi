@@ -426,6 +426,60 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
     content: String(reply.content).trim().slice(0, 1500),
   } as any);
 }
+// 让规划模型输出 A/B/C/D 结构的完整大纲，再把每个小项变成可执行任务
+async function generateOutlineTasks(requirement: string): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
+  const prompt = [
+    '你是项目规划师。请针对下面的需求，输出一份完整的实施方案大纲。',
+    '要求：',
+    '1. 分成 4-6 个大类，用 A、B、C、D 编号；',
+    '2. 每个大类下 3-6 个小项，用小项编号（如 A1、A2）；',
+    '3. 覆盖：需求与边界、结构/数据设计、实现、测试验收、交付说明；',
+    '4. 每个小项必须是一件事，能单独完成和验收。',
+    '只输出 JSON，不要任何解释，格式：',
+    '{"sections":[{"key":"A","title":"需求与边界","items":[{"title":"用户场景梳理","detail":"说明要覆盖哪些使用场景"}]}]}',
+    '',
+    '需求：' + requirement.slice(0, 1200),
+  ].join('\n');
+
+  const reply = await localChat(
+    [
+      { role: 'system', content: '你只输出 JSON，不要输出 markdown 代码块标记或多余文字。' },
+      { role: 'user', content: prompt },
+    ],
+    { maxOutputTokens: 2000, json: true, provider: 'deepseek', model: 'deepseek-flash' } as any,
+  );
+  if (!reply || !reply.ok || !reply.content) return null;
+  let text = String(reply.content).trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start >= 0 && end > start) text = text.slice(start, end + 1);
+  let parsed: any;
+  try { parsed = JSON.parse(text); } catch { return null; }
+  const sections = Array.isArray(parsed?.sections) ? parsed.sections : [];
+  if (!sections.length) return null;
+  const tasks: Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> = [];
+  let previous = '';
+  for (const section of sections.slice(0, 8)) {
+    const sectionKey = String(section.key || 'A').toUpperCase().slice(0, 1);
+    const items = Array.isArray(section.items) ? section.items : [];
+    let index = 0;
+    for (const item of items.slice(0, 8)) {
+      index += 1;
+      const key = sectionKey + index;
+      const title = String(item.title || '').trim() || (String(section.title || '任务') + ' ' + index);
+      tasks.push({
+        key,
+        title: `${sectionKey} ${String(section.title || '').trim() || '任务'} · ${title}`.slice(0, 90),
+        ownerAgentId: previous ? 'agent-local-dev' : 'agent-local-planner',
+        dependsOn: previous ? [previous] : [],
+      });
+      previous = key;
+    }
+  }
+  if (tasks.length < 3) return null;
+  return tasks;
+}
+
 async function autoPlanFromMessage(project: any, text: string): Promise<void> {
   try {
     const clean = String(text || '').trim();
@@ -441,9 +495,10 @@ async function autoPlanFromMessage(project: any, text: string): Promise<void> {
     } as any);
     const list = existing?.body?.plans || [];
     if (list.some((one: any) => one.status === 'PROPOSED')) return;
+    const outlineTasks = await generateOutlineTasks(clean);
     const plan = {
       goal: clean.slice(0, 120),
-      tasks: [
+      tasks: outlineTasks || [
         { key: 'T1', title: '规划：拆解需求并给出实现方案', ownerAgentId: 'agent-local-planner', outputArtifacts: ['PLAN.md'] },
         { key: 'T2', title: '开发：按方案实现页面', ownerAgentId: 'agent-local-dev', dependsOn: ['T1'] },
         { key: 'T3', title: '审查：检查实现并给出问题清单', ownerAgentId: 'agent-local-review', dependsOn: ['T2'], outputArtifacts: ['REVIEW.md'] },
