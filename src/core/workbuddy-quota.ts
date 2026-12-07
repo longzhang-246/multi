@@ -22,18 +22,35 @@ function workBuddyRunning(): boolean {
   } catch { return false; }
 }
 
+function resolveWorkBuddyExe(): string {
+  const fromEnv = process.env.MDC_WORKBUDDY_EXE;
+  if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
+  try {
+    const base = 'C:\\Program Files\\WorkBuddy\\versions';
+    if (fs.existsSync(base)) {
+      const versions = fs.readdirSync(base)
+        .map((name) => ({ name, full: base + '\\' + name + '\\WorkBuddy-app.exe' }))
+        .filter((item) => fs.existsSync(item.full))
+        .sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true }));
+      if (versions.length) return versions[0].full;
+    }
+  } catch { /* ignore */ }
+  return 'C:\\Program Files\\WorkBuddy\\WorkBuddy.exe';
+}
+
 async function ensureDebugPort(): Promise<void> {
+  const exe = resolveWorkBuddyExe();
   if (workBuddyRunning()) {
-    // 没有调试端口时重启一次，让“查询 WorkBuddy 积分”可以直接读取。
-    try { execFileSync('taskkill', ['/IM', 'WorkBuddy.exe', '/F'], { windowsHide: true, timeout: 5000 }); } catch { /* ignore */ }
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    for (const image of ['WorkBuddy-app.exe', 'WorkBuddy.exe']) {
+      try { execFileSync('taskkill', ['/IM', image, '/F'], { windowsHide: true, timeout: 5000 }); } catch { /* ignore */ }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2500));
   }
   {
-    const exe = process.env.MDC_WORKBUDDY_EXE || 'C:\\Program Files\\WorkBuddy\\WorkBuddy.exe';
     if (!fs.existsSync(exe)) throw new Error('WorkBuddy 未安装');
     spawn(exe, ['--remote-debugging-port=9333'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }
-  for (let index = 0; index < 12; index += 1) {
+  for (let index = 0; index < 25; index += 1) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     try { await getJson('http://127.0.0.1:9333/json'); return; } catch { /* wait */ }
   }
