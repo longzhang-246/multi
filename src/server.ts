@@ -372,12 +372,22 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
     || agents.find((a: any) => String(a.name || '').includes(token))
     || agents.find((a: any) => String(a.name || '').replace('智能体', '') === token);
   if (!target) return;
-  const route: any = {
-    planner: { provider: 'deepseek', model: 'deepseek-flash' },
-    worker: { provider: 'qwen', model: 'qwen-max' },
-    reviewer: { provider: 'openai', model: 'gpt-4o-mini' },
-    integrator: { provider: 'deepseek', model: 'deepseek-flash' },
-  }[String(target.role || '')] || {};
+  let route: any = {};
+  try {
+    const pid = String((target as any).providerId || '');
+    const provider = settingsCenter.listProviders().find((p: any) => p.id === pid);
+    if (provider) {
+      route = { provider: provider.kind, model: String((target as any).modelId || '') || undefined };
+    }
+  } catch { /* ignore */ }
+  if (!route.provider) {
+    route = {
+      planner: { provider: 'deepseek', model: 'deepseek-flash' },
+      worker: { provider: 'qwen', model: 'qwen-max' },
+      reviewer: { provider: 'openai', model: 'gpt-4o-mini' },
+      integrator: { provider: 'deepseek', model: 'deepseek-flash' },
+    }[String(target.role || '')] || {};
+  }
   const reply = await localChat(
     [
       { role: 'system', content: '你是项目群里的' + target.name + '，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
