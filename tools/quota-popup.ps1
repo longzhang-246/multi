@@ -2,61 +2,143 @@
 $ErrorActionPreference = 'Stop'
 $base = 'http://127.0.0.1:7791'
 
-$data = $null
-try { $data = Invoke-RestMethod "$base/api/quotas" -TimeoutSec 120 } catch { $data = $null }
+function Fetch-Quotas {
+  try { return (Invoke-RestMethod "$base/api/quotas?refresh=1" -TimeoutSec 120) } catch { return $null }
+}
 
-if (-not $data) {
-  $msg = "连不上 Multi 服务（127.0.0.1:7791）。请先打开 Multi 3.0，再点这个按钮。"
-  if ($Console) { Write-Host $msg } else {
-    Add-Type -AssemblyName System.Windows.Forms
-    [void][System.Windows.Forms.MessageBox]::Show($msg, '查 AI 额度', 'OK', 'Warning')
+function Build-Text($data) {
+  if (-not $data) { return "连不上 Multi 服务（127.0.0.1:7791）。请先打开 Multi 3.0。" }
+  $q = $data.quotas
+  $lines = New-Object System.Collections.Generic.List[string]
+  $lines.Add("查询时间：" + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))
+  $lines.Add('')
+  function Money($v) { if ($null -eq $v) { '0.00' } else { ("{0:N2}" -f [double]$v) } }
+  if ($q.deepseek) { if ($q.deepseek.ok) { $lines.Add("DeepSeek      余额 CNY " + (Money $q.deepseek.total)) } else { $lines.Add("DeepSeek      失败：" + $q.deepseek.error) } }
+  if ($q.moonshot) { if ($q.moonshot.ok) { $lines.Add("Kimi          余额 CNY " + (Money $q.moonshot.total)) } else { $lines.Add("Kimi          失败：" + $q.moonshot.error) } }
+  if ($q.qwen) { if ($q.qwen.ok) { $lines.Add("Qwen          可用") } else { $lines.Add("Qwen          失败：" + $q.qwen.error) } }
+  if ($q.volcengine) {
+    if ($q.volcengine.ok) {
+      $left = $q.volcengine.freeRemainingTokens
+      $total = $q.volcengine.freeTotalTokens
+      $lines.Add("豆包/火山     免费额度剩余 " + $left + " / " + $total + " tokens")
+    } else { $lines.Add("豆包/火山     " + $q.volcengine.error); $lines.Add("              需要火山引擎 AccessKey（volcengine 段）") }
   }
-  exit 1
-}
-
-$q = $data.quotas
-$lines = New-Object System.Collections.Generic.List[string]
-$lines.Add("查询时间：" + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))
-$lines.Add('')
-
-function Money($v) { if ($null -eq $v) { return '0.00' } else { return ("{0:N2}" -f [double]$v) } }
-
-if ($q.deepseek) {
-  if ($q.deepseek.ok) { $lines.Add("DeepSeek      余额 CNY " + (Money $q.deepseek.total)) }
-  else { $lines.Add("DeepSeek      查询失败：" + $q.deepseek.error) }
-}
-if ($q.moonshot) {
-  if ($q.moonshot.ok) { $lines.Add("Kimi          余额 CNY " + (Money $q.moonshot.total)) }
-  else { $lines.Add("Kimi          查询失败：" + $q.moonshot.error) }
-}
-if ($q.qwen) {
-  if ($q.qwen.ok) { $lines.Add("Qwen          可用（" + $q.qwen.remaining + "）") }
-  else { $lines.Add("Qwen          查询失败：" + $q.qwen.error) }
-}
-if ($q.volcengine) {
-  if ($q.volcengine.ok) { $lines.Add("豆包/火山     免费额度剩余 " + $q.volcengine.freeRemainingTokens + " tokens") }
-  else { $lines.Add("豆包/火山     未配置 AccessKey") }
-}
-if ($q.workbuddy) {
-  if ($q.workbuddy.ok) {
-    $lines.Add("WorkBuddy     积分 " + $q.workbuddy.credits)
-    if ($q.workbuddy.checkedIn) { $lines.Add("              今日已签到") }
-  } else {
-    $lines.Add("WorkBuddy     查询失败：" + $q.workbuddy.error)
-    $lines.Add("              需要 WorkBuddy 以调试端口 9333 启动")
+  if ($q.workbuddy) {
+    if ($q.workbuddy.ok) {
+      $lines.Add("WorkBuddy     积分 " + $q.workbuddy.credits)
+      if ($q.workbuddy.checkedIn) { $lines.Add("              今日已签到") }
+    } else {
+      $lines.Add("WorkBuddy     失败：" + $q.workbuddy.error)
+      $lines.Add("              点下面「启动 WorkBuddy 调试模式」再查")
+    }
   }
+  if ($q.codex -and $q.codex.ok) { $lines.Add("Codex 计划    " + $q.codex.plan + " · 5h 已用 " + $q.codex.primaryUsed + "% · 周 已用 " + $q.codex.secondaryUsed + "%") }
+  $lines.Add('')
+  $lines.Add("OpenAI        不提供余额接口")
+  return [string]::Join([Environment]::NewLine, $lines)
 }
-if ($q.codex -and $q.codex.ok) {
-  $lines.Add("Codex 计划    " + $q.codex.plan + " · 5h 已用 " + $q.codex.primaryUsed + "% · 周 已用 " + $q.codex.secondaryUsed + "%")
-}
-$lines.Add('')
-$lines.Add("OpenAI        不提供余额接口，只能看用量面板")
 
-$text = [string]::Join([Environment]::NewLine, $lines)
+function Start-WorkBuddyDebug {
+  try { Get-Process -Name 'WorkBuddy-app','WorkBuddy','WorkBuddyUpdateService' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue } catch {}
+  Start-Sleep -Seconds 3
+  $exe = $null
+  $versions = 'C:\Program Files\WorkBuddy\versions'
+  if (Test-Path $versions) {
+    $exe = Get-ChildItem $versions -Directory |
+      Sort-Object Name -Descending |
+      ForEach-Object { Join-Path $_.FullName 'WorkBuddy-app.exe' } |
+      Where-Object { Test-Path $_ } |
+      Select-Object -First 1
+  }
+  if (-not $exe) { $exe = 'C:\Program Files\WorkBuddy\WorkBuddy.exe' }
+  if (-not (Test-Path $exe)) { return $false }
+  Start-Process -FilePath $exe -ArgumentList '--remote-debugging-port=9333' | Out-Null
+  for ($i = 0; $i -lt 20; $i++) {
+    Start-Sleep -Seconds 2
+    try { $null = Invoke-RestMethod 'http://127.0.0.1:9333/json' -TimeoutSec 2; return $true } catch { }
+  }
+  return $false
+}
 
 if ($Console) {
-  Write-Host $text
-} else {
-  Add-Type -AssemblyName System.Windows.Forms
-  [void][System.Windows.Forms.MessageBox]::Show($text, '查 AI 额度', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
+  Write-Host (Build-Text (Fetch-Quotas))
+  exit 0
 }
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$form = New-Object System.Windows.Forms.Form
+$form.Text = '查 AI 额度'
+$form.Width = 720
+$form.Height = 480
+$form.StartPosition = 'CenterScreen'
+$form.TopMost = $true
+$form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
+
+$box = New-Object System.Windows.Forms.TextBox
+$box.Multiline = $true
+$box.ReadOnly = $true
+$box.ScrollBars = 'Vertical'
+$box.Dock = 'Fill'
+$box.Font = New-Object System.Drawing.Font('Consolas', 10)
+$box.Text = '正在查询…'
+
+$panel = New-Object System.Windows.Forms.Panel
+$panel.Dock = 'Bottom'
+$panel.Height = 46
+
+$debugBtn = New-Object System.Windows.Forms.Button
+$debugBtn.Text = '启动 WorkBuddy 调试模式并查询'
+$debugBtn.Width = 240
+$debugBtn.Height = 32
+$debugBtn.Left = 10
+$debugBtn.Top = 7
+
+$refreshBtn = New-Object System.Windows.Forms.Button
+$refreshBtn.Text = '重新查询'
+$refreshBtn.Width = 90
+$refreshBtn.Height = 32
+$refreshBtn.Left = 260
+$refreshBtn.Top = 7
+
+$panelBtn = New-Object System.Windows.Forms.Button
+$panelBtn.Text = '打开额度面板配置'
+$panelBtn.Width = 150
+$panelBtn.Height = 32
+$panelBtn.Left = 360
+$panelBtn.Top = 7
+
+$closeBtn = New-Object System.Windows.Forms.Button
+$closeBtn.Text = '关闭'
+$closeBtn.Width = 70
+$closeBtn.Height = 32
+$closeBtn.Left = 520
+$closeBtn.Top = 7
+
+$panel.Controls.Add($debugBtn)
+$panel.Controls.Add($refreshBtn)
+.Controls.Add($panelBtn)
+$panel.Controls.Add($closeBtn)
+$form.Controls.Add($box)
+$form.Controls.Add($panel)
+
+$refreshBtn.Add_Click({ $script:box.Text = Build-Text (Fetch-Quotas) })
+$debugBtn.Add_Click({
+  $script:box.Text = "正在启动 WorkBuddy 调试模式…（会重启 WorkBuddy，最多等 40 秒）"
+  $form.Refresh()
+  $ok = Start-WorkBuddyDebug
+  if (-not $ok) {
+    $script:box.Text = (Build-Text (Fetch-Quotas)) + [Environment]::NewLine + [Environment]::NewLine + '⚠ WorkBuddy 调试端口仍未打开（9333 未监听）。'
+  } else {
+    $script:box.Text = (Build-Text (Fetch-Quotas))
+  }
+})
+$closeBtn.Add_Click({ $form.Close() })
+$panelBtn.Add_Click({
+  $p = 'C:\Users\user\Desktop\额度面板\额度面板.exe'
+  if (Test-Path $p) { Start-Process -FilePath $p } else { [void][System.Windows.Forms.MessageBox]::Show('找不到额度面板', '提示') }
+})
+
+$form.Shown.Add({
+  $script:box.Text = Build-Text (Fetch-Quotas)
+})
+[void]$form.ShowDialog()
