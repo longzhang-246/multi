@@ -15,7 +15,8 @@ function Build-Text($data) {
   function Money($v) { if ($null -eq $v) { '0.00' } else { ("{0:N2}" -f [double]$v) } }
   if ($q.deepseek) { if ($q.deepseek.ok) { $lines.Add("DeepSeek      余额 CNY " + (Money $q.deepseek.total)) } else { $lines.Add("DeepSeek      失败：" + $q.deepseek.error) } }
   if ($q.moonshot) { if ($q.moonshot.ok) { $lines.Add("Kimi          余额 CNY " + (Money $q.moonshot.total)) } else { $lines.Add("Kimi          失败：" + $q.moonshot.error) } }
-  if ($q.qwen) { if ($q.qwen.ok) { $lines.Add("Qwen          可用") } else { $lines.Add("Qwen          失败：" + $q.qwen.error) } }
+  if ($q.qwen -and -not ($q.aliyun -and $q.aliyun.ok)) { if ($q.qwen.ok) { $lines.Add("Qwen          可用") } else { $lines.Add("Qwen          失败：" + $q.qwen.error) } }
+  if ($q.aliyun -and $q.aliyun.ok) { $lines.Add("阿里云/Qwen  余额 CNY " + (Money $q.aliyun.total)) }
   if ($q.volcengine) {
     if ($q.volcengine.ok) {
       $left = $q.volcengine.freeRemainingTokens
