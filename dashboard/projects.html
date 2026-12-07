@@ -13,6 +13,8 @@
   .project{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.project:last-child{border-bottom:0}.name{font-size:16px;font-weight:700}.actions{display:flex;gap:8px;flex-wrap:wrap}
   .pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.warn{background:#fff4e5;color:var(--warn)}.pill.bad{background:#fff0ee;color:var(--bad)}
   .error{color:var(--bad);white-space:pre-wrap;margin-top:8px}@media(max-width:800px){.form{grid-template-columns:1fr}.project{grid-template-columns:1fr}}
+  .dirfield{display:flex;gap:8px;align-items:center;min-width:0}
+  .dirfield input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -22,7 +24,7 @@
     <b>新建项目</b>
     <div class="form" style="margin-top:12px">
       <input id="name" placeholder="项目名称">
-      <input id="root" placeholder="项目目录，例如 E:\projects\demo">
+      <div class="dirfield"><input id="root" placeholder="项目目录，例如 E:\projects\demo"><button id="pickRoot" class="btn secondary" type="button" style="flex:none">选择…</button></div>
       <textarea id="desc" class="wide" placeholder="项目说明"></textarea>
       <div class="wide"><button id="create" class="btn">创建项目</button></div>
     </div>
@@ -43,6 +45,23 @@
   async function edit(id){const name=prompt('新项目名称');if(!name)return;const desc=prompt('新项目说明')||'';try{await api(`/api/v3/projects/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({name,description:desc})});await list();}catch(e){$('error').textContent=e.message;}}
   document.addEventListener('click',e=>{const t=e.target;if(t.dataset.edit)edit(t.dataset.edit);else if(t.dataset.pause)action(t.dataset.pause,'pause');else if(t.dataset.resume)action(t.dataset.resume,'resume');else if(t.dataset.close)action(t.dataset.close,'close');else if(t.dataset.mode)setMode(t.dataset.mode);else if(t.dataset.rollback)rollback(t.dataset.rollback);});
   $('create').addEventListener('click',create);$('refresh').addEventListener('click',list);list();
+})();
+</script>
+<script>
+(function () {
+  var btn = document.getElementById('pickRoot');
+  var input = document.getElementById('root');
+  if (!btn || !input) return;
+  btn.addEventListener('click', async function () {
+    if (typeof (window.mdcDesktop && window.mdcDesktop.chooseFolder) !== 'function') {
+      alert('当前环境无法弹出选择器，请手动输入路径');
+      return;
+    }
+    try {
+      var dir = await window.mdcDesktop.chooseFolder();
+      if (dir) input.value = dir;
+    } catch (e) { alert('打开选择器失败：' + e.message); }
+  });
 })();
 </script>
 </body>
