@@ -52,6 +52,7 @@
     { href: '/chat.html', label: 'AI 群聊（3.0）' },
     { href: '/team.html', label: 'AI 团队' },
     { href: '/results.html', label: '我的成果' },
+    { href: '/plan-editor.html', label: '生成计划' },
     { href: '/requirements.html', label: '需求管理' },
     { href: '/task-center.html', label: '任务中心' },
     { href: '/exam-center.html', label: '考试中心' },
