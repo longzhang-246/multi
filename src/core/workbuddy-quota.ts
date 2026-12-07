@@ -75,6 +75,9 @@ function getJson(url: string, timeoutMs = 2500): Promise<any> {
   });
 }
 
+let allowAutoLaunch = false;
+export function allowWorkBuddyLaunch(value: boolean): void { allowAutoLaunch = value; }
+
 export async function readWorkBuddyQuota(): Promise<WorkBuddyQuota> {
   if (cache && cache.value.ok && Date.now() - cache.at < 30_000) return cache.value;
   try {
@@ -82,6 +85,7 @@ export async function readWorkBuddyQuota(): Promise<WorkBuddyQuota> {
     try {
       targets = await getJson('http://127.0.0.1:9333/json');
     } catch {
+      if (!allowAutoLaunch) throw new Error('WorkBuddy 未以调试端口 9333 运行');
       await ensureDebugPort();
       targets = await getJson('http://127.0.0.1:9333/json');
     }
