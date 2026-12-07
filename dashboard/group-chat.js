@@ -3223,16 +3223,38 @@
     const gptManualBtn = dialog.querySelector('#quotaManualGpt');
     if (gptManualBtn) {
       gptManualBtn.addEventListener('click', async () => {
-        const current = await fetch('/api/quotas/manual', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
-        const now = current && current.openai ? current.openai.amountUsd : undefined;
-        const input = window.prompt('输入 OpenAI 当前余额（美元）：', now === undefined ? '10' : String(now));
-        if (input === null) return;
-        const amount = Number(input);
-        if (!Number.isFinite(amount) || amount < 0) { window.alert('请输入有效数字，例如 18.5'); return; }
+        let current;
         try {
-          await fetch('/api/quotas/manual', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amountUsd: amount, note: 'manual' }) });
-          await load(true);
-        } catch (e) { window.alert('保存失败：' + e.message); }
+          const res = await fetch('/api/quotas/manual', { cache: 'no-store' });
+          const data = await res.json();
+          current = data && data.openai ? data.openai.amountUsd : undefined;
+        } catch (e) { current = undefined; }
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,32,.42);display:flex;align-items:center;justify-content:center;z-index:99999';
+        overlay.innerHTML = '<div style="background:#fff;border-radius:14px;padding:20px 22px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,.25)">'
+          + '<b style="font-size:14px;color:#22303d">设置 GPT 余额</b>'
+          + '<p style="color:#6b7784;font-size:12px;margin:8px 0 12px">输入 OpenAI 当前余额（美元），只在本机保存</p>'
+          + '<input id="mdcGptAmount" type="number" step="0.01" min="0" value="' + (current === undefined ? '' : current) + '" placeholder="例如 18.5" style="width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #d8e0e8;border-radius:9px;font-size:13px">'
+          + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">'
+          + '<button type="button" id="mdcGptCancel" style="padding:7px 14px;border:1px solid #d8e0e8;background:#fff;border-radius:8px;cursor:pointer">取消</button>'
+          + '<button type="button" id="mdcGptOk" style="padding:7px 14px;border:0;background:#2f6fed;color:#fff;border-radius:8px;cursor:pointer">确定</button>'
+          + '</div></div>';
+        document.body.appendChild(overlay);
+        const input = overlay.querySelector('#mdcGptAmount');
+        input.focus();
+        input.select();
+        const close = () => overlay.remove();
+        overlay.querySelector('#mdcGptCancel').onclick = close;
+        overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) close(); });
+        overlay.querySelector('#mdcGptOk').onclick = async () => {
+          const amount = Number(input.value);
+          if (!Number.isFinite(amount) || amount < 0) { input.style.borderColor = '#d14343'; return; }
+          try {
+            await fetch('/api/quotas/manual', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amountUsd: amount, note: 'manual' }) });
+            close();
+            await load(true);
+          } catch (e) { window.alert('保存失败：' + e.message); }
+        };
       });
     }
     dialog.querySelector('#quotaDialogRefresh').addEventListener('click', () => load(true));
