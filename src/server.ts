@@ -315,16 +315,21 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
   // 本地执行器使用的模型调用桥：优先 DeepSeek，其次任意已配置且已验证的服务商
-const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean }) => {
+const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean; provider?: string; model?: string }) => {
   try {
     const center = new SettingsCenter(dataDir);
     const providers = center.listProviders();
+    const wanted = options?.provider;
+    const byKind = wanted ? providers.filter((p: any) => p.hasKey && p.kind === wanted) : [];
     const usable = providers.filter((p: any) => p.hasKey && p.kind !== 'codex' && p.kind !== 'scripted');
-    const chosen = usable.find((p: any) => p.verification?.status === 'verified')
+    const chosen = byKind[0]
+      || usable.find((p: any) => p.verification?.status === 'verified')
       || usable.find((p: any) => p.kind === 'deepseek')
       || usable[0];
     if (!chosen) return { ok: false, error: 'NO_USABLE_PROVIDER' };
-    const model = (chosen.models || []).find((m: any) => m.default && m.enabled)
+    const wantedModel = options?.model;
+    const model = (wantedModel ? (chosen.models || []).find((m: any) => m.modelId === wantedModel) : null)
+      || (chosen.models || []).find((m: any) => m.default && m.enabled)
       || (chosen.models || []).find((m: any) => m.enabled)
       || (chosen.models || [])[0];
     if (!model) return { ok: false, error: 'NO_MODEL' };

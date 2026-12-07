@@ -28,7 +28,7 @@ export interface LocalChatResult {
 
 export type LocalChat = (
   messages: LocalChatMessage[],
-  options?: { maxOutputTokens?: number; json?: boolean },
+  options?: { maxOutputTokens?: number; json?: boolean; provider?: string; model?: string },
 ) => Promise<LocalChatResult>;
 
 export interface LocalRunnerOptions {
@@ -36,6 +36,12 @@ export interface LocalRunnerOptions {
   timeoutMs?: number;
 }
 
+// 多 AI 协同：按任务负责人把工作分派给不同服务商
+const AGENT_ROUTING: Record<string, { provider: string; model: string; role: string; output: string }> = {
+  'agent-local-planner': { provider: 'deepseek', model: 'deepseek-flash', role: '规划', output: '只输出 PLAN.md（需求拆解、页面结构、字段与规则），不要写页面代码' },
+  'agent-local-dev': { provider: 'qwen', model: 'qwen-max', role: '开发', output: '输出完整可运行的单文件 HTML（含内联样式与脚本），功能必须齐全可用' },
+  'agent-local-review': { provider: 'openai', model: 'gpt-4o-mini', role: '审查', output: '只输出 REVIEW.md（问题清单 + 具体改进建议），不要重复实现页面' },
+};
 const SYSTEM_PROMPT = [
   '你是一名执行工程任务的 AI。',
   '只输出一个 JSON 对象，不要任何解释、不要 Markdown 代码块围栏。',
@@ -141,6 +147,7 @@ export class LocalRunner {
       try { return JSON.parse(task.acceptance_json || '[]').join('；'); } catch { return ''; }
     })();
 
+    const route = AGENT_ROUTING[String(task.owner_agent_id)];
     const messages: LocalChatMessage[] = [
       { role: 'system', content: SYSTEM_PROMPT },
       {
@@ -150,12 +157,13 @@ export class LocalRunner {
           `项目根目录：${rootPath}`,
           `任务：${task.task_key} ${task.title}`,
           acceptance ? `验收标准：${acceptance}` : '',
+          route ? ('你的角色：' + route.role + '。' + route.output) : '',
           '请直接产出该任务需要的文件。',
         ].filter(Boolean).join('\n'),
       },
     ];
 
-    let reply = await this.chat(messages, { maxOutputTokens: options.maxOutputTokens || 8192, json: true });
+    let reply = await this.chat(messages, { maxOutputTokens: options.maxOutputTokens || 8192, json: true, ...(AGENT_ROUTING[String(task.owner_agent_id)] || {}) });
     if (reply.ok && reply.content) {
       try { this.parseFiles(reply.content); }
       catch (probe) {
@@ -164,7 +172,7 @@ export class LocalRunner {
             { role: 'assistant', content: String(reply.content).slice(0, 4000) },
             { role: 'user', content: '你的输出被截断了，JSON 不完整。请重新输出完整且合法的 JSON：content 里的换行请用 \\n 转义，不要输出任何多余文字。' },
           ]);
-          const second = await this.chat(retry, { maxOutputTokens: 16384, json: true });
+          const second = await this.chat(retry, { maxOutputTokens: 16384, json: true, ...(AGENT_ROUTING[String(task.owner_agent_id)] || {}) });
           if (second.ok) reply = second;
         }
       }
@@ -214,6 +222,7 @@ export class LocalRunner {
       promoted,
       completed: done,
       total,
+      agent: task.owner_agent_id,
       provider: reply.provider,
       model: reply.model,
     };
