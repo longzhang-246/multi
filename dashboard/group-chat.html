@@ -853,7 +853,7 @@ function memberStatus(m,g){
   if(conn&&conn.state&&conn.state!=='connected')return{label:'离线',tone:'off'};
   const snapshot=window.__mdcQuotaSnapshot;
   const quota=(snapshot?.providers||[]).find(p=>p.id===provider?.id||p.kind===provider?.kind);
-  if(quota&&quota.ok===false)return{label:'额度异常',tone:'warn'};
+  if(quota&&quota.ok===false&&/无效|未授权|失效|401|403|余额|欠费|超额/.test(String(quota.reason||quota.label||'')))return{label:'额度异常',tone:'warn'};
   if(quota&&/(?:周|5h)\s*0%|已用完|无额度|额度不足/.test(quota.label||''))return{label:'额度不足',tone:'warn'};
   const messages=g?.messages||[];
   const full=String(m.name||'');
@@ -1695,6 +1695,17 @@ $('#input').focus();
   }, true);
 })();
 </script>
+<style id="mdcAvatarFix">
+  .av img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    background: #ffffff !important;
+    border-radius: inherit !important;
+    padding: 3px !important;
+    box-sizing: border-box !important;
+  }
+</style>
 </body>
 
 
