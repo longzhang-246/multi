@@ -1009,7 +1009,22 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
 
   const activeAutonomousProjects = new Set<string>();
   const eventStreams = new Set<http.ServerResponse>();
-  const server = http.createServer(async (req, res) => {
+  // 启动后预热额度缓存，让用户第一次打开额度面板时也能立即出结果
+setTimeout(() => {
+  try {
+    readQuotaSnapshot(true, providerQuotaKeys())
+      .then((value) => { (globalThis as any).__mdcQuotaCache = { value, at: Date.now(), inflight: null }; })
+      .catch(() => { /* ignore */ });
+  } catch { /* ignore */ }
+}, 3000);
+setInterval(() => {
+  try {
+    readQuotaSnapshot(true, providerQuotaKeys())
+      .then((value) => { (globalThis as any).__mdcQuotaCache = { value, at: Date.now(), inflight: null }; })
+      .catch(() => { /* ignore */ });
+  } catch { /* ignore */ }
+}, 120000);
+const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = url.pathname;
 
@@ -3217,9 +3232,34 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
         fs.writeFileSync(manualFile, JSON.stringify(current, null, 2), 'utf8');
         return writeJson(res, 200, { ok: true, openai: current.openai });
       }
+      // 额度查询加速：立即返回上一次结果（若有），后台继续刷新，最多等 1.5 秒
+      if (!(globalThis as any).__mdcQuotaCache) (globalThis as any).__mdcQuotaCache = { value: null as any, at: 0, inflight: null as any };
+      const quotaCache = (globalThis as any).__mdcQuotaCache;
+      const startQuotaRefresh = () => {
+        if (quotaCache.inflight) return quotaCache.inflight;
+        quotaCache.inflight = readQuotaSnapshot(true, providerQuotaKeys())
+          .then((value: any) => { quotaCache.value = value; quotaCache.at = Date.now(); return value; })
+          .catch((error: any) => ({ ok: false, errors: [String(error?.message || error)] }))
+          .finally(() => { quotaCache.inflight = null; });
+        return quotaCache.inflight;
+      };
+      const getQuotasFast = async (refresh: boolean) => {
+        // 有缓存就先返回，刷新放到后台，保证接口 2 秒内必回
+        if (quotaCache.value) {
+          startQuotaRefresh();
+          return quotaCache.value;
+        }
+        const pending = startQuotaRefresh();
+        if (!refresh) {
+          const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 1500));
+          const result = await Promise.race([pending, timeout]);
+          return result || { ok: false, providers: [], errors: ['额度查询进行中'] };
+        }
+        return pending;
+      };
       if (req.method === 'GET' && pathname === '/api/quotas') {
         allowWorkBuddyLaunch(url.searchParams.get('workbuddy') === '1');
-        const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
+        const quotas: any = await getQuotasFast(url.searchParams.get('refresh') === '1');
         // Kimi（Moonshot）余额：额度面板配置里没有，直接用本机 Provider 的 Key 查询
         if (!quotas.moonshot || !quotas.moonshot.ok) {
           try {
