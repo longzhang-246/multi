@@ -1663,6 +1663,38 @@ $('#input').focus();
   #codeScreen { border: 1px solid #1a1f26 !important; box-shadow: none !important; }
   #codeScreen pre#csCode { color: #d6e6f2 !important; }
 </style>
+<script>
+(function () {
+  function findPicker() {
+    var nodes = document.querySelectorAll('div');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.offsetParent === null) continue;
+      var txt = (n.textContent || '').trim();
+      if (txt.indexOf('指定 Agent') === 0 && nodes.length > 0) {
+        var rect = n.getBoundingClientRect();
+        if (rect.height > 20 && rect.width > 120) return n;
+      }
+    }
+    return null;
+  }
+  function closePicker() {
+    var el = findPicker();
+    if (el) { el.hidden = true; el.style.display = 'none'; return true; }
+    return false;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      if (closePicker()) { e.stopPropagation(); e.preventDefault(); }
+    }
+  }, true);
+  document.addEventListener('mousedown', function (e) {
+    var el = findPicker();
+    if (!el) return;
+    if (!el.contains(e.target) && !(e.target.id === 'at')) { closePicker(); }
+  }, true);
+})();
+</script>
 </body>
 
 
