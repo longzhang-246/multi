@@ -1554,6 +1554,28 @@ $('#input').focus();
     };
     box.appendChild(btn);
   }
+  var mdcAnimTimer = null;
+  var mdcLastText = '';
+  function mdcAnimateCode(pre, text) {
+    if (!pre || !text) return;
+    if (text === mdcLastText && mdcAnimTimer) return;
+    mdcLastText = text;
+    if (mdcAnimTimer) { clearInterval(mdcAnimTimer); mdcAnimTimer = null; }
+    window.__mdcAnimating = false;
+    var lines = String(text).split('\n');
+    var shown = 0;
+    pre.textContent = '';
+    mdcAnimTimer = setInterval(function () {
+      shown = Math.min(lines.length, shown + 3);
+      pre.textContent = lines.slice(0, shown).join('\n');
+      pre.scrollTop = pre.scrollHeight;
+      if (shown >= lines.length) {
+        clearInterval(mdcAnimTimer);
+        mdcAnimTimer = null;
+        window.__mdcAnimating = false;
+      }
+    }, 40);
+  }
   function paintCodeScreen(item) {
     if (!item || !item.v3ProjectId) return;
     fetch('/api/v3/projects/' + encodeURIComponent(item.v3ProjectId) + '/live-code', { cache: 'no-store' })
@@ -1577,8 +1599,11 @@ $('#input').focus();
         if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
         window.__mdcV3Code = { title: (title ? title.textContent : ''), meta: (meta ? meta.textContent : ''), content: (data.file ? data.file.content : ''), running: !!data.running };
         if (data.file && data.file.content) {
-          pre.textContent = data.file.content.split('\n').slice(0, 60).join('\n');
-          pre.scrollTop = pre.scrollHeight;
+          var mdcText = data.file.content.split('\n').slice(0, 60).join('\n');
+          if (pre.textContent !== mdcText) {
+            pre.textContent = mdcText;
+            pre.scrollTop = pre.scrollHeight;
+          }
         }
       })
       .catch(function () { /* ignore */ });
@@ -1619,11 +1644,25 @@ $('#input').focus();
   }
 
   setInterval(tick, 3000);
-  setInterval(function () { var s = window.__mdcV3Code; if (s && s.content) { var pre = document.querySelector('#csCode'); if (pre && pre.textContent.indexOf(s.content.slice(0, 40)) < 0) { pre.textContent = s.content.split('\n').slice(0, 60).join('\n'); } } }, 1500);
+  setInterval(function () { if (window.__mdcAnimating) return; var s = window.__mdcV3Code; if (s && s.content) { var pre = document.querySelector('#csCode'); if (pre && pre.textContent.indexOf(s.content.slice(0, 40)) < 0) { pre.textContent = s.content.split('\n').slice(0, 60).join('\n'); } } }, 1500);
   setTimeout(tick, 1200);
   setTimeout(tick, 3000);
 })();
 </script>
+<style id="mdcBlackCodeScreen">
+  #codeScreen.code-screen,
+  #codeScreen .cs-body,
+  #codeScreen pre#csCode {
+    background: #000 !important;
+    background-image: none !important;
+  }
+  #codeScreen .cs-video,
+  #codeScreen .cs-video-shade,
+  #codeScreen .cs-scan,
+  #codeScreen .cs-idle { display: none !important; }
+  #codeScreen { border: 1px solid #1a1f26 !important; box-shadow: none !important; }
+  #codeScreen pre#csCode { color: #d6e6f2 !important; }
+</style>
 </body>
 
 
