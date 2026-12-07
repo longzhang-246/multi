@@ -20,6 +20,7 @@
     '/task-center.html': 'plan',
     '/plan-editor.html': 'plan',
     '/chat.html': 'run',
+    '/group-chat.html': 'run',
     '/results.html': 'deliver',
     '/workbench.html': 'project',
     '/exam-center.html': 'plan',

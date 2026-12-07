@@ -3,10 +3,8 @@
 <head><meta charset="utf-8"><title>发布中心 · Multi-AI Studio</title>
 <style>
 body{font-family:system-ui,Segoe UI,sans-serif;background:#f5f6f8;margin:0;color:#1f2937}header{background:#111827;color:#fff;padding:16px 22px;display:flex;gap:12px;align-items:center}header h1{font-size:18px;margin:0}header a{color:#93c5fd;text-decoration:none;margin-left:auto}main{padding:18px;max-width:1200px;margin:auto}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left}th{background:#f9fafb}.muted{color:#6b7280}.badge{padding:2px 8px;border-radius:99px;background:#e5e7eb}.ok{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}.empty{padding:20px;text-align:center;color:#6b7280}
-</style><link rel="stylesheet" href="/ui/apple.css">
-<link rel="stylesheet" href="/ui/polish.css">
-</head>
-<body class="apple-page"><header><h1>发布中心</h1><a href="/preview.html" style="margin-left:auto">成品预览</a><a href="/settings3.html" style="margin-left:12px">返回设置</a></header>
+</style></head>
+<body><header><h1>发布中心</h1><a href="/preview.html" style="margin-left:auto">成品预览</a><a href="/settings3.html" style="margin-left:12px">返回设置</a></header>
 <main>
   <section class="panel"><h2>当前版本</h2><div id="current" class="empty">加载中…</div></section>
   <section class="panel"><h2>历史构建</h2><table><thead><tr><th>版本</th><th>状态</th><th>提交</th><th>构建时间</th><th>安装包 SHA-256</th></tr></thead><tbody id="history"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody></table></section>
@@ -20,5 +18,4 @@ async function load(){try{try{token=(await window.mdcAuth?.getToken?.())||'';}ca
  $('#history').innerHTML=(d.history||[]).map(m=>'<tr><td>'+esc(m.version)+'</td><td>'+esc(m.status)+'</td><td class="mono">'+esc(m.gitCommit.slice(0,12))+'</td><td>'+esc(m.builtAt)+'</td><td class="mono">'+esc(m.installerSha256)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">没有历史构建</td></tr>';
  }catch(e){$('#current').textContent=e.message;}}
 load();
-</script><script src="/ui/flow.js"></script>
-</body></html>
+</script></body></html>

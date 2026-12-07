@@ -405,13 +405,3 @@ h1,h2,h3{text-wrap:balance}
 p{text-wrap:pretty}
 :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px;border-radius:6px}
 .ui-card{contain:layout paint style}
-
-
-/* Apple-style overflow affordance for the 3.0 feature rail */
-#mdcRail{scrollbar-width:thin;scrollbar-color:var(--ui-line-strong) transparent}
-#mdcRail::-webkit-scrollbar{height:4px}
-#mdcRail::-webkit-scrollbar-thumb{background:var(--ui-line-strong);border-radius:4px}
-#mdcRail.mdc-has-more{padding-right:44px!important}
-.mdc-rail-more{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:999px;border:1px solid var(--ui-line-strong);background:var(--ui-surface);color:var(--ui-ink);font:700 20px/1 system-ui;cursor:pointer;box-shadow:var(--ui-shadow-sm);z-index:2}
-.mdc-rail-more:hover{background:var(--ui-surface-2)}
-@media(max-width:760px){.mdc-rail-more{display:none}}

@@ -51,10 +51,8 @@ tbody tr:hover td:first-child{background:#eef8f2}
 @media(max-width:700px){header{padding:14px}header h1{font-size:20px}.cards{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="stylesheet" href="/boss-ui.css">
-<link rel="stylesheet" href="/ui/apple.css">
-<link rel="stylesheet" href="/ui/polish.css">
 </head>
-<body class="apple-page">
+<body>
 <header>
   <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
   <div><h1>消费记录</h1><p>按项目群聊 / 服务商 / 模型汇总，按服务商原始单位显示，可下载 CSV。</p></div>
@@ -81,7 +79,7 @@ tbody tr:hover td:first-child{background:#eef8f2}
   <div class="table-wrap"><table><thead><tr id="headRow">
     <th>项目群聊</th><th class="num">合计</th>
   </tr></thead><tbody id="body"><tr><td colspan="2" class="empty">正在读取消费记录…</td></tr></tbody></table></div>
-  <div class="note">每个服务商独立成列，按群聊累计；单位沿用服务商原有口径（$ / 元 / TOK / % / 积分）。</div>
+  <div class="note">每个已配置服务商都有独立列（即梦也会显示），下面每个项目群聊一行；建群没花费但群还在，显示 0；建群没花费就删除/归档，不保留；删除前有花费，保留群名和花费（彻底删除前会把群名写入 usage 快照）。单位按服务商原单位：OpenAI 用 $、DeepSeek/Qwen/Kimi 用人民币、豆包用 TOK、Codex 用 5小时/周 %、WorkBuddy/即梦用积分。不显示账户余额和调用次数。Kimi 按官方 K3 单价乘本群实际 Token 计算；WorkBuddy 用调用时间匹配 CLI 日志逐笔 credit。</div>
 </main>
 <script>
 const RATE = 7.2;

@@ -40,21 +40,21 @@
   const NAV = [
     { group: '主导航' },
     { href: '/workbench.html', label: '工作台', icon: 'home', match: ['/workbench.html', '/'] },
-    { href: '/projects.html', label: '项目', icon: 'provider' },
-    { href: '/chat.html', label: '群聊', icon: 'provider' },
-    { href: '/team.html', label: '团队', icon: 'provider' },
-    { href: '/results.html', label: '成果', icon: 'preview' },
+    { href: '/projects.html', label: '我的项目', icon: 'provider' },
+    { href: '/chat.html', label: 'AI 群聊', icon: 'provider' },
+    { href: '/team.html', label: 'AI 团队', icon: 'provider' },
+    { href: '/results.html', label: '我的成果', icon: 'preview' },
     { href: '/settings3.html', label: '设置', icon: 'settings' },
     { group: '3.0 全部功能' },
-    { href: '/task-center.html', label: '任务', icon: 'tasks' },
-    { href: '/requirements.html', label: '需求', icon: 'tasks' },
-    { href: '/exam-center.html', label: '考试', icon: 'exam' },
-    { href: '/quality-center.html', label: '质量', icon: 'quality' },
-    { href: '/context-center.html', label: '上下文', icon: 'context' },
-    { href: '/experience-center.html', label: '成本', icon: 'cost' },
-    { href: '/release-center.html', label: '发布', icon: 'release' },
-    { href: '/skills.html', label: '技能', icon: 'team' },
-    { href: '/vm-preview.html', label: '画面', icon: 'preview' },
+    { href: '/task-center.html', label: '任务中心', icon: 'tasks' },
+    { href: '/requirements.html', label: '需求管理', icon: 'tasks' },
+    { href: '/exam-center.html', label: '考试中心', icon: 'exam' },
+    { href: '/quality-center.html', label: '质量审查', icon: 'quality' },
+    { href: '/context-center.html', label: '上下文中心', icon: 'context' },
+    { href: '/experience-center.html', label: '成本与经验', icon: 'cost' },
+    { href: '/release-center.html', label: '发布中心', icon: 'release' },
+    { href: '/skills.html', label: '技能库', icon: 'team' },
+    { href: '/vm-preview.html', label: '节点画面', icon: 'preview' },
   ];
 
   const PROVIDER_LINK = { href: '/provider-center.html', label: 'Provider', icon: 'provider' };
@@ -94,21 +94,6 @@
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
 `;
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'mdc-rail-more';
-    more.setAttribute('aria-label', '查看更多功能');
-    more.textContent = '›';
-    more.addEventListener('click', () => rail.scrollBy({ left: Math.max(220, rail.clientWidth * .6), behavior: 'smooth' }));
-    const syncMore = () => {
-      const overflow = rail.scrollWidth > rail.clientWidth + 8;
-      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
-      rail.classList.toggle('mdc-has-more', overflow && !atEnd);
-      if (overflow && !atEnd) { if (!more.isConnected) rail.appendChild(more); }
-      else more.remove();
-    };
-    rail.addEventListener('scroll', syncMore, { passive: true });
-    requestAnimationFrame(syncMore);
     document.body.appendChild(rail);
     document.body.classList.add('mdc-has-rail');
   }
@@ -208,7 +193,7 @@
     const banner = document.createElement('div');
     banner.className = 'ui-error';
     banner.style.cssText = 'margin:14px 24px 0;font-size:11px;line-height:1.7';
-    banner.innerHTML = '<b>只读页：</b>该模块暂未接入后端 API。';
+    banner.innerHTML = '<b>兼容提示：</b>“' + item[0] + '”是旧版辅助页，当前 2.1.3 后端尚未接入该模块 API。页面与入口保留，不伪造数据；相关能力请使用团队/任务/质量/上下文/设置中心。';
     document.body.insertBefore(banner, document.body.firstChild);
   }
   const nativeFetch = window.fetch?.bind(window);

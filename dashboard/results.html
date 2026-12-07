@@ -1,104 +1,26 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>我的成果 · Multi 3.0</title>
-<link rel="stylesheet" href="/ui/apple.css">
-<link rel="stylesheet" href="/ui/polish.css">
-</head>
-<body class="apple-page">
-<main class="apple-shell">
-  <header class="apple-head">
-    <div>
-      <span class="apple-eyebrow">Deliveries</span>
-      <h1 class="apple-title">我的成果</h1>
-      <p class="apple-sub">交付记录、文件、SHA-256 与验收状态。</p>
-    </div>
-    <div class="apple-actions"><a class="apple-btn secondary" href="/workbench.html">工作台</a><button id="refresh" class="apple-btn secondary" type="button">刷新</button></div>
-  </header>
-
-  <section class="apple-card" style="margin-bottom:18px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
-      <div><h2>交付记录</h2><p style="margin:0;font-size:12px">完成 Worker、测试与审查后出现</p></div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--apple-muted)">项目
-        <select id="project" style="min-width:230px;min-height:36px;padding:7px 10px"><option value="">加载中…</option></select>
-      </label>
-    </div>
-    <div id="status" class="apple-meta" style="margin-top:14px"></div>
-    <div id="error" style="color:var(--apple-red);font-size:13px;white-space:pre-wrap"></div>
-    <div id="list" class="apple-empty" style="margin-top:16px"><b>正在读取成果…</b><span>成果来自真实交付记录。</span></div>
-  </section>
-</main>
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    async function token() {
-    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
-  }
-
-  async function api(path, options = {}) {
-    const auth = await token();
-    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
-    return body;
-  }
-  const tone = (status) => status === 'DELIVERED' || status === 'PASSED' ? 'ok' : status === 'BLOCKED' || status === 'FAILED' ? 'bad' : 'warn';
-  function deliveryCard(delivery, projectId) {
-    const files = delivery.artifacts || [];
-    return `<article style="border:1px solid var(--apple-line);border-radius:16px;padding:18px;margin-top:12px;background:#fff">
-      <div class="apple-row" style="padding-top:0">
-        <div><div class="apple-project-name">交付 ${esc(String(delivery.id).slice(0, 8))}</div><div class="apple-meta">Plan ${esc(delivery.planVersionId)} · ${Number(delivery.artifactCount || files.length)} 个文件</div></div>
-        <div class="apple-actions"><span class="apple-pill ${tone(delivery.status)}">${esc(delivery.status)}</span>${delivery.status === 'PASSED' ? `<button class="apple-btn secondary" data-accept="${esc(delivery.id)}">BOSS 签收</button>` : ''}</div>
-      </div>
-      <div style="margin-top:12px;display:grid;gap:8px">
-        ${files.map((file) => `<div style="display:flex;justify-content:space-between;gap:14px;align-items:center;border-top:1px solid var(--apple-line);padding-top:10px;font-size:12px">
-          <div style="min-width:0"><b>${esc(file.path)}</b><div class="apple-meta">${Number(file.size || 0)} bytes · ${esc(file.sha256)}</div></div>
-          <a class="apple-btn secondary" href="/api/v3/projects/${encodeURIComponent(projectId)}/preview/${file.path.split('/').map(encodeURIComponent).join('/')}">预览</a>
-        </div>`).join('') || '<div class="apple-meta">没有实际文件</div>'}
-      </div>
-    </article>`;
-  }
-  async function list() {
-    try {
-      $('error').textContent = '';
-      const body = await api('/api/v3/projects');
-      const projects = body.projects || [];
-      $('project').innerHTML = projects.length ? projects.map((project) => `<option value="${esc(project.id)}">${esc(project.name)}</option>`).join('') : '<option value="">没有项目</option>';
-      if (!projects.length) {
-        $('status').textContent = '';
-        $('list').className = 'apple-empty';
-        $('list').innerHTML = '<b>还没有项目</b><span>先创建一个项目，完成交付后会在这里出现成果。</span>';
-        return;
-      }
-      await load();
-    } catch (error) { $('error').textContent = error.message; }
-  }
-  async function load() {
-    const projectId = $('project').value;
-    if (!projectId) return;
-    try {
-      $('error').textContent = '';
-      const body = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/results`);
-      const results = body.results || [];
-      $('status').textContent = `${results.length} 条交付记录`;
-      $('list').className = results.length ? '' : 'apple-empty';
-      $('list').innerHTML = results.length ? results.map((delivery) => deliveryCard(delivery, projectId)).join('') : '<b>还没有交付记录</b><span>完成 Worker、测试、审查和交付扫描后才会出现。</span>';
-    } catch (error) { $('error').textContent = error.message; }
-  }
-  async function accept(id) {
-    const approvalId = prompt('BOSS 签收审批 ID');
-    if (!approvalId) return;
-    try { await api(`/api/v3/deliveries/${encodeURIComponent(id)}/accept`, { method: 'POST', body: JSON.stringify({ approvalId }) }); await load(); }
-    catch (error) { $('error').textContent = error.message; }
-  }
-  document.addEventListener('click', (event) => { const button = event.target.closest('[data-accept]'); if (button) accept(button.dataset.accept); });
-  $('project').addEventListener('change', load);
-  $('refresh').addEventListener('click', list);
-  list();
-})();
-</script>
-<script src="/ui/flow.js"></script>
-</body>
-</html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我的成果 · Multi 3.0</title>
+<style>
+:root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#2f6fed;--ok:#12805c;--bad:#b42318;--warn:#b54708}
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1180px;margin:0 auto;padding:28px}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
+select,button{font:inherit}select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:320px}.btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.btn.secondary{background:#eef3ff;color:var(--accent)}
+.delivery{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.files{margin-top:10px;display:grid;gap:8px}.file{border-top:1px solid var(--line);padding-top:8px;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.pill{padding:3px 8px;border-radius:999px;background:#eef3ff;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.bad{background:#fff0ee;color:var(--bad)}.pill.warn{background:#fff4e5;color:var(--warn)}
+code{background:#f4f6fa;border-radius:6px;padding:2px 6px}.error{color:var(--bad);white-space:pre-wrap;margin-top:8px}
+</style></head><body><main class="wrap">
+<header class="head"><div><h1>我的成果</h1><p class="muted">真实交付记录、文件、SHA-256 和验收状态；不展示演示数据。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
+<section class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted">项目</label><select id="project"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button><span id="status" class="muted"></span></div><div id="error" class="error"></div></section>
+<section class="card"><b>交付记录</b><div id="list" class="muted" style="margin-top:10px">加载中…</div></section>
+</main><script>
+(() => {const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,o={}){const r=await fetch(p,{cache:'no-store',...o,headers:{'content-type':'application/json',...(o.headers||{})}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
+function pill(s){return s==='DELIVERED'?'ok':s==='BLOCKED'||s==='FAILED'?'bad':'warn';}
+async function projects(){const b=await api('/api/v3/projects');$('project').innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">没有项目</option>';if($('project').value)await load();}
+async function load(){try{$('error').textContent='';const pid=$('project').value;if(!pid)return;const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/results`);$('status').textContent=`${b.results.length} 条交付记录`;if(!b.results.length){$('list').innerHTML='<div class="ui-empty">还没有交付记录。完成 Worker、测试、审查和交付扫描后才会出现。</div>';return;}
+$('list').innerHTML=b.results.map(d=>`<div class="delivery"><div class="row"><div><b>交付 ${esc(d.id)}</b><div class="muted">Plan ${esc(d.planVersionId)} · ${d.artifactCount} 个文件</div></div><span class="pill ${pill(d.status)}">${esc(d.status)}</span>${d.status==='PASSED'?`<button class="btn secondary" data-accept="${esc(d.id)}">BOSS 签收</button>`:''}</div><div class="files">${(d.artifacts||[]).map(f=>`<div class="file"><span>${esc(f.path)} <span class="muted">(${f.size} bytes)</span><br><code>${esc(f.sha256)}</code></span><a class="btn secondary" href="/api/v3/projects/${encodeURIComponent(pid)}/preview/${f.path.split('/').map(encodeURIComponent).join('/')}">下载/预览</a></div>`).join('')||'<div class="muted">没有实际文件</div>'}</div></div>`).join('');}catch(e){$('error').textContent=e.message;}}
+async function accept(id){const approvalId=prompt('BOSS 签收审批 ID');if(!approvalId)return;try{await api(`/api/v3/deliveries/${encodeURIComponent(id)}/accept`,{method:'POST',body:JSON.stringify({approvalId})});await load();}catch(e){$('error').textContent=e.message;}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-accept]');if(b)accept(b.dataset.accept);});
+$('project').addEventListener('change',load);$('refresh').addEventListener('click',projects);projects().catch(e=>$('error').textContent=e.message);})();
+</script></body></html>
