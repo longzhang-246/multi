@@ -426,60 +426,102 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
     content: String(reply.content).trim().slice(0, 1500),
   } as any);
 }
-// 让规划模型输出 A/B/C/D 结构的完整大纲，再把每个小项变成可执行任务
-async function generateOutlineTasks(requirement: string): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
-  const prompt = [
-    '你是项目规划师。请针对下面的需求，输出一份完整的实施方案大纲。',
-    '要求：',
-    '1. 分成 4-6 个大类，用 A、B、C、D 编号；',
-    '2. 每个大类下 3-6 个小项，用小项编号（如 A1、A2）；',
-    '3. 覆盖：需求与边界、结构/数据设计、实现、测试验收、交付说明；',
-    '4. 每个小项必须是一件事，能单独完成和验收。',
-    '只输出 JSON，不要任何解释，格式：',
-    '{"sections":[{"key":"A","title":"需求与边界","items":[{"title":"用户场景梳理","detail":"说明要覆盖哪些使用场景"}]}]}',
-    '',
-    '需求：' + requirement.slice(0, 1200),
-  ].join('\n');
+// 三段式大纲：大脑定框架 → 各 AI 补细节 → 大脑整合
+const OUTLINE_AI: Record<string, { provider: string; model: string; agent: string; label: string }> = {
+  planner: { provider: 'deepseek', model: 'deepseek-flash', agent: 'agent-local-planner', label: 'DeepSeek' },
+  dev: { provider: 'qwen', model: 'qwen-max', agent: 'agent-local-dev', label: 'Qwen' },
+  review: { provider: 'openai', model: 'gpt-4o-mini', agent: 'agent-local-review', label: 'OpenAI' },
+  docs: { provider: 'custom', model: 'kimi-k3', agent: 'agent-local-dev', label: 'Kimi' },
+};
 
+function extractJson(text: string): any {
+  let value = String(text || '').trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
+  const start = value.indexOf('{');
+  const end = value.lastIndexOf('}');
+  if (start >= 0 && end > start) value = value.slice(start, end + 1);
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+async function askAI(role: string, system: string, user: string, maxTokens = 1200): Promise<any> {
+  const conf = OUTLINE_AI[role] || OUTLINE_AI.planner;
   const reply = await localChat(
-    [
-      { role: 'system', content: '你只输出 JSON，不要输出 markdown 代码块标记或多余文字。' },
-      { role: 'user', content: prompt },
-    ],
-    { maxOutputTokens: 2000, json: true, provider: 'deepseek', model: 'deepseek-flash' } as any,
+    [{ role: 'system', content: system }, { role: 'user', content: user }],
+    { maxOutputTokens: maxTokens, json: true, provider: conf.provider, model: conf.model } as any,
   );
   if (!reply || !reply.ok || !reply.content) return null;
-  let text = String(reply.content).trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start >= 0 && end > start) text = text.slice(start, end + 1);
-  let parsed: any;
-  try { parsed = JSON.parse(text); } catch { return null; }
-  const sections = Array.isArray(parsed?.sections) ? parsed.sections : [];
-  if (!sections.length) return null;
+  return extractJson(reply.content);
+}
+
+// ① 大脑出框架：分几大类、每类交给谁
+async function outlineSkeleton(requirement: string): Promise<any[] | null> {
+  const data = await askAI('planner',
+    '你是项目总负责人。只输出 JSON，不要解释。',
+    [
+      '针对下面的需求，先给出方案框架：分成 4-6 个大类，用 A、B、C、D 编号。',
+      '每个大类指定由谁负责细化，负责人只能从 planner（规划/需求/边界）、dev（实现/工程）、review（测试/验收）、docs（文档/交付）里选。',
+      '输出格式：{"sections":[{"key":"A","title":"需求与边界","owner":"planner","goal":"这一块要解决什么"}]}',
+      '',
+      '需求：' + requirement.slice(0, 1000),
+    ].join('\n'), 900);
+  const sections = Array.isArray(data?.sections) ? data.sections : [];
+  return sections.length >= 3 ? sections.slice(0, 6) : null;
+}
+
+// ② 各 AI 补自己那部分的细节
+async function outlineSectionItems(section: any, requirement: string): Promise<any[]> {
+  const owner = String(section.owner || 'planner');
+  const data = await askAI(owner,
+    '你是被指派细化方案的一员，只输出 JSON，不要解释。',
+    [
+      '整个项目需求：' + requirement.slice(0, 600),
+      '你负责的部分：' + String(section.key || '') + ' ' + String(section.title || ''),
+      '这一块的目标：' + String(section.goal || ''),
+      '请列出 3-6 个具体可执行的小项（每项只做一件事，能单独验收）。',
+      '输出格式：{"items":[{"title":"小项标题","detail":"做什么、产出什么"}]}',
+    ].join('\n'), 900);
+  const items = Array.isArray(data?.items) ? data.items : [];
+  return items.slice(0, 6);
+}
+
+// ③ 大脑整合：统一编号、去重、定顺序
+function mergeOutline(sections: Array<{ section: any; items: any[] }>): Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> {
   const tasks: Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> = [];
   let previous = '';
-  for (const section of sections.slice(0, 8)) {
-    const sectionKey = String(section.key || 'A').toUpperCase().slice(0, 1);
-    const items = Array.isArray(section.items) ? section.items : [];
+  for (const entry of sections) {
+    const sectionKey = String(entry.section.key || 'A').toUpperCase().slice(0, 1);
+    const sectionTitle = String(entry.section.title || '').trim();
+    const ownerAgentId = (OUTLINE_AI[String(entry.section.owner || 'planner')] || OUTLINE_AI.planner).agent;
     let index = 0;
-    for (const item of items.slice(0, 8)) {
+    for (const item of entry.items) {
+      const title = String(item.title || '').trim();
+      if (!title) continue;
       index += 1;
       const key = sectionKey + index;
-      const title = String(item.title || '').trim() || (String(section.title || '任务') + ' ' + index);
       tasks.push({
         key,
-        title: `${sectionKey} ${String(section.title || '').trim() || '任务'} · ${title}`.slice(0, 90),
-        ownerAgentId: previous ? 'agent-local-dev' : 'agent-local-planner',
+        title: (sectionKey + ' ' + sectionTitle + ' · ' + title).slice(0, 90),
+        ownerAgentId,
         dependsOn: previous ? [previous] : [],
       });
       previous = key;
     }
   }
-  if (tasks.length < 3) return null;
   return tasks;
 }
 
+async function generateOutlineTasks(requirement: string): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
+  try {
+    const skeleton = await outlineSkeleton(requirement);
+    if (!skeleton) return null;
+    const expanded = await Promise.all(
+      skeleton.map(async (section) => ({ section, items: await outlineSectionItems(section, requirement) })),
+    );
+    const tasks = mergeOutline(expanded);
+    return tasks.length >= 3 ? tasks : null;
+  } catch {
+    return null;
+  }
+}
 async function autoPlanFromMessage(project: any, text: string): Promise<void> {
   try {
     const clean = String(text || '').trim();
