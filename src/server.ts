@@ -657,8 +657,27 @@ async function runRealExam(providerKind: string, modelId: string): Promise<any> 
       },
     });
   }
-  const scoring = scoreExam(answers, BASE_EXAM_BANK);
-  const profile = buildCapabilitySnapshot(scoring);
+  // 自算成绩：只统计真正作答的题目，未作答不拉低维度分
+  const answered = answers.filter((item: any) => item.response && item.response.length > 20);
+  const dimAgg = new Map<string, { sum: number; count: number }>();
+  for (const item of answered) {
+    const score = Math.max(1, Number(item.score) || 1);
+    const agg = dimAgg.get(item.dimension) || { sum: 0, count: 0 };
+    agg.sum += score;
+    agg.count += 1;
+    dimAgg.set(item.dimension, agg);
+  }
+  const dimensions: Record<string, number> = {};
+  for (const [key, agg] of dimAgg.entries()) {
+    dimensions[key] = Math.round((agg.sum / agg.count / 10) * 1000) / 10;
+  }
+  const dimValues = Object.values(dimensions);
+  const total = dimValues.length ? Math.round((dimValues.reduce((sum, value) => sum + value, 0) / dimValues.length) * 10) / 10 : 0;
+  const ordered = Object.entries(dimensions).sort((a, b) => b[1] - a[1]);
+  const strongest = ordered.slice(0, 3).map(([key]) => key);
+  const weakest = ordered.slice(-3).map(([key]) => key);
+  const scoring = { dimensions: dimensions as any, total } as any;
+  const profile = { total, dimensions, strongest, weakest, missing: answers.filter((item: any) => !item.response || item.response.length <= 20).map((item: any) => item.dimension) } as any;
   const record = {
     examId: 'exam-' + Date.now() + '-' + providerKind,
     candidateId: providerKind + '::' + modelId + '::api',
