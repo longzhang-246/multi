@@ -186,7 +186,8 @@
   projects().catch((e) => { $('error').textContent = e.message; });
 })();
 </script>
-<style id="skin-override">/* Multi 3.0 — 统一设计层（Apple 设计原则）
+<style id="skin-override">
+/* Multi 3.0 — 统一设计层（Apple 设计原则 · 中性灰白 + 蓝色强调）
    1) 字阶：字号 × 字重 × 行高 × 随字号变化的字距，四者成组使用
    2) 间距：只允许 4 / 8 / 12 / 16 / 24 / 32 / 48
    3) 材质：浅底画布 + 浮起的白色面板，层次靠"抬起"而非描边
@@ -196,35 +197,35 @@
 
 :root {
   /* 画布与表面 */
-  --sk-canvas: #eef2ed;
-  --sk-canvas-2: #f4f7f3;
+  --sk-canvas: #f5f5f7;
+  --sk-canvas-2: #f5f5f7;
   --sk-surface: #ffffff;
-  --sk-surface-2: #fbfcfb;
-  --sk-line: #e6ece8;
-  --sk-line-strong: #d8e2dc;
+  --sk-surface-2: #fafafc;
+  --sk-line: #e8e8ed;
+  --sk-line-strong: #d2d2d7;
 
   /* 文字 */
-  --sk-text: #1b2a24;
-  --sk-text-2: #4f6359;
-  --sk-text-3: #7f9188;
+  --sk-text: #1d1d1f;
+  --sk-text-2: #515154;
+  --sk-text-3: #6e6e73;
 
   /* 强调 */
-  --sk-accent: #27745b;
-  --sk-accent-hover: #1f5d49;
-  --sk-accent-soft: #e7f1ec;
-  --sk-warn: #a65f23;
-  --sk-warn-soft: #fbf1e4;
-  --sk-danger: #ad4b42;
-  --sk-danger-soft: #fbeeec;
+  --sk-accent: #0071e3;
+  --sk-accent-hover: #0058b8;
+  --sk-accent-soft: #e8f1fd;
+  --sk-warn: #b25000;
+  --sk-warn-soft: #fff3e6;
+  --sk-danger: #c4281c;
+  --sk-danger-soft: #fdecea;
 
   /* 形状与投影 */
   --sk-r-sm: 8px;
   --sk-r: 12px;
   --sk-r-lg: 18px;
   --sk-r-xl: 22px;
-  --sk-shadow-1: 0 1px 2px rgba(20, 45, 34, .05);
-  --sk-shadow-2: 0 1px 2px rgba(20, 45, 34, .05), 0 8px 24px rgba(20, 45, 34, .06);
-  --sk-shadow-3: 0 2px 6px rgba(20, 45, 34, .06), 0 18px 48px rgba(20, 45, 34, .10);
+  --sk-shadow-1: 0 1px 2px rgba(0, 0, 0, .05);
+  --sk-shadow-2: 0 1px 2px rgba(0, 0, 0, .05), 0 8px 24px rgba(0, 0, 0, .06);
+  --sk-shadow-3: 0 2px 6px rgba(0, 0, 0, .06), 0 18px 48px rgba(0, 0, 0, .10);
 
   /* 动效 */
   --sk-ease: cubic-bezier(.22, 1, .36, 1);
@@ -232,17 +233,17 @@
   --sk-base: 160ms;
 
   /* 兼容各页面已有的变量名 */
-  --accent: #27745b;
-  --accent-2: #1f5d49;
-  --accent-soft: #e7f1ec;
-  --blue: #27745b;
-  --primary: #27745b;
-  --ink: #1b2a24;
-  --ink2: #4f6359;
-  --ink3: #7f9188;
-  --muted: #4f6359;
-  --line: #e6ece8;
-  --line2: #d8e2dc;
+  --accent: #0071e3;
+  --accent-2: #0058b8;
+  --accent-soft: #e8f1fd;
+  --blue: #0071e3;
+  --primary: #0071e3;
+  --ink: #1d1d1f;
+  --ink2: #515154;
+  --ink3: #6e6e73;
+  --muted: #515154;
+  --line: #e8e8ed;
+  --line2: #d2d2d7;
 }
 
 /* ============ 画布 ============ */
@@ -252,7 +253,7 @@ html {
 body {
   margin: 0;
   background: var(--sk-canvas) !important;
-  background-image: radial-gradient(1100px 520px at 50% -8%, #f7faf7, rgba(247, 250, 247, 0) 70%) !important;
+  background-image: none !important;
   background-attachment: fixed !important;
   color: var(--sk-text) !important;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
@@ -380,12 +381,12 @@ header h1 + p, .head p { margin: 8px 0 0 !important; }
   letter-spacing: -0.004em;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(20, 45, 34, .10) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .10) !important;
   transition: background var(--sk-base) var(--sk-ease), transform var(--sk-fast) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
 }
 .btn:hover { background: var(--sk-accent-hover) !important; border-color: var(--sk-accent-hover) !important; }
 .btn:active { transform: scale(.97); }
-.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(39, 116, 91, .22) !important; }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(0, 113, 227, .22) !important; }
 .btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
 
 .btn.secondary {
@@ -396,7 +397,7 @@ header h1 + p, .head p { margin: 8px 0 0 !important; }
 }
 .btn.secondary:hover {
   background: var(--sk-surface-2) !important;
-  border-color: #c6d4cb !important;
+  border-color: #c7c7cc !important;
   color: var(--sk-text) !important;
 }
 
@@ -415,7 +416,7 @@ header h1 + p, .head p { margin: 8px 0 0 !important; }
 /* 危险操作 */
 .btn.danger {
   background: transparent !important;
-  border-color: rgba(173, 75, 66, .30) !important;
+  border-color: rgba(196, 40, 28, .30) !important;
   color: var(--sk-danger) !important;
   box-shadow: none !important;
 }
@@ -481,11 +482,11 @@ input, textarea, select {
 }
 textarea { height: auto; min-height: 72px; padding: 10px 12px; line-height: 1.6; }
 input::placeholder, textarea::placeholder { color: var(--sk-text-3) !important; }
-input:hover, textarea:hover, select:hover { border-color: #c6d4cb !important; }
+input:hover, textarea:hover, select:hover { border-color: #c7c7cc !important; }
 input:focus, textarea:focus, select:focus {
   outline: none !important;
   border-color: var(--sk-accent) !important;
-  box-shadow: 0 0 0 3px rgba(39, 116, 91, .14) !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, .14) !important;
 }
 
 /* ============ 表格与列表 ============ */
@@ -503,15 +504,15 @@ th {
 }
 td {
   padding: 12px !important;
-  border-bottom: 1px solid #f0f4f1 !important;
+  border-bottom: 1px solid #f0f0f3 !important;
   vertical-align: middle;
 }
 tbody tr:last-child td { border-bottom: 0 !important; }
 tbody tr { transition: background var(--sk-fast) var(--sk-ease); }
-tbody tr:hover { background: #fafcfb; }
+tbody tr:hover { background: #fafafc; }
 
 .row, .list > * {
-  border-bottom: 1px solid #f0f4f1 !important;
+  border-bottom: 1px solid #f0f0f3 !important;
   padding: 12px 0 !important;
 }
 .row:last-child, .list > *:last-child { border-bottom: 0 !important; }
@@ -521,9 +522,9 @@ hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
 /* ============ 提示块 ============ */
 .note, .tip, .banner {
   background: var(--sk-accent-soft) !important;
-  border: 1px solid #d5e6dc !important;
+  border: 1px solid #d3e3fa !important;
   border-radius: var(--sk-r) !important;
-  color: #235743 !important;
+  color: #004a9c !important;
   padding: 12px 14px !important;
   font-size: 12.5px !important;
   line-height: 1.6 !important;
@@ -534,13 +535,13 @@ hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(27, 42, 36, .16);
+  background: rgba(0, 0, 0, .16);
   border: 3px solid transparent;
   border-radius: 99px;
   background-clip: content-box;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(27, 42, 36, .26); background-clip: content-box; }
-::selection { background: rgba(39, 116, 91, .16); }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, .26); background-clip: content-box; }
+::selection { background: rgba(0, 113, 227, .16); }
 
 /* ============ 无障碍 ============ */
 @media (prefers-reduced-motion: reduce) {
@@ -548,34 +549,34 @@ hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
   .btn:active { transform: none; }
 }
 @media (prefers-contrast: more) {
-  .card, .wrap { border-color: #9fb5a8 !important; }
-  .muted, .small { color: #3c4f45 !important; }
+  .card, .wrap { border-color: #aeaeb2 !important; }
+  .muted, .small { color: #3a3a3c !important; }
 }
 
-/* ============ 覆盖 tokens.css 的设计变量（蓝色系 -> 鼠尾草绿） ============ */
+/* ============ 覆盖 tokens.css 的设计变量（统一为苹果风格中性灰白 + 蓝色强调） ============ */
 :root, html, body {
-  --ui-bg: #eef2ed !important;
-  --ui-bg-deep: #e7ede8 !important;
+  --ui-bg: #f5f5f7 !important;
+  --ui-bg-deep: #ececf0 !important;
   --ui-surface: #ffffff !important;
-  --ui-surface-2: #fbfcfb !important;
-  --ui-surface-3: #f3f7f4 !important;
-  --ui-ink: #1b2a24 !important;
-  --ui-ink-2: #4f6359 !important;
-  --ui-muted: #7f9188 !important;
-  --ui-line: #e6ece8 !important;
-  --ui-line-strong: #d8e2dc !important;
-  --ui-accent: #27745b !important;
-  --ui-accent-2: #1f5d49 !important;
-  --ui-accent-soft: #e7f1ec !important;
-  --ui-info: #27745b !important;
-  --ui-success: #27745b !important;
-  --ui-warning: #a65f23 !important;
-  --ui-danger: #ad4b42 !important;
+  --ui-surface-2: #fafafc !important;
+  --ui-surface-3: #f9f9fb !important;
+  --ui-ink: #1d1d1f !important;
+  --ui-ink-2: #515154 !important;
+  --ui-muted: #6e6e73 !important;
+  --ui-line: #e8e8ed !important;
+  --ui-line-strong: #d2d2d7 !important;
+  --ui-accent: #0071e3 !important;
+  --ui-accent-2: #0058b8 !important;
+  --ui-accent-soft: #e8f1fd !important;
+  --ui-info: #0071e3 !important;
+  --ui-success: #0071e3 !important;
+  --ui-warning: #b25000 !important;
+  --ui-danger: #c4281c !important;
   --ui-violet: #5a6a9e !important;
-  --ui-topbar: #f8fbf8 !important;
-  --ui-rail: #eef2ed !important;
-  --ui-shadow: 0 18px 50px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
-  --ui-shadow-sm: 0 1px 2px rgba(20, 45, 34, .05) !important;
+  --ui-topbar: #f9f9fb !important;
+  --ui-rail: #f5f5f7 !important;
+  --ui-shadow: 0 18px 50px rgba(0, 0, 0, .10), 0 2px 8px rgba(0, 0, 0, .05) !important;
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, .05) !important;
   --ui-radius: 14px !important;
   --ui-radius-sm: 10px !important;
   --ui-radius-xs: 8px !important;
@@ -600,14 +601,14 @@ hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
 }
 /* ============ 第 1 轮修复：统一框景与节奏 ============ */
 /* 1) 整个 body 就是那块浮起的面板——所有页面统一，不再依赖 .wrap */
-html { background: #e9efea !important; }
+html { background: #f5f5f7 !important; }
 body {
   max-width: 1320px !important;
   margin: 14px auto 28px !important;
   background: #ffffff !important;
-  border: 1px solid #e3ebe6 !important;
+  border: 1px solid #ececf0 !important;
   border-radius: 22px !important;
-  box-shadow: 0 20px 56px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, .10), 0 2px 8px rgba(0, 0, 0, .05) !important;
   overflow: hidden !important;
   padding-bottom: 8px;
 }
@@ -658,8 +659,8 @@ body > .wrap, body > main, body > header { padding-top: 26px !important; }
 /* 2) 空状态：虚线框改为柔和平铺 */
 [class*="empty"], .empty, .placeholder, .none {
   border-style: solid !important;
-  border-color: #eef3f0 !important;
-  background: #fafcfb !important;
+  border-color: #f0f0f3 !important;
+  background: #fafafc !important;
   border-radius: 12px !important;
   color: var(--sk-text-3) !important;
 }
@@ -705,16 +706,16 @@ body > .wrap, body > main { padding-top: 28px !important; }
 /* ============ 第 4 轮修复（细节） ============ */
 /* 1) 卡片内嵌指标去掉双层描边 */
 .card .kpi, .card .ui-metric {
-  border-color: #f0f4f1 !important;
-  background: #fbfcfb !important;
+  border-color: #f0f0f3 !important;
+  background: #fafafc !important;
 }
 /* 2) 进度条统一绿色 */
 [class*="progress"] > i, [class*="progress"] > span, .bar > i, progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #2f8a6b, #27745b) !important;
+  background: #0071e3 !important;
 }
-progress { accent-color: #27745b; }
+progress { accent-color: #0071e3; }
 /* 3) 表头底色更轻 */
-thead tr, th { background: #fbfcfb !important; }
+thead tr, th { background: #fafafc !important; }
 /* 4) 卡片操作行右对齐、间距统一 */
 .card > div[style*="justify-content:space-between"] { align-items: center; }
 /* 5) 页面里所有裸按钮补上基础质感 */
@@ -728,9 +729,47 @@ button:not(.btn):not(.ui-btn) {
   cursor: pointer;
   transition: background var(--sk-fast) var(--sk-ease), border-color var(--sk-fast) var(--sk-ease);
 }
-button:not(.btn):not(.ui-btn):hover { background: #f7faf8; border-color: #c6d4cb; }
+button:not(.btn):not(.ui-btn):hover { background: #f9f9fb; border-color: #c7c7cc; }
 button:not(.btn):not(.ui-btn):active { transform: scale(.98); }
 /* 6) 主内容与右栏的间距节奏 */
 .wrap > * + *, main > * + * { margin-top: 16px; }
-.wrap > .card, main > .card { margin-top: 16px !important; }</style>
+.wrap > .card, main > .card { margin-top: 16px !important; }
+
+/* ============ 第 5 轮：苹果风格收尾（中性灰白 + 单一蓝色强调） ============ */
+:root, html, body { --ui-success: #1d7a34 !important; --ui-info: #0071e3 !important; }
+html { background: #f5f5f7; }
+body { font-size: 14px !important; line-height: 1.55 !important; }
+
+/* 字阶：标题更大更干脆，正文提到 14px */
+h1, .h1, header h1, .head h1 { font-size: 30px !important; font-weight: 700 !important; letter-spacing: -0.026em !important; line-height: 1.12 !important; }
+h2, .h2, .section-title { font-size: 19px !important; font-weight: 650 !important; letter-spacing: -0.016em !important; }
+p, .p, li, td { font-size: 14px !important; }
+small, .small, .meta, .hint { font-size: 12px !important; }
+
+/* 卡片：去描边，靠柔和投影浮起 */
+.card, .wrap .card, .apple-shell .card, .ui-card {
+  border: 0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .05) !important;
+}
+.card:hover { box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 14px 36px rgba(0, 0, 0, .07) !important; }
+
+/* 按钮：胶囊形；主按钮实心蓝，次按钮浅灰，幽灵按钮蓝字 */
+.btn, .ui-btn { height: 36px; padding: 0 18px; border-radius: 980px !important; font-weight: 500 !important; }
+.btn.small { border-radius: 980px !important; }
+.btn.secondary { background: #f2f2f5 !important; border-color: transparent !important; color: #1d1d1f !important; }
+.btn.secondary:hover { background: #e8e8ed !important; border-color: transparent !important; }
+.btn.ghost, .btn.link { color: #0071e3 !important; }
+
+/* 输入框：浅灰填充，聚焦时变白并出现蓝色光圈 */
+input, select, textarea { background: #f2f2f5 !important; border: 1px solid transparent !important; border-radius: 10px !important; }
+input:focus, select:focus, textarea:focus { background: #ffffff !important; border-color: #0071e3 !important; box-shadow: 0 0 0 4px rgba(0, 113, 227, .15) !important; }
+
+/* 表格：去掉表头底色，只留一条细分隔线 */
+thead tr, th { background: transparent !important; color: #6e6e73 !important; font-size: 12px !important; font-weight: 600 !important; }
+th, td { border-color: #f0f0f3 !important; }
+
+/* 状态胶囊：绿色用苹果绿，不再和主色混在一起 */
+.pill.ok { background: #e4f6ea !important; color: #1d7a34 !important; }
+</style>
 </body></html>
