@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import { Multi3Context } from './bootstrap';
 import { BudgetService } from './budget';
@@ -605,6 +607,46 @@ export class Multi3Api {
     const method = req.method.toUpperCase();
 
     const pathname = req.pathname.replace(/\/+$/, '') || '/';
+    const liveCode = /^\/api\/v3\/projects\/([^/]+)\/live-code$/.exec(pathname);
+    if (method === 'GET' && liveCode) {
+      const projectId = decodeURIComponent(liveCode[1]);
+      const project = this.ctx.db.prepare('SELECT id, name, root_path AS rootPath FROM projects WHERE id = ?').get(projectId) as any;
+      if (!project) return { status: 404, body: { error: 'PROJECT_NOT_FOUND' } };
+      const running = this.ctx.db.prepare(`
+        SELECT t.task_key AS taskKey, t.title, t.owner_agent_id AS agentId
+          FROM plan_tasks t
+          JOIN plan_versions v ON v.id = t.plan_version_id
+          JOIN plans p ON p.id = v.plan_id
+         WHERE p.project_id = ? AND t.status = 'RUNNING'
+         LIMIT 1`).get(projectId) as any;
+      let file: any = null;
+      try {
+        const root = String(project.rootPath || '');
+        const walk = (dir: string, prefix: string, depth: number): any => {
+          if (depth > 2) return null;
+          let best: any = null;
+          for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            if (/^(node_modules|\.git|dist)$/.test(entry.name)) continue;
+            const rel = prefix ? prefix + '/' + entry.name : entry.name;
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+              const inner = walk(full, rel, depth + 1);
+              if (inner && (!best || inner.mtime > best.mtime)) best = inner;
+            } else if (/\.(html|css|js|json|md|ts|txt)$/i.test(entry.name)) {
+              const st = fs.statSync(full);
+              if (!best || st.mtimeMs > best.mtime) best = { path: rel, full, mtime: st.mtimeMs, size: st.size };
+            }
+          }
+          return best;
+        };
+        const newest = walk(root, '', 0);
+        if (newest) {
+          const content = fs.readFileSync(newest.full, 'utf8').split(/\r?\n/).slice(0, 120).join('\n');
+          file = { path: newest.path, size: newest.size, content };
+        }
+      } catch { file = null; }
+      return { status: 200, body: { running: running || null, file } };
+    }
     const retryFailed = /^\/api\/v3\/projects\/([^/]+)\/retry-failed$/.exec(pathname);
     if (method === 'POST' && retryFailed) {
       if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };

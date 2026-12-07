@@ -1554,6 +1554,35 @@ $('#input').focus();
     };
     box.appendChild(btn);
   }
+  function paintCodeScreen(item) {
+    if (!item || !item.v3ProjectId) return;
+    fetch('/api/v3/projects/' + encodeURIComponent(item.v3ProjectId) + '/live-code', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        var pre = document.querySelector('#csCode');
+        var title = document.querySelector('#csTask');
+        var meta = document.querySelector('#csMeta');
+        var clock = document.querySelector('#csClock');
+        if (!pre) return;
+        if (data.running) {
+          if (title) title.textContent = '正在生成：' + data.running.title;
+          if (meta) meta.textContent = (data.file ? data.file.path : '等待文件') + ' · LIVE';
+        } else if (data.file) {
+          if (title) title.textContent = data.file.path;
+          if (meta) meta.textContent = 'LAST BUILD · ' + (data.file.size || 0) + ' B';
+        } else {
+          return;
+        }
+        if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        window.__mdcV3Code = { title: (title ? title.textContent : ''), meta: (meta ? meta.textContent : ''), content: (data.file ? data.file.content : ''), running: !!data.running };
+        if (data.file && data.file.content) {
+          pre.textContent = data.file.content.split('\n').slice(0, 60).join('\n');
+          pre.scrollTop = pre.scrollHeight;
+        }
+      })
+      .catch(function () { /* ignore */ });
+  }
   var lastStatus = {};
   var feed = [];
   function pushFeed(t) {
@@ -1584,11 +1613,13 @@ $('#input').focus();
         cache = item && item.v3Snapshot ? item.v3Snapshot : null;
         render(cache, item);
         renderActions(cache, item);
+        paintCodeScreen(item);
       })
       .catch(function () { /* ignore */ });
   }
 
   setInterval(tick, 3000);
+  setInterval(function () { var s = window.__mdcV3Code; if (s && s.content) { var pre = document.querySelector('#csCode'); if (pre && pre.textContent.indexOf(s.content.slice(0, 40)) < 0) { pre.textContent = s.content.split('\n').slice(0, 60).join('\n'); } } }, 1500);
   setTimeout(tick, 1200);
   setTimeout(tick, 3000);
 })();
