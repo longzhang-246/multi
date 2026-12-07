@@ -6,8 +6,10 @@
 <link rel="stylesheet" href="/ui/apple.css">
 <link rel="stylesheet" href="/ui/polish.css">
 <style>
-  .pj-form .apple-label{margin-top:14px}
-  .pj-form .apple-label:first-of-type{margin-top:0}
+  .pj-dir{display:flex;gap:8px;align-items:center}
+  .pj-dir input{flex:1;min-width:0;cursor:pointer}
+  .pj-dir .apple-btn{flex:none;min-height:34px;padding:0 12px;white-space:nowrap}
+  .pj-form .apple-label{margin-top:14px}  .pj-form .apple-label:first-of-type{margin-top:0}
   .pj-form textarea{min-height:78px;resize:vertical}
   .pj-form .apple-btn{margin-top:18px}
   .pj-error{margin-top:12px;color:var(--apple-red);font-size:12.5px;font-weight:600;white-space:pre-wrap}
@@ -42,7 +44,10 @@
         <label class="apple-label" for="name">项目名称</label>
         <input id="name" placeholder="例如：官网改版" autocomplete="off">
         <label class="apple-label" for="root">项目目录</label>
-        <input id="root" placeholder="E:\projects\demo" autocomplete="off">
+        <div class="pj-dir">
+          <input id="root" placeholder="点击「选择…」挑选文件夹，也可直接输入路径" autocomplete="off">
+          <button class="apple-btn secondary" id="pickRoot" type="button">选择…</button>
+        </div>
         <label class="apple-label" for="desc">项目说明</label>
         <textarea id="desc" rows="3" placeholder="一句话说明这个项目要做什么"></textarea>
         <button id="create" class="apple-btn" type="button">创建项目</button>
@@ -127,6 +132,18 @@
     else if (target.dataset.resume) action(target.dataset.resume, 'resume');
     else if (target.dataset.close) action(target.dataset.close, 'close');
   });
+  async function pickRoot() {
+    if (typeof window.mdcDesktop?.chooseFolder !== 'function') {
+      $('error').textContent = '当前环境无法弹出选择器，请手动输入路径。';
+      return;
+    }
+    try {
+      const picked = await window.mdcDesktop.chooseFolder();
+      if (picked) { $('root').value = picked; $('error').textContent = ''; }
+    } catch (error) { $('error').textContent = error.message || '打开选择器失败'; }
+  }
+  $('pickRoot').addEventListener('click', pickRoot);
+  $('root').addEventListener('click', pickRoot);
   $('create').addEventListener('click', create);
   $('refresh').addEventListener('click', list);
   list();
