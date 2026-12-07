@@ -59,6 +59,7 @@ export class LocalRunner {
     private readonly db: any,
     private readonly audit: any,
     private readonly chat: LocalChat,
+    private readonly deps: { plans?: any } = {},
   ) {}
 
   private activePlanVersion(projectId: string): any {
@@ -249,6 +250,54 @@ export class LocalRunner {
     }
 
     this.db.prepare("UPDATE plan_tasks SET status = 'COMPLETED' WHERE id = ?").run(task.id);
+    // 审查完成后自动生成返工计划（新版本，需重新审批）
+    let rework: any = null;
+    const isReview = String(task.owner_agent_id) === 'agent-local-review' || requiredFiles.some((f) => /REVIEW\.md$/i.test(f));
+    if (isReview && this.deps?.plans) {
+      try {
+        const reviewPath = path.join(rootPath, 'REVIEW.md');
+        const reviewText = fs.existsSync(reviewPath) ? fs.readFileSync(reviewPath, 'utf8') : '';
+        const issues = reviewText
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => /^([-*+]|\d+[.)]|)\s*\S/.test(line) && line.length > 6 && !/^#/.test(line))
+          .slice(0, 5);
+        if (issues.length) {
+          const version = this.db.prepare('SELECT plan_id, snapshot_json FROM plan_versions WHERE id = ?').get(task.plan_version_id) as any;
+          if (version) {
+            const snapshot = JSON.parse(version.snapshot_json);
+            const fixKey = 'FIX' + (Array.isArray(snapshot.tasks) ? snapshot.tasks.length + 1 : 1);
+            snapshot.tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks : [];
+            snapshot.tasks.push({
+              taskKey: fixKey,
+              title: '按 REVIEW 修复：' + String(issues[0]).replace(/^[-*+\s\d.)]+/, '').slice(0, 40),
+              ownerAgentId: 'agent-local-dev',
+              dependsOn: [task.task_key],
+              acceptance: issues,
+              outputArtifacts: [],
+              estimatedEffort: 1,
+            });
+            if (!Array.isArray(snapshot.expectedArtifacts) || !snapshot.expectedArtifacts.length) {
+              snapshot.expectedArtifacts = [{ path: 'README.md', required: false, minSize: 1 }];
+            }
+            const proposed = this.deps.plans.propose(version.plan_id, snapshot);
+            // 继承已完成状态：返工版本只跑新增任务，不重复执行已完成任务
+            try {
+              const dones = this.db.prepare("SELECT task_key FROM plan_tasks WHERE plan_version_id = ? AND status = 'COMPLETED'").all(task.plan_version_id) as any[];
+              for (const row2 of dones) {
+                this.db.prepare("UPDATE plan_tasks SET status = 'COMPLETED' WHERE plan_version_id = ? AND task_key = ?").run(proposed.planVersionId, row2.task_key);
+              }
+              this.promote(proposed.planVersionId);
+            } catch { /* ignore */ }
+            rework = { planVersionId: proposed.planVersionId, taskKey: fixKey, issues };
+            this.audit.append({
+              projectId, correlationId: `rework-${Date.now()}`, actorType: 'SYSTEM',
+              action: 'REWORK_PROPOSED', targetType: 'PLAN_VERSION', targetId: proposed.planVersionId, result: 'OK',
+            });
+          }
+        }
+      } catch { /* 返工失败不影响主流程 */ }
+    }
     const promoted = this.promote(plan.id);
     this.audit.append({
       projectId, correlationId: `local-run-${Date.now()}`, actorType: 'SYSTEM',
@@ -268,6 +317,7 @@ export class LocalRunner {
       summary: parsed.summary,
       files: written,
       promoted,
+      rework,
       completed: done,
       total,
       agent: task.owner_agent_id,
