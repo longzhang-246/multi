@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi 额度面板</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(165deg,#15231b,#0d1712);color:#e8f4ed;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:12px;overflow:hidden}
+.drag{height:46px;display:flex;align-items:center;gap:9px;padding:0 12px 0 15px;-webkit-app-region:drag;border-bottom:1px solid #253d30;background:#111e17}
+.drag .dot{width:8px;height:8px;border-radius:50%;background:#65b98a;box-shadow:0 0 7px #65b98a}
+.drag b{font-size:13px;font-weight:750;letter-spacing:.02em;color:#dcefe3;flex:1}
+.drag .actions{display:flex;gap:6px;-webkit-app-region:no-drag}
+.drag button{border:1px solid #375243;background:#1a2b21;color:#bcd8c8;border-radius:7px;font-size:12px;padding:5px 9px;cursor:pointer;font-weight:600}
+.drag button:hover{background:#294536;color:#fff}
+.drag #close{border-color:#5b3a36;color:#e0a89e}
+.drag #close:hover{background:#3a2522;color:#fff}
+main{padding:10px;height:calc(100% - 46px);overflow:auto}
+.list{display:flex;flex-direction:column;gap:7px}
+.card{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #2b4336;border-radius:10px;background:linear-gradient(150deg,#1a2b21,#132019);min-height:58px}
+.card img{width:27px;height:27px;object-fit:contain;border-radius:7px;background:#fff;padding:2px;flex:none}
+.info{min-width:0;flex:1}
+.info b{display:block;font-size:11px;color:#9dbdae;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info strong{display:block;font-size:17px;line-height:1.3;color:#f8fffb;font-weight:800;word-break:break-word}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.state{font-size:10px;color:#7fae94;border:1px solid #345543;border-radius:99px;padding:2px 7px;white-space:nowrap;align-self:flex-end;margin-top:2px}
+.recharge{border:1px solid #4c745d;border-radius:6px;background:#274536;color:#d9f3e4;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.recharge:hover{background:#35634b;color:#fff}
+.card[data-tone="off"] .info strong{color:#b9a783}.card[data-tone="off"] .state{color:#b6a27f;border-color:#5b4933}
+.card[data-tone="warn"] .info strong{color:#e0bd82}
+.foot{font-size:10px;color:#6f8d7d;text-align:center;padding:10px 0 2px}
+.collapsed-tab{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:linear-gradient(180deg,#1b3024,#101c15);color:#dff3e6;cursor:pointer;-webkit-app-region:no-drag;user-select:none}
+.collapsed-tab b{writing-mode:vertical-rl;letter-spacing:.18em;font-size:11px;font-weight:800}
+.collapsed-tab span{font-size:7px;color:#8eb6a0;border:1px solid #3a5847;border-radius:99px;padding:1px 4px}
+body.collapsed .drag,body.collapsed main{display:none}
+body.collapsed .collapsed-tab{display:flex}
+.empty{padding:26px 10px;text-align:center;color:#8fa999;font-size:10px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#345342;border-radius:99px}
+</style>
+</head>
+<body>
+<header class="drag"><span class="dot"></span><b>额度面板</b><div class="actions"><button id="refresh" type="button">刷新</button><button id="close" type="button">关闭</button></div></header>
+<div class="collapsed-tab" id="collapsedTab" title="点击展开额度面板"><b>额度</b><span>展开</span></div>
+<main><div class="list" id="list"><div class="empty">正在读取额度…</div></div><div class="foot">数据来自各服务商 · 15 秒自动刷新</div></main>
+<script>
+(async function () {
+  const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const logo = (name) => {
+    const value = String(name || '').toLowerCase();
+    if (value.includes('deepseek')) return 'assets/providers/deepseek.svg';
+    if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
+    if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
+    if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.png';
+    if (value.includes('workbuddy')) return 'assets/providers/workbuddy.svg';
+    if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.png';
+    return 'assets/providers/generic.svg';
+  };
+  let token = '';
+  try { token = await window.mdcAuth.getToken(); } catch { /* no token */ }
+  let headers = token ? { 'x-mdc-token': token } : {};
+  async function authFetch(url) {
+    let response = await fetch(url, { headers, cache: 'no-store' });
+    if (response.status === 401 && window.mdcAuth?.refreshToken) {
+      try {
+        token = await window.mdcAuth.refreshToken();
+        headers = { 'x-mdc-token': token };
+        response = await fetch(url, { headers, cache: 'no-store' });
+      } catch { /* keep original */ }
+    }
+    return response;
+  }
+  function rechargeUrl(name) {
+    const value = String(name || '').toLowerCase();
+    if (value.includes('deepseek')) return 'https://platform.deepseek.com/top_up';
+    if (value.includes('openai')) return 'https://platform.openai.com/settings/organization/billing/overview';
+    if (value.includes('codex')) return 'https://chatgpt.com/#settings/Billing';
+    if (value.includes('qwen') || value.includes('千问')) return 'https://bailian.console.aliyun.com/';
+    if (value.includes('doubao') || value.includes('豆包')) return 'https://console.volcengine.com/ark';
+    if (value.includes('workbuddy')) return 'https://copilot.tencent.com/';
+    if (value.includes('kimi') || value.includes('moonshot')) return 'https://platform.moonshot.cn/console/pay';
+    if (value.includes('即梦') || value.includes('dreamina')) return 'https://jimeng.jianying.com/';
+    return '';
+  }
+  const rechargeButton = (name) => {
+    const url = rechargeUrl(name);
+    return url ? `<button class="recharge" data-recharge="${esc(url)}" type="button" title="打开充值/管理页面">充值</button>` : '';
+  };
+  const list = document.querySelector('#list');
+  const fitHeight = () => {
+    const foot = document.querySelector('.foot');
+    const needed = 46 + 10 + list.scrollHeight + (foot?.offsetHeight || 22) + 14;
+    window.mdcQuota?.fitHeight?.(needed);
+  };
+  let fitTimer = null;
+  const scheduleFit = () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitHeight, 80);
+  };
+  window.addEventListener('resize', scheduleFit);
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-recharge]');
+    if (!button) return;
+    event.preventDefault();
+    const url = button.dataset.recharge;
+    if (!/^https?:\/\//i.test(url)) return;
+    if (window.mdcDesktop?.openExternal) window.mdcDesktop.openExternal(url);
+    else window.open(url, '_blank', 'noopener');
+  });
+  let media = null;
+  async function loadMedia() {
+    try { media = (await (await authFetch('/api/media/status?_=' + Date.now())).json()).media || null; }
+    catch { media = null; }
+  }
+  async function render(force = false) {
+    try {
+      await loadMedia();
+      const result = await (await authFetch('/api/quotas?' + (force ? 'refresh=1&' : '') + '_=' + Date.now())).json();
+      const providers = result.quotas?.providers || [];
+      const mediaCard = media?.ok
+        ? `<div class="card" data-tone="" title="本机即梦画布 CLI 积分余额"><img src="assets/providers/dreamina.svg" alt=""><div class="info"><b>即梦画布</b><strong>${esc(media.credits || '0')} 积分</strong></div><div class="side"><span class="state">在线</span>${rechargeButton('即梦')}</div></div>`
+        : (media ? `<div class="card" data-tone="warn" title="${esc(media.error || '即梦 CLI 未登录')}"><img src="assets/providers/dreamina.svg" alt=""><div class="info"><b>即梦画布</b><strong>${esc(media.error || '未登录')}</strong></div><div class="side"><span class="state">未登录</span>${rechargeButton('即梦')}</div></div>` : '');
+      if (!providers.length && !mediaCard) { list.innerHTML = '<div class="empty">暂无服务商</div>'; return; }
+      list.innerHTML = mediaCard + providers.map((provider) => {
+        const tone = provider.ok ? '' : (provider.manualRequired ? 'warn' : 'off');
+        return `<div class="card" data-tone="${tone}" title="${esc(provider.manualRequired ? '该服务商没有可用余额接口，请手动配置' : provider.label)}"><img src="${esc(logo(provider.name))}" alt=""><div class="info"><b>${esc(provider.name)}</b><strong>${esc(provider.label)}</strong></div><div class="side"><span class="state">${provider.ok ? '在线' : (provider.manualRequired ? '手动' : '不可用')}</span>${rechargeButton(provider.name)}</div></div>`;
+      }).join('');
+      const foot = document.querySelector('.foot');
+      if (foot) foot.textContent = `更新于 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · 15 秒自动刷新`;
+      requestAnimationFrame(() => {
+        fitHeight();
+        setTimeout(fitHeight, 250);
+        setTimeout(fitHeight, 900);
+      });
+    } catch {
+      list.innerHTML = '<div class="empty">额度读取失败，请检查 Supervisor 是否运行</div>';
+    }
+  }
+  document.querySelector('#refresh')?.addEventListener('click', () => render(true));
+  document.querySelector('#collapsedTab')?.addEventListener('click', () => { document.body.classList.remove('collapsed'); window.mdcDesktop?.expandQuota?.(); });
+  document.querySelector('#close')?.addEventListener('click', () => window.close());
+  if ('ResizeObserver' in window) new ResizeObserver(scheduleFit).observe(list);
+  render();
+  setInterval(() => render(true), 15_000);
+})();
+</script>
+</body>
+</html>

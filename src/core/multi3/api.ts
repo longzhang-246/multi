@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Multi3Context } from './bootstrap';
 import { BudgetService } from './budget';
 import { PluginRegistry } from './plugins';
@@ -467,6 +468,102 @@ export class Multi3Api {
         if (!row) return { status: 404, body: { error: 'PLAN_NOT_FOUND' } };
         return { status: 200, body: { ...row, snapshot: JSON.parse(row.snapshot_json) } };
       }
+      /* ---------------- 本地简化模式 ----------------
+         单机自用场景：跳过「成员考试」与「BOSS 签名审批」，
+         但仍在审计日志里明确记 LOCAL_* 标记，保证可追溯。 */
+
+      const planCreate = /^\/api\/v3\/projects\/([^/]+)\/plans$/.exec(pathname);
+      if (method === 'POST' && planCreate) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const projectId = decodeURIComponent(planCreate[1]);
+        const goal = String(req.body?.goal || '').trim();
+        const rawTasks = Array.isArray(req.body?.tasks) ? req.body.tasks : [];
+        if (!goal) return { status: 400, body: { error: 'GOAL_REQUIRED' } };
+        if (!rawTasks.length) return { status: 400, body: { error: 'TASKS_REQUIRED' } };
+
+        // 1) 需求：没有就新建并冻结
+        let requirementVersionId = String(req.body?.requirementVersionId || '');
+        if (!requirementVersionId) {
+          const reqId = crypto.randomUUID();
+          this.ctx.plans.createRequirement(projectId, reqId, goal);
+          requirementVersionId = crypto.randomUUID();
+          this.ctx.plans.freezeRequirement(reqId, requirementVersionId, { goal, text: goal });
+        }
+
+        // 2) 成员：没有就以本地模式补三个并直接置为 PASSED
+        let members = this.ctx.projects.team(projectId);
+        if (!members.length) {
+          const defaults = [
+            { id: 'agent-local-planner', name: '规划', role: 'planner' },
+            { id: 'agent-local-dev', name: '开发', role: 'developer' },
+            { id: 'agent-local-review', name: '审查', role: 'reviewer' },
+          ];
+          for (const agent of defaults) {
+            this.ctx.db.prepare("INSERT OR IGNORE INTO agents (id,name,role,exam_status,permissions_json) VALUES (?,?,?,'PASSED','[]')")
+              .run(agent.id, agent.name, agent.role);
+            this.ctx.db.prepare('INSERT OR IGNORE INTO project_agents (project_id,agent_id) VALUES (?,?)')
+              .run(projectId, agent.id);
+          }
+          this.ctx.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'LOCAL_AGENTS_CREATED', targetType: 'PROJECT', targetId: projectId, result: 'OK' });
+          members = this.ctx.projects.team(projectId);
+        }
+
+        // 3) 计划
+        const fallbackOwner = members[0]?.id || 'agent-local-dev';
+        const agentIds = new Set(members.map((a: any) => a.id));
+        const tasks = rawTasks.map((t: any, i: number) => ({
+          taskKey: String(t?.key || `T${i + 1}`),
+          title: String(t?.title || '').trim() || `任务 ${i + 1}`,
+          ownerAgentId: agentIds.has(String(t?.ownerAgentId || '')) ? String(t.ownerAgentId) : fallbackOwner,
+          dependsOn: Array.isArray(t?.dependsOn) ? t.dependsOn.map(String) : [],
+          acceptance: Array.isArray(t?.acceptance) && t.acceptance.length ? t.acceptance.map(String) : ['完成并通过自检'],
+          outputArtifacts: Array.isArray(t?.outputArtifacts) ? t.outputArtifacts.map(String) : [],
+          estimatedEffort: Number(t?.estimatedEffort) || 1,
+        }));
+        const expectedArtifacts = Array.isArray(req.body?.expectedArtifacts) && req.body.expectedArtifacts.length
+          ? req.body.expectedArtifacts
+          : [{ path: 'README.md', required: false, minSize: 1 }];
+
+        const planId = crypto.randomUUID();
+        const proposed = this.ctx.plans.propose(planId, { projectId, requirementVersionId, goal, tasks, expectedArtifacts });
+        return { status: 201, body: { ok: true, ...proposed } };
+      }
+
+      const approveLocal = /^\/api\/v3\/plans\/([^/]+)\/approve-local$/.exec(pathname);
+      if (method === 'POST' && approveLocal) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const planVersionId = decodeURIComponent(approveLocal[1]);
+        const row = this.ctx.db.prepare('SELECT * FROM plan_versions WHERE id=?').get(planVersionId) as any;
+        if (!row) return { status: 404, body: { error: 'PLAN_NOT_FOUND' } };
+        if (row.status !== 'PROPOSED') return { status: 409, body: { error: 'PLAN_NOT_PROPOSED' } };
+        // 本地模式：补齐 BOSS 身份/会话/审批的占位记录，满足外键与触发器约束
+        const localNow = Date.now();
+        this.ctx.db.prepare("INSERT OR IGNORE INTO boss_identities (boss_id,public_key_pem,status,created_at) VALUES ('local-boss','local-mode-no-key','ACTIVE',?)").run(localNow);
+        this.ctx.db.prepare("INSERT OR IGNORE INTO boss_sessions (session_id,boss_id,expires_at) VALUES ('local-session','local-boss',?)").run(localNow + 1000 * 60 * 60 * 24 * 3650);
+        const approvalId = 'local-approval:' + planVersionId;
+        this.ctx.db.prepare("INSERT OR IGNORE INTO boss_approvals (approval_id,boss_id,session_id,target_type,target_id,target_hash,purpose,decision,nonce,issued_at,expires_at,signature) VALUES (?, 'local-boss','local-session','PLAN',?,?,'PLAN_APPROVAL','APPROVED',?,?,?,'local-mode')").run(approvalId, planVersionId, row.content_hash, 'local-nonce:' + planVersionId, localNow, localNow + 1000 * 60 * 60 * 24 * 3650);
+        this.ctx.db.prepare("INSERT OR REPLACE INTO plan_approvals (id,plan_version_id,approval_id,expected_hash,created_at) VALUES (?,?,?,?,?)").run(approvalId, planVersionId, approvalId, row.content_hash, localNow);
+        transitionRow(this.ctx.db, 'Plan', 'plan_versions', planVersionId, 'PROPOSED', 'APPROVED');
+        const projectId = (this.ctx.db.prepare('SELECT project_id FROM plans WHERE id=?').get(row.plan_id) as any)?.project_id;
+        this.ctx.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PLAN_APPROVED_LOCAL', targetType: 'PLAN_VERSION', targetId: planVersionId, afterHash: row.content_hash, result: 'OK' });
+        return { status: 200, body: { ok: true, planVersionId, status: 'APPROVED', mode: 'LOCAL' } };
+      }
+
+      const activateLocal = /^\/api\/v3\/plans\/([^/]+)\/activate-local$/.exec(pathname);
+      if (method === 'POST' && activateLocal) {
+        if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+        const planVersionId = decodeURIComponent(activateLocal[1]);
+        const row = this.ctx.db.prepare('SELECT * FROM plan_versions WHERE id=?').get(planVersionId) as any;
+        if (!row) return { status: 404, body: { error: 'PLAN_NOT_FOUND' } };
+        if (row.status !== 'APPROVED') return { status: 409, body: { error: 'PLAN_NOT_APPROVED' } };
+        transitionRow(this.ctx.db, 'Plan', 'plan_versions', planVersionId, 'APPROVED', 'ACTIVE');
+        const projectId = (this.ctx.db.prepare('SELECT project_id FROM plans WHERE id=?').get(row.plan_id) as any)?.project_id;
+        this.ctx.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PLAN_ACTIVATED_LOCAL', targetType: 'PLAN_VERSION', targetId: planVersionId, afterHash: row.content_hash, result: 'OK' });
+        // 无依赖的任务直接置为可开始
+        this.ctx.db.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id=? AND id NOT IN (SELECT task_id FROM task_dependencies)").run(planVersionId);
+        return { status: 200, body: { ok: true, planVersionId, status: 'ACTIVE', mode: 'LOCAL' } };
+      }
+
       const approve = /^\/api\/v3\/plans\/([^/]+)\/approve$/.exec(pathname);
       if (method === 'POST' && approve) {
         if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };

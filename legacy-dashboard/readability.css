@@ -1,0 +1,45 @@
+html[lang="zh-CN"] { --ui-font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; }
+html[lang="en"] { --ui-font: "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+body.u6-shell { --font: var(--ui-font); font: 14px/1.5 var(--ui-font); }
+.u6-shell :is(button, input, select, textarea) { font-family: var(--ui-font); font-size: 14px; }
+.u6-shell :is(.side-note p, .side-foot, .head .eyebrow, .brand span, .model-state) { font-size: max(12px, 1em); }
+.u6-shell .head .actions { flex-wrap: wrap; }
+body.u6-shell[data-management] .main { background: none; }
+body.u6-shell[data-management] .head .actions > #languageToggle,
+body.u6-shell[data-workspace-view] .head .actions > #languageToggle { display: inline-flex; }
+body.u6-shell :is(#themeToggle,#languageToggle) {
+  background: #1b2a48; color: #edf4ff; border: 1px solid #536b92; min-height: 34px;
+}
+body.u6-shell[data-theme="light"]:is([data-management],[data-workspace-view]) :is(#themeToggle,#languageToggle) {
+  background: #f1f5ff; color: #1e2d4a; border-color: #9baed0;
+}
+.u6-shell .management-heading h2 { color: var(--management-ink); letter-spacing: -.025em; }
+.u6-shell .management-heading p { font-size: 15px; }
+.u6-shell #devopsWorkspace { --text: #e9f2ff; --muted: #b9cae4; --dim: #a7bbd7; color: var(--text); background: #111b2d; }
+.u6-shell #devopsWorkspace :is(h2,h3,h4,.panel-head h2,.ide-item b) { color: #f1f6ff; }
+.u6-shell #devopsWorkspace :is(.panel-head p,.stage-head,.ide-item,.telem span,.empty,.devops-toolbar label) {
+  color: #bccce5; font-family: var(--ui-font); font-size: 14px;
+}
+.u6-shell #devopsWorkspace :is(pre,code,.ide-terminal) { font: 14px/1.55 var(--mono); }
+.u6-shell #devopsWorkspace .devops-grid { grid-template-columns: minmax(150px,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(160px,.85fr); }
+.u6-shell #devopsWorkspace .devops-toolbar { flex-wrap: wrap; }
+.u6-shell :is(#costPolicy,#modelRoutesPanel,#costHistoryPanel,#monthlyBudgetPanel,#usagePanel,#evidence) {
+  --text: #edf4ff; --dim: #abc0dc; --muted: #bacce4; color: var(--text); background: #111c30;
+  border-color: #344867;
+}
+.u6-shell :is(#costPolicy,#modelRoutesPanel,#costHistoryPanel,#monthlyBudgetPanel,#usagePanel,#evidence)
+  :is(h2,h3,p,.mono,.empty,.tag,.takeover-row,.provider-card) { color: var(--text); font-size: 14px; }
+.u6-shell :is(#costPolicy,#modelRoutesPanel,#costHistoryPanel,#monthlyBudgetPanel,#usagePanel,#evidence) h2 { font-size: 17px; }
+.u6-shell .u6-agent-fields dt { overflow: hidden; text-overflow: ellipsis; }
+html[lang="en"] .u6-agent-fields div { grid-template-columns: minmax(95px,auto) minmax(0,1fr); }
+html[lang="en"] .u6-flow-node span { overflow-wrap: anywhere; }
+.model-card .model-state { max-width: 100%; }
+.model-card[data-connection="connected"] .model-state { color: #7ae6c6; }
+.st-pill[data-connection="connected"] { color: var(--text); }
+.model-card[data-connection="auth_failed"] .model-state { color: #ffc2cb; }
+.st-pill[data-connection="auth_failed"], .st-pill[data-connection="connection_failed"] { border-color: #c8758c; color: var(--text); }
+.st-pill[data-connection] { font: 600 14px/1.3 var(--ui-font); }
+
+.u6-shell .brand-mark { flex-shrink: 0; }
+.u6-shell .brand span { font-size: 11px; line-height: 1.35; }
+.u6-shell #modelMatrix .model-state, .u6-shell .command-task-grid .task-lane-head { font-family: var(--ui-font); }

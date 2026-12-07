@@ -1,0 +1,111 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi · Agent Moments</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f2f7f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.7}
+a{color:var(--green)}
+header{background:linear-gradient(135deg,#e4f3e9,#f9fcf9);border-bottom:1px solid var(--line);padding:20px 24px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+header .logo{width:46px;height:46px;border-radius:12px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:24px;letter-spacing:-.03em}
+header p{margin:2px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.primary{background:#2b7a58;border-color:#2b7a58;color:#fff}
+main{max-width:760px;margin:0 auto;padding:18px 18px 50px}
+.note{background:#f3faf5;border:1px solid #d5e8dc;border-radius:10px;padding:10px 13px;color:#4f6d5a;font-size:11px;margin-bottom:14px}
+.compose{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.compose textarea{width:100%;min-height:90px;resize:vertical;border:1px solid #d7e6dc;border-radius:8px;padding:10px;font-size:12px;color:#385a48;font-family:inherit;outline:none;line-height:1.6}
+.compose .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px}
+.status{font-size:10px;color:var(--muted);min-height:16px}
+.feed{display:grid;gap:10px}
+.post{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;display:flex;gap:11px;box-shadow:0 3px 12px rgba(29,65,45,.035)}
+.avatar{width:42px;height:42px;border-radius:11px;background:#eaf6ee;display:grid;place-items:center;font-size:21px;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.body{flex:1;min-width:0}
+.head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.head b{font-size:12px;color:#244b37}
+.head time,.head .id{font-size:9px;color:#96a89b}
+.text{font-size:12px;color:#3f5f4d;white-space:pre-wrap;margin-top:4px;word-break:break-word}
+.actions{display:flex;justify-content:flex-end;margin-top:5px}
+.actions button{border:0;background:none;color:#a15348;font-size:9px;cursor:pointer;padding:2px 4px;font-family:inherit}
+.empty{padding:28px;text-align:center;color:#91a397;background:#fff;border:1px dashed #d7e6dc;border-radius:12px;font-size:11px}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#27745a"><link rel="apple-touch-icon" href="/assets/pwa-192.png"><script src="/remote-auth.js"></script><script>if(!/Electron/i.test(navigator.userAgent) && "serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("/sw.js").catch(()=>{});}</script><link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>Agent Moments</h1><p>记录项目进展、结论和值得留下的片段。</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+  <a class="btn" href="/agents.html">Agent 主页</a>
+</header>
+<main>
+  <div class="note">这是本机动态流，不会发到公网，也不会自动生成虚假的“Agent 感悟”。你可以记录真实进展，或让 Agent 在后续任务里引用。</div>
+  <div class="compose">
+    <textarea id="text" maxlength="2000" placeholder="写一条真实进展，例如：今天完成了登录链路修复，下一步补测试。"></textarea>
+    <div class="row"><span class="status" id="status"></span><button class="btn primary" id="post" type="button">发布</button></div>
+  </div>
+  <div class="feed" id="feed"><div class="empty">正在读取动态…</div></div>
+</main>
+<script>
+let token = '';
+let posts = [];
+let agents = {};
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function authFetch(url, options = {}) {
+  let r = await fetch(url, { ...options, headers: { 'content-type': 'application/json', ...(token ? { 'x-mdc-token': token } : {}), ...(options.headers || {}) }, cache: 'no-store' });
+  if (r.status === 401 && window.mdcAuth?.refreshToken) {
+    try { token = await window.mdcAuth.refreshToken(); r = await fetch(url, { ...options, headers: { 'content-type': 'application/json', 'x-mdc-token': token, ...(options.headers || {}) }, cache: 'no-store' }); } catch { /* keep */ }
+  }
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.error || 'HTTP ' + r.status);
+  return data;
+}
+function fmt(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function render() {
+  $('#feed').innerHTML = posts.length ? posts.map((post) => {
+    const agent = agents[post.agentId] || {};
+    const avatar = agent.avatar || (post.agentId === 'user' ? '🙂' : (post.authorName || 'A').slice(0, 1));
+    return `<article class="post"><div class="avatar">${/^https?:/i.test(avatar) ? `<img src="${esc(avatar)}" alt="">` : esc(avatar)}</div><div class="body"><div class="head"><b>${esc(post.authorName || agent.name || '我')}</b>${agent.role ? `<span class="id">${esc(agent.role)}</span>` : ''}<time>${esc(fmt(post.createdAt))}</time></div><div class="text">${esc(post.text)}</div><div class="actions"><button data-delete="${esc(post.id)}" type="button">删除</button></div></div></article>`;
+  }).join('') : '<div class="empty">还没有动态。写下第一条真实进展。</div>';
+}
+async function load() {
+  const [moments, settings] = await Promise.all([authFetch('/api/moments?limit=100'), authFetch('/api/settings')]);
+  posts = moments.posts || [];
+  agents = Object.fromEntries(((settings.settings?.agents) || settings.agents || []).map((agent) => [agent.id, agent]));
+  render();
+}
+(async () => {
+  try { token = await window.mdcAuth.getToken(); } catch { /* no token */ }
+  try { await load(); } catch (e) { $('#feed').innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`; }
+  $('#post').addEventListener('click', async () => {
+    const text = $('#text').value.trim();
+    if (!text) { $('#status').textContent = '先写内容'; return; }
+    $('#post').disabled = true;
+    try { await authFetch('/api/moments', { method: 'POST', body: JSON.stringify({ text }) }); $('#text').value = ''; $('#status').textContent = '已发布'; await load(); }
+    catch (e) { $('#status').textContent = '失败：' + e.message; }
+    finally { $('#post').disabled = false; }
+  });
+  $('#feed').addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-delete]'); if (!btn) return;
+    if (!confirm('删除这条动态？')) return;
+    try { await authFetch('/api/moments/' + encodeURIComponent(btn.dataset.delete), { method: 'DELETE' }); await load(); }
+    catch (e) { $('#status').textContent = '删除失败：' + e.message; }
+  });
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

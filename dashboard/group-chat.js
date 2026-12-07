@@ -614,7 +614,7 @@
     }
     const queueEntry = document.querySelector('#leadershipQueueEntry');
     if (queueEntry) queueEntry.style.display = B.groups.some((group) => group.suggestion || group.leadership) ? 'block' : 'none';
-    B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected') || (settings.providers || []).some((provider) => provider.enabled !== false && provider.hasKey === true);
+    B.apiConnected = Object.values(settings.providerConnections || {}).some((state) => state?.state === 'connected');
     const savedActive = localStorage.getItem('mdcActiveGroup');
     if (!B.groups.some((g) => g.id === B.activeId)) {
       B.activeId = savedActive && B.groups.some((g) => g.id === savedActive)
@@ -644,13 +644,13 @@
     const apiText = document.querySelector('#apiEntryText');
     if (apiText) {
       const connections = Object.entries(settings?.providerConnections || {}).filter(([, v]) => v?.state === 'connected').map(([k]) => k);
-      const connectedCount = (settings?.providers || []).filter((provider) => provider.enabled !== false && (provider.hasKey === true || settings?.providerConnections?.[provider.kind]?.state === 'connected')).length;
+      const connectedCount = (settings?.providers || []).filter((provider) => provider.enabled !== false && settings?.providerConnections?.[provider.kind]?.state === 'connected').length;
       apiText.textContent = B.apiConnected ? `${connectedCount} 个 Provider 已连接` : '未连接 · 发送任务前会拦截';
     }
     const apiDot = document.querySelector('#apiDot'); if (apiDot) apiDot.classList.toggle('off', !B.apiConnected);
   }
   function setApiLive() {
-    B.apiConnected = Object.values(settings?.providerConnections || {}).some((state) => state?.state === 'connected') || (settings?.providers || []).some((provider) => provider.enabled !== false && provider.hasKey === true);
+    B.apiConnected = Object.values(settings?.providerConnections || {}).some((state) => state?.state === 'connected');
     applyRealLabels();
   }
   async function openRealApi() {
@@ -1656,7 +1656,12 @@
         const gptChoice = configured.find((model) => isGptModelValue(`${model.providerId}|${model.modelId}`));
         if (gptChoice) gptModel = `${gptChoice.providerId}|${gptChoice.modelId}`;
       }
-      if (!gptModel) throw new Error('至少需要一个 GPT/OpenAI 模型作为大脑');
+      if (!gptModel) {
+		// 本地环境可能没有 GPT/OpenAI：退回使用第一个已选模型作为大脑
+		if (selected.length) gptModel = selected[0];
+		else if (configured.length) gptModel = configured[0].providerId + '|' + configured[0].modelId;
+	}
+	if (!gptModel) throw new Error('至少选择一个模型作为大脑');
       let brainModel = gptModel;
       let brainAgent;
       try {

@@ -1,194 +1,201 @@
-/* Multi 3.0 — 统一皮肤层（polish）
-   在 apple.css 之后加载，用于收敛各页面遗留的 wrap/card/btn/field 写法和细节表现。
-   只作用于 body.apple-page，不影响未接入新视觉的孤立页面。 */
+/* Multi 3.0 — 无卡片排版 v9
+   整页连续画布：区块之间只用留白与小标题分隔，不再有卡片盒子。 */
 
-/* ---------- 全局细节 ---------- */
+:root {
+  --n-bg: #fcfcfd;
+  --n-rail: #f7f7f9;
+  --n-ink: #0e0e11;
+  --n-ink-2: #5a5a66;
+  --n-ink-3: #9a9aa6;
+  --n-line: #ebebf0;
+  --n-accent: #4f46e5;
+  --n-accent-soft: rgba(79, 70, 229, .07);
+  --n-green: #0f9d58;
+  --n-red: #d93025;
+  --n-rail-w: 236px;
+}
+
+/* ===== 侧边栏 ===== */
+#mdcRail {
+  position: fixed !important; left:0!important; top:0!important; right:auto!important; bottom:0!important;
+  width: var(--n-rail-w)!important; height:100vh!important;
+  flex-direction: column!important; align-items: stretch!important; justify-content: flex-start!important;
+  padding: 16px 12px 12px!important; gap: 1px!important;
+  overflow-y: auto!important; overflow-x: hidden!important;
+  background: var(--n-rail)!important;
+  border-right: 1px solid var(--n-line)!important; border-bottom: 0!important; box-shadow: none!important;
+  scrollbar-width: none; z-index: 20;
+}
+#mdcRail::-webkit-scrollbar { display: none; }
+#mdcRail .mdc-rail-brand { display:flex!important; flex-direction:row!important; align-items:center!important; gap:9px!important; padding:4px 8px 18px!important; }
+#mdcRail .mdc-rail-brand img { display:none!important; }
+#mdcRail .mdc-rail-brand::before { content:'M'; width:24px; height:24px; flex:none; border-radius:7px; background:var(--n-ink); color:#fff; display:grid; place-items:center; font-size:12px; font-weight:700; }
+#mdcRail .mdc-rail-brand b { display:block!important; font-size:13px!important; font-weight:640; color:var(--n-ink); letter-spacing:-.01em; }
+#mdcRail .mdc-rail-brand small { display:block!important; font-size:8px!important; letter-spacing:.16em; color:var(--n-ink-3); }
+#mdcRail .mdc-rail-link { display:flex!important; flex-direction:row!important; align-items:center!important; justify-content:flex-start!important; gap:9px!important; width:100%; min-height:32px!important; padding:0 9px!important; border-radius:7px!important; font-size:12.8px!important; font-weight:480!important; color:#4a4a55!important; transition: color .13s ease, background .13s ease; }
+#mdcRail .mdc-rail-link svg { width:15px!important; height:15px!important; stroke-width:1.8!important; opacity:.5; flex:none; }
+#mdcRail .mdc-rail-link:hover { background: rgba(14,14,17,.045)!important; }
+#mdcRail .mdc-rail-link.active { color: var(--n-ink)!important; font-weight:620!important; background: transparent!important; }
+#mdcRail .mdc-rail-link.active svg { opacity:1; }
+#mdcRail .mdc-rail-link.active:before { display:none!important; }
+#mdcRail .mdc-rail-group { display:block!important; padding:18px 9px 6px; color:var(--n-ink-3); font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
+#mdcRail .mdc-rail-spacer { flex:1 1 auto; min-height:10px; }
+#mdcRail .mdc-rail-action, #mdcRail .mdc-rail-more { display:none!important; }
+
+/* ===== 画布 ===== */
 body.apple-page {
-  text-rendering: optimizeLegibility;
-  scrollbar-color: rgba(120, 120, 128, .35) transparent;
+  background: var(--n-bg);
+  color: var(--n-ink);
+  font: 400 13.5px/1.62 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; letter-spacing: -.004em;
+  --ink: var(--n-ink); --muted: var(--n-ink-2); --line: var(--n-line);
+  --accent: var(--n-accent); --green: var(--n-green); --bg: transparent;
 }
-body.apple-page ::selection { background: rgba(0, 113, 227, .18); }
+body.apple-page .apple-shell, body.apple-page .wrap, body.apple-page .ui-page,
+body.mdc-has-rail .apple-shell, body.mdc-has-rail .wrap, body.mdc-has-rail .ui-page {
+  max-width: 940px!important;
+  margin-left: var(--n-rail-w)!important; margin-right: auto!important;
+  padding: 56px 48px 120px!important;
+  background: transparent!important;
+}
 
-body.apple-page ::-webkit-scrollbar { width: 10px; height: 10px; }
-body.apple-page ::-webkit-scrollbar-track { background: transparent; }
-body.apple-page ::-webkit-scrollbar-thumb {
-  background: rgba(120, 120, 128, .3);
-  border: 3px solid transparent;
-  border-radius: 99px;
-  background-clip: content-box;
+/* ===== 页头：真正的主视觉 ===== */
+body.apple-page .apple-head, body.apple-page .head, body.apple-page .ui-page-head {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:24px;
+  margin-bottom: 44px; padding-bottom: 0; border-bottom: 0;
 }
-body.apple-page ::-webkit-scrollbar-thumb:hover { background: rgba(120, 120, 128, .45); background-clip: content-box; }
+body.apple-page .apple-eyebrow { display:block; margin-bottom:12px; color:var(--n-ink-3); font-size:10.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
+body.apple-page .apple-title, body.apple-page .head h1, body.apple-page .ui-page-head h1 {
+  margin:0; font-size:38px; line-height:1.05; letter-spacing:-.035em; font-weight:660; color:var(--n-ink);
+}
+body.apple-page .apple-sub, body.apple-page .head p, body.apple-page .ui-page-head p {
+  max-width:520px; margin:14px 0 0; color:var(--n-ink-2); font-size:14px; line-height:1.6;
+}
 
-/* 键盘焦点可见，鼠标点击不出现描边 */
-body.apple-page :focus-visible {
-  outline: 2px solid var(--apple-blue);
-  outline-offset: 2px;
+/* ===== 卡片 → 普通区块：无背景、无边框、无圆角 ===== */
+body.apple-page .apple-card, body.apple-page .card, body.apple-page .ui-card {
+  background: transparent!important;
+  border: 0!important;
+  border-radius: 0!important;
+  box-shadow: none!important;
+  padding: 0!important;
+  margin: 0 0 52px!important;
 }
-body.apple-page button:focus:not(:focus-visible) { outline: none; }
+body.apple-page .apple-card:hover, body.apple-page .card:hover, body.apple-page .ui-card:hover {
+  border: 0!important; box-shadow: none!important; transform: none!important;
+}
+body.apple-page .apple-grid { display:block!important; }
 
-/* 数字统一等宽，避免跳动 */
-body.apple-page .apple-stat,
-body.apple-page .stat,
-body.apple-page [id$="Count"],
-body.apple-page td { font-variant-numeric: tabular-nums; }
+/* 区块标题：小写标签感 */
+body.apple-page .apple-card h2, body.apple-page .card h2, body.apple-page .apple-card h3, body.apple-page .card > b:first-child {
+  display:block; margin:0 0 6px; font-size:12px; line-height:1.4; letter-spacing:.1em; text-transform:uppercase;
+  font-weight:650; color:var(--n-ink-3)!important;
+}
+body.apple-page .apple-card p, body.apple-page .card p { color:var(--n-ink-2); font-size:13px; line-height:1.6; margin:6px 0 0; max-width:640px; }
+body.apple-page .apple-card h2 + p { margin-top:6px; margin-bottom:20px; }
 
-/* ---------- 遗留页壳：统一成新视觉 ---------- */
-body.apple-page .wrap,
-body.apple-page .ui-page {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 48px 32px 88px;
+/* ===== 按钮 ===== */
+body.apple-page .apple-btn, body.apple-page .btn, body.apple-page .ui-btn {
+  appearance:none; border:1px solid transparent; border-radius:8px; min-height:34px; padding:0 14px;
+  background:var(--n-ink); color:#fff;
+  font:560 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; cursor:pointer; box-shadow:none;
+  transition: opacity .13s ease, transform .1s ease, background .13s ease;
 }
-body.apple-page .head,
-body.apple-page .ui-page-head {
-  align-items: flex-end;
-  gap: 24px;
-  margin-bottom: 26px;
+body.apple-page .apple-btn:hover, body.apple-page .btn:hover { opacity:.86; }
+body.apple-page .apple-btn:active, body.apple-page .btn:active { transform:scale(.985); }
+body.apple-page .apple-btn.secondary, body.apple-page .btn.secondary, body.apple-page .ui-btn.secondary {
+  background: transparent; color: var(--n-ink); border-color: var(--n-line); box-shadow:none;
 }
-body.apple-page .head h1,
-body.apple-page .ui-page-head h1 {
-  margin: 0;
-  font-size: clamp(30px, 3.4vw, 42px);
-  line-height: 1.06;
-  letter-spacing: -.035em;
-  font-weight: 760;
-}
-body.apple-page .head p,
-body.apple-page .ui-page-head p {
-  max-width: 640px;
-  margin: 10px 0 0;
-  color: var(--apple-muted);
-  font-size: 14px;
-  line-height: 1.55;
-}
-body.apple-page .muted { color: var(--apple-muted); }
+body.apple-page .apple-btn.secondary:hover, body.apple-page .btn.secondary:hover { background: rgba(14,14,17,.04); opacity:1; }
+body.apple-page .apple-btn.danger { background:transparent; color:var(--n-red); border-color: rgba(217,48,37,.25); }
+body.apple-page .apple-btn:disabled { opacity:.4; }
 
-body.apple-page .card,
-body.apple-page .ui-card {
-  background: #fff;
-  border: 1px solid var(--apple-line);
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: var(--apple-shadow);
-  margin-bottom: 18px;
-  transition: box-shadow .2s ease;
+/* ===== 标签 ===== */
+body.apple-page .apple-pill, body.apple-page .pill {
+  display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:5px;
+  background: rgba(14,14,17,.05); color:var(--n-ink-2); font-size:10.5px; font-weight:600;
 }
-body.apple-page .card > b:first-child,
-body.apple-page .card > h2:first-child {
-  display: block;
-  font-size: 17px;
-  font-weight: 720;
-  letter-spacing: -.02em;
-  margin-bottom: 6px;
-}
-body.apple-page .card p { color: var(--apple-muted); font-size: 12.5px; line-height: 1.55; }
+body.apple-page .apple-pill.ok, body.apple-page .pill.ok { background: rgba(15,157,88,.1); color:var(--n-green); }
+body.apple-page .apple-pill.warn, body.apple-page .pill.warn { background: rgba(217,119,6,.1); color:#b45309; }
+body.apple-page .apple-pill.bad, body.apple-page .pill.bad { background: rgba(217,48,37,.1); color:var(--n-red); }
 
-body.apple-page .btn,
-body.apple-page .ui-btn {
-  appearance: none;
-  border: 0;
-  border-radius: 10px;
-  min-height: 38px;
-  padding: 0 15px;
-  background: var(--apple-blue);
-  color: #fff;
-  font: 650 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform .1s ease, filter .16s ease;
+/* ===== 表单 ===== */
+body.apple-page input, body.apple-page textarea, body.apple-page select, body.apple-page .apple-field {
+  background: transparent; border:0; border-bottom:1px solid var(--n-line); border-radius:0;
+  min-height:36px; padding:8px 2px; font:inherit; font-size:13.5px; color:var(--n-ink);
+  transition: border-color .13s ease;
 }
-body.apple-page .btn:hover { filter: brightness(1.06); }
-body.apple-page .btn:active { transform: scale(.97); }
-body.apple-page .btn:disabled { opacity: .5; cursor: default; transform: none; }
-body.apple-page .btn.secondary {
-  background: rgba(0, 0, 0, .055);
-  color: var(--apple-ink);
+body.apple-page input:hover, body.apple-page select:hover, body.apple-page textarea:hover { border-color:#d6d6de; }
+body.apple-page input:focus, body.apple-page textarea:focus, body.apple-page select:focus { border-color:var(--n-ink); outline:none; box-shadow:none; }
+body.apple-page textarea { border:1px solid var(--n-line); border-radius:8px; padding:12px; }
+
+/* ===== 列表 / 表格 ===== */
+body.apple-page .apple-row, body.apple-page .apple-list > * { border-top:1px solid var(--n-line); padding:18px 0; }
+body.apple-page .apple-list > *:first-child { border-top:1px solid var(--n-line); }
+body.apple-page .apple-project-name { font-size:15px; font-weight:600; letter-spacing:-.015em; color:var(--n-ink); }
+body.apple-page .apple-meta { color:var(--n-ink-3); font-size:12px; margin-top:4px; }
+body.apple-page table { border-collapse:collapse; width:100%; }
+body.apple-page th { padding:0 0 10px; color:var(--n-ink-3); font-size:10.5px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; text-align:left; border-bottom:1px solid var(--n-line); }
+body.apple-page td { padding:14px 0; font-size:13px; border-bottom:1px solid var(--n-line); vertical-align:middle; color:var(--n-ink); }
+
+/* ===== 空状态：纯文字，无框 ===== */
+body.apple-page .apple-empty { border:0!important; background:transparent!important; border-radius:0!important; color:var(--n-ink-3); font-size:13px; box-shadow:none!important; padding:24px 0; }
+body.apple-page .apple-empty b { color:var(--n-ink-2); font-size:13px; font-weight:600; }
+
+/* ===== 滚动条 / 选中 ===== */
+body.apple-page ::selection { background: rgba(79,70,229,.15); }
+body.apple-page ::-webkit-scrollbar { width:10px; height:10px; }
+body.apple-page ::-webkit-scrollbar-track { background:transparent; }
+body.apple-page ::-webkit-scrollbar-thumb { background:rgba(14,14,17,.14); border:3px solid transparent; border-radius:99px; background-clip:content-box; }
+body.apple-page ::-webkit-scrollbar-thumb:hover { background:rgba(14,14,17,.24); background-clip:content-box; }
+
+body.mdc-has-rail > main, body.mdc-has-rail .app { margin-left: var(--n-rail-w)!important; }
+
+@media (max-width: 1000px) {
+  :root { --n-rail-w: 0px; }
+  #mdcRail { display:none!important; }
+  body.apple-page .apple-shell, body.apple-page .wrap, body.apple-page .ui-page { margin-left:0!important; padding:32px 20px 80px!important; }
+  body.apple-page .apple-title, body.apple-page .head h1 { font-size:28px; }
 }
-body.apple-page .btn.small { min-height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
-
-body.apple-page .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, .05);
-  color: var(--apple-muted);
-  font-size: 11px;
-  font-weight: 700;
+/* ---------- 兜底：裸 <header>/<main> 的页面也要有统一留白 ---------- */
+body.apple-page > header,
+body.apple-page > main {
+  margin-left: var(--n-rail-w) !important;
+  margin-right: auto !important;
+  padding: 24px 48px 0 !important;
+  max-width: 1036px !important;
+  background: transparent !important;
 }
-body.apple-page .pill.ok { background: rgba(29, 122, 76, .1); color: var(--apple-green); }
-body.apple-page .pill.warn { background: rgba(178, 80, 0, .1); color: var(--apple-orange); }
-body.apple-page .pill.bad { background: rgba(196, 40, 28, .1); color: var(--apple-red); }
+body.apple-page > main { padding-bottom: 110px !important; }
+body.apple-page > header { padding-top: 40px !important; display: flex; align-items: center; gap: 14px; }
+body.apple-page > header h1 { font-size: 26px !important; letter-spacing: -.028em !important; margin: 0 !important; font-weight: 660 !important; color: var(--n-ink) !important; }
+body.apple-page > header p { margin: 6px 0 0 !important; font-size: 13px !important; color: var(--n-ink-2) !important; }
+body.apple-page > header .logo { display: none !important; }
+body.apple-page > header .spacer { flex: 1; }
 
-body.apple-page .field { display: grid; gap: 6px; }
-body.apple-page .field > label { color: var(--apple-muted); font-size: 12px; font-weight: 650; }
-body.apple-page .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-body.apple-page .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-
+/* 中和各页面的绿色提示条 */
 body.apple-page .note {
-  color: var(--apple-muted);
-  font-size: 11.5px;
-  line-height: 1.55;
+  background: #f6f6f8 !important;
+  border: 1px solid #ebebf0 !important;
+  border-radius: 10px !important;
+  color: #5a5a66 !important;
+  padding: 12px 14px !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
 }
-body.apple-page .error { color: var(--apple-red); font-size: 12.5px; font-weight: 600; }
-body.apple-page .ok { color: var(--apple-green); font-size: 12.5px; font-weight: 600; }
-
-/* 表格统一 */
-body.apple-page table { width: 100%; border-collapse: collapse; }
-body.apple-page th {
-  padding: 10px 10px;
-  color: var(--apple-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  text-align: left;
-  border-bottom: 1px solid var(--apple-line);
-}
-body.apple-page td {
-  padding: 13px 10px;
-  border-bottom: 1px solid var(--apple-line);
-  font-size: 12.5px;
-  vertical-align: top;
-}
-body.apple-page tbody tr { transition: background .15s ease; }
-body.apple-page tbody tr:hover { background: rgba(0, 0, 0, .02); }
-body.apple-page tr:last-child td { border-bottom: 0; }
-
-/* 空状态统一：安静的面板，不用虚线框 */
-body.apple-page .apple-empty {
-  border: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .022), rgba(0, 0, 0, .012));
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05);
-  color: var(--apple-muted);
-  font-size: 12.5px;
-}
-
-/* 页面入场 */
-@keyframes polish-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-body.apple-page .apple-shell > .apple-card,
-body.apple-page .apple-shell > .apple-grid > .apple-card,
-body.apple-page .wrap > .card,
-body.apple-page .ui-page > .ui-card {
-  animation: polish-rise .45s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-@media (max-width: 980px) {
-  body.apple-page .wrap,
-  body.apple-page .ui-page { padding: 32px 18px 64px; }
-  body.apple-page .grid { grid-template-columns: 1fr; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body.apple-page .apple-shell > .apple-card,
-  body.apple-page .apple-shell > .apple-grid > .apple-card,
-  body.apple-page .wrap > .card,
-  body.apple-page .ui-page > .ui-card { animation: none; }
-  body.apple-page .card,
-  body.apple-page .btn { transition: none; }
-}
+body.apple-page .note b { color: #0e0e11 !important; }
+body.apple-page .cat-tabs .on,
+body.apple-page .cat-tabs .active { background: #0e0e11 !important; color: #fff !important; border-color: #0e0e11 !important; }
+/* ---------- 全局流程指引 ---------- */
+.mdc-flow{margin:0 0 26px;padding:14px 16px;border:1px solid #ebebf0;border-radius:10px;background:#fafafc}
+.mdc-flow-track{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mdc-flow-step{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#9a9aa6;text-decoration:none;padding:3px 7px;border-radius:6px;border:1px solid transparent}
+.mdc-flow-step i{width:16px;height:16px;border-radius:50%;background:#e8e8ee;color:#6b6b76;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700}
+.mdc-flow-step.done{color:#5a5a66}
+.mdc-flow-step.done i{background:#0f9d58;color:#fff}
+.mdc-flow-step.now{color:#0e0e11;font-weight:620;background:#fff;border-color:#e2e2ea}
+.mdc-flow-step.now i{background:#0e0e11;color:#fff}
+.mdc-flow-sep{color:#d5d5dd;font-size:12px}
+.mdc-flow-hint{margin-top:10px;font-size:12px;color:#5a5a66}
+.mdc-flow-hint b{color:#0e0e11}

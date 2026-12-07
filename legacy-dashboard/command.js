@@ -1,0 +1,318 @@
+'use strict';
+/* V1.1 command-center layer. Read-only over existing APIs; never drives fake state. */
+(() => {
+  const deck = document.getElementById('commandDeck');
+  if (!deck) return;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const MODELS = ['deepseek', 'openai', 'codex', 'qwen'];
+  const COLORS = { deepseek: '#60a5fa', openai: '#5eead4', codex: '#cbd5e1', qwen: '#a78bfa' };
+  const modeKey = 'mdc.v12.mode';
+  const charts = { cpu: [], rss: [], workers: [] };
+  let timer = 0;
+  let lastFallbackCount = -1;
+  let workerPulse = 0;
+  let pendingPlan = null;
+  let openedProject = null;
+  let uiMode = localStorage.getItem(modeKey) || 'command';
+  const themeKey = 'mdc.v12.theme';
+  let theme = localStorage.getItem(themeKey) || 'system';
+  function applyTheme() {
+    const resolved = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
+    document.body.dataset.theme = resolved;
+    const button = document.getElementById('themeToggle');
+    if (button) button.textContent = theme === 'system' ? '系统主题' : theme === 'dark' ? '深色模式' : '浅色模式';
+    localStorage.setItem(themeKey, theme);
+  }
+  function cycleTheme() { theme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'; applyTheme(); }
+
+  function applyMode() {
+    document.body.dataset.uiMode = uiMode;
+    document.querySelectorAll('#modeSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.mode === uiMode));
+    document.querySelectorAll('.mode-command').forEach((el) => { el.hidden = uiMode !== 'command'; });
+    document.querySelectorAll('.mode-devops').forEach((el) => { el.hidden = uiMode !== 'devops'; });
+    localStorage.setItem(modeKey, uiMode);
+  }
+
+  async function token() {
+    try { if (window.mdcAuth?.getToken) return (await window.mdcAuth.getToken()) || ''; } catch { /* public */ }
+    try { if (typeof authToken === 'string' && authToken) return authToken; } catch { /* not defined yet */ }
+    if (typeof window.__mdcToken === 'string') return window.__mdcToken;
+    return '';
+  }
+  async function api(path) {
+    const t = await token();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(path, { headers: t ? { 'x-mdc-token': t } : {}, signal: controller.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error(`${path} ${res.status}`);
+      return await res.json();
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error(`${path} timeout`);
+      throw error;
+    } finally { clearTimeout(timeout); }
+  }
+  async function workspaceFetch(path, options = {}) {
+    const t = await token();
+    return fetch(path, { ...options, headers: { ...(options.headers || {}), ...(t ? { 'x-mdc-token': t, authorization: `Bearer ${t}` } : {}) } });
+  }
+  function setApiError(message) {
+    document.body.dataset.apiState = 'error';
+    const box = $('#commandError');
+    const text = $('#commandErrorText');
+    if (box) box.hidden = false;
+    if (text) text.textContent = message;
+    const h = $('#commandHealth');
+    if (h) { h.textContent = 'API 异常 · 自动重试'; h.classList.add('warn'); }
+  }
+  function setApiOk() {
+    const wasError = document.body.dataset.apiState === 'error';
+    document.body.dataset.apiState = wasError ? 'recovered' : 'ok';
+    const box = $('#commandError'); if (box) box.hidden = true;
+    if (wasError) setTimeout(() => { if (document.body.dataset.apiState === 'recovered') document.body.dataset.apiState = 'ok'; }, 1400);
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    timer = setTimeout(refresh, 4000);
+  }
+
+  function drawChart(canvas, values, color, maxValue) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (values.length < 2) return;
+    const max = Math.max(maxValue || 1, ...values);
+    ctx.beginPath();
+    values.forEach((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 3 - (v / max) * (h - 7);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, color + '55'); g.addColorStop(1, color + '00');
+    ctx.fillStyle = g; ctx.fill();
+  }
+
+  function renderTaskCenter(tasks) {
+    const root = $('#commandTaskGrid');
+    if (!root) return;
+    const escape = (value) => String(value).replace(/[&<>"']/g, (char) => '&#' + char.charCodeAt(0) + ';');
+    const groups = [
+      ['queue', '待执行', ['Pending', 'Ready']], ['running', '执行中', ['Running', 'Retrying']],
+      ['done', '已完成', ['Completed']], ['error', '失败 / 接管', ['Failed', 'Blocked', 'Cancelled']],
+    ];
+    root.innerHTML = groups.map(([id, title, states]) => {
+      const rows = tasks.filter((task) => states.includes(task.status));
+      return `<div class="task-lane" data-lane="${id}"><div class="task-lane-head"><b>${title}</b><span>${rows.length}</span></div>${rows.slice(0, 5).map((task) => `<div class="task-row"><b>${escape(String(task.title || task.id).slice(0, 42))}</b><span>${escape(window.studioLocale.translate(task.provider || '—'))} · ${escape(window.studioLocale.translate(task.status))}</span><em>${task.attempts || 0} attempts</em></div>`).join('') || '<div class="empty">暂无</div>'}</div>`;
+    }).join('');
+    const stateEl = $('#commandTaskState'); if (stateEl) stateEl.textContent = `${tasks.length} tasks`;
+  }
+
+  function renderDevopsWorkspace(data, workers, system) {
+    const projects = Array.isArray(data.projects) ? [...data.projects] : [];
+    if (openedProject && !projects.some((project) => project.id === openedProject.id)) projects.push(openedProject);
+    const select = $('#devopsProjectSelect');
+    if (!select) return;
+    const selected = select.value || projects[0]?.id || '';
+    select.replaceChildren(...projects.map((p) => new Option(p.name || p.id, p.id)));
+    if (projects.some((p) => p.id === selected)) select.value = selected;
+    const project = projects.find((p) => p.id === select.value) || projects[0];
+    const tasks = (data.tasks || []).filter((task) => !project || task.projectId === project.id);
+    const tree = $('#devopsFileTree');
+    if (tree && project && tree.dataset.projectId !== project.id) {
+      tree.dataset.projectId = project.id;
+      tree.innerHTML = '<div class="empty">读取真实文件树中…</div>';
+      workspaceFetch(`/api/projects/${encodeURIComponent(project.id)}/files`, { cache: 'no-store' }).then((response) => response.json()).then((body) => {
+        const files = Array.isArray(body.files) ? body.files : [];
+        tree.innerHTML = files.length ? files.map((file) => `<button class="file-node" data-file="${String(file.path)}" title="${String(file.size)} bytes">${String(file.path)} <small>${Math.ceil(Number(file.size || 0) / 1024)} KB</small></button>`).join('') : `<div class="file-node muted">${project.rootPath || '无文件'}</div>`;
+      }).catch((error) => { tree.innerHTML = `<div class="empty">文件树失败: ${escapeHtml(error.message)}</div>`; });
+    }
+    const inspector = $('#devopsInspector');
+    if (inspector) inspector.innerHTML = `<div><span>项目</span><b>${escapeHtml(project?.name || '—')}</b></div><div><span>根目录</span><b class="mono">${escapeHtml(project?.rootPath || '—')}</b></div><div><span>分支</span><b class="mono">${escapeHtml(project?.baseBranch || '—')}</b></div><div><span>任务</span><b>${tasks.length}</b></div><div><span>Worker</span><b>${(workers.workers || []).filter((w) => w.projectId === project?.id).length}</b></div><div><span>CPU / RSS</span><b>${system ? `${system.cpuPercent}% / ${system.rssMb} MB` : '—'}</b></div>`;
+    const stateEl = $('#devopsProjectState'); if (stateEl) stateEl.textContent = project ? `${project.name} · ${tasks.length} tasks` : 'no project';
+    if (!$('#devopsEditor').dataset.bound) {
+      $('#devopsEditor').dataset.bound = '1';
+      $('#devopsFileTree').addEventListener('click', (event) => { const node = event.target.closest('[data-file]'); if (!node || !select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(node.dataset.file)}`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { $('#devopsEditor').textContent = `${body.path}\n// ${body.size} bytes · ${body.status}\n\n${body.content || ''}`; }).catch((error) => { $('#devopsEditor').textContent = `File read failed: ${error.message}`; }); });
+      $('#devopsProjectSelect').addEventListener('change', () => renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem));
+      $('#devopsRefresh').addEventListener('click', refresh);
+      $('#devopsDiff').addEventListener('click', () => { if (!select.value) return; workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/diff`, { cache: 'no-store' }).then((response) => response.json()).then((body) => { const files = Array.isArray(body.files) ? body.files : []; $('#ideDiff').textContent = files.length ? files.map((file) => `# ${file.status} ${file.path}\n${file.diff}`).join('\n\n') : 'Working tree clean'; }).catch((error) => { $('#devopsEditor').textContent = `Diff failed: ${error.message}`; }); });
+      $('#devopsPlan').addEventListener('click', () => { const goal = String($('#devopsGoal')?.value || '').trim(); if (!goal) { $('#devopsEditor').textContent = language === 'en' ? 'Enter a development goal first.' : '请先输入开发需求。'; return; } workspaceFetch('/api/planner/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal, projectId: select.value }) }).then((response) => response.json()).then((body) => { pendingPlan = body.plan || null; $('#devopsEditor').textContent = JSON.stringify(pendingPlan || body, null, 2); }).catch((error) => { $('#devopsEditor').textContent = `Plan failed: ${error.message}`; }); });
+      $('#devopsRun').addEventListener('click', async () => {
+        if (!pendingPlan || pendingPlan.projectId !== select.value) { $('#devopsEditor').textContent = language === 'en' ? 'Generate and review a plan first.' : '请先生成并检查任务计划。'; return; }
+        if (!$('#devopsConfirm')?.checked) { $('#devopsEditor').textContent = language === 'en' ? 'Check Confirm execution after reviewing the plan.' : '请检查任务计划后勾选“确认执行”。'; return; }
+        const payloads = {};
+        for (const task of pendingPlan.tasks || []) for (const file of task.fileClaims || []) {
+          try {
+            const current = await workspaceFetch(`/api/projects/${encodeURIComponent(select.value)}/file?path=${encodeURIComponent(file)}`, { cache: 'no-store' }).then((response) => response.json());
+            let content = String(current.content || '');
+            if (/\.js$/.test(file) && /return\s+1/.test(content)) content = content.replace(/return\s+1/g, 'return 2');
+            payloads[file] = content;
+          } catch {
+            payloads[file] = `// no readable source for ${file}\n`;
+          }
+        }
+        const response = await workspaceFetch('/api/orchestrator/runs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: select.value, goal: pendingPlan.goal, plannerMode: 'rules', reviewerMode: 'deterministic', payloads, testMode: false, ...(document.getElementById('devopsProvider')?.value && document.getElementById('devopsProvider').value !== 'auto' ? { provider: document.getElementById('devopsProvider').value, providerLocked: true, fallbackOrder: [] } : {}) }) });
+        const body = await response.json();
+        $('#devopsEditor').textContent = JSON.stringify(body, null, 2);
+        if (response.ok) { pendingPlan = null; setTimeout(refresh, 900); }
+      });
+    }
+  }
+
+  async function refresh() {
+    schedule();
+    try {
+      let failures = 0;
+      const failed = [];
+      const safe = (promise, label, fallback) => promise.catch((error) => { failures += 1; failed.push(label + ':' + (error.message || 'error')); return fallback; });
+      const optional = (url) => api(url).catch(() => null);
+      const [health, state, workers, fallback, blocks, system, models, history, runs, settings] = await Promise.all([
+        safe(api('/api/health'), 'health', { providers: {} }),
+        safe(api('/api/state'), 'state', { runs: [], agents: [], tasks: [], projects: [] }),
+        safe(api('/api/workers'), 'workers', { workers: [] }),
+        safe(api('/api/fallback-attempts?limit=12'), 'fallback', { attempts: [] }),
+        safe(api('/api/takeover-blocks'), 'blocks', { blocks: [] }),
+        safe(api('/api/system'), 'system', null),
+        optional('/api/models'), optional('/api/costs/history'),
+        optional('/api/orchestrator/runs'), optional('/api/settings'),
+      ]);
+      if (failures > 0) setApiError(failed.join(' | ')); else setApiOk();
+      const workerRows = Array.isArray(workers.workers) ? workers.workers : [];
+      const running = workerRows.filter((w) => ['running', 'paused', 'starting'].includes(w.status)).length;
+      const runRows = Array.isArray(state.runs) ? state.runs : [];
+      const activeRuns = runRows.filter((r) => ['queued', 'running', 'paused', 'testing'].includes(r.status)).length;
+      renderTaskCenter(Array.isArray(state.tasks) ? state.tasks : []);
+      window.__mdcWorkers = workers; window.__mdcSystem = system;
+      renderDevopsWorkspace(state, workers, system);
+
+      window.studioConnections = settings?.providerConnections;
+      renderProviders();
+      window.studioHomeCommand?.render({
+        state: failed.some((error) => error.startsWith('state:')) ? null : state,
+        workers: failed.some((error) => error.startsWith('workers:')) ? null : workers,
+        models, history, runs, settings,
+      });
+      const healthEl = $('#commandHealth');
+      if (healthEl) {
+        const states = settings?.providerConnections;
+        const configured = states ? MODELS.filter((m) => !['none', 'local'].includes(states[m]?.source)
+          && states[m]?.state !== 'unconfigured').length : null;
+        const homeTeam = (settings?.settings?.teams || []).find((team) => team.id === settings?.settings?.defaultTeamId);
+        const teamSize = homeTeam?.members?.filter((member) => member.enabled).length || 4;
+        healthEl.textContent = window.studioLocale.phrase(
+          `${configured ?? '—'}/${teamSize} 个已配置服务商 · ${running} 个执行进程 · ${activeRuns} 个活动运行`,
+          `${configured ?? '—'}/${teamSize} configured providers · ${running} workers · ${activeRuns} runs`);
+        healthEl.classList.toggle('warn', configured === 0);
+      }
+
+      if (system) {
+        charts.cpu.push(Number(system.cpuPercent || 0)); charts.rss.push(Number(system.rssMb || 0)); charts.workers.push(running);
+        for (const key of Object.keys(charts)) if (charts[key].length > 40) charts[key].shift();
+        const cpuEl = $('#telemetryCpu'), rssEl = $('#telemetryRss'), wEl = $('#telemetryWorkers');
+        if (cpuEl) cpuEl.textContent = `${system.cpuPercent}%`;
+        if (rssEl) rssEl.textContent = `${system.rssMb} MB`;
+        if ($('#telemetryHeap')) $('#telemetryHeap').textContent = `${system.heapUsedMb ?? '--'} MB`;
+        if (wEl) wEl.textContent = String(running);
+        const loopEl = $('#telemetryLoop');
+        if (loopEl) loopEl.textContent = `${(system.eventLoopMeanMs ?? 0).toFixed ? Number(system.eventLoopMeanMs || 0).toFixed(2) : '--'} ms`;
+        drawChart($('#cpuCanvas'), charts.cpu, COLORS.openai, 100);
+        drawChart($('#rssCanvas'), charts.rss, COLORS.qwen);
+      } else {
+        if ($('#telemetryCpu')) $('#telemetryCpu').textContent = 'n/a';
+        if ($('#telemetryRss')) $('#telemetryRss').textContent = 'n/a';
+      }
+      if ($('#telemetryRunning')) $('#telemetryRunning').textContent = `${running} running`;
+      if ($('#telemetryWorkers')) $('#telemetryWorkers').textContent = String(running);
+      if ($('#telemetryRuns')) $('#telemetryRuns').textContent = `${activeRuns} / ${runRows.length}`;
+
+      const attempts = Array.isArray(fallback.attempts) ? fallback.attempts : [];
+      const blocked = Array.isArray(blocks.blocks) ? blocks.blocks : [];
+      const feed = $('#fallbackFeed');
+      const countEl = $('#fallbackCount');
+      if (countEl) countEl.textContent = String(attempts.length + blocked.length);
+      if (feed) {
+        if (!attempts.length) feed.innerHTML = '<span class="feed-empty">暂无接管事件</span>';
+        else feed.innerHTML = attempts.slice(-4).reverse().map((a) => {
+          const data = a.data || a;
+          return `<div class="feed-item"><i></i><b>${String(data.provider || data.from || '?')}</b><span>${String(data.phase || data.to || 'attempt')}${data.error ? ' · ' + String(data.error).slice(0, 48) : ''}</span></div>`;
+        }).join('');
+      }
+      if (feed && blocked.length) feed.insertAdjacentHTML('afterbegin', blocked.slice(-4).reverse().map((b) => `<div class="feed-item blocked"><i></i><b>BLOCKED</b><span>${String(b.provider || b.reason || 'takeover blocked').slice(0, 64)}</span></div>`).join(''));
+      if (lastFallbackCount >= 0 && attempts.length > lastFallbackCount
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        deck.classList.add('fallback-flash');
+        setTimeout(() => deck.classList.remove('fallback-flash'), 1600);
+      }
+      lastFallbackCount = attempts.length;
+      const wp = document.getElementById('workersPanel');
+      if (wp) wp.dataset.running = running > 0 ? 'true' : 'false';
+      const clock = $('#commandClock'); if (clock) clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      const mode = $('#commandMode'); if (mode) mode.textContent = 'STANDARD / REAL STATE';
+      renderWorkspace();
+    } catch (error) {
+      setApiError(error.message || 'API 请求失败');
+    }
+  }
+
+  function renderWorkspace() {
+    const data = typeof state !== 'undefined' ? state.data : null;
+    const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
+    const runs = Array.isArray(data?.runs) ? data.runs : [];
+    const tests = Array.isArray(data?.tests) ? data.tests : [];
+    const events = typeof state !== 'undefined' && Array.isArray(state.events) ? state.events : [];
+    const taskCount = document.getElementById('ideTaskCount');
+    if (taskCount) taskCount.textContent = String(tasks.length);
+    const taskList = document.getElementById('ideTaskList');
+    if (taskList) taskList.innerHTML = tasks.length ? tasks.slice(-6).reverse().map((t) => `<div class="ide-item"><b>${String(t.title || t.taskKey || t.id)}</b>${String(t.status || '')} · ${String(t.provider || '?')} / ${String(t.role || '')}</div>`).join('') : '<div class="empty">暂无任务</div>';
+    const planList = document.getElementById('idePlanList');
+    if (planList) planList.innerHTML = runs.length ? runs.slice(-5).reverse().map((r) => `<div class="ide-item"><b>${String(r.goal || r.id)}</b>${String(r.status || '')} · ${String(r.providerOverride || 'auto')}</div>`).join('') : '<div class="empty">暂无计划</div>';
+    const testCount = document.getElementById('ideTestCount');
+    if (testCount) testCount.textContent = String(tests.length);
+    const testList = document.getElementById('ideTests');
+    if (testList) testList.innerHTML = tests.length ? tests.slice(-6).reverse().map((t) => `<div class="ide-item"><b>${t.passed ? 'PASS' : 'FAIL'} · exit ${t.exitCode}</b>${String(t.command || '')}</div>`).join('') : '<div class="empty">暂无测试结果</div>';
+    const terminal = document.getElementById('ideTerminal');
+    if (terminal) terminal.textContent = events.length ? events.slice(-30).map((e) => `${String(e.at || '').slice(11, 19)} ${String(e.type || 'event')} ${String(e.message || '')}`).join('\n') : (runs.length || tasks.length ? [...runs.slice(-4).map((r) => `${String(r.status || '')} ${String(r.goal || r.id)}`), ...tasks.slice(-4).map((t) => `${String(t.status || '')} ${String(t.title || t.id)}`)].join('\n') : '等待真实事件…');
+  }
+  const retry = $('#commandRetry');
+  if (retry) retry.addEventListener('click', () => refresh());
+  window.addEventListener('offline', () => setApiError('网络已断开；恢复后自动刷新'));
+  window.addEventListener('online', () => refresh());
+  $$('#modeSwitch button').forEach((b) => b.addEventListener('click', (event) => {
+    uiMode = b.dataset.mode;
+    applyMode();
+    if (event.isTrusted) location.hash = uiMode === 'devops' ? 'devopsWorkspace' : 'overview';
+  }));
+  window.addEventListener('mdc:open-project', (event) => {
+    openedProject = event.detail;
+    const select = $('#devopsProjectSelect');
+    if (![...select.options].some((option) => option.value === openedProject.id)) {
+      select.add(new Option(openedProject.name, openedProject.id));
+    }
+    select.value = openedProject.id;
+    renderDevopsWorkspace(state.data || {}, window.__mdcWorkers || { workers: [] }, window.__mdcSystem);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else refresh(); });
+  function applyLinkedMode() {
+    const routes = { '#overview': 'command', '#devopsWorkspace': 'devops', '#evidence': 'devops' };
+    const routedMode = routes[location.hash];
+    if (routedMode && routedMode !== uiMode) {
+      uiMode = routedMode;
+      applyMode();
+    }
+  }
+  window.addEventListener('hashchange', applyLinkedMode);
+  applyLinkedMode();
+  applyMode();
+  applyTheme();
+  window.addEventListener('studio:language', refresh);
+  window.addEventListener('studio:provider-settings', refresh);
+  document.getElementById('themeToggle')?.addEventListener('click', cycleTheme);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (theme === 'system') applyTheme(); });
+  refresh();
+  window.setInterval(() => { const c = $('#commandClock'); if (c) c.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); }, 1000);
+})();

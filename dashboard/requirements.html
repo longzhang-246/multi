@@ -3,173 +3,599 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>需求管理 · Multi 3.0</title>
-<link rel="stylesheet" href="/ui/apple.css">
-<link rel="stylesheet" href="/ui/polish.css">
 <style>
-  .req-layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
-  .req-list{display:grid;gap:8px;margin-top:14px;max-height:460px;overflow:auto;padding-right:4px}
-  .req-item{appearance:none;text-align:left;border:1px solid var(--apple-line);background:#fff;border-radius:14px;padding:13px 14px;cursor:pointer;transition:border-color .15s ease,transform .1s ease}
-  .req-item:hover{border-color:rgba(0,113,227,.35)}.req-item:active{transform:scale(.99)}
-  .req-item.active{border-color:var(--apple-blue);box-shadow:0 0 0 3px rgba(0,113,227,.1)}
-  .req-item b{display:block;font-size:13px;letter-spacing:-.01em}.req-item span{display:block;margin-top:4px;color:var(--apple-muted);font-size:11px;line-height:1.45;max-height:32px;overflow:hidden}
-  .req-tabs{display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.05);border-radius:12px;width:max-content;margin-bottom:18px}
-  .req-tab{appearance:none;border:0;background:transparent;border-radius:9px;padding:7px 13px;font:650 12px system-ui;color:var(--apple-muted);cursor:pointer}
-  .req-tab.active{background:#fff;color:var(--apple-ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
-  .req-pane{display:none}.req-pane.active{display:block}
-  .req-form{display:grid;gap:10px}.req-form textarea{min-height:120px;resize:vertical}
-  .version-row{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--apple-line);font-size:12px}
-  .version-row:first-child{border-top:0}
-  @media(max-width:960px){.req-layout{grid-template-columns:1fr}}
+  :root{--ink:#172033;--muted:#667085;--line:#e6eaf1;--accent:#27745b;--ok:#12805c;--warn:#b54708;--bad:#b42318}
+  *{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}.head h1{margin:0 0 4px;font-size:26px}.muted{color:var(--muted)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(23,32,51,.04);margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.form{display:grid;gap:10px}.form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input,textarea,select,button{font:inherit}input,textarea,select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}textarea{min-height:90px;resize:vertical}
+  .btn{border:0;border-radius:10px;padding:9px 13px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}.btn.secondary{background:#eef6f1;color:var(--accent)}.btn.danger{background:#fff0ee;color:var(--bad)}
+  .list{display:grid;gap:8px;margin-top:10px}.item{padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.item:hover{border-color:var(--accent)}
+  .pill{padding:3px 8px;border-radius:999px;background:#eef6f1;color:var(--accent);font-size:12px;font-weight:700}.pill.ok{background:#e9f7f1;color:var(--ok)}.pill.warn{background:#fff4e5;color:var(--warn)}.pill.bad{background:#fff0ee;color:var(--bad)}
+  table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{color:var(--muted)}
+  .error{color:var(--bad);white-space:pre-wrap;margin-top:8px}@media(max-width:900px){.grid{grid-template-columns:1fr}.form .row{grid-template-columns:1fr}}
 </style>
+
 </head>
-<body class="apple-page">
-<main class="apple-shell">
-  <header class="apple-head">
-    <div><span class="apple-eyebrow">Requirements</span><h1 class="apple-title">需求管理</h1><p class="apple-sub">需求永久保存；冻结与变更需 BOSS 审批。</p></div>
-    <div class="apple-actions"><a class="apple-btn secondary" href="/workbench.html">工作台</a><button id="refresh" class="apple-btn secondary" type="button">刷新</button></div>
-  </header>
-
-  <section class="apple-card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding:16px 20px">
-    <span style="font-size:12px;color:var(--apple-muted);font-weight:650">项目</span>
-    <select id="project" style="max-width:360px;min-height:38px;padding:8px 12px"><option value="">加载中…</option></select>
-    <span id="error" style="color:var(--apple-red);font-size:13px;white-space:pre-wrap"></span>
+<body>
+<main class="wrap">
+  <header class="head"><div><h1>需求管理</h1><p class="muted">原始需求永久保存；冻结和变更必须 BOSS 审批。</p></div><a class="btn secondary" href="/workbench.html">返回工作台</a></header>
+  <section class="card">
+    <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="muted">项目</label><select id="project" style="max-width:420px"><option value="">加载中…</option></select><button id="refresh" class="btn secondary">刷新</button></div>
+    <div id="error" class="error"></div>
   </section>
-
-  <div class="req-layout">
-    <section class="apple-card">
-      <h2>原始需求</h2>
-      <p style="margin:0 0 12px;font-size:12px">先保存原文，再整理版本。</p>
-      <textarea id="text" rows="4" placeholder="粘贴完整原始需求，不要先改写"></textarea>
-      <div style="height:12px"></div>
-      <button id="create" class="apple-btn" type="button">保存原始需求</button>
-      <div style="height:18px"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:13px">需求列表</b><span id="reqCount" class="apple-pill">0</span></div>
-      <div id="list" class="req-list"><div class="apple-meta">还没有需求。</div></div>
-    </section>
-
-    <section class="apple-card">
-      <div id="detail" class="apple-empty" style="min-height:180px"><b>选择一条需求</b><span>查看版本、冻结状态和变更申请。</span></div>
-      <div id="detailBody" hidden>
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:10px">
-          <div><h2 id="reqTitle" style="margin:0">需求</h2><div id="reqOriginal" class="apple-meta" style="max-width:640px;margin-top:6px"></div></div>
-          <span id="reqState" class="apple-pill">—</span>
-        </div>
-        <div class="req-tabs" role="tablist">
-          <button class="req-tab active" data-tab="versions">版本</button>
-          <button class="req-tab" data-tab="freeze">冻结</button>
-          <button class="req-tab" data-tab="changes">变更</button>
-        </div>
-        <div class="req-pane active" data-pane="versions"><div id="versions"></div></div>
-        <div class="req-pane" data-pane="freeze">
-          <div class="req-form">
-            <label class="apple-label">要冻结的版本 ID</label><input id="freezeVersion" placeholder="版本 ID">
-            <label class="apple-label">整理后的需求 JSON</label><textarea id="freezeContent" placeholder='{"goal":"…"}'></textarea>
-            <label class="apple-label">BOSS 审批 ID</label><input id="freezeApproval" placeholder="审批 ID">
-            <div><button id="freeze" class="apple-btn" type="button">提交冻结</button></div>
-          </div>
-        </div>
-        <div class="req-pane" data-pane="changes">
-          <div class="req-form">
-            <label class="apple-label">变更原因</label><textarea id="changeReason" placeholder="为什么必须改"></textarea>
-            <label class="apple-label">新版本 JSON</label><textarea id="changeContent" placeholder='{"goal":"…"}'></textarea>
-            <div><button id="change" class="apple-btn secondary" type="button">提交变更申请</button></div>
-            <label class="apple-label">审批变更</label><div style="display:flex;gap:8px"><input id="changeApproval" placeholder="BOSS 审批 ID"><button id="approve" class="apple-btn" type="button">审批</button></div>
-          </div>
-          <div id="changes" style="margin-top:18px"></div>
-        </div>
-      </div>
-    </section>
-  </div>
+  <section class="grid">
+    <div class="card"><b>创建原始需求</b><div class="form" style="margin-top:10px"><textarea id="text" placeholder="完整原始需求"></textarea><button id="create" class="btn">保存原始需求</button></div><b style="display:block;margin-top:16px">需求列表</b><div id="list" class="list muted">暂无需求</div></div>
+    <div class="card"><b>需求详情 / 版本</b><div id="detail" class="muted">请选择需求</div><div id="versions"></div><div id="changes"></div></div>
+  </section>
+  <section class="grid">
+    <div class="card"><b>冻结需求（BOSS）</b><div class="form" style="margin-top:10px"><input id="freezeVersion" placeholder="版本 ID，例如 uuid"><textarea id="freezeContent" placeholder='整理后的需求 JSON，例如 {"goal":"..."}'></textarea><input id="freezeApproval" placeholder="BOSS 审批 ID"><button id="freeze" class="btn">提交冻结</button></div></div>
+    <div class="card"><b>变更申请 / 审批</b><div class="form" style="margin-top:10px"><textarea id="changeReason" placeholder="变更原因"></textarea><textarea id="changeContent" placeholder='新版本 JSON，例如 {"goal":"..."}'></textarea><button id="change" class="btn secondary">提交变更申请</button><input id="changeApproval" placeholder="BOSS 审批 ID"><button id="approve" class="btn">审批变更</button></div></div>
+  </section>
 </main>
 <script>
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let selected = null, versions = [];
-    async function token() {
-    try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; }
-  }
-
-  async function api(path, options = {}) {
-    const auth = await token();
-    const response = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
-    return body;
-  }
-  const tone = (status) => status === 'FROZEN' || status === 'APPROVED' ? 'ok' : status === 'REJECTED' ? 'bad' : 'warn';
-  async function projects() {
-    const body = await api('/api/v3/projects');
-    const list = body.projects || [];
-    $('project').innerHTML = list.length ? list.map((project) => `<option value="${esc(project.id)}">${esc(project.name)}</option>`).join('') : '<option value="">没有项目</option>';
-    if ($('project').value) await loadList();
-  }
-  async function loadList() {
-    const projectId = $('project').value;
-    if (!projectId) { $('list').innerHTML = '<div class="apple-meta">请先创建项目。</div>'; return; }
-    const body = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/requirements`);
-    const list = body.requirements || [];
-    $('reqCount').textContent = `${list.length} 条`;
-    $('list').innerHTML = list.length ? list.map((req) => `<button class="req-item" data-id="${esc(req.id)}"><b>${esc(req.id)}</b><span>${esc(req.original_text || '')}</span></button>`).join('') : '<div class="apple-meta">还没有需求，先保存原始需求。</div>';
-  }
-  async function detail(id) {
-    selected = id;
-    document.querySelectorAll('.req-item').forEach((item) => item.classList.toggle('active', item.dataset.id === id));
-    const [req, versionBody, changeBody] = await Promise.all([
-      api(`/api/v3/requirements/${encodeURIComponent(id)}`),
-      api(`/api/v3/requirements/${encodeURIComponent(id)}/versions`),
-      api(`/api/v3/requirements/${encodeURIComponent(id)}/changes`),
-    ]);
-    versions = versionBody.versions || [];
-    $('detail').hidden = true; $('detailBody').hidden = false;
-    $('reqTitle').textContent = `需求 ${id.slice(0, 8)}`;
-    $('reqOriginal').textContent = req.original_text || '';
-    $('reqState').textContent = req.status || 'DRAFT';
-    $('reqState').className = `apple-pill ${tone(req.status)}`;
-    $('versions').innerHTML = versions.length ? versions.map((v) => `<div class="version-row"><div><b>v${esc(v.version)}</b><div class="apple-meta">${esc(v.id)}</div></div><div style="text-align:right"><span class="apple-pill ${tone(v.status)}">${esc(v.status)}</span><div class="apple-meta">${esc(String(v.content_hash || '').slice(0, 16))}…</div></div></div>`).join('') : '<div class="apple-meta">还没有冻结版本。</div>';
-    $('changes').innerHTML = (changeBody.changes || []).length ? (changeBody.changes || []).map((change) => `<div class="version-row"><div><b>${esc(change.reason || '变更')}</b><div class="apple-meta">${esc(change.id)}</div></div><span class="apple-pill ${tone(change.status)}">${esc(change.status)}</span></div>`).join('') : '<div class="apple-meta">没有变更申请。</div>';
-    $('freezeVersion').value = versions[0]?.id || '';
-  }
-  async function create() {
-    if (!$('project').value) throw new Error('请选择项目');
-    await api(`/api/v3/projects/${encodeURIComponent($('project').value)}/requirements`, { method: 'POST', body: JSON.stringify({ text: $('text').value }) });
-    $('text').value = ''; await loadList();
-  }
-  async function freeze() {
-    if (!selected) throw new Error('请选择需求');
-    const content = JSON.parse($('freezeContent').value || '{}');
-    await api(`/api/v3/requirements/${encodeURIComponent(selected)}/freeze`, { method: 'POST', body: JSON.stringify({ versionId: $('freezeVersion').value, content, approvalId: $('freezeApproval').value }) });
-    await detail(selected);
-  }
-  async function change() {
-    if (!selected) throw new Error('请选择需求');
-    const proposed = JSON.parse($('changeContent').value || '{}');
-    await api(`/api/v3/requirements/${encodeURIComponent(selected)}/changes`, { method: 'POST', body: JSON.stringify({ reason: $('changeReason').value, proposed, requestedBy: 'boss' }) });
-    await detail(selected);
-  }
-  async function approve() {
-    const id = prompt('变更申请 ID');
-    if (!id) return;
-    await api(`/api/v3/changes/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify({ approvalId: $('changeApproval').value }) });
-    await detail(selected);
-  }
-  document.addEventListener('click', async (event) => {
-    const item = event.target.closest('.req-item');
-    if (item) { try { await detail(item.dataset.id); } catch (error) { $('error').textContent = error.message; } return; }
-    const tab = event.target.closest('[data-tab]');
-    if (tab) {
-      document.querySelectorAll('.req-tab').forEach((button) => button.classList.toggle('active', button === tab));
-      document.querySelectorAll('.req-pane').forEach((pane) => pane.classList.toggle('active', pane.dataset.pane === tab.dataset.tab));
-    }
-    if (event.target.id === 'create') create().catch((error) => { $('error').textContent = error.message; });
-    if (event.target.id === 'freeze') freeze().catch((error) => { $('error').textContent = error.message; });
-    if (event.target.id === 'change') change().catch((error) => { $('error').textContent = error.message; });
-    if (event.target.id === 'approve') approve().catch((error) => { $('error').textContent = error.message; });
-  });
-  $('project').addEventListener('change', () => loadList().catch((error) => { $('error').textContent = error.message; }));
-  $('refresh').addEventListener('click', () => projects().catch((error) => { $('error').textContent = error.message; }));
-  projects().catch((error) => { $('error').textContent = error.message; });
+  const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let selected=null;
+  async function api(path,options={}){const r=await fetch(path,{cache:'no-store',...options,headers:{'content-type':'application/json',...(options.headers||{})}});const b=await r.json().catch(()=>({}));if(!r.ok)throw new Error(b.error||`HTTP ${r.status}`);return b;}
+  async function projects(){const b=await api('/api/v3/projects');$('project').innerHTML=b.projects.length?b.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">没有项目</option>';if($('project').value)await list();}
+  async function list(){const pid=$('project').value;if(!pid){$('list').textContent='请先创建项目';return;}const b=await api(`/api/v3/projects/${encodeURIComponent(pid)}/requirements`);$('list').innerHTML=b.requirements.length?b.requirements.map(r=>`<div class="item" data-id="${esc(r.id)}"><b>${esc(r.id)}</b><div class="muted">${esc(r.original_text).slice(0,120)}</div></div>`).join(''):'<div class="muted">暂无需求</div>';}
+  async function detail(id){selected=id;const [r,v,c]=await Promise.all([api(`/api/v3/requirements/${encodeURIComponent(id)}`),api(`/api/v3/requirements/${encodeURIComponent(id)}/versions`),api(`/api/v3/requirements/${encodeURIComponent(id)}/changes`)]);$('detail').innerHTML=`<div><b>${esc(r.id)}</b></div><p>${esc(r.original_text)}</p>`;const vs=v.versions; $('versions').innerHTML=`<b>版本</b><table><thead><tr><th>版本</th><th>状态</th><th>Hash</th></tr></thead><tbody>${vs.map(x=>`<tr><td>v${x.version} · ${esc(x.id)}</td><td><span class="pill ${x.status==='FROZEN'?'ok':''}">${esc(x.status)}</span></td><td>${esc(String(x.content_hash).slice(0,12))}…</td></tr>`).join('')||'<tr><td colspan="3">无版本</td></tr>'}</tbody></table>`;const ch=c.changes;$('changes').innerHTML=`<b style="display:block;margin-top:14px">变更申请</b><table><thead><tr><th>状态</th><th>原因</th><th>ID</th></tr></thead><tbody>${ch.map(x=>`<tr><td>${esc(x.status)}</td><td>${esc(x.reason)}</td><td>${esc(x.id)}</td></tr>`).join('')||'<tr><td colspan="3">无变更</td></tr>'}</tbody></table>`; $('freezeVersion').value=vs[0]?.id||''; }
+  async function create(){try{$('error').textContent='';if(!$('project').value)throw new Error('请选择项目');await api(`/api/v3/projects/${encodeURIComponent($('project').value)}/requirements`,{method:'POST',body:JSON.stringify({text:$('text').value})});$('text').value='';await list();}catch(e){$('error').textContent=e.message;}}
+  async function freeze(){try{$('error').textContent='';if(!selected)throw new Error('请选择需求');const content=JSON.parse($('freezeContent').value||'{}');await api(`/api/v3/requirements/${encodeURIComponent(selected)}/freeze`,{method:'POST',body:JSON.stringify({versionId:$('freezeVersion').value,content,approvalId:$('freezeApproval').value})});await detail(selected);}catch(e){$('error').textContent=e.message;}}
+  async function change(){try{$('error').textContent='';if(!selected)throw new Error('请选择需求');const proposed=JSON.parse($('changeContent').value||'{}');await api(`/api/v3/requirements/${encodeURIComponent(selected)}/changes`,{method:'POST',body:JSON.stringify({reason:$('changeReason').value,proposed,requestedBy:'boss'})});await detail(selected);}catch(e){$('error').textContent=e.message;}}
+  async function approve(){try{$('error').textContent='';const id=prompt('变更申请 ID');if(!id)return;await api(`/api/v3/changes/${encodeURIComponent(id)}/approve`,{method:'POST',body:JSON.stringify({approvalId:$('changeApproval').value})});await detail(selected);}catch(e){$('error').textContent=e.message;}}
+  $('project').addEventListener('change',list);$('refresh').addEventListener('click',projects);$('create').addEventListener('click',create);$('freeze').addEventListener('click',freeze);$('change').addEventListener('click',change);$('approve').addEventListener('click',approve);
+  document.addEventListener('click',e=>{if(e.target.closest('.item')?.dataset.id)detail(e.target.closest('.item').dataset.id);});projects().catch(e=>$('error').textContent=e.message);
 })();
 </script>
+<style id="skin-override">/* Multi 3.0 — 统一设计层（Apple 设计原则）
+   1) 字阶：字号 × 字重 × 行高 × 随字号变化的字距，四者成组使用
+   2) 间距：只允许 4 / 8 / 12 / 16 / 24 / 32 / 48
+   3) 材质：浅底画布 + 浮起的白色面板，层次靠"抬起"而非描边
+   4) 按钮：主 / 次 / 幽灵 三级明确，不再所有按钮同重
+   5) 反馈：按下立即缩放，过渡 120–160ms
+   6) 无障碍：焦点环、减弱动效                         */
+
+:root {
+  /* 画布与表面 */
+  --sk-canvas: #eef2ed;
+  --sk-canvas-2: #f4f7f3;
+  --sk-surface: #ffffff;
+  --sk-surface-2: #fbfcfb;
+  --sk-line: #e6ece8;
+  --sk-line-strong: #d8e2dc;
+
+  /* 文字 */
+  --sk-text: #1b2a24;
+  --sk-text-2: #4f6359;
+  --sk-text-3: #7f9188;
+
+  /* 强调 */
+  --sk-accent: #27745b;
+  --sk-accent-hover: #1f5d49;
+  --sk-accent-soft: #e7f1ec;
+  --sk-warn: #a65f23;
+  --sk-warn-soft: #fbf1e4;
+  --sk-danger: #ad4b42;
+  --sk-danger-soft: #fbeeec;
+
+  /* 形状与投影 */
+  --sk-r-sm: 8px;
+  --sk-r: 12px;
+  --sk-r-lg: 18px;
+  --sk-r-xl: 22px;
+  --sk-shadow-1: 0 1px 2px rgba(20, 45, 34, .05);
+  --sk-shadow-2: 0 1px 2px rgba(20, 45, 34, .05), 0 8px 24px rgba(20, 45, 34, .06);
+  --sk-shadow-3: 0 2px 6px rgba(20, 45, 34, .06), 0 18px 48px rgba(20, 45, 34, .10);
+
+  /* 动效 */
+  --sk-ease: cubic-bezier(.22, 1, .36, 1);
+  --sk-fast: 120ms;
+  --sk-base: 160ms;
+
+  /* 兼容各页面已有的变量名 */
+  --accent: #27745b;
+  --accent-2: #1f5d49;
+  --accent-soft: #e7f1ec;
+  --blue: #27745b;
+  --primary: #27745b;
+  --ink: #1b2a24;
+  --ink2: #4f6359;
+  --ink3: #7f9188;
+  --muted: #4f6359;
+  --line: #e6ece8;
+  --line2: #d8e2dc;
+}
+
+/* ============ 画布 ============ */
+html {
+  background: var(--sk-canvas);
+}
+body {
+  margin: 0;
+  background: var(--sk-canvas) !important;
+  background-image: radial-gradient(1100px 520px at 50% -8%, #f7faf7, rgba(247, 250, 247, 0) 70%) !important;
+  background-attachment: fixed !important;
+  color: var(--sk-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: -0.002em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ============ 字阶 ============ */
+h1, .h1 {
+  margin: 0;
+  font-size: 26px !important;
+  line-height: 1.15 !important;
+  font-weight: 640 !important;
+  letter-spacing: -0.024em !important;
+  color: var(--sk-text) !important;
+}
+h2, .h2 {
+  margin: 0;
+  font-size: 17px !important;
+  line-height: 1.3 !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+  color: var(--sk-text) !important;
+}
+h3, .h3 {
+  margin: 0;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--sk-text) !important;
+}
+p, .p, li, td {
+  font-size: 13px !important;
+  line-height: 1.62 !important;
+  letter-spacing: -0.002em;
+  color: var(--sk-text-2) !important;
+}
+small, .small, .meta, .hint {
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.008em !important;
+  color: var(--sk-text-3) !important;
+}
+.muted {
+  color: var(--sk-text-2) !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+b, strong {
+  font-weight: 600;
+  color: var(--sk-text) !important;
+  letter-spacing: -0.008em;
+}
+code, pre, .mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0;
+}
+a {
+  color: var(--sk-accent) !important;
+  text-decoration: none;
+  transition: color var(--sk-fast) var(--sk-ease);
+}
+a:hover { color: var(--sk-accent-hover) !important; }
+
+/* ============ 面板（浮起的层） ============ */
+.wrap, .apple-shell, main.wrap {
+  max-width: 1180px !important;
+  margin: 16px auto 32px !important;
+  padding: 28px 32px 40px !important;
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r-xl) !important;
+  box-shadow: var(--sk-shadow-2) !important;
+  box-sizing: border-box !important;
+}
+
+.card {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r-lg) !important;
+  box-shadow: var(--sk-shadow-1) !important;
+  padding: 18px 20px !important;
+  margin-bottom: 16px !important;
+  transition: box-shadow var(--sk-base) var(--sk-ease), border-color var(--sk-base) var(--sk-ease);
+}
+.card:hover {
+  box-shadow: var(--sk-shadow-2) !important;
+  border-color: var(--sk-line-strong) !important;
+}
+.card > b:first-child,
+.card > div > b:first-child {
+  display: block;
+  font-size: 14px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.012em !important;
+  color: var(--sk-text) !important;
+  margin-bottom: 12px;
+}
+.wrap .card, .apple-shell .card { background: var(--sk-surface) !important; }
+
+header, .head {
+  margin-bottom: 24px !important;
+}
+header h1 + p, .head p { margin: 8px 0 0 !important; }
+
+/* ============ 按钮：三级 ============ */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--sk-accent) !important;
+  border-radius: 10px !important;
+  background: var(--sk-accent) !important;
+  color: #fff !important;
+  font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif !important;
+  letter-spacing: -0.004em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 45, 34, .10) !important;
+  transition: background var(--sk-base) var(--sk-ease), transform var(--sk-fast) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
+}
+.btn:hover { background: var(--sk-accent-hover) !important; border-color: var(--sk-accent-hover) !important; }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(39, 116, 91, .22) !important; }
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+.btn.secondary {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line-strong) !important;
+  color: var(--sk-text-2) !important;
+  box-shadow: var(--sk-shadow-1) !important;
+}
+.btn.secondary:hover {
+  background: var(--sk-surface-2) !important;
+  border-color: #c6d4cb !important;
+  color: var(--sk-text) !important;
+}
+
+.btn.small { height: 28px; padding: 0 10px; font-size: 11.5px !important; border-radius: 8px !important; }
+
+/* 幽灵按钮：只有文字 */
+.btn.ghost, .btn.link {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--sk-accent) !important;
+  box-shadow: none !important;
+  padding: 0 8px;
+}
+.btn.ghost:hover, .btn.link:hover { background: var(--sk-accent-soft) !important; }
+
+/* 危险操作 */
+.btn.danger {
+  background: transparent !important;
+  border-color: rgba(173, 75, 66, .30) !important;
+  color: var(--sk-danger) !important;
+  box-shadow: none !important;
+}
+.btn.danger:hover { background: var(--sk-danger-soft) !important; }
+
+/* ============ 标签 ============ */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--sk-accent-soft) !important;
+  color: var(--sk-accent) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.008em;
+  white-space: nowrap;
+}
+.pill.ok { background: var(--sk-accent-soft) !important; color: var(--sk-accent) !important; }
+.pill.warn { background: var(--sk-warn-soft) !important; color: var(--sk-warn) !important; }
+.pill.bad { background: var(--sk-danger-soft) !important; color: var(--sk-danger) !important; }
+
+/* ============ 指标 ============ */
+.kpi {
+  background: var(--sk-surface-2) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r) !important;
+  padding: 14px 16px !important;
+  box-shadow: none !important;
+}
+.kpi b {
+  display: block;
+  font-size: 30px !important;
+  line-height: 1.05 !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-text) !important;
+}
+.kpi span {
+  display: block;
+  margin-top: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.008em;
+  color: var(--sk-text-3) !important;
+}
+
+/* ============ 表单 ============ */
+input, textarea, select {
+  height: 34px;
+  padding: 0 12px;
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line-strong) !important;
+  border-radius: 10px !important;
+  color: var(--sk-text) !important;
+  font: 400 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif !important;
+  box-sizing: border-box;
+  transition: border-color var(--sk-base) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
+}
+textarea { height: auto; min-height: 72px; padding: 10px 12px; line-height: 1.6; }
+input::placeholder, textarea::placeholder { color: var(--sk-text-3) !important; }
+input:hover, textarea:hover, select:hover { border-color: #c6d4cb !important; }
+input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  border-color: var(--sk-accent) !important;
+  box-shadow: 0 0 0 3px rgba(39, 116, 91, .14) !important;
+}
+
+/* ============ 表格与列表 ============ */
+table { width: 100%; border-collapse: collapse; }
+th {
+  padding: 0 12px 10px !important;
+  text-align: left;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: none;
+  color: var(--sk-text-3) !important;
+  border-bottom: 1px solid var(--sk-line) !important;
+  white-space: nowrap;
+}
+td {
+  padding: 12px !important;
+  border-bottom: 1px solid #f0f4f1 !important;
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: 0 !important; }
+tbody tr { transition: background var(--sk-fast) var(--sk-ease); }
+tbody tr:hover { background: #fafcfb; }
+
+.row, .list > * {
+  border-bottom: 1px solid #f0f4f1 !important;
+  padding: 12px 0 !important;
+}
+.row:last-child, .list > *:last-child { border-bottom: 0 !important; }
+
+hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
+
+/* ============ 提示块 ============ */
+.note, .tip, .banner {
+  background: var(--sk-accent-soft) !important;
+  border: 1px solid #d5e6dc !important;
+  border-radius: var(--sk-r) !important;
+  color: #235743 !important;
+  padding: 12px 14px !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+.error { color: var(--sk-danger) !important; font-size: 12.5px !important; }
+
+/* ============ 滚动条 ============ */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(27, 42, 36, .16);
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(27, 42, 36, .26); background-clip: content-box; }
+::selection { background: rgba(39, 116, 91, .16); }
+
+/* ============ 无障碍 ============ */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .btn:active { transform: none; }
+}
+@media (prefers-contrast: more) {
+  .card, .wrap { border-color: #9fb5a8 !important; }
+  .muted, .small { color: #3c4f45 !important; }
+}
+
+/* ============ 覆盖 tokens.css 的设计变量（蓝色系 -> 鼠尾草绿） ============ */
+:root, html, body {
+  --ui-bg: #eef2ed !important;
+  --ui-bg-deep: #e7ede8 !important;
+  --ui-surface: #ffffff !important;
+  --ui-surface-2: #fbfcfb !important;
+  --ui-surface-3: #f3f7f4 !important;
+  --ui-ink: #1b2a24 !important;
+  --ui-ink-2: #4f6359 !important;
+  --ui-muted: #7f9188 !important;
+  --ui-line: #e6ece8 !important;
+  --ui-line-strong: #d8e2dc !important;
+  --ui-accent: #27745b !important;
+  --ui-accent-2: #1f5d49 !important;
+  --ui-accent-soft: #e7f1ec !important;
+  --ui-info: #27745b !important;
+  --ui-success: #27745b !important;
+  --ui-warning: #a65f23 !important;
+  --ui-danger: #ad4b42 !important;
+  --ui-violet: #5a6a9e !important;
+  --ui-topbar: #f8fbf8 !important;
+  --ui-rail: #eef2ed !important;
+  --ui-shadow: 0 18px 50px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  --ui-shadow-sm: 0 1px 2px rgba(20, 45, 34, .05) !important;
+  --ui-radius: 14px !important;
+  --ui-radius-sm: 10px !important;
+  --ui-radius-xs: 8px !important;
+}
+
+.ui-card {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+  box-shadow: var(--ui-shadow-sm) !important;
+}
+.ui-btn { border-radius: 10px !important; font-weight: 600 !important; }
+.ui-btn:active { transform: scale(.97); }
+.ui-metric {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+}
+.ui-topbar, .mdc-topbar {
+  background: var(--ui-topbar) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+}
+/* ============ 第 1 轮修复：统一框景与节奏 ============ */
+/* 1) 整个 body 就是那块浮起的面板——所有页面统一，不再依赖 .wrap */
+html { background: #e9efea !important; }
+body {
+  max-width: 1320px !important;
+  margin: 14px auto 28px !important;
+  background: #ffffff !important;
+  border: 1px solid #e3ebe6 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 20px 56px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  overflow: hidden !important;
+  padding-bottom: 8px;
+}
+/* 面板内的 .wrap 不再二次加壳 */
+.wrap, .apple-shell, main.wrap {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 24px 32px 36px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* 2) 去掉重复的底部胶囊导航（顶部已有导航） */
+.boss-dock { display: none !important; }
+body.has-boss-dock { padding-bottom: 8px !important; }
+
+/* 3) 顶部导航与内容之间的节奏 */
+header, .head { margin-bottom: 20px !important; }
+header h1, .head h1 { font-size: 26px !important; }
+header p, .head p { margin-top: 6px !important; }
+
+/* 4) 指标块收紧：数字与标签对齐，减少空高 */
+.kpi, .ui-metric { padding: 14px 16px !important; min-height: 0 !important; }
+.kpi b, .ui-metric b, .ui-metric strong { font-size: 28px !important; line-height: 1.1 !important; }
+
+/* 5) 卡片内边距统一，标题与内容间距统一 */
+.card { padding: 18px 20px !important; }
+.card > b:first-child, .card > div > b:first-child { margin-bottom: 10px !important; }
+
+/* 6) 表格：表头轻、行高统一 */
+th { padding: 10px 12px !important; }
+td { padding: 12px !important; }
+/* ============ 第 2 轮修复 ============ */
+/* 1) 顶部导航回到正常流，避免压住页面标题 */
+#mdcRail {
+  position: static !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+body > .wrap, body > main, body > header { padding-top: 26px !important; }
+.wrap > header, .wrap > .head, main > header, main > .head { margin-top: 0 !important; }
+
+/* 2) 空状态：虚线框改为柔和平铺 */
+[class*="empty"], .empty, .placeholder, .none {
+  border-style: solid !important;
+  border-color: #eef3f0 !important;
+  background: #fafcfb !important;
+  border-radius: 12px !important;
+  color: var(--sk-text-3) !important;
+}
+
+/* 3) 指标数字统一 26px，卡片更紧凑 */
+.kpi, .ui-metric { padding: 13px 15px !important; }
+.kpi b, .ui-metric b, .ui-metric strong, .metric-value { font-size: 26px !important; line-height: 1.1 !important; }
+
+/* 4) 章节标题统一 */
+h2, .h2, .section-title {
+  font-size: 17px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+}
+h1 + p, .head h1 + p { margin-top: 7px !important; }
+
+/* 5) 表格内的迷你按钮不要太抢 */
+td .btn, td .ui-btn, td button {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+
+/* 6) 面板内不要出现横向滚动条 */
+body { overflow-x: hidden !important; }
+/* ============ 第 3 轮修复 ============ */
+/* 导航是本项目挂在 body 末尾的固定条：保持 fixed，改为给 body 预留空间 */
+#mdcRail {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+  height: auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  z-index: 30 !important;
+}
+body {
+  padding-top: 58px !important;
+  margin-top: 10px !important;
+}
+/* 面板顶部与标题的呼吸 */
+body > .wrap, body > main { padding-top: 28px !important; }
+/* ============ 第 4 轮修复（细节） ============ */
+/* 1) 卡片内嵌指标去掉双层描边 */
+.card .kpi, .card .ui-metric {
+  border-color: #f0f4f1 !important;
+  background: #fbfcfb !important;
+}
+/* 2) 进度条统一绿色 */
+[class*="progress"] > i, [class*="progress"] > span, .bar > i, progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #2f8a6b, #27745b) !important;
+}
+progress { accent-color: #27745b; }
+/* 3) 表头底色更轻 */
+thead tr, th { background: #fbfcfb !important; }
+/* 4) 卡片操作行右对齐、间距统一 */
+.card > div[style*="justify-content:space-between"] { align-items: center; }
+/* 5) 页面里所有裸按钮补上基础质感 */
+button:not(.btn):not(.ui-btn) {
+  border-radius: 8px;
+  border: 1px solid var(--sk-line-strong);
+  background: #fff;
+  color: var(--sk-text-2);
+  font: 500 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background var(--sk-fast) var(--sk-ease), border-color var(--sk-fast) var(--sk-ease);
+}
+button:not(.btn):not(.ui-btn):hover { background: #f7faf8; border-color: #c6d4cb; }
+button:not(.btn):not(.ui-btn):active { transform: scale(.98); }
+/* 6) 主内容与右栏的间距节奏 */
+.wrap > * + *, main > * + * { margin-top: 16px; }
+.wrap > .card, main > .card { margin-top: 16px !important; }</style>
 </body>
 </html>

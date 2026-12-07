@@ -51,10 +51,9 @@ tbody tr:hover td:first-child{background:#eef8f2}
 @media(max-width:700px){header{padding:14px}header h1{font-size:20px}.cards{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="stylesheet" href="/boss-ui.css">
-<link rel="stylesheet" href="/ui/apple.css">
-<link rel="stylesheet" href="/ui/polish.css">
+
 </head>
-<body class="apple-page">
+<body>
 <header>
   <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
   <div><h1>消费记录</h1><p>按项目群聊 / 服务商 / 模型汇总，按服务商原始单位显示，可下载 CSV。</p></div>
@@ -81,7 +80,7 @@ tbody tr:hover td:first-child{background:#eef8f2}
   <div class="table-wrap"><table><thead><tr id="headRow">
     <th>项目群聊</th><th class="num">合计</th>
   </tr></thead><tbody id="body"><tr><td colspan="2" class="empty">正在读取消费记录…</td></tr></tbody></table></div>
-  <div class="note">每个服务商独立成列，按群聊累计；单位沿用服务商原有口径（$ / 元 / TOK / % / 积分）。</div>
+  <div class="note">每个已配置服务商都有独立列（即梦也会显示），下面每个项目群聊一行；建群没花费但群还在，显示 0；建群没花费就删除/归档，不保留；删除前有花费，保留群名和花费（彻底删除前会把群名写入 usage 快照）。单位按服务商原单位：OpenAI 用 $、DeepSeek/Qwen/Kimi 用人民币、豆包用 TOK、Codex 用 5小时/周 %、WorkBuddy/即梦用积分。不显示账户余额和调用次数。Kimi 按官方 K3 单价乘本群实际 Token 计算；WorkBuddy 用调用时间匹配 CLI 日志逐笔 credit。</div>
 </main>
 <script>
 const RATE = 7.2;
@@ -468,5 +467,552 @@ function download() {
 })();
 </script>
 <script src="/boss-ui.js"></script>
+<style id="skin-override">/* Multi 3.0 — 统一设计层（Apple 设计原则）
+   1) 字阶：字号 × 字重 × 行高 × 随字号变化的字距，四者成组使用
+   2) 间距：只允许 4 / 8 / 12 / 16 / 24 / 32 / 48
+   3) 材质：浅底画布 + 浮起的白色面板，层次靠"抬起"而非描边
+   4) 按钮：主 / 次 / 幽灵 三级明确，不再所有按钮同重
+   5) 反馈：按下立即缩放，过渡 120–160ms
+   6) 无障碍：焦点环、减弱动效                         */
+
+:root {
+  /* 画布与表面 */
+  --sk-canvas: #eef2ed;
+  --sk-canvas-2: #f4f7f3;
+  --sk-surface: #ffffff;
+  --sk-surface-2: #fbfcfb;
+  --sk-line: #e6ece8;
+  --sk-line-strong: #d8e2dc;
+
+  /* 文字 */
+  --sk-text: #1b2a24;
+  --sk-text-2: #4f6359;
+  --sk-text-3: #7f9188;
+
+  /* 强调 */
+  --sk-accent: #27745b;
+  --sk-accent-hover: #1f5d49;
+  --sk-accent-soft: #e7f1ec;
+  --sk-warn: #a65f23;
+  --sk-warn-soft: #fbf1e4;
+  --sk-danger: #ad4b42;
+  --sk-danger-soft: #fbeeec;
+
+  /* 形状与投影 */
+  --sk-r-sm: 8px;
+  --sk-r: 12px;
+  --sk-r-lg: 18px;
+  --sk-r-xl: 22px;
+  --sk-shadow-1: 0 1px 2px rgba(20, 45, 34, .05);
+  --sk-shadow-2: 0 1px 2px rgba(20, 45, 34, .05), 0 8px 24px rgba(20, 45, 34, .06);
+  --sk-shadow-3: 0 2px 6px rgba(20, 45, 34, .06), 0 18px 48px rgba(20, 45, 34, .10);
+
+  /* 动效 */
+  --sk-ease: cubic-bezier(.22, 1, .36, 1);
+  --sk-fast: 120ms;
+  --sk-base: 160ms;
+
+  /* 兼容各页面已有的变量名 */
+  --accent: #27745b;
+  --accent-2: #1f5d49;
+  --accent-soft: #e7f1ec;
+  --blue: #27745b;
+  --primary: #27745b;
+  --ink: #1b2a24;
+  --ink2: #4f6359;
+  --ink3: #7f9188;
+  --muted: #4f6359;
+  --line: #e6ece8;
+  --line2: #d8e2dc;
+}
+
+/* ============ 画布 ============ */
+html {
+  background: var(--sk-canvas);
+}
+body {
+  margin: 0;
+  background: var(--sk-canvas) !important;
+  background-image: radial-gradient(1100px 520px at 50% -8%, #f7faf7, rgba(247, 250, 247, 0) 70%) !important;
+  background-attachment: fixed !important;
+  color: var(--sk-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: -0.002em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ============ 字阶 ============ */
+h1, .h1 {
+  margin: 0;
+  font-size: 26px !important;
+  line-height: 1.15 !important;
+  font-weight: 640 !important;
+  letter-spacing: -0.024em !important;
+  color: var(--sk-text) !important;
+}
+h2, .h2 {
+  margin: 0;
+  font-size: 17px !important;
+  line-height: 1.3 !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+  color: var(--sk-text) !important;
+}
+h3, .h3 {
+  margin: 0;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--sk-text) !important;
+}
+p, .p, li, td {
+  font-size: 13px !important;
+  line-height: 1.62 !important;
+  letter-spacing: -0.002em;
+  color: var(--sk-text-2) !important;
+}
+small, .small, .meta, .hint {
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.008em !important;
+  color: var(--sk-text-3) !important;
+}
+.muted {
+  color: var(--sk-text-2) !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+b, strong {
+  font-weight: 600;
+  color: var(--sk-text) !important;
+  letter-spacing: -0.008em;
+}
+code, pre, .mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0;
+}
+a {
+  color: var(--sk-accent) !important;
+  text-decoration: none;
+  transition: color var(--sk-fast) var(--sk-ease);
+}
+a:hover { color: var(--sk-accent-hover) !important; }
+
+/* ============ 面板（浮起的层） ============ */
+.wrap, .apple-shell, main.wrap {
+  max-width: 1180px !important;
+  margin: 16px auto 32px !important;
+  padding: 28px 32px 40px !important;
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r-xl) !important;
+  box-shadow: var(--sk-shadow-2) !important;
+  box-sizing: border-box !important;
+}
+
+.card {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r-lg) !important;
+  box-shadow: var(--sk-shadow-1) !important;
+  padding: 18px 20px !important;
+  margin-bottom: 16px !important;
+  transition: box-shadow var(--sk-base) var(--sk-ease), border-color var(--sk-base) var(--sk-ease);
+}
+.card:hover {
+  box-shadow: var(--sk-shadow-2) !important;
+  border-color: var(--sk-line-strong) !important;
+}
+.card > b:first-child,
+.card > div > b:first-child {
+  display: block;
+  font-size: 14px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.012em !important;
+  color: var(--sk-text) !important;
+  margin-bottom: 12px;
+}
+.wrap .card, .apple-shell .card { background: var(--sk-surface) !important; }
+
+header, .head {
+  margin-bottom: 24px !important;
+}
+header h1 + p, .head p { margin: 8px 0 0 !important; }
+
+/* ============ 按钮：三级 ============ */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--sk-accent) !important;
+  border-radius: 10px !important;
+  background: var(--sk-accent) !important;
+  color: #fff !important;
+  font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif !important;
+  letter-spacing: -0.004em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 45, 34, .10) !important;
+  transition: background var(--sk-base) var(--sk-ease), transform var(--sk-fast) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
+}
+.btn:hover { background: var(--sk-accent-hover) !important; border-color: var(--sk-accent-hover) !important; }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(39, 116, 91, .22) !important; }
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+.btn.secondary {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line-strong) !important;
+  color: var(--sk-text-2) !important;
+  box-shadow: var(--sk-shadow-1) !important;
+}
+.btn.secondary:hover {
+  background: var(--sk-surface-2) !important;
+  border-color: #c6d4cb !important;
+  color: var(--sk-text) !important;
+}
+
+.btn.small { height: 28px; padding: 0 10px; font-size: 11.5px !important; border-radius: 8px !important; }
+
+/* 幽灵按钮：只有文字 */
+.btn.ghost, .btn.link {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--sk-accent) !important;
+  box-shadow: none !important;
+  padding: 0 8px;
+}
+.btn.ghost:hover, .btn.link:hover { background: var(--sk-accent-soft) !important; }
+
+/* 危险操作 */
+.btn.danger {
+  background: transparent !important;
+  border-color: rgba(173, 75, 66, .30) !important;
+  color: var(--sk-danger) !important;
+  box-shadow: none !important;
+}
+.btn.danger:hover { background: var(--sk-danger-soft) !important; }
+
+/* ============ 标签 ============ */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--sk-accent-soft) !important;
+  color: var(--sk-accent) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.008em;
+  white-space: nowrap;
+}
+.pill.ok { background: var(--sk-accent-soft) !important; color: var(--sk-accent) !important; }
+.pill.warn { background: var(--sk-warn-soft) !important; color: var(--sk-warn) !important; }
+.pill.bad { background: var(--sk-danger-soft) !important; color: var(--sk-danger) !important; }
+
+/* ============ 指标 ============ */
+.kpi {
+  background: var(--sk-surface-2) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r) !important;
+  padding: 14px 16px !important;
+  box-shadow: none !important;
+}
+.kpi b {
+  display: block;
+  font-size: 30px !important;
+  line-height: 1.05 !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-text) !important;
+}
+.kpi span {
+  display: block;
+  margin-top: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.008em;
+  color: var(--sk-text-3) !important;
+}
+
+/* ============ 表单 ============ */
+input, textarea, select {
+  height: 34px;
+  padding: 0 12px;
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line-strong) !important;
+  border-radius: 10px !important;
+  color: var(--sk-text) !important;
+  font: 400 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif !important;
+  box-sizing: border-box;
+  transition: border-color var(--sk-base) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
+}
+textarea { height: auto; min-height: 72px; padding: 10px 12px; line-height: 1.6; }
+input::placeholder, textarea::placeholder { color: var(--sk-text-3) !important; }
+input:hover, textarea:hover, select:hover { border-color: #c6d4cb !important; }
+input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  border-color: var(--sk-accent) !important;
+  box-shadow: 0 0 0 3px rgba(39, 116, 91, .14) !important;
+}
+
+/* ============ 表格与列表 ============ */
+table { width: 100%; border-collapse: collapse; }
+th {
+  padding: 0 12px 10px !important;
+  text-align: left;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: none;
+  color: var(--sk-text-3) !important;
+  border-bottom: 1px solid var(--sk-line) !important;
+  white-space: nowrap;
+}
+td {
+  padding: 12px !important;
+  border-bottom: 1px solid #f0f4f1 !important;
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: 0 !important; }
+tbody tr { transition: background var(--sk-fast) var(--sk-ease); }
+tbody tr:hover { background: #fafcfb; }
+
+.row, .list > * {
+  border-bottom: 1px solid #f0f4f1 !important;
+  padding: 12px 0 !important;
+}
+.row:last-child, .list > *:last-child { border-bottom: 0 !important; }
+
+hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
+
+/* ============ 提示块 ============ */
+.note, .tip, .banner {
+  background: var(--sk-accent-soft) !important;
+  border: 1px solid #d5e6dc !important;
+  border-radius: var(--sk-r) !important;
+  color: #235743 !important;
+  padding: 12px 14px !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+.error { color: var(--sk-danger) !important; font-size: 12.5px !important; }
+
+/* ============ 滚动条 ============ */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(27, 42, 36, .16);
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(27, 42, 36, .26); background-clip: content-box; }
+::selection { background: rgba(39, 116, 91, .16); }
+
+/* ============ 无障碍 ============ */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .btn:active { transform: none; }
+}
+@media (prefers-contrast: more) {
+  .card, .wrap { border-color: #9fb5a8 !important; }
+  .muted, .small { color: #3c4f45 !important; }
+}
+
+/* ============ 覆盖 tokens.css 的设计变量（蓝色系 -> 鼠尾草绿） ============ */
+:root, html, body {
+  --ui-bg: #eef2ed !important;
+  --ui-bg-deep: #e7ede8 !important;
+  --ui-surface: #ffffff !important;
+  --ui-surface-2: #fbfcfb !important;
+  --ui-surface-3: #f3f7f4 !important;
+  --ui-ink: #1b2a24 !important;
+  --ui-ink-2: #4f6359 !important;
+  --ui-muted: #7f9188 !important;
+  --ui-line: #e6ece8 !important;
+  --ui-line-strong: #d8e2dc !important;
+  --ui-accent: #27745b !important;
+  --ui-accent-2: #1f5d49 !important;
+  --ui-accent-soft: #e7f1ec !important;
+  --ui-info: #27745b !important;
+  --ui-success: #27745b !important;
+  --ui-warning: #a65f23 !important;
+  --ui-danger: #ad4b42 !important;
+  --ui-violet: #5a6a9e !important;
+  --ui-topbar: #f8fbf8 !important;
+  --ui-rail: #eef2ed !important;
+  --ui-shadow: 0 18px 50px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  --ui-shadow-sm: 0 1px 2px rgba(20, 45, 34, .05) !important;
+  --ui-radius: 14px !important;
+  --ui-radius-sm: 10px !important;
+  --ui-radius-xs: 8px !important;
+}
+
+.ui-card {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+  box-shadow: var(--ui-shadow-sm) !important;
+}
+.ui-btn { border-radius: 10px !important; font-weight: 600 !important; }
+.ui-btn:active { transform: scale(.97); }
+.ui-metric {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+}
+.ui-topbar, .mdc-topbar {
+  background: var(--ui-topbar) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+}
+/* ============ 第 1 轮修复：统一框景与节奏 ============ */
+/* 1) 整个 body 就是那块浮起的面板——所有页面统一，不再依赖 .wrap */
+html { background: #e9efea !important; }
+body {
+  max-width: 1320px !important;
+  margin: 14px auto 28px !important;
+  background: #ffffff !important;
+  border: 1px solid #e3ebe6 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 20px 56px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  overflow: hidden !important;
+  padding-bottom: 8px;
+}
+/* 面板内的 .wrap 不再二次加壳 */
+.wrap, .apple-shell, main.wrap {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 24px 32px 36px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* 2) 去掉重复的底部胶囊导航（顶部已有导航） */
+.boss-dock { display: none !important; }
+body.has-boss-dock { padding-bottom: 8px !important; }
+
+/* 3) 顶部导航与内容之间的节奏 */
+header, .head { margin-bottom: 20px !important; }
+header h1, .head h1 { font-size: 26px !important; }
+header p, .head p { margin-top: 6px !important; }
+
+/* 4) 指标块收紧：数字与标签对齐，减少空高 */
+.kpi, .ui-metric { padding: 14px 16px !important; min-height: 0 !important; }
+.kpi b, .ui-metric b, .ui-metric strong { font-size: 28px !important; line-height: 1.1 !important; }
+
+/* 5) 卡片内边距统一，标题与内容间距统一 */
+.card { padding: 18px 20px !important; }
+.card > b:first-child, .card > div > b:first-child { margin-bottom: 10px !important; }
+
+/* 6) 表格：表头轻、行高统一 */
+th { padding: 10px 12px !important; }
+td { padding: 12px !important; }
+/* ============ 第 2 轮修复 ============ */
+/* 1) 顶部导航回到正常流，避免压住页面标题 */
+#mdcRail {
+  position: static !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+body > .wrap, body > main, body > header { padding-top: 26px !important; }
+.wrap > header, .wrap > .head, main > header, main > .head { margin-top: 0 !important; }
+
+/* 2) 空状态：虚线框改为柔和平铺 */
+[class*="empty"], .empty, .placeholder, .none {
+  border-style: solid !important;
+  border-color: #eef3f0 !important;
+  background: #fafcfb !important;
+  border-radius: 12px !important;
+  color: var(--sk-text-3) !important;
+}
+
+/* 3) 指标数字统一 26px，卡片更紧凑 */
+.kpi, .ui-metric { padding: 13px 15px !important; }
+.kpi b, .ui-metric b, .ui-metric strong, .metric-value { font-size: 26px !important; line-height: 1.1 !important; }
+
+/* 4) 章节标题统一 */
+h2, .h2, .section-title {
+  font-size: 17px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+}
+h1 + p, .head h1 + p { margin-top: 7px !important; }
+
+/* 5) 表格内的迷你按钮不要太抢 */
+td .btn, td .ui-btn, td button {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+
+/* 6) 面板内不要出现横向滚动条 */
+body { overflow-x: hidden !important; }
+/* ============ 第 3 轮修复 ============ */
+/* 导航是本项目挂在 body 末尾的固定条：保持 fixed，改为给 body 预留空间 */
+#mdcRail {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+  height: auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  z-index: 30 !important;
+}
+body {
+  padding-top: 58px !important;
+  margin-top: 10px !important;
+}
+/* 面板顶部与标题的呼吸 */
+body > .wrap, body > main { padding-top: 28px !important; }
+/* ============ 第 4 轮修复（细节） ============ */
+/* 1) 卡片内嵌指标去掉双层描边 */
+.card .kpi, .card .ui-metric {
+  border-color: #f0f4f1 !important;
+  background: #fbfcfb !important;
+}
+/* 2) 进度条统一绿色 */
+[class*="progress"] > i, [class*="progress"] > span, .bar > i, progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #2f8a6b, #27745b) !important;
+}
+progress { accent-color: #27745b; }
+/* 3) 表头底色更轻 */
+thead tr, th { background: #fbfcfb !important; }
+/* 4) 卡片操作行右对齐、间距统一 */
+.card > div[style*="justify-content:space-between"] { align-items: center; }
+/* 5) 页面里所有裸按钮补上基础质感 */
+button:not(.btn):not(.ui-btn) {
+  border-radius: 8px;
+  border: 1px solid var(--sk-line-strong);
+  background: #fff;
+  color: var(--sk-text-2);
+  font: 500 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background var(--sk-fast) var(--sk-ease), border-color var(--sk-fast) var(--sk-ease);
+}
+button:not(.btn):not(.ui-btn):hover { background: #f7faf8; border-color: #c6d4cb; }
+button:not(.btn):not(.ui-btn):active { transform: scale(.98); }
+/* 6) 主内容与右栏的间距节奏 */
+.wrap > * + *, main > * + * { margin-top: 16px; }
+.wrap > .card, main > .card { margin-top: 16px !important; }</style>
 </body>
 </html>

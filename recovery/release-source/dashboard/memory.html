@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#27745a"><link rel="apple-touch-icon" href="/assets/pwa-192.png"><script>if(!/Electron/i.test(navigator.userAgent) && "serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("/sw.js").catch(()=>{});}</script>
+<title>Multi · Agent 记忆</title>
+<style>
+:root{--green:#27745a;--ink:#263b30;--muted:#758a7d;--line:#dfeae3;--bg:#f2f7f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.7}
+a{color:var(--green)}
+header{background:linear-gradient(135deg,#e4f3e9,#f9fcf9);border-bottom:1px solid var(--line);padding:20px 24px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+header .logo{width:46px;height:46px;border-radius:12px;background:#242b34;display:grid;place-items:center;overflow:hidden;flex:none}
+header .logo img{width:100%;height:100%;object-fit:cover}
+header h1{margin:0;font-size:24px;letter-spacing:-.03em}
+header p{margin:2px 0 0;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.btn{border:1px solid #cfe3d7;border-radius:7px;background:#fff;color:#2c6b4f;padding:6px 10px;font-size:11px;cursor:pointer;text-decoration:none}
+.btn.primary{background:#2b7a58;border-color:#2b7a58;color:#fff}
+main{max-width:1100px;margin:0 auto;padding:18px 18px 50px}
+.note{background:#f3faf5;border:1px solid #d5e8dc;border-radius:10px;padding:10px 13px;color:#4f6d5a;font-size:11px;margin-bottom:14px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}
+.agent-list{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:14px}
+.agent-item{width:100%;display:flex;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:9px 8px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.agent-item:hover,.agent-item.active{background:#eef8f1}
+.agent-avatar{width:32px;height:32px;border-radius:9px;background:#e6f3eb;color:#2b7a58;display:grid;place-items:center;font-size:14px;flex:none;font-weight:700}
+.agent-item b{display:block;font-size:12px}
+.agent-item small{display:block;font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{margin:0;font-size:17px;color:#2a5841}
+.panel .sub{font-size:10px;color:var(--muted);margin:3px 0 12px}
+.profile{border:1px solid #e4efe8;background:#f8fcf9;border-radius:9px;padding:10px;margin-bottom:12px}
+.profile label{display:block;font-size:10px;color:#71887a;margin:4px 0 3px}
+.profile input{width:100%;border:1px solid #d7e6dc;border-radius:7px;background:#fff;padding:7px 8px;font-size:12px;color:#385a48;outline:none;font-family:inherit}
+.extract{border:1px solid #e4efe8;background:#f8fcf9;border-radius:9px;padding:10px;margin-bottom:12px}
+.extract label{display:block;font-size:10px;color:#71887a;margin:0 0 4px}
+.suggestion{display:flex;gap:8px;align-items:center;border:1px solid #dcebe1;background:#fff;border-radius:7px;padding:6px 8px;margin-top:5px;font-size:11px;color:#3f5f4d}
+.suggestion span{flex:1}
+.memory-list{display:grid;gap:7px;margin-bottom:14px}
+.memory{display:flex;gap:10px;align-items:flex-start;border:1px solid #e4efe8;background:#f8fcf9;border-radius:8px;padding:9px 10px}
+.memory .dot{width:7px;height:7px;border-radius:50%;background:#2b7a58;margin-top:6px;flex:none}
+.memory .text{flex:1;font-size:11px;color:#3f5f4d;white-space:pre-wrap}
+.memory .src{font-size:9px;color:#82998a;border:1px solid #dce9e0;border-radius:99px;padding:1px 6px;white-space:nowrap;align-self:center}
+.memory button{border:0;background:none;color:#a15348;font-size:10px;cursor:pointer;padding:0}
+.empty{padding:18px;text-align:center;color:#91a397;border:1px dashed #d7e6dc;border-radius:8px;font-size:11px}
+textarea{width:100%;min-height:90px;border:1px solid #d7e6dc;border-radius:8px;background:#fbfdfb;padding:8px 9px;font-size:12px;color:#385a48;outline:none;font-family:inherit;resize:vertical}
+.actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+.status{font-size:10px;color:var(--muted)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.agent-list{position:static}}
+</style>
+<script src="/remote-auth.js"></script><link rel="stylesheet" href="/boss-ui.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/assets/icon.png" alt="Multi"></div>
+  <div><h1>记忆管理</h1><p>每个群只读取本群记忆；旧的无群记忆只在“全部记忆”里可见。公共好点子单独审核，不会混进群记忆。</p></div>
+  <div class="spacer"></div>
+  <a class="btn" href="/group-chat.html">返回群聊</a>
+  <a class="btn" href="/settings.html">设置</a>
+  <a class="btn" href="/ideas.html">公共好点子</a>
+  <a class="btn" href="/help.html">帮助文档</a>
+</header>
+<main>
+  <div class="note"><b>记忆规则：</b>每个群只读取本群记忆，不再串群；旧的无群记忆只在“全部记忆”里可见。公共好点子需要证据、双人复核和群主批准，批准后才注入所有 Agent。</div>
+  <div class="layout">
+    <div class="agent-list" id="agentList"><div class="empty">正在读取 Agent…</div></div>
+    <div class="panel">
+      <h2 id="panelTitle">选择一个 Agent</h2>
+      <div class="sub" id="panelSub">记忆按 Agent 独立保存</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><label style="font-size:10px;color:#71887a">项目群</label><select id="memoryProject" style="border:1px solid #d7e6dc;border-radius:7px;padding:6px;background:#fbfdfb;font-size:11px;color:#385a48"><option value="__all__">全部记忆（含未分群）</option></select></div>
+      <div class="profile" id="profilePanel" hidden>
+        <label>头像（emoji 或图片 URL）</label>
+        <input id="agentAvatar" maxlength="200" placeholder="例如：🐋 或图片地址">
+        <label>一句话人设</label>
+        <textarea id="agentBio" maxlength="500" placeholder="例如：稳重的工程负责人，先看风险再动手。" style="min-height:58px"></textarea>
+        <div class="actions"><button class="btn" id="saveProfile" type="button">保存身份</button><span class="status" id="profileStatus"></span></div>
+      </div>
+      <div class="extract">
+        <label>从一段对话提炼长期记忆（AI 提炼，不会自动保存）</label>
+        <textarea id="extractText" maxlength="12000" placeholder="粘贴一段对话或记录，让模型提炼稳定偏好/事实；一次性任务会被忽略。" style="min-height:65px"></textarea>
+        <div class="actions"><button class="btn" id="extractMemory" type="button">AI 提炼</button><button class="btn" id="consolidateMemory" type="button">合并重复</button><span class="status" id="extractStatus"></span></div>
+        <div id="suggestions"></div>
+      </div>
+      <div class="memory-list" id="memoryList"><div class="empty">还没有记忆。</div></div>
+      <textarea id="memoryText" maxlength="2000" placeholder="例如：用户偏好先看结论；回答用大白话；不要自动创建付费资源。"></textarea>
+      <div class="actions"><button class="btn primary" id="addMemory" type="button">保存记忆</button><span class="status" id="status"></span></div>
+    </div>
+  </div>
+</main>
+<script>
+let token = '';
+let agents = [];
+let selected = '';
+let memories = {};
+let projects = [];
+let selectedProject = '__all__';
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function authFetch(url, options = {}) {
+  let r = await fetch(url, { ...options, headers: { 'content-type': 'application/json', ...(token ? { 'x-mdc-token': token } : {}), ...(options.headers || {}) }, cache: 'no-store' });
+  if (r.status === 401 && window.mdcAuth?.refreshToken) {
+    try { token = await window.mdcAuth.refreshToken(); r = await fetch(url, { ...options, headers: { 'content-type': 'application/json', 'x-mdc-token': token, ...(options.headers || {}) }, cache: 'no-store' }); } catch { /* keep */ }
+  }
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.error || 'HTTP ' + r.status);
+  return data;
+}
+function renderAgents() {
+  $('#agentList').innerHTML = agents.length ? agents.map((a) => `<button class="agent-item ${a.id === selected ? 'active' : ''}" data-agent="${esc(a.id)}"><span class="agent-avatar">${esc(a.avatar || (a.name || 'A').slice(0, 1))}</span><span><b>${esc(a.name)}</b><small>${esc(a.role || '成员')} · ${esc(a.modelId || '')}</small></span></button>`).join('') : '<div class="empty">没有 Agent。</div>';
+}
+function renderMemory() {
+  const agent = agents.find((a) => a.id === selected);
+  $('#panelTitle').textContent = agent ? agent.name : '选择一个 Agent';
+  $('#panelSub').textContent = agent ? `${agent.role || '成员'} · ${agent.modelId || ''}` : '记忆按 Agent 独立保存';
+  const entries = (memories[selected] || []).filter((entry) => selectedProject === '__all__' || entry.projectId === selectedProject);
+  $('#memoryList').innerHTML = entries.length ? entries.map((entry) => `<div class="memory"><span class="dot"></span><div class="text">${esc(entry.text)}</div><span class="src">${entry.source === 'auto-chat' ? '自动' : entry.source === 'auto-llm' ? 'AI自动' : entry.source === 'llm-extract' ? 'AI' : '手动'}</span><button data-delete="${esc(entry.id)}">删除</button></div>`).join('') : '<div class="empty">还没有记忆。写下稳定偏好或事实，Agent 后续会参考。</div>';
+  $('#addMemory').disabled = !selected;
+  if (agent) {
+    $('#agentAvatar').value = agent.avatar || '';
+    $('#agentBio').value = agent.bio || '';
+    $('#profilePanel').hidden = false;
+  } else {
+    $('#profilePanel').hidden = true;
+  }
+}
+async function load() {
+  const [settings, memory, projectData] = await Promise.all([authFetch('/api/settings'), authFetch('/api/agent-memory'), authFetch('/api/projects?includeArchived=1')]);
+  projects = projectData.items || [];
+  $('#memoryProject').innerHTML = '<option value="__all__">全部记忆（含未分群）</option>' + projects.map((project) => `<option value="${esc(project.id)}">${esc(project.name)}</option>`).join('');
+  const requestedProject = new URLSearchParams(location.search).get('project');
+  if (requestedProject && projects.some((project) => project.id === requestedProject)) selectedProject = requestedProject;
+  $('#memoryProject').value = selectedProject;
+  const list = settings.settings?.agents || settings.agents || [];
+  agents = list;
+  memories = memory.agents || {};
+  const requested = new URLSearchParams(location.search).get('agent');
+  if (requested && agents.some((agent) => agent.id === requested)) selected = requested;
+  else if (!selected && agents[0]) selected = agents[0].id;
+  renderAgents(); renderMemory();
+}
+(async () => {
+  try { token = await window.mdcAuth.getToken(); } catch { /* no token */ }
+  try { await load(); } catch (e) { $('#agentList').innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`; }
+  $('#agentList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-agent]'); if (!btn) return;
+    selected = btn.dataset.agent; renderAgents(); renderMemory();
+  });
+  $('#memoryProject').addEventListener('change', (e) => { selectedProject = e.target.value; renderMemory(); });
+  $('#addMemory').addEventListener('click', async () => {
+    const text = $('#memoryText').value.trim();
+    if (!text) { $('#status').textContent = '先写一条记忆'; return; }
+    $('#addMemory').disabled = true;
+    try {
+      await authFetch('/api/agent-memory', { method: 'POST', body: JSON.stringify({ agentId: selected, text, projectId: selectedProject === '__all__' ? '' : selectedProject }) });
+      $('#memoryText').value = ''; $('#status').textContent = '已保存';
+      await load();
+    } catch (e) { $('#status').textContent = '失败：' + e.message; }
+    finally { $('#addMemory').disabled = false; }
+  });
+  $('#saveProfile').addEventListener('click', async () => {
+    if (!selected) return;
+    $('#saveProfile').disabled = true;
+    try {
+      await authFetch('/api/settings/agents/' + encodeURIComponent(selected), { method: 'PATCH', body: JSON.stringify({ avatar: $('#agentAvatar').value.trim(), bio: $('#agentBio').value.trim() }) });
+      $('#profileStatus').textContent = '身份已保存';
+      await load();
+    } catch (e) { $('#profileStatus').textContent = '失败：' + e.message; }
+    finally { $('#saveProfile').disabled = false; }
+  });
+  $('#consolidateMemory').addEventListener('click', async () => {
+    if (!selected) return;
+    try {
+      const data = await authFetch('/api/agent-memory/consolidate', { method: 'POST', body: JSON.stringify({ agentId: selected }) });
+      $('#extractStatus').textContent = data.removed ? `已合并 ${data.removed} 条重复记忆` : '没有发现重复记忆';
+      await load();
+    } catch (e) { $('#extractStatus').textContent = '合并失败：' + e.message; }
+  });
+    const text = $('#extractText').value.trim();
+    if (!selected || !text) { $('#extractStatus').textContent = '先选 Agent 并粘贴文本'; return; }
+    $('#extractMemory').disabled = true; $('#extractStatus').textContent = '提炼中…'; $('#suggestions').innerHTML = '';
+    try {
+      const data = await authFetch('/api/agent-memory/extract', { method: 'POST', body: JSON.stringify({ agentId: selected, text }) });
+      const list = data.memories || [];
+      $('#extractStatus').textContent = list.length ? `提炼出 ${list.length} 条，点保存后生效` : '没有发现长期记忆';
+      $('#suggestions').innerHTML = list.map((item, index) => `<div class="suggestion"><span>${esc(item)}</span><button class="btn" data-suggest="${index}" type="button">保存</button></div>`).join('');
+      $('#suggestions').querySelectorAll('[data-suggest]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          try {
+            await authFetch('/api/agent-memory', { method: 'POST', body: JSON.stringify({ agentId: selected, text: list[Number(button.dataset.suggest)], source: 'llm-extract', projectId: selectedProject === '__all__' ? '' : selectedProject }) });
+            button.textContent = '已保存'; button.disabled = true; await load();
+          } catch (e) { $('#extractStatus').textContent = '保存失败：' + e.message; }
+        });
+      });
+    } catch (e) { $('#extractStatus').textContent = '失败：' + e.message; }
+    finally { $('#extractMemory').disabled = false; }
+  });
+  $('#memoryList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-delete]'); if (!btn) return;
+    if (!confirm('删除这条记忆？')) return;
+    try { await authFetch('/api/agent-memory/' + encodeURIComponent(btn.dataset.delete) + '?agentId=' + encodeURIComponent(selected), { method: 'DELETE' }); await load(); }
+    catch (err) { $('#status').textContent = '删除失败：' + err.message; }
+  });
+})();
+</script>
+<script src="/boss-ui.js"></script>
+</body>
+</html>

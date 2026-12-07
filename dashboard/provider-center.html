@@ -1,21 +1,8 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Provider 中心 · Multi-AI Studio</title><link rel="stylesheet" href="/ui/apple.css">
-<link rel="stylesheet" href="/ui/polish.css">
-<style>
-  .provider-mark{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:13px;flex:none;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-  .provider-mark svg{width:24px;height:24px;fill:currentColor;stroke:none}.provider-mark svg.stroke{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .provider-mark.deepseek{background:linear-gradient(145deg,#4d6bfe,#2f4bd8)}
-  .provider-mark.openai{background:linear-gradient(145deg,#10a37f,#0b7a5e)}
-  .provider-mark.qwen{background:linear-gradient(145deg,#7c5cff,#5138d6)}
-  .provider-mark.codex{background:linear-gradient(145deg,#3a3a3c,#111)}
-  .provider-mark.doubao{background:linear-gradient(145deg,#ff7a45,#e04b1f)}
-  .provider-mark.workbuddy{background:linear-gradient(145deg,#f5a623,#d97706)}
-  .provider-mark.kimi{background:linear-gradient(145deg,#5b5b60,#1d1d1f)}
-  .provider-mark.custom{background:linear-gradient(145deg,#6b7280,#374151)}
-</style>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Provider 中心 · Multi-AI Studio</title>
 </head>
-<body class="apple-page">
+<body>
 <main class="ui-page">
   <header class="ui-page-head">
     <div><span class="eyebrow">MODEL OPERATIONS</span><h1>Provider 中心</h1><p>Provider、模型、连接状态与真实计费字段来自本机设置；API Key 只显示脱敏提示，不返回明文。</p></div>
@@ -32,23 +19,6 @@
 <script>
 (() => {
   const $ = (s) => document.querySelector(s); const esc = window.mdcEscape;
-
-  const PROVIDER_ICONS = {
-    "deepseek": "<svg viewBox=\"0 0 24 24\" class=\"brand\"><path d=\"M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45\"/></svg>",
-    "openai": "<svg viewBox=\"0 0 24 24\" class=\"brand\"><path d=\"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z\"/></svg>",
-    "qwen": "<svg viewBox=\"0 0 24 24\" class=\"brand\"><path d=\"M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z\"/></svg>",
-    "codex": "<svg viewBox=\"0 0 24 24\" class=\"brand\"><path d=\"M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z\"/></svg>",
-    "doubao": "<svg viewBox=\"0 0 24 24\" class=\"brand\"><path d=\"M5.31 15.756c.172-3.75 1.883-5.999 2.549-6.739-3.26 2.058-5.425 5.658-6.358 8.308v1.12C1.501 21.513 4.226 24 7.59 24a6.59 6.59 0 002.2-.375c.353-.12.7-.248 1.039-.378.913-.899 1.65-1.91 2.243-2.992-4.877 2.431-7.974.072-7.763-4.5l.002.001z\"/><path d=\"M22.57 10.283c-1.212-.901-4.109-2.404-7.397-2.8.295 3.792.093 8.766-2.1 12.773a12.782 12.782 0 01-2.244 2.992c3.764-1.448 6.746-3.457 8.596-5.219 2.82-2.683 3.353-5.178 3.361-6.66a2.737 2.737 0 00-.216-1.084v-.002zM14.303 1.867C12.955.7 11.248 0 9.39 0 7.532 0 5.883.677 4.545 1.807 2.791 3.29 1.627 5.557 1.5 8.125v9.201c.932-2.65 3.097-6.25 6.357-8.307.5-.318 1.025-.595 1.569-.829 1.883-.801 3.878-.932 5.746-.706-.222-2.83-.718-5.002-.87-5.617h.001z\"/><path d=\"M17.305 4.961a199.47 199.47 0 01-1.08-1.094c-.202-.213-.398-.419-.586-.622l-1.333-1.378c.151.615.648 2.786.869 5.617 3.288.395 6.185 1.898 7.396 2.8-1.306-1.275-3.475-3.487-5.266-5.323z\"/></svg>",
-    "kimi": "<svg viewBox=\"0 0 24 24\" class=\"brand\"><path d=\"M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z\"/><path d=\"M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z\"/></svg>",
-    "workbuddy": "<svg viewBox=\"0 0 24 24\" class=\"stroke\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"m8 9-2 3 2 3M13 15h4\"/></svg>",
-    "custom": "<svg viewBox=\"0 0 24 24\" class=\"stroke\"><path d=\"M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z\"/><path d=\"m8.5 12 2.3 2.3 4.8-4.8\"/></svg>"
-};
-  function providerMark(provider) {
-    const raw = String(provider.kind || provider.id || '').toLowerCase();
-    const name = String(provider.name || '').toLowerCase();
-    const key = raw.includes('deepseek') ? 'deepseek' : raw.includes('openai') ? 'openai' : raw.includes('qwen') ? 'qwen' : raw.includes('codex') ? 'codex' : raw.includes('doubao') ? 'doubao' : /workbuddy|buddy/.test(name) ? 'workbuddy' : /kimi|moonshot/.test(name) ? 'kimi' : 'custom';
-    return '<div class="provider-mark ' + key + '" aria-hidden="true">' + (PROVIDER_ICONS[key] || PROVIDER_ICONS.custom) + '</div>';
-  }
   const money = (value) => value === null || value === undefined || value === '' ? 'UNKNOWN' : '$' + Number(value).toFixed(4);
   const providerState = (provider, settings) => {
     const connection = settings.providerConnections?.[provider.kind] || {};
@@ -79,7 +49,7 @@
       $('#providers').innerHTML = providers.length ? providers.map((provider) => {
         const state = providerState(provider, settings); const models = provider.models || [];
         return `<article class="ui-card" data-provider="${esc(provider.id)}">
-          <div class="ui-row">${providerMark(provider)}<div style="min-width:0"><b>${esc(provider.name || provider.kind)}</b><div class="ui-mono">${esc(provider.baseUrl || '默认端点')}</div></div><span class="ui-badge ${state.tone}" style="margin-left:auto">${state.label}</span></div>
+          <div class="ui-row"><div class="ui-avatar">${esc((provider.name || provider.kind || 'P').slice(0, 1))}</div><div style="min-width:0"><b>${esc(provider.name || provider.kind)}</b><div class="ui-mono">${esc(provider.baseUrl || '默认端点')}</div></div><span class="ui-badge ${state.tone}" style="margin-left:auto">${state.label}</span></div>
           <div class="ui-sep"></div>
           <dl class="ui-kv"><dt>类型</dt><dd>${esc(provider.kind)}</dd><dt>Key</dt><dd>${esc(provider.keyHint || (provider.hasKey ? '已配置（脱敏）' : '未配置'))}</dd><dt>模型</dt><dd>${models.length} 个 · ${esc(models.filter((m) => m.enabled).length)} 启用</dd><dt>连接</dt><dd>${esc(settings.providerConnections?.[provider.kind]?.state || '未连接')}</dd></dl>
           <div class="ui-row" style="margin-top:12px"><button class="ui-btn sm primary" data-test="${esc(provider.id)}" type="button">测试连接</button><a class="ui-btn sm" href="/settings3.html">管理配置</a></div>
@@ -92,4 +62,551 @@
   $('#refresh').addEventListener('click', load); load();
 })();
 </script>
+<style id="skin-override">/* Multi 3.0 — 统一设计层（Apple 设计原则）
+   1) 字阶：字号 × 字重 × 行高 × 随字号变化的字距，四者成组使用
+   2) 间距：只允许 4 / 8 / 12 / 16 / 24 / 32 / 48
+   3) 材质：浅底画布 + 浮起的白色面板，层次靠"抬起"而非描边
+   4) 按钮：主 / 次 / 幽灵 三级明确，不再所有按钮同重
+   5) 反馈：按下立即缩放，过渡 120–160ms
+   6) 无障碍：焦点环、减弱动效                         */
+
+:root {
+  /* 画布与表面 */
+  --sk-canvas: #eef2ed;
+  --sk-canvas-2: #f4f7f3;
+  --sk-surface: #ffffff;
+  --sk-surface-2: #fbfcfb;
+  --sk-line: #e6ece8;
+  --sk-line-strong: #d8e2dc;
+
+  /* 文字 */
+  --sk-text: #1b2a24;
+  --sk-text-2: #4f6359;
+  --sk-text-3: #7f9188;
+
+  /* 强调 */
+  --sk-accent: #27745b;
+  --sk-accent-hover: #1f5d49;
+  --sk-accent-soft: #e7f1ec;
+  --sk-warn: #a65f23;
+  --sk-warn-soft: #fbf1e4;
+  --sk-danger: #ad4b42;
+  --sk-danger-soft: #fbeeec;
+
+  /* 形状与投影 */
+  --sk-r-sm: 8px;
+  --sk-r: 12px;
+  --sk-r-lg: 18px;
+  --sk-r-xl: 22px;
+  --sk-shadow-1: 0 1px 2px rgba(20, 45, 34, .05);
+  --sk-shadow-2: 0 1px 2px rgba(20, 45, 34, .05), 0 8px 24px rgba(20, 45, 34, .06);
+  --sk-shadow-3: 0 2px 6px rgba(20, 45, 34, .06), 0 18px 48px rgba(20, 45, 34, .10);
+
+  /* 动效 */
+  --sk-ease: cubic-bezier(.22, 1, .36, 1);
+  --sk-fast: 120ms;
+  --sk-base: 160ms;
+
+  /* 兼容各页面已有的变量名 */
+  --accent: #27745b;
+  --accent-2: #1f5d49;
+  --accent-soft: #e7f1ec;
+  --blue: #27745b;
+  --primary: #27745b;
+  --ink: #1b2a24;
+  --ink2: #4f6359;
+  --ink3: #7f9188;
+  --muted: #4f6359;
+  --line: #e6ece8;
+  --line2: #d8e2dc;
+}
+
+/* ============ 画布 ============ */
+html {
+  background: var(--sk-canvas);
+}
+body {
+  margin: 0;
+  background: var(--sk-canvas) !important;
+  background-image: radial-gradient(1100px 520px at 50% -8%, #f7faf7, rgba(247, 250, 247, 0) 70%) !important;
+  background-attachment: fixed !important;
+  color: var(--sk-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: -0.002em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ============ 字阶 ============ */
+h1, .h1 {
+  margin: 0;
+  font-size: 26px !important;
+  line-height: 1.15 !important;
+  font-weight: 640 !important;
+  letter-spacing: -0.024em !important;
+  color: var(--sk-text) !important;
+}
+h2, .h2 {
+  margin: 0;
+  font-size: 17px !important;
+  line-height: 1.3 !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+  color: var(--sk-text) !important;
+}
+h3, .h3 {
+  margin: 0;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--sk-text) !important;
+}
+p, .p, li, td {
+  font-size: 13px !important;
+  line-height: 1.62 !important;
+  letter-spacing: -0.002em;
+  color: var(--sk-text-2) !important;
+}
+small, .small, .meta, .hint {
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0.008em !important;
+  color: var(--sk-text-3) !important;
+}
+.muted {
+  color: var(--sk-text-2) !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+b, strong {
+  font-weight: 600;
+  color: var(--sk-text) !important;
+  letter-spacing: -0.008em;
+}
+code, pre, .mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0;
+}
+a {
+  color: var(--sk-accent) !important;
+  text-decoration: none;
+  transition: color var(--sk-fast) var(--sk-ease);
+}
+a:hover { color: var(--sk-accent-hover) !important; }
+
+/* ============ 面板（浮起的层） ============ */
+.wrap, .apple-shell, main.wrap {
+  max-width: 1180px !important;
+  margin: 16px auto 32px !important;
+  padding: 28px 32px 40px !important;
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r-xl) !important;
+  box-shadow: var(--sk-shadow-2) !important;
+  box-sizing: border-box !important;
+}
+
+.card {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r-lg) !important;
+  box-shadow: var(--sk-shadow-1) !important;
+  padding: 18px 20px !important;
+  margin-bottom: 16px !important;
+  transition: box-shadow var(--sk-base) var(--sk-ease), border-color var(--sk-base) var(--sk-ease);
+}
+.card:hover {
+  box-shadow: var(--sk-shadow-2) !important;
+  border-color: var(--sk-line-strong) !important;
+}
+.card > b:first-child,
+.card > div > b:first-child {
+  display: block;
+  font-size: 14px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.012em !important;
+  color: var(--sk-text) !important;
+  margin-bottom: 12px;
+}
+.wrap .card, .apple-shell .card { background: var(--sk-surface) !important; }
+
+header, .head {
+  margin-bottom: 24px !important;
+}
+header h1 + p, .head p { margin: 8px 0 0 !important; }
+
+/* ============ 按钮：三级 ============ */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--sk-accent) !important;
+  border-radius: 10px !important;
+  background: var(--sk-accent) !important;
+  color: #fff !important;
+  font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", system-ui, sans-serif !important;
+  letter-spacing: -0.004em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 45, 34, .10) !important;
+  transition: background var(--sk-base) var(--sk-ease), transform var(--sk-fast) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
+}
+.btn:hover { background: var(--sk-accent-hover) !important; border-color: var(--sk-accent-hover) !important; }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(39, 116, 91, .22) !important; }
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+.btn.secondary {
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line-strong) !important;
+  color: var(--sk-text-2) !important;
+  box-shadow: var(--sk-shadow-1) !important;
+}
+.btn.secondary:hover {
+  background: var(--sk-surface-2) !important;
+  border-color: #c6d4cb !important;
+  color: var(--sk-text) !important;
+}
+
+.btn.small { height: 28px; padding: 0 10px; font-size: 11.5px !important; border-radius: 8px !important; }
+
+/* 幽灵按钮：只有文字 */
+.btn.ghost, .btn.link {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--sk-accent) !important;
+  box-shadow: none !important;
+  padding: 0 8px;
+}
+.btn.ghost:hover, .btn.link:hover { background: var(--sk-accent-soft) !important; }
+
+/* 危险操作 */
+.btn.danger {
+  background: transparent !important;
+  border-color: rgba(173, 75, 66, .30) !important;
+  color: var(--sk-danger) !important;
+  box-shadow: none !important;
+}
+.btn.danger:hover { background: var(--sk-danger-soft) !important; }
+
+/* ============ 标签 ============ */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--sk-accent-soft) !important;
+  color: var(--sk-accent) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.008em;
+  white-space: nowrap;
+}
+.pill.ok { background: var(--sk-accent-soft) !important; color: var(--sk-accent) !important; }
+.pill.warn { background: var(--sk-warn-soft) !important; color: var(--sk-warn) !important; }
+.pill.bad { background: var(--sk-danger-soft) !important; color: var(--sk-danger) !important; }
+
+/* ============ 指标 ============ */
+.kpi {
+  background: var(--sk-surface-2) !important;
+  border: 1px solid var(--sk-line) !important;
+  border-radius: var(--sk-r) !important;
+  padding: 14px 16px !important;
+  box-shadow: none !important;
+}
+.kpi b {
+  display: block;
+  font-size: 30px !important;
+  line-height: 1.05 !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-text) !important;
+}
+.kpi span {
+  display: block;
+  margin-top: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.008em;
+  color: var(--sk-text-3) !important;
+}
+
+/* ============ 表单 ============ */
+input, textarea, select {
+  height: 34px;
+  padding: 0 12px;
+  background: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line-strong) !important;
+  border-radius: 10px !important;
+  color: var(--sk-text) !important;
+  font: 400 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif !important;
+  box-sizing: border-box;
+  transition: border-color var(--sk-base) var(--sk-ease), box-shadow var(--sk-base) var(--sk-ease);
+}
+textarea { height: auto; min-height: 72px; padding: 10px 12px; line-height: 1.6; }
+input::placeholder, textarea::placeholder { color: var(--sk-text-3) !important; }
+input:hover, textarea:hover, select:hover { border-color: #c6d4cb !important; }
+input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  border-color: var(--sk-accent) !important;
+  box-shadow: 0 0 0 3px rgba(39, 116, 91, .14) !important;
+}
+
+/* ============ 表格与列表 ============ */
+table { width: 100%; border-collapse: collapse; }
+th {
+  padding: 0 12px 10px !important;
+  text-align: left;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: none;
+  color: var(--sk-text-3) !important;
+  border-bottom: 1px solid var(--sk-line) !important;
+  white-space: nowrap;
+}
+td {
+  padding: 12px !important;
+  border-bottom: 1px solid #f0f4f1 !important;
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: 0 !important; }
+tbody tr { transition: background var(--sk-fast) var(--sk-ease); }
+tbody tr:hover { background: #fafcfb; }
+
+.row, .list > * {
+  border-bottom: 1px solid #f0f4f1 !important;
+  padding: 12px 0 !important;
+}
+.row:last-child, .list > *:last-child { border-bottom: 0 !important; }
+
+hr { border: 0; border-top: 1px solid var(--sk-line); margin: 24px 0; }
+
+/* ============ 提示块 ============ */
+.note, .tip, .banner {
+  background: var(--sk-accent-soft) !important;
+  border: 1px solid #d5e6dc !important;
+  border-radius: var(--sk-r) !important;
+  color: #235743 !important;
+  padding: 12px 14px !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+.error { color: var(--sk-danger) !important; font-size: 12.5px !important; }
+
+/* ============ 滚动条 ============ */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(27, 42, 36, .16);
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(27, 42, 36, .26); background-clip: content-box; }
+::selection { background: rgba(39, 116, 91, .16); }
+
+/* ============ 无障碍 ============ */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .btn:active { transform: none; }
+}
+@media (prefers-contrast: more) {
+  .card, .wrap { border-color: #9fb5a8 !important; }
+  .muted, .small { color: #3c4f45 !important; }
+}
+
+/* ============ 覆盖 tokens.css 的设计变量（蓝色系 -> 鼠尾草绿） ============ */
+:root, html, body {
+  --ui-bg: #eef2ed !important;
+  --ui-bg-deep: #e7ede8 !important;
+  --ui-surface: #ffffff !important;
+  --ui-surface-2: #fbfcfb !important;
+  --ui-surface-3: #f3f7f4 !important;
+  --ui-ink: #1b2a24 !important;
+  --ui-ink-2: #4f6359 !important;
+  --ui-muted: #7f9188 !important;
+  --ui-line: #e6ece8 !important;
+  --ui-line-strong: #d8e2dc !important;
+  --ui-accent: #27745b !important;
+  --ui-accent-2: #1f5d49 !important;
+  --ui-accent-soft: #e7f1ec !important;
+  --ui-info: #27745b !important;
+  --ui-success: #27745b !important;
+  --ui-warning: #a65f23 !important;
+  --ui-danger: #ad4b42 !important;
+  --ui-violet: #5a6a9e !important;
+  --ui-topbar: #f8fbf8 !important;
+  --ui-rail: #eef2ed !important;
+  --ui-shadow: 0 18px 50px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  --ui-shadow-sm: 0 1px 2px rgba(20, 45, 34, .05) !important;
+  --ui-radius: 14px !important;
+  --ui-radius-sm: 10px !important;
+  --ui-radius-xs: 8px !important;
+}
+
+.ui-card {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+  box-shadow: var(--ui-shadow-sm) !important;
+}
+.ui-btn { border-radius: 10px !important; font-weight: 600 !important; }
+.ui-btn:active { transform: scale(.97); }
+.ui-metric {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius) !important;
+}
+.ui-topbar, .mdc-topbar {
+  background: var(--ui-topbar) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+}
+/* ============ 第 1 轮修复：统一框景与节奏 ============ */
+/* 1) 整个 body 就是那块浮起的面板——所有页面统一，不再依赖 .wrap */
+html { background: #e9efea !important; }
+body {
+  max-width: 1320px !important;
+  margin: 14px auto 28px !important;
+  background: #ffffff !important;
+  border: 1px solid #e3ebe6 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 20px 56px rgba(20, 45, 34, .10), 0 2px 8px rgba(20, 45, 34, .05) !important;
+  overflow: hidden !important;
+  padding-bottom: 8px;
+}
+/* 面板内的 .wrap 不再二次加壳 */
+.wrap, .apple-shell, main.wrap {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 24px 32px 36px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* 2) 去掉重复的底部胶囊导航（顶部已有导航） */
+.boss-dock { display: none !important; }
+body.has-boss-dock { padding-bottom: 8px !important; }
+
+/* 3) 顶部导航与内容之间的节奏 */
+header, .head { margin-bottom: 20px !important; }
+header h1, .head h1 { font-size: 26px !important; }
+header p, .head p { margin-top: 6px !important; }
+
+/* 4) 指标块收紧：数字与标签对齐，减少空高 */
+.kpi, .ui-metric { padding: 14px 16px !important; min-height: 0 !important; }
+.kpi b, .ui-metric b, .ui-metric strong { font-size: 28px !important; line-height: 1.1 !important; }
+
+/* 5) 卡片内边距统一，标题与内容间距统一 */
+.card { padding: 18px 20px !important; }
+.card > b:first-child, .card > div > b:first-child { margin-bottom: 10px !important; }
+
+/* 6) 表格：表头轻、行高统一 */
+th { padding: 10px 12px !important; }
+td { padding: 12px !important; }
+/* ============ 第 2 轮修复 ============ */
+/* 1) 顶部导航回到正常流，避免压住页面标题 */
+#mdcRail {
+  position: static !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+body > .wrap, body > main, body > header { padding-top: 26px !important; }
+.wrap > header, .wrap > .head, main > header, main > .head { margin-top: 0 !important; }
+
+/* 2) 空状态：虚线框改为柔和平铺 */
+[class*="empty"], .empty, .placeholder, .none {
+  border-style: solid !important;
+  border-color: #eef3f0 !important;
+  background: #fafcfb !important;
+  border-radius: 12px !important;
+  color: var(--sk-text-3) !important;
+}
+
+/* 3) 指标数字统一 26px，卡片更紧凑 */
+.kpi, .ui-metric { padding: 13px 15px !important; }
+.kpi b, .ui-metric b, .ui-metric strong, .metric-value { font-size: 26px !important; line-height: 1.1 !important; }
+
+/* 4) 章节标题统一 */
+h2, .h2, .section-title {
+  font-size: 17px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.016em !important;
+}
+h1 + p, .head h1 + p { margin-top: 7px !important; }
+
+/* 5) 表格内的迷你按钮不要太抢 */
+td .btn, td .ui-btn, td button {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+
+/* 6) 面板内不要出现横向滚动条 */
+body { overflow-x: hidden !important; }
+/* ============ 第 3 轮修复 ============ */
+/* 导航是本项目挂在 body 末尾的固定条：保持 fixed，改为给 body 预留空间 */
+#mdcRail {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+  height: auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  z-index: 30 !important;
+}
+body {
+  padding-top: 58px !important;
+  margin-top: 10px !important;
+}
+/* 面板顶部与标题的呼吸 */
+body > .wrap, body > main { padding-top: 28px !important; }
+/* ============ 第 4 轮修复（细节） ============ */
+/* 1) 卡片内嵌指标去掉双层描边 */
+.card .kpi, .card .ui-metric {
+  border-color: #f0f4f1 !important;
+  background: #fbfcfb !important;
+}
+/* 2) 进度条统一绿色 */
+[class*="progress"] > i, [class*="progress"] > span, .bar > i, progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #2f8a6b, #27745b) !important;
+}
+progress { accent-color: #27745b; }
+/* 3) 表头底色更轻 */
+thead tr, th { background: #fbfcfb !important; }
+/* 4) 卡片操作行右对齐、间距统一 */
+.card > div[style*="justify-content:space-between"] { align-items: center; }
+/* 5) 页面里所有裸按钮补上基础质感 */
+button:not(.btn):not(.ui-btn) {
+  border-radius: 8px;
+  border: 1px solid var(--sk-line-strong);
+  background: #fff;
+  color: var(--sk-text-2);
+  font: 500 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: background var(--sk-fast) var(--sk-ease), border-color var(--sk-fast) var(--sk-ease);
+}
+button:not(.btn):not(.ui-btn):hover { background: #f7faf8; border-color: #c6d4cb; }
+button:not(.btn):not(.ui-btn):active { transform: scale(.98); }
+/* 6) 主内容与右栏的间距节奏 */
+.wrap > * + *, main > * + * { margin-top: 16px; }
+.wrap > .card, main > .card { margin-top: 16px !important; }</style>
 </body></html>

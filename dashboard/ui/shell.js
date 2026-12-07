@@ -94,21 +94,6 @@
       <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
 `;
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'mdc-rail-more';
-    more.setAttribute('aria-label', '查看更多功能');
-    more.textContent = '›';
-    more.addEventListener('click', () => rail.scrollBy({ left: Math.max(220, rail.clientWidth * .6), behavior: 'smooth' }));
-    const syncMore = () => {
-      const overflow = rail.scrollWidth > rail.clientWidth + 8;
-      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
-      rail.classList.toggle('mdc-has-more', overflow && !atEnd);
-      if (overflow && !atEnd) { if (!more.isConnected) rail.appendChild(more); }
-      else more.remove();
-    };
-    rail.addEventListener('scroll', syncMore, { passive: true });
-    requestAnimationFrame(syncMore);
     document.body.appendChild(rail);
     document.body.classList.add('mdc-has-rail');
   }
@@ -208,7 +193,7 @@
     const banner = document.createElement('div');
     banner.className = 'ui-error';
     banner.style.cssText = 'margin:14px 24px 0;font-size:11px;line-height:1.7';
-    banner.innerHTML = '<b>只读页：</b>该模块暂未接入后端 API。';
+    banner.innerHTML = '<b>兼容提示：</b>“' + item[0] + '”是旧版辅助页，当前 2.1.3 后端尚未接入该模块 API。页面与入口保留，不伪造数据；相关能力请使用团队/任务/质量/上下文/设置中心。';
     document.body.insertBefore(banner, document.body.firstChild);
   }
   const nativeFetch = window.fetch?.bind(window);
