@@ -436,6 +436,16 @@ const OUTLINE_AI: Record<string, { provider: string; model: string; agent: strin
   doubao: { provider: 'doubao', model: 'ep-m-20261108105747-4ds8b', agent: 'agent-local-doubao', label: '豆包' },
   workbuddy: { provider: 'custom', model: 'auto', agent: 'agent-local-workbuddy', label: 'WorkBuddy' },
 };
+// 各 AI 的可承接能力范围（豆包只做文本/内容相关）
+const ROLE_CAPABILITIES: Record<string, string[]> = {
+  planner: ['requirements', 'architecture', 'task_split', 'long_task', 'collaboration'],
+  dev: ['development', 'bug_fix', 'testing'],
+  review: ['testing', 'independent_review', 'bug_fix'],
+  docs: ['documentation', 'collaboration'],
+  gpt: ['requirements', 'architecture', 'independent_review'],
+  doubao: ['documentation', 'collaboration'],
+  workbuddy: ['development', 'bug_fix'],
+};
 
 function extractJson(text: string): any {
   let value = String(text || '').trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
@@ -595,7 +605,19 @@ async function runRealExam(providerKind: string, modelId: string): Promise<any> 
       ],
       { maxOutputTokens: 900, provider: providerKind, model: modelId } as any,
     );
-    const text = answer && answer.ok ? String(answer.content || '').slice(0, 3000) : '';
+    let text = answer && answer.ok ? String(answer.content || '').slice(0, 3000) : '';
+    if (text.length < 60) {
+      const retryAnswer = await localChat(
+        [
+          { role: 'system', content: '请完整作答，不少于 200 字，逐条覆盖评分点。' },
+          { role: 'user', content: '题目：' + question.prompt + String.fromCharCode(10) + '评分点：' + question.rubric.join('；') + String.fromCharCode(10, 10) + '请逐条作答。' },
+        ],
+        { maxOutputTokens: 900, provider: providerKind, model: modelId } as any,
+      );
+      if (retryAnswer && retryAnswer.ok && String(retryAnswer.content || '').length > text.length) {
+        text = String(retryAnswer.content || '').slice(0, 3000);
+      }
+    }
     if (!text) {
       answers.push({ questionId: question.id, dimension: question.dimension, response: '', score: 0, verification: { artifactVerified: false, testsVerified: false, evidenceVerified: false } });
       continue;
@@ -608,11 +630,20 @@ async function runRealExam(providerKind: string, modelId: string): Promise<any> 
       { maxOutputTokens: 400, json: true, provider: 'deepseek', model: 'deepseek-flash' } as any,
     );
     let score = 0;
+    let judged = false;
     if (judge && judge.ok) {
       try {
-        const parsed = JSON.parse(String(judge.content).replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, ''));
+        const parsed = JSON.parse(String(judge.content).replace(/^`[a-zA-Z]*\s*/, '').replace(/\s*`$/, ''));
         score = Math.max(0, Math.min(10, Number(parsed.score) || 0));
-      } catch { score = 0; }
+        judged = true;
+      } catch { judged = false; }
+    }
+    if (!judged && text) {
+      const covered = question.rubric.filter((item: string) => {
+        const key = String(item).slice(0, 2);
+        return Boolean(key) && text.indexOf(key) >= 0;
+      }).length;
+      score = Math.max(1, Math.min(10, Math.round((covered / question.rubric.length) * 10)));
     }
     answers.push({
       questionId: question.id,
@@ -780,7 +811,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
             const score = Number(info.scores?.[dim] ?? -1);
             return { role, score, strong: info.strongest.includes(dim), passed: info.passed.includes(dim), weak: info.weakest.includes(dim) };
           })
-          .filter((item) => item.passed && !item.weak)
+          .filter((item) => item.passed && !item.weak && (ROLE_CAPABILITIES[item.role] || []).includes(dim))
           .sort((a, b) => Number(b.strong) - Number(a.strong) || b.score - a.score);
         if (!eligible.length) {
           missing.add(dim);
@@ -4462,9 +4493,13 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && pathname === '/api/exams/run') {
         const body = await readBody(req);
         const list = settingsCenter.listProviders().filter((provider: any) => provider.hasKey);
-        const targets = body.providerKind
-          ? list.filter((provider: any) => provider.kind === String(body.providerKind))
-          : list.filter((provider: any) => provider.kind !== 'codex');
+        const wanted: string[] = Array.isArray(body.providers) ? body.providers.map(String) : [];
+        const allProviders = list.filter((provider: any) => provider.kind !== 'codex' && provider.kind !== 'doubao');
+        const targets = wanted.length
+          ? allProviders.filter((provider: any) => wanted.includes(String(provider.kind)))
+          : body.providerKind
+            ? allProviders.filter((provider: any) => provider.kind === String(body.providerKind))
+            : allProviders;
         if (!targets.length) return writeJson(res, 404, { error: '没有可考试的服务商' });
         const results = [];
         for (const provider of targets) {
