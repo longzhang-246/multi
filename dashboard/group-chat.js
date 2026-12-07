@@ -3215,11 +3215,26 @@
     if (dialog) return dialog;
     dialog = document.createElement('dialog');
     dialog.id = 'quotaDialog';
-    dialog.innerHTML = '<div class="dialog" style="width:min(620px,calc(100vw - 26px))"><div class="dialog-head"><div><h2>额度面板</h2><p>读取各服务商的真实余额/额度；手动额度会标为“手动”。</p></div><button class="x" type="button" data-quota-close aria-label="关闭">×</button></div><div id="quotaDialogBody" style="display:grid;gap:7px;max-height:420px;overflow:auto;padding:2px"><div class="empty">正在读取…</div></div><div class="dialog-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="quotaWorkbuddyRefresh" type="button">查询 WorkBuddy 积分</button><button class="btn" id="quotaDialogRefresh" type="button">刷新</button><a class="btn" href="/usage.html" style="text-decoration:none">查看总统计</a><button class="btn" data-quota-close type="button">关闭</button></div></div>';
+    dialog.innerHTML = '<div class="dialog" style="width:min(620px,calc(100vw - 26px))"><div class="dialog-head"><div><h2>额度面板</h2><p>读取各服务商的真实余额/额度；手动额度会标为“手动”。</p></div><button class="x" type="button" data-quota-close aria-label="关闭">×</button></div><div id="quotaDialogBody" style="display:grid;gap:7px;max-height:420px;overflow:auto;padding:2px"><div class="empty">正在读取…</div></div><div class="dialog-actions" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="quotaManualGpt" type="button">设置 GPT 余额</button><button class="btn" id="quotaWorkbuddyRefresh" type="button">查询 WorkBuddy 积分</button><button class="btn" id="quotaDialogRefresh" type="button">刷新</button><a class="btn" href="/usage.html" style="text-decoration:none">查看总统计</a><button class="btn" data-quota-close type="button">关闭</button></div></div>';
     document.body.appendChild(dialog);
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog || event.target.closest('[data-quota-close]')) dialog.close();
     });
+    const gptManualBtn = dialog.querySelector('#quotaManualGpt');
+    if (gptManualBtn) {
+      gptManualBtn.addEventListener('click', async () => {
+        const current = await fetch('/api/quotas/manual', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
+        const now = current && current.openai ? current.openai.amountUsd : undefined;
+        const input = window.prompt('输入 OpenAI 当前余额（美元）：', now === undefined ? '10' : String(now));
+        if (input === null) return;
+        const amount = Number(input);
+        if (!Number.isFinite(amount) || amount < 0) { window.alert('请输入有效数字，例如 18.5'); return; }
+        try {
+          await fetch('/api/quotas/manual', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amountUsd: amount, note: 'manual' }) });
+          await load(true);
+        } catch (e) { window.alert('保存失败：' + e.message); }
+      });
+    }
     dialog.querySelector('#quotaDialogRefresh').addEventListener('click', () => load(true));
     dialog.querySelector('#quotaWorkbuddyRefresh').addEventListener('click', () => load(true));
     return dialog;
