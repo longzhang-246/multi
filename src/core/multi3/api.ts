@@ -578,10 +578,33 @@ export class Multi3Api {
         return { status: 200, body: { ok: true, planVersionId: decodeURIComponent(activate[1]), status: 'ACTIVE' } };
       }
       return { status: 404, body: { error: 'NOT_FOUND' } };
+
+    
     } catch (error) {
       const message = (error as Error).message;
       const status = message.includes('NOT_FOUND') ? 404 : message.includes('BOSS_') || message.includes('PERMISSION') ? 403 : 409;
       return { status, body: { error: message } };
     }
+  }
+  /** 需要异步执行的入口（本地执行器）。同步路由仍走 handle()。 */
+  async handleAsync(req: ApiRequest): Promise<ApiResponse> {
+    const method = req.method.toUpperCase();
+    const pathname = req.pathname.replace(/\/+$/, '') || '/';
+    const runNext = /^\/api\/v3\/projects\/([^/]+)\/run-next$/.exec(pathname);
+    if (method === 'POST' && runNext) {
+      if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+      if (!this.ctx.localRunner) return { status: 409, body: { error: 'LOCAL_RUNNER_DISABLED' } };
+      const result = await this.ctx.localRunner.runNext(decodeURIComponent(runNext[1]), (req.body || {}) as any);
+      return { status: result.ok ? 200 : 409, body: result };
+    }
+    const runAll = /^\/api\/v3\/projects\/([^/]+)\/run-all$/.exec(pathname);
+    if (method === 'POST' && runAll) {
+      if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
+      if (!this.ctx.localRunner) return { status: 409, body: { error: 'LOCAL_RUNNER_DISABLED' } };
+      const maxTasks = Number((req.body as any)?.maxTasks) || 8;
+      const result = await this.ctx.localRunner.runAll(decodeURIComponent(runAll[1]), maxTasks, (req.body || {}) as any);
+      return { status: result.ok ? 200 : 409, body: result };
+    }
+    return this.handle(req);
   }
 }

@@ -218,7 +218,7 @@ export async function chatWithProvider(input: ProviderProbeInput & {
     messages: input.messages,
     stream: false,
     ...(input.kind === 'deepseek' && input.deepSeekJson ? { thinking: { type: 'disabled' }, response_format: { type: 'json_object' } } : {}),
-    [tokenField]: Math.max(64, Math.min(isKimiK3 ? 8192 : 2048, input.maxOutputTokens || (isKimiK3 ? 4096 : 512))),
+    [tokenField]: Math.max(64, Math.min(16384, input.maxOutputTokens || (isKimiK3 ? 4096 : 2048))),
   };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 60000);

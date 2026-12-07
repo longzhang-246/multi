@@ -76,7 +76,7 @@ export class ProjectService {
   workbench(projectId: string): any {
     const project = this.get(projectId);
     if (!project) throw new Error('PROJECT_NOT_FOUND');
-    const plan = this.db.prepare(`SELECT v.id,v.version,v.status,v.content_hash FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.version DESC LIMIT 1`).get(projectId) as any;
+    const plan = this.db.prepare(`SELECT v.id,v.version,v.status,v.content_hash FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.created_at DESC, v.version DESC LIMIT 1`).get(projectId) as any;
     const progress = plan ? new ProgressService(this.db).compute(plan.id) : null;
     const roadmap = plan ? new RoadmapService(this.db).get(plan.id) : { nodes: [], edges: [], nextReady: [], blocked: [] };
     if (roadmap.nodes.length) {
@@ -84,8 +84,8 @@ export class ProjectService {
       const counts = new Map(evidence.map((row) => [row.taskId, Number(row.n)]));
       roadmap.nodes = roadmap.nodes.map((node: any) => ({ ...node, evidenceCount: counts.get(node.id) || 0 }));
     }
-    const requirementGate = this.db.prepare("SELECT v.status FROM requirement_versions v JOIN requirements r ON r.id=v.requirement_id WHERE r.project_id=? ORDER BY v.version DESC LIMIT 1").get(projectId) as any;
-    const engineeringGate = this.db.prepare("SELECT v.status FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.version DESC LIMIT 1").get(projectId) as any;
+    const requirementGate = this.db.prepare("SELECT v.status FROM requirement_versions v JOIN requirements r ON r.id=v.requirement_id WHERE r.project_id=? ORDER BY v.created_at DESC, v.version DESC LIMIT 1").get(projectId) as any;
+    const engineeringGate = this.db.prepare("SELECT v.status FROM plan_versions v JOIN plans p ON p.id=v.plan_id WHERE p.project_id=? ORDER BY v.created_at DESC, v.version DESC LIMIT 1").get(projectId) as any;
     const deliveryGate = this.db.prepare("SELECT status FROM deliveries WHERE project_id=? ORDER BY rowid DESC LIMIT 1").get(projectId) as any;
     const gates = { requirement: requirementGate?.status || 'NONE', engineering: engineeringGate?.status || 'NONE', delivery: deliveryGate?.status || 'NONE' };
     const evidenceGate = roadmap.nodes.filter((node: any) => node.status === 'COMPLETED' && Number(node.evidenceCount || 0) === 0);

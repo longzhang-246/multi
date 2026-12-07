@@ -314,7 +314,39 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   if (scriptedOnly && (!options.baseDir || (fs.existsSync(dataDir) && !fs.existsSync(path.join(dataDir, '.scripted-only'))))) {
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
-  const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'));
+  // 本地执行器使用的模型调用桥：优先 DeepSeek，其次任意已配置且已验证的服务商
+const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean }) => {
+  try {
+    const center = new SettingsCenter(dataDir);
+    const providers = center.listProviders();
+    const usable = providers.filter((p: any) => p.hasKey && p.kind !== 'codex' && p.kind !== 'scripted');
+    const chosen = usable.find((p: any) => p.verification?.status === 'verified')
+      || usable.find((p: any) => p.kind === 'deepseek')
+      || usable[0];
+    if (!chosen) return { ok: false, error: 'NO_USABLE_PROVIDER' };
+    const model = (chosen.models || []).find((m: any) => m.default && m.enabled)
+      || (chosen.models || []).find((m: any) => m.enabled)
+      || (chosen.models || [])[0];
+    if (!model) return { ok: false, error: 'NO_MODEL' };
+    const secret = center.providerSecret(chosen.id) as any;
+    if (!secret?.apiKey) return { ok: false, error: 'NO_API_KEY' };
+    const result = await chatWithProvider({
+      kind: chosen.kind,
+      baseUrl: chosen.baseUrl || '',
+      model: model.modelId,
+      apiKey: secret.apiKey,
+      messages,
+      maxOutputTokens: options?.maxOutputTokens ?? 2048,
+      deepSeekJson: !!options?.json && chosen.kind === 'deepseek',
+      timeoutMs: 120000,
+    } as any);
+    if (!result.ok) return { ok: false, error: result.reason || 'MODEL_CALL_FAILED', provider: chosen.name, model: model.modelId };
+    return { ok: true, content: result.content || '', provider: chosen.name, model: model.modelId };
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
+  }
+};
+const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(dataDir, 'multi3.audit.anchor.json'), { chat: localChat });
   new PluginRegistry(multi3.db).ensureDefaults();
   try { multi3.workerTasks.recoverStale(); } catch { /* startup recovery must not block the server */ }
   const dispatchRecoveryTimer = setInterval(() => { try { multi3.workerTasks.recoverStale(); } catch { /* next tick retries */ } }, 60_000);
@@ -900,7 +932,7 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
           id: principal.id,
           role: principal.role === 'admin' ? 'BOSS' : principal.role === 'session' ? 'AGENT' : 'DASHBOARD',
         } : { type: 'BOSS', id: 'local-dashboard', role: 'BOSS' };
-        const response = multi3Api.handle({ method: req.method || 'GET', pathname, body, actor: actor as any });
+        const response = await multi3Api.handleAsync({ method: req.method || 'GET', pathname, body, actor: actor as any });
         if (req.method === 'PATCH' && pathname === '/api/v3/settings' && response.status === 200) {
           const percent = Number((response.body as any)?.settings?.contextThreshold) * 100;
           if (Number.isFinite(percent)) { try { contextManager.updateContinuationPercent(percent); } catch { /* setting validation already rejected bad values */ } }

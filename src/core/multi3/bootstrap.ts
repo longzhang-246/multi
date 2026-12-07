@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { LocalRunner, type LocalChat } from './local-runner';
 import { AgentRegistry, AssignmentService } from './agents';
 import { ApprovalCenter } from './approvals';
 import { AuditLog } from './audit';
@@ -38,6 +39,7 @@ export interface Multi3Context {
   assignments: AssignmentService;
   exams: ExamService;
   scheduler: TaskScheduler;
+  localRunner: LocalRunner | null;
   reviews: ReviewService;
   delivery: DeliveryService;
   approvals: ApprovalCenter;
@@ -58,7 +60,7 @@ export interface Multi3Context {
   files: FileGuard;
 }
 
-export function createMulti3Context(dbPath: string, anchorPath = path.join(path.dirname(dbPath), 'audit.anchor.json')): Multi3Context {
+export function createMulti3Context(dbPath: string, anchorPath = path.join(path.dirname(dbPath), 'audit.anchor.json'), options: { chat?: LocalChat } = {}): Multi3Context {
   const db = openMulti3Db(dbPath);
   const audit = new AuditLog(db, anchorPath);
   if ((db.prepare('SELECT COUNT(*) AS n FROM audit_events').get() as any).n === 0) {
@@ -84,6 +86,7 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     assignments: new AssignmentService(db, agents, audit),
     exams: new ExamService(db, audit),
     scheduler,
+    localRunner: options.chat ? new LocalRunner(db, audit, options.chat) : null,
     reviews: new ReviewService(db, audit),
     delivery: new DeliveryService(db, audit, approvals),
     approvals,
