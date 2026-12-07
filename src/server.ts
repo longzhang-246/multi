@@ -746,7 +746,7 @@ function examCapabilityProfile(providerId: string): { passed: string[]; stronges
   if (!record) return { passed: [], strongest: [], weakest: [], scores: {} };
   const profile = record.capabilityProfile || {};
   const dims = profile.dimensions || {};
-  const passed = Object.keys(dims).filter((key) => Number(dims[key]) >= 60);
+  const passed = Object.keys(dims).filter((key) => Number(dims[key]) >= 40);
   return {
     passed,
     strongest: Array.isArray(profile.strongest) ? profile.strongest.map(String) : [],
@@ -782,7 +782,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
     const skeletonInitial = await outlineSkeleton(requirement);
     if (!skeletonInitial) return null;
     let skeleton: any[] = skeletonInitial;
-    // 能力准入（看强项，不看总分）：只有通过该维度、且不是其弱项的 AI 才能负责
+    // 能力派活：先看强项，再看角色范围，最后降级给最高分并标注
     try {
       const roles = Object.keys(OUTLINE_AI);
       const profile = new Map<string, { passed: string[]; strongest: string[]; weakest: string[]; scores: any }>();
@@ -795,32 +795,55 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
       const next: any[] = [];
       for (const section of skeleton) {
         const dim = sectionDimension(String(section.title || ''));
-        const eligible = roles
-          .map((role) => {
-            const info = profile.get(role)!;
-            const score = Number(info.scores?.[dim] ?? -1);
-            return { role, score, strong: info.strongest.includes(dim), passed: info.passed.includes(dim), weak: info.weakest.includes(dim) };
-          })
-          .filter((item) => item.passed && !item.weak && (ROLE_CAPABILITIES[item.role] || []).includes(dim))
-          .sort((a, b) => Number(b.strong) - Number(a.strong) || b.score - a.score);
-        if (!eligible.length) {
+        const scored = roles.map((role) => {
+          const info = profile.get(role)!;
+          const score = Number(info.scores?.[dim] ?? -1);
+          return {
+            role,
+            score,
+            strong: info.strongest.includes(dim),
+            passed: info.passed.includes(dim),
+            weak: info.weakest.includes(dim),
+            inScope: (ROLE_CAPABILITIES[role] || []).includes(dim),
+          };
+        });
+        // ① 通过且非弱项：强项优先 → 角色范围内优先 → 分数高优先
+        let pick = scored
+          .filter((item) => item.passed && !item.weak)
+          .sort((a, b) => Number(b.strong) - Number(a.strong) || Number(b.inScope) - Number(a.inScope) || b.score - a.score)[0];
+        let degraded = false;
+        // ② 没人通过：降级给该维度分最高的人，并标注能力不足
+        if (!pick) {
+          pick = scored.filter((item) => item.score >= 0 && !item.weak).sort((a, b) => b.score - a.score)[0];
+          degraded = Boolean(pick);
+          if (pick) missing.add(dim);
+        }
+        if (!pick) {
           missing.add(dim);
           try {
-            if (report) report('planner', 'BOSS，没有 AI 通过「' + dim + '」考核（或该维度是它们的弱项），' + String(section.key || '') + ' 类任务不派发。');
+            if (report) report('planner', 'BOSS，「' + dim + '」没有任何考试数据，' + String(section.key || '') + ' 类暂由大脑自己承担。');
           } catch { /* ignore */ }
+          next.push({ ...section, owner: 'planner' });
           continue;
         }
-        const pick = eligible[0];
         const original = String(section.owner || 'planner');
+        const key = String(section.key || '');
+        if (degraded) {
+          try {
+            if (report) report(pick.role, 'BOSS，我在「' + dim + '」只有 ' + pick.score.toFixed(0) + ' 分，没到及格线，' + key + ' 类我先顶着，交付后请重点复核。');
+          } catch { /* ignore */ }
+          next.push({ ...section, owner: pick.role, title: key + ' ' + String(section.title || '') + '（能力不足·需复核）' });
+          continue;
+        }
         if (report && pick.role !== original) {
           try {
-            report(pick.role, 'BOSS，我在「' + dim + '」是通过项' + (pick.strong ? '且是我的强项' : '') + '，' + String(section.key || '') + ' 类由我负责。');
+            report(pick.role, 'BOSS，我在「' + dim + '」' + (pick.strong ? '是强项' : '已通过') + '，' + key + ' 类由我负责。');
           } catch { /* ignore */ }
         }
         next.push({ ...section, owner: pick.role });
       }
       if (missing.size && report) {
-        report('planner', 'BOSS，本项目缺少这些能力：' + Array.from(missing).join('、') + '，相关类别已不派发；建议安排对应 AI 补考。');
+        report('planner', 'BOSS，这些能力偏弱：' + Array.from(missing).join('、') + '，已降级派发并标注需复核；建议安排补考。');
       }
       if (!next.length) {
         return null;
@@ -4456,7 +4479,7 @@ const server = http.createServer(async (req, res) => {
         if (!provider) return writeJson(res, 404, { error: '服务商不存在或未配置 Key' });
         const model = (provider.models || []).find((item: any) => item.default && item.enabled) || (provider.models || [])[0];
         if (!model) return writeJson(res, 400, { error: '该服务商没有可用模型' });
-        settingsCenter.updateAgent('agent-planner', { providerId: provider.id, modelId: model.modelId } as any);
+        settingsCenter.updateAgent('agent-planner', { providerId: provider.id, modelId: model.id } as any);
         return writeJson(res, 200, { ok: true, brain: { providerKind: provider.kind, modelId: model.modelId, name: provider.name } });
       }
       if (req.method === 'GET' && pathname === '/api/exams/capability') {
