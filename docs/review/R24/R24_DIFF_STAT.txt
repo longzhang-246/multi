@@ -1,0 +1,17 @@
+﻿ docs/P3_14_04_C_R24_LIFECYCLE.md                 |  88 +++
+ docs/evidence/r24-lifecycle-events.jsonl         |  58 ++
+ docs/evidence/r24-lifecycle-test.txt             | Bin 0 -> 1586 bytes
+ docs/evidence/unit-tests-p3-14-04-c-r24.txt      | Bin 0 -> 42870 bytes
+ docs/review/R23/R23_CLAIM_TEST.txt               | Bin 0 -> 1156 bytes
+ docs/review/R23/R23_CODE_REVIEW_PACKET.md        | 119 ++++
+ docs/review/R23/R23_DIFF.patch                   | 740 +++++++++++++++++++++++
+ docs/review/R23/R23_ORCHESTRATOR_RESUME_TEST.txt | Bin 0 -> 1636 bytes
+ docs/review/R23/R23_ORCHESTRATOR_RUN_TEST.txt    | Bin 0 -> 614 bytes
+ docs/review/R23/integrator-claim.test.ts         |  54 ++
+ docs/review/R23/orchestrator-resume.test.ts      |  36 ++
+ docs/review/R23/orchestrator.test.ts             |  96 +++
+ docs/review/R23/unit-tests-p3-14-04-c-r23.txt    | Bin 0 -> 41516 bytes
+ docs/review/R24/pre-test-flaky.txt               | Bin 0 -> 42674 bytes
+ src/core/orchestrator.ts                         |  76 ++-
+ tests/orchestrator-lifecycle.test.ts             |  98 +++
+ 16 files changed, 1337 insertions(+), 28 deletions(-)

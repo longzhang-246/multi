@@ -1,0 +1,72 @@
+node:assert:90
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Unsupported database must remain byte-for-byte intact
++ actual - expected ... Lines skipped
+
+  Buffer(12288) [Uint8Array] [
+    83,
+...
+    16,
+    0,
++   2,
++   2,
+-   1,
+-   1,
+    0,
+    64,
+...
+    0,
+    0,
++   3,
+-   2,
+    0,
+    0,
+...
+    0,
+    0,
++   3,
+-   2,
+    0,
+...
+    111,
+    110
+  ]
+    at Object.<anonymous> (E:\codex\Codex-Auto-Runner\multi3-session\20261202-192049-7b400bc5\agent\dist\tests\multi3\bootstrap.test.js:19:18)
+    at Module._compile (node:internal/modules/cjs/loader:1521:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+    at Module.load (node:internal/modules/cjs/loader:1266:32)
+    at Module._load (node:internal/modules/cjs/loader:1091:12)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:164:12)
+    at node:internal/main/run_main_module:28:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: Buffer(12288) [Uint8Array] [
+     83, 81,  76, 105, 116, 101, 32, 102, 111, 114, 109, 97,
+    116, 32,  51,   0,  16,   0,  2,   2,   0,  64,  32, 32,
+      0,  0,   0,   3,   0,   0,  0,   3,   0,   0,   0,  0,
+      0,  0,   0,   0,   0,   0,  0,   1,   0,   0,   0,  4,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  1,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  0,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  0,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  3,
+      0, 46, 134,  42,
+    ... 12188 more items
+  ],
+  expected: Buffer(12288) [Uint8Array] [
+     83, 81,  76, 105, 116, 101, 32, 102, 111, 114, 109, 97,
+    116, 32,  51,   0,  16,   0,  1,   1,   0,  64,  32, 32,
+      0,  0,   0,   2,   0,   0,  0,   3,   0,   0,   0,  0,
+      0,  0,   0,   0,   0,   0,  0,   1,   0,   0,   0,  4,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  1,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  0,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  0,
+      0,  0,   0,   0,   0,   0,  0,   0,   0,   0,   0,  2,
+      0, 46, 134,  42,
+    ... 12188 more items
+  ],
+  operator: 'deepStrictEqual'
+}
+
+Node.js v20.20.2

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "testedAt": "2026-11-29T06:41:54.628Z",
+  "beforeVersion": "2.0.1",
+  "installedVersion": "2.1.0",
+  "installer": "Multi-AI-Studio-2.1.0-win-x64.msi",
+  "installerSha256": "ed1c7469c7798b625180b27a327566dcc07766af89baf2dd71d80cc108707eca",
+  "productCode": "{0DD1B280-C13D-4ECA-A007-8B1CCAFE007A}",
+  "installExitCode": 0,
+  "signature": "NotSigned",
+  "backupPath": "E:/codex/multi-1.0-release/backup-before-install",
+  "dataPreserved": {
+    "projects": 1,
+    "providers": 5,
+    "apiStatuses": {
+      "projects": 200,
+      "settings": 200,
+      "exams": 200,
+      "releases": 200
+    },
+    "copyOnly": true
+  },
+  "rollback": {
+    "oldVersion": "2.0.1",
+    "oldBuildStarts": true,
+    "projectsLoaded": 1,
+    "providersLoaded": 5,
+    "screenshot": "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\rollback-legacy-data-legacy-2.0.1.png"
+  },
+  "blockedRetest": {
+    "unit": "qwen-turbo",
+    "status": "BLOCKED",
+    "error": "Error: HTTP 429: You have exceeded your current request limit. For details, see: https://help.aliyun.com/zh/model-studio/error-code#rate-limit"
+  },
+  "notes": "Installed over the existing 2.0.1 program directory. Formal AppData was not modified; tests used a copy. Rollback was validated by launching the backed-up 2.0.1 executable against a copy of the same data."
+}

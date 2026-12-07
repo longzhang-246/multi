@@ -1,0 +1,5 @@
+d6c9d5ecd459795b6e51a79540b1329b989230463847d2f7cfe8d508f2c83c3a  src/core/multi3/plugin-gate.ts
+97c0120097047f17319fd40862682d9f607c8ab90df0948a2c18362d42d0e44f  tests/multi3/plugins.test.ts
+9156258f29752fe5217dc3be049de6908ea6813e88e48f084d0d1cb0686ddadc  docs/evidence/control-r12-platform.json
+09b39f631dca312f67ec29b011538c79fd46c3d93d91c9d5da4ceebb91249543  docs/evidence/control-r13-stdout.jsonl
+f7c70b898814a3ab4e31d48595a761c5cfc9e959d458f9dc433e3c5678ac7855  docs/evidence/r24-lifecycle-events.jsonl

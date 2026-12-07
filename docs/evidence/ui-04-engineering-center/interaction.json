@@ -1,0 +1,139 @@
+{
+  "actions": [],
+  "images": [
+    {
+      "name": "overview",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "error-detail",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "rules",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "approvals",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "defect-detail",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "trace",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "light-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "dark-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "light-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "dark-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "light-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    },
+    {
+      "name": "dark-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#engineeringCenter",
+      "ec": "block",
+      "mainDisplay": "none"
+    }
+  ],
+  "ok": true,
+  "stage": "js document.body.hasAttribute(\"data-engineering-page\")"
+}

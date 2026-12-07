@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-EmYzqf5QkssLDb11TEFu70GI1gddq",
+  "object": "chat.completion",
+  "created": 1795242978,
+  "model": "gpt-6.2-sol",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"summary\": \"已移除硬编码密码及其导出，复查确认问候逻辑未变；测试由控制平面执行。\",\n  \"files\": [\n    {\n      \"path\": \"src/greeting.js\",\n      \"content\": \"'use strict';\\n\\nfunction formatGreeting(name) {\\n  return `Hello, ${name}!`;\\n}\\n\\nmodule.exports = { formatGreeting };\\n\"\n    }\n  ]\n}",
+        "refusal": null,
+        "annotations": []
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 196,
+    "completion_tokens": 182,
+    "total_tokens": 378,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 72,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": null
+}

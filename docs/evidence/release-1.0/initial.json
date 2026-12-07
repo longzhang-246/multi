@@ -1,0 +1,11 @@
+{
+  "phase": "initial",
+  "startedAt": "2026-11-29T05:46:09.983Z",
+  "exceptions": [],
+  "pages": [],
+  "images": [],
+  "startupMs": 1343,
+  "pid": 42044,
+  "ok": false,
+  "error": "Error: TypeError: Cannot read properties of null (reading 'hidden')\n    at <anonymous>:1:41\n    at js (E:\\codex\\Multi-AI-Studio-recovery\\scripts\\release-installed-smoke.js:65:44)\n    at async wait (E:\\codex\\Multi-AI-Studio-recovery\\scripts\\release-installed-smoke.js:23:19)\n    at async run (E:\\codex\\Multi-AI-Studio-recovery\\scripts\\release-installed-smoke.js:110:5)"
+}

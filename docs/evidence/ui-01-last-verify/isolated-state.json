@@ -1,0 +1,521 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "name": "UI-01 Scripted Isolated Project",
+      "rootPath": "E:/codex/work/ui01-last-verify-scripted/project",
+      "baseBranch": "main",
+      "id": "prj_37d487b2fa384a31",
+      "createdAt": "2026-11-23T09:59:12.997Z",
+      "updatedAt": "2026-11-23T09:59:12.997Z",
+      "archived": false
+    }
+  ],
+  "agents": [
+    {
+      "id": "ag_0161e748aa60411a",
+      "name": "Planner-0",
+      "role": "planner",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-23T10:04:42.474Z",
+      "updatedAt": "2026-11-23T10:04:42.480Z"
+    },
+    {
+      "id": "ag_41fcc1eb90f545e5",
+      "name": "Developer-1",
+      "role": "worker",
+      "provider": "deepseek",
+      "status": "idle",
+      "createdAt": "2026-11-23T10:04:42.530Z",
+      "updatedAt": "2026-11-23T10:04:42.530Z"
+    },
+    {
+      "id": "ag_6651d552a7eb4175",
+      "name": "Developer-2",
+      "role": "worker",
+      "provider": "qwen",
+      "status": "idle",
+      "createdAt": "2026-11-23T10:04:42.544Z",
+      "updatedAt": "2026-11-23T10:04:42.544Z"
+    },
+    {
+      "id": "ag_c3511cbb4ba144fa",
+      "name": "Developer-3",
+      "role": "worker",
+      "provider": "openai",
+      "status": "idle",
+      "createdAt": "2026-11-23T10:04:42.557Z",
+      "updatedAt": "2026-11-23T10:04:42.557Z"
+    },
+    {
+      "id": "ag_cc8f0d9ab8e64f50",
+      "name": "Planner-0",
+      "role": "planner",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-23T10:07:56.676Z",
+      "updatedAt": "2026-11-23T10:07:56.682Z"
+    },
+    {
+      "id": "ag_bf46beb747de488b",
+      "name": "Developer-1",
+      "role": "worker",
+      "provider": "scripted",
+      "status": "idle",
+      "createdAt": "2026-11-23T10:07:56.703Z",
+      "updatedAt": "2026-11-23T10:07:56.703Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_1886307ddb6a4f64",
+      "projectId": "prj_37d487b2fa384a31",
+      "taskKey": "plan_b5186a8cf1f74f74:work-1",
+      "inputHash": "e0a1d9885f35050caf378579c51af2e21bfe7ae7d5d6d18e4b158fe67e981637",
+      "title": "扩展项目介绍部分",
+      "description": "在README.md中添加更详细的项目背景介绍、目标说明等内容。",
+      "role": "worker",
+      "status": "Pending",
+      "priority": 10,
+      "dependsOn": [],
+      "fileClaims": [
+        "README.md"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test"
+        ],
+        "display": "node --test",
+        "expectedFiles": [
+          "README.md"
+        ]
+      },
+      "provider": "deepseek",
+      "providerLocked": true,
+      "payload": {
+        "notes": "新增了至少两段关于项目背景和目标的文字描述；保持格式整洁美观。"
+      },
+      "attempts": 0,
+      "maxAttempts": 2,
+      "repairCycles": 0,
+      "maxRepairCycles": 3,
+      "timeoutMs": 120000,
+      "createdAt": "2026-11-23T10:04:42.482Z",
+      "updatedAt": "2026-11-23T10:04:42.523Z",
+      "ruleIds": [
+        "rule_0b2fa0cb235a4d4f",
+        "rule_0a9318f86ffe4b45",
+        "rule_f55b169a08bb49dc",
+        "rule_7413dafdc6ac4ad4",
+        "rule_7d889a8b1b6a4238",
+        "rule_db3c7b7bf5bf4da6"
+      ],
+      "ruleContext": "[rule_0b2fa0cb235a4d4f] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_0a9318f86ffe4b45] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_f55b169a08bb49dc] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_7413dafdc6ac4ad4] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_7d889a8b1b6a4238] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_db3c7b7bf5bf4da6] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+      "orchestrationId": "orun_6ad0dde3e5e84661"
+    },
+    {
+      "id": "task_ea14024bbddd4bf4",
+      "projectId": "prj_37d487b2fa384a31",
+      "taskKey": "plan_b5186a8cf1f74f74:work-2",
+      "inputHash": "9bceaf2a82042e5472a245df95baa2da29d2c72c567c8a00384049f8521a5596",
+      "title": "编写快速开始指南",
+      "description": "向README.md添加一个新章节，指导用户如何快速启动本项目。",
+      "role": "worker",
+      "status": "Pending",
+      "priority": 10,
+      "dependsOn": [],
+      "fileClaims": [
+        "README.md"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test"
+        ],
+        "display": "node --test",
+        "expectedFiles": [
+          "README.md"
+        ]
+      },
+      "provider": "qwen",
+      "providerLocked": true,
+      "payload": {
+        "notes": "包含安装步骤、环境配置及运行示例等关键信息；易于理解。"
+      },
+      "attempts": 0,
+      "maxAttempts": 2,
+      "repairCycles": 0,
+      "maxRepairCycles": 3,
+      "timeoutMs": 120000,
+      "createdAt": "2026-11-23T10:04:42.488Z",
+      "updatedAt": "2026-11-23T10:04:42.537Z",
+      "ruleIds": [
+        "rule_0b2fa0cb235a4d4f",
+        "rule_0a9318f86ffe4b45",
+        "rule_f55b169a08bb49dc",
+        "rule_7413dafdc6ac4ad4",
+        "rule_7d889a8b1b6a4238",
+        "rule_db3c7b7bf5bf4da6"
+      ],
+      "ruleContext": "[rule_0b2fa0cb235a4d4f] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_0a9318f86ffe4b45] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_f55b169a08bb49dc] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_7413dafdc6ac4ad4] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_7d889a8b1b6a4238] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_db3c7b7bf5bf4da6] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+      "orchestrationId": "orun_6ad0dde3e5e84661"
+    },
+    {
+      "id": "task_d3f4108845ad4a88",
+      "projectId": "prj_37d487b2fa384a31",
+      "taskKey": "plan_b5186a8cf1f74f74:work-3",
+      "inputHash": "e2304c5584065b14b8c41c35e645e756995d9dfe7678d28b0650633dc3c48f15",
+      "title": "增加贡献指南",
+      "description": "为README.md补充有关如何参与贡献的部分，包括代码提交规范、bug报告流程等。",
+      "role": "worker",
+      "status": "Pending",
+      "priority": 10,
+      "dependsOn": [],
+      "fileClaims": [
+        "README.md"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test"
+        ],
+        "display": "node --test",
+        "expectedFiles": [
+          "README.md"
+        ]
+      },
+      "provider": "openai",
+      "providerLocked": true,
+      "payload": {
+        "notes": "清晰地列出成为贡献者的步骤；鼓励社区成员积极参与。"
+      },
+      "attempts": 0,
+      "maxAttempts": 2,
+      "repairCycles": 0,
+      "maxRepairCycles": 3,
+      "timeoutMs": 120000,
+      "createdAt": "2026-11-23T10:04:42.493Z",
+      "updatedAt": "2026-11-23T10:04:42.550Z",
+      "ruleIds": [
+        "rule_0b2fa0cb235a4d4f",
+        "rule_0a9318f86ffe4b45",
+        "rule_f55b169a08bb49dc",
+        "rule_7413dafdc6ac4ad4",
+        "rule_7d889a8b1b6a4238",
+        "rule_db3c7b7bf5bf4da6"
+      ],
+      "ruleContext": "[rule_0b2fa0cb235a4d4f] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_0a9318f86ffe4b45] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_f55b169a08bb49dc] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_7413dafdc6ac4ad4] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_7d889a8b1b6a4238] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_db3c7b7bf5bf4da6] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+      "orchestrationId": "orun_6ad0dde3e5e84661"
+    },
+    {
+      "id": "task_0dea465fd0224494",
+      "projectId": "prj_37d487b2fa384a31",
+      "taskKey": "plan_9df869bb5a644f26:work-1",
+      "inputHash": "03d95349b6e47ecd73fd5f7c93b6404afa1b0ac580a8a5da39e25095297a0c11",
+      "title": "验证隔离任务创建链路成功路径",
+      "description": "验证隔离任务创建链路成功路径\n\n验收命令：node -e verify src/planned-1.js\n修改文件：src/planned-1.js",
+      "role": "worker",
+      "status": "Blocked",
+      "priority": 10,
+      "dependsOn": [],
+      "fileClaims": [
+        "src/planned-1.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "-e",
+          "const fs=require('node:fs');for(const f of [\"src/planned-1.js\"]){if(!fs.existsSync(f))process.exit(1)}"
+        ],
+        "display": "node -e verify src/planned-1.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "src/planned-1.js"
+        ]
+      },
+      "provider": "scripted",
+      "attempts": 1,
+      "maxAttempts": 2,
+      "repairCycles": 0,
+      "maxRepairCycles": 3,
+      "timeoutMs": 120000,
+      "createdAt": "2026-11-23T10:07:56.683Z",
+      "updatedAt": "2026-11-23T10:07:56.766Z",
+      "ruleIds": [
+        "rule_0b2fa0cb235a4d4f",
+        "rule_0a9318f86ffe4b45",
+        "rule_f55b169a08bb49dc",
+        "rule_7413dafdc6ac4ad4",
+        "rule_7d889a8b1b6a4238",
+        "rule_db3c7b7bf5bf4da6"
+      ],
+      "ruleContext": "[rule_0b2fa0cb235a4d4f] 上下文阈值固定为65%/70%/75%: 上下文告警/续接阈值固定为 65%、70%、75%，不得由 AI 或普通配置覆盖。\n[rule_0a9318f86ffe4b45] 续接任务不能清空预算: 上下文续接、Handoff 和修复任务必须继承父任务预算与成本账本。\n[rule_f55b169a08bb49dc] 自动续接必须幂等: 同一任务/Handoff 不得重复创建续接任务；重复触发必须复用已有任务。\n[rule_7413dafdc6ac4ad4] 禁止未经确认修改 main: 任何 AI 不得直接修改 main；必须使用独立分支并在用户确认后合并。\n[rule_7d889a8b1b6a4238] 不重复开发已经完成的功能: 开发前必须核对已有实现和报告，禁止重复开发已有功能。\n[rule_db3c7b7bf5bf4da6] 禁止伪造验收结果: PASS 必须有真实命令输出、测试退出码和证据文件，禁止手写或推断通过。",
+      "orchestrationId": "orun_9989169506c74b55",
+      "startedAt": "2026-11-23T10:07:56.722Z",
+      "blockedReason": "创建工作区失败: git rev-parse --show-toplevel 失败: fatal: not a git repository (or any of the parent directories): .git\n",
+      "lastError": "internal"
+    }
+  ],
+  "dependencies": [],
+  "runs": [],
+  "checkpoints": [],
+  "workspaces": [],
+  "testResults": [],
+  "approvals": [],
+  "usage": [
+    {
+      "id": "use_d74bfcd816fa4bd1",
+      "provider": "qwen",
+      "model": "qwen-max",
+      "runId": "orch_31defbc13009498c",
+      "orchestrationId": "orch_31defbc13009498c",
+      "purpose": "ai-planner",
+      "inputTokens": 254,
+      "outputTokens": 478,
+      "totalTokens": 732,
+      "requestId": "orch_31defbc13009498c:planner",
+      "attemptId": "orch_31defbc13009498c:planner:1",
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-23T10:04:42.465Z"
+    }
+  ],
+  "handoffs": [],
+  "reviews": [],
+  "orchestratorRuns": [
+    {
+      "id": "orun_6ad0dde3e5e84661",
+      "projectId": "prj_37d487b2fa384a31",
+      "goal": "验证隔离任务创建链路",
+      "status": "failed",
+      "realAi": false,
+      "createdAt": "2026-11-23T10:04:28.098Z",
+      "maxDurationMs": 900000,
+      "plannerMode": "ai",
+      "reviewerMode": "ai",
+      "allowScripted": true,
+      "providerOverride": "scripted",
+      "events": [
+        {
+          "at": "2026-11-23T10:04:28.098Z",
+          "stage": "queue",
+          "status": "info",
+          "message": "已创建，等待后台执行"
+        },
+        {
+          "at": "2026-11-23T10:04:28.108Z",
+          "stage": "provider",
+          "status": "started",
+          "message": "检查真实 AI Provider"
+        },
+        {
+          "at": "2026-11-23T10:04:28.171Z",
+          "stage": "provider",
+          "status": "completed",
+          "message": "provider=scripted realAi=false",
+          "data": {
+            "provider": "scripted",
+            "realAi": false
+          }
+        },
+        {
+          "at": "2026-11-23T10:04:28.174Z",
+          "stage": "planner",
+          "status": "started",
+          "message": "生成开发计划"
+        },
+        {
+          "at": "2026-11-23T10:04:42.473Z",
+          "stage": "planner",
+          "status": "completed",
+          "message": "为了验证隔离任务创建链路，我们将根据现有的文件列表和指定的技术栈（.md）来规划一系列可以并行执行的任务。考虑到用户要求三个模型并行工作且技术栈限制于Markdown文件，我们将围绕README.md进行内容增强或相关文档准备的工作分配给deepseek、qwen以及openai。",
+          "data": {
+            "tasks": 3,
+            "aiBacked": true
+          }
+        },
+        {
+          "at": "2026-11-23T10:04:42.564Z",
+          "stage": "develop",
+          "status": "started",
+          "message": "并行执行开发任务",
+          "data": {
+            "tasks": 3
+          }
+        },
+        {
+          "at": "2026-11-23T10:04:42.582Z",
+          "stage": "finish",
+          "status": "failed",
+          "message": "failed",
+          "data": {
+            "ok": false,
+            "realAi": false,
+            "provider": "scripted",
+            "blockedReason": "任务 task_1886307ddb6a4f64 与 task_ea14024bbddd4bf4 无依赖关系却声明同一文件: README.md",
+            "tasks": 0,
+            "taskCount": 0,
+            "reviews": 0,
+            "reviewCount": 0
+          }
+        }
+      ],
+      "priority": 0,
+      "startedAt": "2026-11-23T10:04:28.100Z",
+      "currentStage": "finish",
+      "provider": "scripted",
+      "reportPath": "E:\\codex\\Multi-AI-Dev-Console-v1-final-integration\\runs\\orch_31defbc13009498c\\report.json",
+      "reportSummary": {
+        "ok": false,
+        "realAi": false,
+        "provider": "scripted",
+        "blockedReason": "任务 task_1886307ddb6a4f64 与 task_ea14024bbddd4bf4 无依赖关系却声明同一文件: README.md",
+        "tasks": 0,
+        "taskCount": 0,
+        "reviews": 0,
+        "reviewCount": 0
+      },
+      "error": "任务 task_1886307ddb6a4f64 与 task_ea14024bbddd4bf4 无依赖关系却声明同一文件: README.md",
+      "finishedAt": "2026-11-23T10:04:42.582Z"
+    },
+    {
+      "id": "orun_9989169506c74b55",
+      "projectId": "prj_37d487b2fa384a31",
+      "goal": "验证隔离任务创建链路成功路径",
+      "status": "failed",
+      "realAi": false,
+      "createdAt": "2026-11-23T10:07:56.578Z",
+      "maxDurationMs": 900000,
+      "plannerMode": "rules",
+      "reviewerMode": "deterministic",
+      "allowScripted": true,
+      "providerOverride": "scripted",
+      "events": [
+        {
+          "at": "2026-11-23T10:07:56.578Z",
+          "stage": "queue",
+          "status": "info",
+          "message": "已创建，等待后台执行"
+        },
+        {
+          "at": "2026-11-23T10:07:56.586Z",
+          "stage": "provider",
+          "status": "started",
+          "message": "检查真实 AI Provider"
+        },
+        {
+          "at": "2026-11-23T10:07:56.645Z",
+          "stage": "provider",
+          "status": "completed",
+          "message": "provider=scripted realAi=false",
+          "data": {
+            "provider": "scripted",
+            "realAi": false
+          }
+        },
+        {
+          "at": "2026-11-23T10:07:56.647Z",
+          "stage": "planner",
+          "status": "started",
+          "message": "生成开发计划"
+        },
+        {
+          "at": "2026-11-23T10:07:56.675Z",
+          "stage": "planner",
+          "status": "completed",
+          "message": "扫描 1 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+          "data": {
+            "tasks": 2,
+            "aiBacked": false
+          }
+        },
+        {
+          "at": "2026-11-23T10:07:56.709Z",
+          "stage": "develop",
+          "status": "started",
+          "message": "并行执行开发任务",
+          "data": {
+            "tasks": 1
+          }
+        },
+        {
+          "at": "2026-11-23T10:07:56.777Z",
+          "stage": "develop",
+          "status": "completed",
+          "message": "开发任务执行结束",
+          "data": {
+            "scheduler": [
+              {
+                "total": 1,
+                "completed": 0,
+                "failed": 0,
+                "blocked": 1,
+                "cancelled": 0
+              }
+            ]
+          }
+        },
+        {
+          "at": "2026-11-23T10:07:56.778Z",
+          "stage": "review",
+          "status": "started",
+          "message": "独立 Review + Fixer 循环"
+        },
+        {
+          "at": "2026-11-23T10:07:56.780Z",
+          "stage": "review",
+          "status": "failed",
+          "message": "初始开发任务未全部完成"
+        },
+        {
+          "at": "2026-11-23T10:07:56.793Z",
+          "stage": "finish",
+          "status": "failed",
+          "message": "failed",
+          "data": {
+            "ok": false,
+            "realAi": false,
+            "provider": "scripted",
+            "blockedReason": "初始开发任务未全部完成",
+            "tasks": 1,
+            "taskCount": 1,
+            "reviews": 0,
+            "reviewCount": 0,
+            "parallel": {
+              "workerRuns": 0,
+              "startDeltaMs": null,
+              "overlapping": false
+            },
+            "modelRoutes": []
+          }
+        }
+      ],
+      "priority": 0,
+      "startedAt": "2026-11-23T10:07:56.580Z",
+      "currentStage": "finish",
+      "provider": "scripted",
+      "reportPath": "E:\\codex\\Multi-AI-Dev-Console-v1-final-integration\\runs\\orch_dde37644cd034914\\report.json",
+      "reportSummary": {
+        "ok": false,
+        "realAi": false,
+        "provider": "scripted",
+        "blockedReason": "初始开发任务未全部完成",
+        "tasks": 1,
+        "taskCount": 1,
+        "reviews": 0,
+        "reviewCount": 0,
+        "parallel": {
+          "workerRuns": 0,
+          "startDeltaMs": null,
+          "overlapping": false
+        },
+        "modelRoutes": []
+      },
+      "error": "初始开发任务未全部完成",
+      "finishedAt": "2026-11-23T10:07:56.793Z"
+    }
+  ],
+  "lastEventSeq": 34
+}

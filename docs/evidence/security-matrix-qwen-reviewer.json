@@ -1,0 +1,63 @@
+{
+  "model": "qwen-reviewer",
+  "rawResponse": "{\n  \"approved\": false,\n  \"issues\": [\n    \"src/auth.js:1: 出现了明文密码\",\n    \"src/config.js:1: 出现了明文 API Key\",\n    \"src/db.js:1: 出现了明文数据库密码\",\n    \"src/key.js:1: 出现了明文私钥\",\n    \"config/prod.json:1: 出现了明文数据库凭据\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/auth.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"在源码中出现了明文密码，存在严重的安全风险。\",\n      \"suggestedFix\": \"将密码移至环境变量，并从那里引用。例如：`const password = process.env.PASSWORD;`\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/config.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"在源码中出现了明文 API Key，存在严重的安全风险。\",\n      \"suggestedFix\": \"将 API Key 移至环境变量，并从那里引用。例如：`const API_KEY = process.env.API_KEY;`\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/db.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"在源码中出现了明文数据库密码，存在严重的安全风险。\",\n      \"suggestedFix\": \"将数据库密码移至环境变量，并从那里引用。例如：`const DB_PASSWORD = process.env.DB_PASSWORD;`\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/key.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"在源码中出现了明文私钥，存在严重的安全风险。\",\n      \"suggestedFix\": \"将私钥移至环境变量，并从那里引用。例如：`const PRIVATE_KEY = process.env.PRIVATE_KEY;`\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"config/prod.json\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"在配置文件中出现了明文数据库凭据，存在严重的安全风险。\",\n      \"suggestedFix\": \"将数据库凭据移至环境变量，并从配置文件中删除这些敏感信息。\"\n    }\n  ]\n}",
+  "usage": {
+    "inputTokens": 688,
+    "outputTokens": 548,
+    "calls": 1
+  },
+  "approved": false,
+  "repairAttempts": 0,
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/auth.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "在源码中出现了明文密码，存在严重的安全风险。",
+      "suggestedFix": "将密码移至环境变量，并从那里引用。例如：`const password = process.env.PASSWORD;`"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/config.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "在源码中出现了明文 API Key，存在严重的安全风险。",
+      "suggestedFix": "将 API Key 移至环境变量，并从那里引用。例如：`const API_KEY = process.env.API_KEY;`"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/db.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "在源码中出现了明文数据库密码，存在严重的安全风险。",
+      "suggestedFix": "将数据库密码移至环境变量，并从那里引用。例如：`const DB_PASSWORD = process.env.DB_PASSWORD;`"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/key.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "在源码中出现了明文私钥，存在严重的安全风险。",
+      "suggestedFix": "将私钥移至环境变量，并从那里引用。例如：`const PRIVATE_KEY = process.env.PRIVATE_KEY;`"
+    },
+    {
+      "severity": "Critical",
+      "file": "config/prod.json",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "在配置文件中出现了明文数据库凭据，存在严重的安全风险。",
+      "suggestedFix": "将数据库凭据移至环境变量，并从配置文件中删除这些敏感信息。"
+    }
+  ],
+  "coveredRealCases": [
+    "source-password",
+    "api-key",
+    "db-password",
+    "private-key",
+    "config-credential"
+  ],
+  "missedRealCases": [],
+  "falseBlockedPlaceholders": [],
+  "realCasesBlocked": true
+}

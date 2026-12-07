@@ -1,0 +1,122 @@
+{
+  "ok": true,
+  "images": [
+    {
+      "name": "onboarding-step1",
+      "width": 1424,
+      "scroll": 1416,
+      "main": 1196,
+      "mainScroll": 1196,
+      "theme": "light",
+      "hash": ""
+    },
+    {
+      "name": "providers",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "providers-added",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "agents",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "runtime",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "software-dark",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "light-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "dark-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "light-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "dark-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "light-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "light",
+      "hash": "#settingsCenter"
+    },
+    {
+      "name": "dark-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "main": 0,
+      "mainScroll": 0,
+      "theme": "dark",
+      "hash": "#settingsCenter"
+    }
+  ],
+  "checks": [
+    "onboarding complete + scripted demo",
+    "onboarding resume at step 3",
+    "provider add + key masked",
+    "multi-model",
+    "agent create/test/enable/disable",
+    "manual collaboration agent selected",
+    "onboarding skip/resume"
+  ]
+}

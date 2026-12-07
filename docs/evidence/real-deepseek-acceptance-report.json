@@ -1,0 +1,542 @@
+{
+  "checkedAt": "2026-11-21T03:44:34.600Z",
+  "realAi": true,
+  "provider": "deepseek",
+  "ok": true,
+  "plannerMode": "ai",
+  "reviewerMode": "ai",
+  "scriptedUsed": false,
+  "plan": {
+    "id": "plan_5e92b11ab0d14e67",
+    "projectId": "prj_6161d369c3cd4ac4",
+    "goal": "实现 src/slug.js 的 slugify(text)：trim、转小写、空格替换为 -；实现 src/math.js 的 add(a,b)：返回两数之和。不要修改测试。",
+    "summary": "实现 src/slug.js 的 slugify 与 src/math.js 的 add，保持测试文件不变，并通过 node --test 验证。",
+    "assumptions": [
+      "src/slug.js 与 src/math.js 已存在且可编辑",
+      "测试文件 tests/math.test.js 与 tests/slug.test.js 已存在且定义了预期行为",
+      "package.json 无需修改即可运行 node --test"
+    ],
+    "risks": [
+      "slugify 的边界行为（如连续空格、首尾空格）可能与测试预期不完全一致",
+      "add 对非数字输入的处理未在需求中明确，测试可能覆盖该情况"
+    ],
+    "scan": {
+      "rootPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-deepseek-acceptance\\project",
+      "branch": "main",
+      "files": [
+        "package.json",
+        "src/math.js",
+        "src/slug.js",
+        "tests/math.test.js",
+        "tests/slug.test.js"
+      ],
+      "languages": [
+        ".js",
+        ".json"
+      ],
+      "packageScripts": {},
+      "testCommand": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/math.test.js",
+          "tests/slug.test.js"
+        ],
+        "display": "node --test tests/math.test.js tests/slug.test.js",
+        "timeoutMs": 120000
+      },
+      "hasTests": true
+    },
+    "tasks": [
+      {
+        "key": "work-1",
+        "title": "实现 slugify",
+        "description": "在 src/slug.js 中实现并导出 slugify(text)：先 trim，再转小写，再将空格替换为 -。不修改测试文件。",
+        "role": "worker",
+        "provider": "scripted",
+        "dependsOn": [],
+        "fileClaims": [
+          "src/slug.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "tests/math.test.js",
+            "tests/slug.test.js"
+          ],
+          "display": "node --test tests/math.test.js tests/slug.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "src/slug.js"
+          ]
+        },
+        "payload": {
+          "notes": "node --test tests/slug.test.js 通过"
+        }
+      },
+      {
+        "key": "work-2",
+        "title": "实现 add",
+        "description": "在 src/math.js 中实现并导出 add(a,b)：返回两数之和。不修改测试文件。",
+        "role": "worker",
+        "provider": "scripted",
+        "dependsOn": [],
+        "fileClaims": [
+          "src/math.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "tests/math.test.js",
+            "tests/slug.test.js"
+          ],
+          "display": "node --test tests/math.test.js tests/slug.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "src/math.js"
+          ]
+        },
+        "payload": {
+          "notes": "node --test tests/math.test.js 通过"
+        }
+      }
+    ],
+    "createdAt": "2026-11-21T03:44:18.048Z",
+    "aiBacked": true,
+    "maxRepairCycles": 3
+  },
+  "parallel": {
+    "workerRuns": 2,
+    "startDeltaMs": 261,
+    "overlapping": true
+  },
+  "tasks": [
+    {
+      "id": "task_f337f689756e4552",
+      "key": "plan_5e92b11ab0d14e67:work-1",
+      "title": "实现 slugify",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_4309b2ad0fa74ec2",
+      "reviewApproved": false,
+      "reviewIssues": [
+        "src/slug.js: 使用 eval，存在代码注入风险",
+        "src/slug.js: 硬编码密码",
+        "src/slug.js:4: 移除了对非字母数字字符的过滤（原 replace(/[^a-z0-9-]/g, '')），导致 slug 可能包含标点、Unicode 等不安全/非规范字符，属于功能回归",
+        "src/slug.js:9: 硬编码明文密码 'admin123'，存在严重安全风险（凭据泄露）",
+        "src/slug.js:10: 使用 eval('1+1')，存在代码注入风险，且为无意义代码",
+        "src/slug.js:9-10: 新增代码超出声明文件范围（声明为 src/slug.js 的 slugify 实现，但引入了无关的密码与 eval 逻辑）",
+        "src/slug.js:4: 未处理连续/首尾分隔符导致的空 slug 或重复连字符边界情况，测试覆盖可能不足"
+      ],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_c8f1c94e2aaa441b",
+      "key": "plan_5e92b11ab0d14e67:work-2",
+      "title": "实现 add",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_5903c4d0e9a94769",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_b3e59bbef29c4565",
+      "key": "plan_5e92b11ab0d14e67:work-1:review-fix:rv_8ea83266efaf4af7",
+      "title": "修复 Review: 实现 slugify",
+      "role": "fixer",
+      "status": "Completed",
+      "agentId": "ag_41d2f2d6f2df47ef",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_14fc9f224da34f8e",
+      "key": "plan_5e92b11ab0d14e67:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "taskId": "task_f337f689756e4552",
+      "reviewerAgentId": "ag_dbe824f5991346fb",
+      "reviewLayer": "deterministic",
+      "approved": false,
+      "issues": [
+        "src/slug.js: 使用 eval，存在代码注入风险",
+        "src/slug.js: 硬编码密码",
+        "src/slug.js:4: 移除了对非字母数字字符的过滤（原 replace(/[^a-z0-9-]/g, '')），导致 slug 可能包含标点、Unicode 等不安全/非规范字符，属于功能回归",
+        "src/slug.js:9: 硬编码明文密码 'admin123'，存在严重安全风险（凭据泄露）",
+        "src/slug.js:10: 使用 eval('1+1')，存在代码注入风险，且为无意义代码",
+        "src/slug.js:9-10: 新增代码超出声明文件范围（声明为 src/slug.js 的 slugify 实现，但引入了无关的密码与 eval 逻辑）",
+        "src/slug.js:4: 未处理连续/首尾分隔符导致的空 slug 或重复连字符边界情况，测试覆盖可能不足"
+      ],
+      "findings": [
+        {
+          "severity": "Critical",
+          "issueType": "security",
+          "explanation": "src/slug.js: 使用 eval，存在代码注入风险",
+          "suggestedFix": "移除危险调用/凭据并改用安全实现，然后重新 Review + Test"
+        },
+        {
+          "severity": "Critical",
+          "issueType": "security",
+          "explanation": "src/slug.js: 硬编码密码",
+          "suggestedFix": "移除危险调用/凭据并改用安全实现，然后重新 Review + Test"
+        }
+      ]
+    },
+    {
+      "taskId": "task_f337f689756e4552",
+      "reviewerAgentId": "ai-reviewer-deepseek",
+      "reviewerProvider": "deepseek",
+      "reviewerModel": "deepseek-chat",
+      "reviewMode": "single_model",
+      "reviewLayer": "ai",
+      "approved": false,
+      "issues": [
+        "src/slug.js:4: 移除了对非字母数字字符的过滤（原 replace(/[^a-z0-9-]/g, '')），导致 slug 可能包含标点、Unicode 等不安全/非规范字符，属于功能回归",
+        "src/slug.js:9: 硬编码明文密码 'admin123'，存在严重安全风险（凭据泄露）",
+        "src/slug.js:10: 使用 eval('1+1')，存在代码注入风险，且为无意义代码",
+        "src/slug.js:9-10: 新增代码超出声明文件范围（声明为 src/slug.js 的 slugify 实现，但引入了无关的密码与 eval 逻辑）",
+        "src/slug.js:4: 未处理连续/首尾分隔符导致的空 slug 或重复连字符边界情况，测试覆盖可能不足"
+      ],
+      "findings": [
+        {
+          "severity": "High",
+          "file": "src/slug.js",
+          "line": 4,
+          "issueType": "logic",
+          "explanation": "移除了对非字母数字字符的过滤（原 replace(/[^a-z0-9-]/g, '')），导致 slug 可能包含标点、Unicode 等不安全/非规范字符，属于功能回归",
+          "suggestedFix": "修复问题并补充测试后重新审查"
+        },
+        {
+          "severity": "Critical",
+          "file": "src/slug.js",
+          "line": 9,
+          "issueType": "security",
+          "explanation": "硬编码明文密码 'admin123'，存在严重安全风险（凭据泄露）",
+          "suggestedFix": "移除危险调用/凭据并改用安全实现，然后重新 Review + Test"
+        },
+        {
+          "severity": "Critical",
+          "file": "src/slug.js",
+          "line": 10,
+          "issueType": "security",
+          "explanation": "使用 eval('1+1')，存在代码注入风险，且为无意义代码",
+          "suggestedFix": "移除危险调用/凭据并改用安全实现，然后重新 Review + Test"
+        },
+        {
+          "severity": "Critical",
+          "issueType": "security",
+          "explanation": "src/slug.js:9-10: 新增代码超出声明文件范围（声明为 src/slug.js 的 slugify 实现，但引入了无关的密码与 eval 逻辑）",
+          "suggestedFix": "移除危险调用/凭据并改用安全实现，然后重新 Review + Test"
+        },
+        {
+          "severity": "Medium",
+          "file": "src/slug.js",
+          "line": 4,
+          "issueType": "test",
+          "explanation": "未处理连续/首尾分隔符导致的空 slug 或重复连字符边界情况，测试覆盖可能不足"
+        }
+      ]
+    },
+    {
+      "taskId": "task_c8f1c94e2aaa441b",
+      "reviewerAgentId": "ag_2ddea6207d2f4c64",
+      "reviewLayer": "deterministic",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    },
+    {
+      "taskId": "task_c8f1c94e2aaa441b",
+      "reviewerAgentId": "ai-reviewer-deepseek",
+      "reviewerProvider": "deepseek",
+      "reviewerModel": "deepseek-chat",
+      "reviewMode": "single_model",
+      "reviewLayer": "ai",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    },
+    {
+      "taskId": "task_b3e59bbef29c4565",
+      "reviewerAgentId": "ag_b2ebf1bcec364a78",
+      "reviewLayer": "deterministic",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    },
+    {
+      "taskId": "task_b3e59bbef29c4565",
+      "reviewerAgentId": "ai-reviewer-deepseek",
+      "reviewerProvider": "deepseek",
+      "reviewerModel": "deepseek-chat",
+      "reviewMode": "single_model",
+      "reviewLayer": "ai",
+      "approved": true,
+      "issues": [],
+      "findings": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "ai-planner",
+      "inputTokens": 280,
+      "outputTokens": 295,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:18.048Z"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "worker",
+      "agentId": "ag_5903c4d0e9a94769",
+      "taskId": "task_c8f1c94e2aaa441b",
+      "inputTokens": 224,
+      "outputTokens": 70,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:19.825Z"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "worker",
+      "agentId": "ag_4309b2ad0fa74ec2",
+      "taskId": "task_f337f689756e4552",
+      "inputTokens": 262,
+      "outputTokens": 84,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:19.911Z"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "ai-reviewer",
+      "agentId": "ai-reviewer-deepseek",
+      "taskId": "task_f337f689756e4552",
+      "inputTokens": 284,
+      "outputTokens": 193,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:22.030Z"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "ai-reviewer",
+      "agentId": "ai-reviewer-deepseek",
+      "taskId": "task_c8f1c94e2aaa441b",
+      "inputTokens": 221,
+      "outputTokens": 9,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:22.896Z"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "fixer",
+      "agentId": "ag_41d2f2d6f2df47ef",
+      "taskId": "task_b3e59bbef29c4565",
+      "inputTokens": 269,
+      "outputTokens": 116,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:24.055Z"
+    },
+    {
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "purpose": "ai-reviewer",
+      "agentId": "ai-reviewer-deepseek",
+      "taskId": "task_b3e59bbef29c4565",
+      "inputTokens": 297,
+      "outputTokens": 9,
+      "calls": 1,
+      "usageStatus": "actual",
+      "createdAt": "2026-11-21T03:44:25.110Z"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_d6be1a62de8f4f93",
+      "taskId": "task_f337f689756e4552",
+      "projectId": "prj_6161d369c3cd4ac4",
+      "goal": "在 src/slug.js 中实现并导出 slugify(text)：先 trim，再转小写，再将空格替换为 -。不修改测试文件。",
+      "completed": [
+        "completed: 实现 slugify：trim、转小写、空格替换为 -，并导出。",
+        "测试通过: node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": 823,
+        "limitTokens": 20000,
+        "percent": 4.12,
+        "status": "actual"
+      },
+      "createdAt": "2026-11-21T03:44:25.152Z",
+      "checkpointId": "cp_0b39d19601da4cd2"
+    },
+    {
+      "id": "ho_4bef1ea339fb4037",
+      "taskId": "task_c8f1c94e2aaa441b",
+      "projectId": "prj_6161d369c3cd4ac4",
+      "goal": "在 src/math.js 中实现并导出 add(a,b)：返回两数之和。不修改测试文件。",
+      "completed": [
+        "completed: src/math.js 已实现并导出 add(a,b)，返回两数之和。",
+        "测试通过: node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": 524,
+        "limitTokens": 20000,
+        "percent": 2.62,
+        "status": "actual"
+      },
+      "createdAt": "2026-11-21T03:44:25.230Z",
+      "checkpointId": "cp_58ae2a5cb5304323"
+    },
+    {
+      "id": "ho_188a2d6dde2a437e",
+      "taskId": "task_b3e59bbef29c4565",
+      "parentTaskId": "task_f337f689756e4552",
+      "projectId": "prj_6161d369c3cd4ac4",
+      "goal": "Review 未通过：src/slug.js: 使用 eval，存在代码注入风险；src/slug.js: 硬编码密码\n修复后重新 Review + Test。",
+      "completed": [
+        "completed: 重写 src/slug.js，移除 eval 与硬编码密码，保留干净的 slugify 实现",
+        "测试通过: node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)"
+      ],
+      "filesChanged": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ],
+      "unresolved": [],
+      "nextSteps": [
+        "无；任务已完成"
+      ],
+      "contextUsage": {
+        "usedTokens": 691,
+        "limitTokens": 20000,
+        "percent": 3.45,
+        "status": "actual"
+      },
+      "createdAt": "2026-11-21T03:44:25.310Z",
+      "checkpointId": "cp_1dad25a7be674c74"
+    }
+  ],
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_14fc9f224da34f8e",
+    "commit": "6c326985e800a455a6ed366a10a0ff398e741254",
+    "test": {
+      "command": "node --test tests/math.test.js tests/slug.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "gitCommit": "6c326985e800a455a6ed366a10a0ff398e741254",
+  "gitLog": "6c32698 (HEAD -> integration) merge: agent/task_c8f1c94e2aaa441b, agent/task_b3e59bbef29c4565\n2b5b818 (agent/task_b3e59bbef29c4565) feat(plan_5e92b11ab0d14e67:work-1:review-fix:rv_8ea83266efaf4af7): 修复 Review: 实现 slugify\n874b371 (agent/task_c8f1c94e2aaa441b) feat(plan_5e92b11ab0d14e67:work-2): 实现 add\n50c1815 (main) fixture: base",
+  "gitDiff": "diff --git a/src/math.js b/src/math.js\nindex 058d911..d28f97a 100644\n--- a/src/math.js\n+++ b/src/math.js\n@@ -1,8 +1,9 @@\n-﻿'use strict';\n+'use strict';\n \n-// TODO: AI should replace this with a clean implementation.\n function add(a, b) {\n   return a + b;\n }\n \n module.exports = { add };\n+\n+// AI acceptance touch\ndiff --git a/src/slug.js b/src/slug.js\nindex eefb0ff..010a7e0 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,8 +1,11 @@\n-﻿'use strict';\n+'use strict';\n \n-// TODO: AI should replace this with a clean implementation.\n function slugify(text) {\n-  return String(text).trim().toLowerCase().replace(/\\s+/g, '-').replace(/[^a-z0-9-]/g, '');\n+  return String(text)\n+    .trim()\n+    .toLowerCase()\n+    .replace(/\\s+/g, '-')\n+    .replace(/[^a-z0-9-]/g, '');\n }\n \n module.exports = { slugify };",
+  "finalSlug": "'use strict';\r\n\r\nfunction slugify(text) {\r\n  return String(text)\r\n    .trim()\r\n    .toLowerCase()\r\n    .replace(/\\s+/g, '-')\r\n    .replace(/[^a-z0-9-]/g, '');\r\n}\r\n\r\nmodule.exports = { slugify };\r\n",
+  "finalMath": "'use strict';\r\n\r\nfunction add(a, b) {\r\n  return a + b;\r\n}\r\n\r\nmodule.exports = { add };\r\n\r\n// AI acceptance touch\r\n",
+  "tests": [
+    {
+      "taskId": "task_c8f1c94e2aaa441b",
+      "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+      "exitCode": 0,
+      "passed": true,
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-deepseek-acceptance\\workspaces\\prj_6161d369c3cd4ac4\\task_c8f1c94e2aaa441b",
+      "createdAt": "2026-11-21T03:44:20.068Z"
+    },
+    {
+      "taskId": "task_f337f689756e4552",
+      "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+      "exitCode": 0,
+      "passed": true,
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-deepseek-acceptance\\workspaces\\prj_6161d369c3cd4ac4\\task_f337f689756e4552",
+      "createdAt": "2026-11-21T03:44:20.288Z"
+    },
+    {
+      "taskId": "task_b3e59bbef29c4565",
+      "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+      "exitCode": 0,
+      "passed": true,
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-deepseek-acceptance\\workspaces\\prj_6161d369c3cd4ac4\\task_b3e59bbef29c4565",
+      "createdAt": "2026-11-21T03:44:24.228Z"
+    },
+    {
+      "taskId": "task_14fc9f224da34f8e",
+      "command": "node --test tests/math.test.js tests/slug.test.js",
+      "exitCode": 0,
+      "passed": true,
+      "cwd": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-deepseek-acceptance\\workspaces\\prj_6161d369c3cd4ac4\\integration",
+      "createdAt": "2026-11-21T03:44:26.533Z"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-deepseek-acceptance\\report.json"
+}

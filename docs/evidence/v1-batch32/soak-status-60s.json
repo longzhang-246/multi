@@ -1,0 +1,25 @@
+{
+  "pid": 11356,
+  "root": "E:\\codex\\Multi-AI-Dev-Console\\runs\\soak-2026-11-22T13-53-02-632Z",
+  "startedAt": "2026-11-22T13:53:02.694Z",
+  "durationSec": 7200,
+  "intervalSec": 60,
+  "status": "running",
+  "elapsedSec": 60,
+  "lastSampleAt": "2026-11-22T13:54:03.024Z",
+  "nextSampleAt": "2026-11-22T13:55:03.024Z",
+  "runsCreated": 1,
+  "runsCompleted": 1,
+  "runsFailed": 0,
+  "workersSeen": 2,
+  "pauseResumeCancel": 1,
+  "crashes": 0,
+  "restarts": 0,
+  "lastError": null,
+  "stoppedAt": null,
+  "lastCpu": {
+    "user": 359000,
+    "system": 250000
+  },
+  "lastAt": 60376.9774
+}

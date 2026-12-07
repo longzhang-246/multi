@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "images": [
+    {
+      "name": "manual-plan",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "manual-plan-v2",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "manual-approved",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "manual-reloaded",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "light-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "theme": "light"
+    },
+    {
+      "name": "dark-1280x800",
+      "width": 1264,
+      "scroll": 1264,
+      "theme": "dark"
+    },
+    {
+      "name": "light-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "light"
+    },
+    {
+      "name": "dark-1440x900",
+      "width": 1424,
+      "scroll": 1424,
+      "theme": "dark"
+    },
+    {
+      "name": "light-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "theme": "light"
+    },
+    {
+      "name": "dark-1920x1080",
+      "width": 1904,
+      "scroll": 1904,
+      "theme": "dark"
+    }
+  ],
+  "checks": [
+    "planner plan saved v1",
+    "edit + add tasks",
+    "save v2",
+    "plan/task approval"
+  ]
+}

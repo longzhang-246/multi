@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "provider": true,
+  "agent": true,
+  "permissionConfig": [
+    "project.read",
+    "file.read"
+  ]
+}

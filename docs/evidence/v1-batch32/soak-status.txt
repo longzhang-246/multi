@@ -1,0 +1,5 @@
+﻿Soak runner validation
+- Short run: duration 15s, interval 5s, completed with 3 runs, 3 completed, 7 workers seen, 1 pause/resume/cancel.
+- Formal run started detached: PID 11356, duration 7200s, interval 60s.
+- First sample at 60s: runsCreated=1, runsCompleted=1, workersSeen=2, Pause/Resume/Cancel=1, workerCount=3, RSS 50MB, event loop mean 31.24ms.
+- Status: RUNNING at 60/7200s; not complete, V1.0 not approved.

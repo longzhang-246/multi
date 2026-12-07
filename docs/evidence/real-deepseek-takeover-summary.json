@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "realAi": true,
+  "provider": "deepseek",
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_adb2e39e6a1b4cc2",
+    "commit": "f3300278ee8b431020987152ed96c686362afe52",
+    "test": {
+      "command": "node --test tests/math.test.js tests/slug.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "takeovers": [
+    {
+      "taskId": "task_7ad8b546202c4bc5",
+      "from": "deepseek",
+      "to": "deepseek",
+      "mode": "same_model_retry",
+      "reason": "same_model_retry: deepseek; API/执行超时",
+      "handoffId": "ho_c7a863511fc84664",
+      "checkpointId": "cp_edae591e301c448b",
+      "gitHead": "5a5705549f0363436ac5554b17a57ccd7588f1bf",
+      "failureType": "timeout"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_c7a863511fc84664",
+      "taskId": "task_7ad8b546202c4bc5",
+      "projectId": "prj_84d25eec428a4394",
+      "goal": "实现 src/slug.js 的 slugify(text)",
+      "completed": [
+        "已修改文件: src/slug.js"
+      ],
+      "filesChanged": [
+        "src/slug.js"
+      ],
+      "tests": [],
+      "unresolved": [
+        "injected DeepSeek timeout after partial work"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 432,
+        "limitTokens": 20000,
+        "percent": 2.16,
+        "status": "actual"
+      },
+      "checkpointId": "cp_edae591e301c448b",
+      "kind": "failure",
+      "failedProvider": "deepseek",
+      "failureType": "timeout",
+      "errorMessage": "injected DeepSeek timeout after partial work",
+      "gitHead": "5a5705549f0363436ac5554b17a57ccd7588f1bf",
+      "baseCommit": "43c8e9e5b857b16e98499b5fe83ac330a4ee9f23",
+      "diff": "diff --git a/src/slug.js b/src/slug.js\nindex eefb0ff..fe9f8bd 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,8 +1,14 @@\n-﻿'use strict';\n+'use strict';\n \n-// TODO: AI should replace this with a clean implementation.\n function slugify(text) {\n-  return String(text).trim().toLowerCase().replace(/\\s+/g, '-').replace(/[^a-z0-9-]/g, '');\n+  return String(text)\n+    .trim()\n+    .toLowerCase()\n+    .replace(/[^a-z0-9\\s-]/g, '')\n+    .replace(/[\\s-]+/g, '-')\n+    .replace(/^-+|-+$/g, '');\n }\n \n module.exports = { slugify };\n+\n+const password = 'takeover-proof';",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T03:42:51.663Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_9939dc4326b34f4f",
+      "key": "plan_e1f8193dffda4bf6:work-1",
+      "title": "实现 src/math.js 的 add(a,b)",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_6e693ba88157445f",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_7ad8b546202c4bc5",
+      "key": "plan_e1f8193dffda4bf6:work-2",
+      "title": "实现 src/slug.js 的 slugify(text)",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_b32b8e05dc974497",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_adb2e39e6a1b4cc2",
+      "key": "plan_e1f8193dffda4bf6:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "usage": [
+    {
+      "provider": "deepseek",
+      "inputTokens": 265,
+      "outputTokens": 477,
+      "purpose": "ai-planner",
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "inputTokens": 286,
+      "outputTokens": 146,
+      "purpose": "worker",
+      "taskId": "task_7ad8b546202c4bc5",
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "inputTokens": 258,
+      "outputTokens": 72,
+      "purpose": "worker",
+      "taskId": "task_9939dc4326b34f4f",
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "inputTokens": 290,
+      "outputTokens": 144,
+      "purpose": "worker",
+      "taskId": "task_7ad8b546202c4bc5",
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "inputTokens": 216,
+      "outputTokens": 9,
+      "purpose": "ai-reviewer",
+      "taskId": "task_9939dc4326b34f4f",
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "inputTokens": 320,
+      "outputTokens": 9,
+      "purpose": "ai-reviewer",
+      "taskId": "task_7ad8b546202c4bc5",
+      "usageStatus": "actual"
+    }
+  ]
+}

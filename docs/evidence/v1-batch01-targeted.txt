@@ -1,0 +1,80 @@
+TAP version 13
+# Subtest: 成本策略：四模型与未知成本独立统计，价格可追溯
+ok 1 - 成本策略：四模型与未知成本独立统计，价格可追溯
+  ---
+  duration_ms: 1.1276
+  ...
+# Subtest: 预算策略：阈值可配置，50/80/100 产生不同级别
+ok 2 - 预算策略：阈值可配置，50/80/100 产生不同级别
+  ---
+  duration_ms: 0.264
+  ...
+# Subtest: 模型/Provider 预算与手动指定不自动切换
+ok 3 - 模型/Provider 预算与手动指定不自动切换
+  ---
+  duration_ms: 1.9877
+  ...
+# Subtest: 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+ok 4 - 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+  ---
+  duration_ms: 1.5348
+  ...
+# Subtest: 预算配置持久化后重新加载，未知价格保持 unknown
+ok 5 - 预算配置持久化后重新加载，未知价格保持 unknown
+  ---
+  duration_ms: 5.6829
+  ...
+# Subtest: 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+ok 6 - 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+  ---
+  duration_ms: 1010.3597
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 7 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.877
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 8 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 693.0493
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 9 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 648.7725
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 10 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 672.7796
+  ...
+# Subtest: ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+ok 11 - ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+  ---
+  duration_ms: 4.4287
+  ...
+# Subtest: ModelRegistry 记录真实 usage / cost，并区分未知额度
+ok 12 - ModelRegistry 记录真实 usage / cost，并区分未知额度
+  ---
+  duration_ms: 6.5978
+  ...
+# Subtest: ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+ok 13 - ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+  ---
+  duration_ms: 7.9623
+  ...
+# Subtest: WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+ok 14 - WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+  ---
+  duration_ms: 411.0786
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3687.5123

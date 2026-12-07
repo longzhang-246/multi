@@ -1,0 +1,87 @@
+{
+  "plan": {
+    "id": "plan_2fed1b05b1c249f6",
+    "projectId": "prj_03f5bba642b34209",
+    "goal": "修改 app.js",
+    "summary": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+    "assumptions": [
+      "任务按用户目标的自然语言条目拆分；不把猜测当事实。",
+      "使用 codex 执行；调用前仍受预算/审批限制。",
+      "发现测试命令：node --test test/app.test.js"
+    ],
+    "risks": [
+      "文件声明由目标文本提取；未写文件路径时使用 planned-*.js 占位，需要人工确认。",
+      "真实 AI 不可用时不会伪装成 AI 计划。"
+    ],
+    "scan": {
+      "rootPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch04\\project",
+      "branch": "master",
+      "files": [
+        "app.js",
+        "test/app.test.js"
+      ],
+      "languages": [
+        ".js"
+      ],
+      "packageScripts": {},
+      "testCommand": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "test/app.test.js"
+        ],
+        "display": "node --test test/app.test.js",
+        "timeoutMs": 120000
+      },
+      "hasTests": true
+    },
+    "tasks": [
+      {
+        "key": "work-1",
+        "title": "修改 app.js",
+        "description": "修改 app.js\n\n验收命令：node --test test/app.test.js\n修改文件：app.js",
+        "role": "worker",
+        "provider": "codex",
+        "dependsOn": [],
+        "fileClaims": [
+          "app.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "test/app.test.js"
+          ],
+          "display": "node --test test/app.test.js",
+          "timeoutMs": 120000,
+          "expectedFiles": [
+            "app.js"
+          ]
+        }
+      },
+      {
+        "key": "integration",
+        "title": "集成与验收",
+        "description": "合并各任务结果，运行完整测试；Review 与 Test 都通过后才允许集成。",
+        "role": "integrator",
+        "provider": "codex",
+        "dependsOn": [
+          "work-1"
+        ],
+        "fileClaims": [],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "test/app.test.js"
+          ],
+          "display": "node --test test/app.test.js",
+          "timeoutMs": 120000
+        }
+      }
+    ],
+    "createdAt": "2026-11-22T15:38:04.944Z",
+    "aiBacked": true,
+    "maxRepairCycles": 3
+  }
+}

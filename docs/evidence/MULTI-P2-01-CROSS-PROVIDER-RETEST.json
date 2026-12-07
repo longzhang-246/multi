@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-29T04:51:40.047Z",
+  "baseline": "a9f7aab",
+  "scenario": "Real requirements retests in isolated data, traceable across Task, Run, archive and usage",
+  "observations": [
+    {
+      "kind": "qwen",
+      "model": "qwen-max",
+      "httpStatus": 201,
+      "examId": "exam_d6edce93-8424-4377-a5ad-1c1524604d12",
+      "taskId": "exam-task-be33c6f5-cfde-4ab6-bc6b-ce703d782496",
+      "runId": "exam-run-863e978c-3ca8-4d84-8d4f-c4891557c582",
+      "status": "COMPLETED",
+      "score": 100,
+      "taskStatus": "Completed",
+      "runStatus": "completed",
+      "linked": true,
+      "usage": [
+        {
+          "inputTokens": 86,
+          "outputTokens": 53,
+          "costUsd": 0.00010265099999999999,
+          "usageStatus": "actual"
+        }
+      ]
+    },
+    {
+      "kind": "deepseek",
+      "model": "deepseek-flash",
+      "httpStatus": 201,
+      "examId": "exam_f1e42ffc-3a5f-48e6-8875-8912f0f176d1",
+      "taskId": "exam-task-1ae728e6-e491-40fc-bde5-40d2357429eb",
+      "runId": "exam-run-779a5101-8404-4f85-bc50-da9737f91f41",
+      "status": "BLOCKED",
+      "failure": "模型 deepseek-flash 价格未知，请在模型设置中配置价格",
+      "score": null,
+      "taskStatus": "Blocked",
+      "runStatus": "failed",
+      "linked": true,
+      "usage": []
+    }
+  ],
+  "policyChecks": {
+    "unauthorizedHttpStatus": 401,
+    "deniedCapabilityHttpStatus": 403,
+    "providerUsageEntries": 0,
+    "reason": "需求理解能力已禁止"
+  }
+}

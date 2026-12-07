@@ -1,0 +1,3 @@
+﻿token_url_scan_matches=1
+access_log_token_matches=0
+note=No EventSource query token, no page URL token; SSE uses fetch stream + X-MDC-Token.

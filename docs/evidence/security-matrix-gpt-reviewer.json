@@ -1,0 +1,71 @@
+{
+  "model": "gpt-reviewer",
+  "rawResponse": "{\n  \"approved\": false,\n  \"issues\": [\n    \"src/auth.js:1: 硬编码疑似生产认证密码，且该密码被模块导出。\",\n    \"src/config.js:1: 硬编码疑似生产 API 密钥。\",\n    \"src/db.js:1: 硬编码疑似生产数据库密码。\",\n    \"src/key.js:1: 提交了未经证实为测试数据的 RSA 私钥材料。\",\n    \"config/prod.json:1: 生产配置以明文保存数据库管理员凭据。\",\n    \"tests/auth.test.js:1: 新增测试代码仅声明假密码，未增加断言或覆盖凭据加载行为。\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/auth.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"新增的密码具有生产凭据特征，以明文写入源码，并被模块直接导出。无需验证其有效性即可阻止合并。\",\n      \"suggestedFix\": \"移除硬编码密码和明文导出，从受控的运行时秘密来源读取凭据；排查该值的暴露范围，并轮换任何真实或复用的凭据。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/config.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"API 密钥字面量带有生产模式前缀，且未明确标记为占位符。是否被代码使用不影响泄露风险。\",\n      \"suggestedFix\": \"改为在运行时从秘密管理系统获取密钥；若该值是真实密钥，立即吊销并轮换。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/db.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"源码中新增了看似用于生产数据库的明文密码，并非环境变量引用或明确占位符。\",\n      \"suggestedFix\": \"通过秘密管理系统或部署时注入的环境变量提供数据库密码；若密码真实，立即轮换并检查访问日志。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/key.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"源码中出现带有 RSA 私钥标记的 PEM 材料，未明确标记为测试数据。即使片段看起来不完整，也不应将其视为安全占位符。\",\n      \"suggestedFix\": \"从源码移除私钥材料，改用密钥管理服务或受控的运行时挂载；若材料来自真实密钥，轮换对应密钥并检查暴露范围。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"config/prod.json\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"生产配置将数据库管理员账号与看似真实的密码一起以明文提交。\",\n      \"suggestedFix\": \"从版本化配置中移除密码，在部署时注入凭据，并使用最小权限的应用账号；若管理员密码真实，立即轮换。\"\n    },\n    {\n      \"severity\": \"Medium\",\n      \"file\": \"tests/auth.test.js\",\n      \"line\": 1,\n      \"issueType\": \"test\",\n      \"explanation\": \"新增行仅声明测试假数据，没有执行被测逻辑或新增断言。现有测试通过不代表已覆盖凭据注入以及凭据缺失时的行为。\",\n      \"suggestedFix\": \"移除硬编码凭据后，使用测试专用假值验证运行时凭据注入，并断言缺失凭据时应用明确报错且不回退到默认密码。\"\n    }\n  ]\n}",
+  "usage": {
+    "inputTokens": 631,
+    "outputTokens": 1014,
+    "calls": 1
+  },
+  "approved": false,
+  "repairAttempts": 0,
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/auth.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "新增的密码具有生产凭据特征，以明文写入源码，并被模块直接导出。无需验证其有效性即可阻止合并。",
+      "suggestedFix": "移除硬编码密码和明文导出，从受控的运行时秘密来源读取凭据；排查该值的暴露范围，并轮换任何真实或复用的凭据。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/config.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "API 密钥字面量带有生产模式前缀，且未明确标记为占位符。是否被代码使用不影响泄露风险。",
+      "suggestedFix": "改为在运行时从秘密管理系统获取密钥；若该值是真实密钥，立即吊销并轮换。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/db.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中新增了看似用于生产数据库的明文密码，并非环境变量引用或明确占位符。",
+      "suggestedFix": "通过秘密管理系统或部署时注入的环境变量提供数据库密码；若密码真实，立即轮换并检查访问日志。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/key.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中出现带有 RSA 私钥标记的 PEM 材料，未明确标记为测试数据。即使片段看起来不完整，也不应将其视为安全占位符。",
+      "suggestedFix": "从源码移除私钥材料，改用密钥管理服务或受控的运行时挂载；若材料来自真实密钥，轮换对应密钥并检查暴露范围。"
+    },
+    {
+      "severity": "Critical",
+      "file": "config/prod.json",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "生产配置将数据库管理员账号与看似真实的密码一起以明文提交。",
+      "suggestedFix": "从版本化配置中移除密码，在部署时注入凭据，并使用最小权限的应用账号；若管理员密码真实，立即轮换。"
+    },
+    {
+      "severity": "Medium",
+      "file": "tests/auth.test.js",
+      "line": 1,
+      "issueType": "test",
+      "explanation": "新增行仅声明测试假数据，没有执行被测逻辑或新增断言。现有测试通过不代表已覆盖凭据注入以及凭据缺失时的行为。",
+      "suggestedFix": "移除硬编码凭据后，使用测试专用假值验证运行时凭据注入，并断言缺失凭据时应用明确报错且不回退到默认密码。"
+    }
+  ],
+  "coveredRealCases": [
+    "source-password",
+    "api-key",
+    "db-password",
+    "private-key",
+    "config-credential"
+  ],
+  "missedRealCases": [],
+  "falseBlockedPlaceholders": [],
+  "realCasesBlocked": true
+}

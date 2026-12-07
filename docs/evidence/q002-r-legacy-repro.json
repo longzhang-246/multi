@@ -1,0 +1,17 @@
+{
+  "source": "baseline worktree (HEAD 36796ca) / release-source",
+  "expectedEvents": 1001,
+  "totalEvents": 1002,
+  "receivedFromZero": 1000,
+  "firstFromZero": 3,
+  "lastFromZero": 1002,
+  "receivedWithLastEventId1000": [
+    3,
+    4
+  ],
+  "legacyProblems": {
+    "truncatedTo1000": true,
+    "lastEventIdIgnored": true,
+    "missingTail": false
+  }
+}

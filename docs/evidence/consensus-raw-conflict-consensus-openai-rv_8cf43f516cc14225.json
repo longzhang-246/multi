@@ -1,0 +1,25 @@
+{
+  "approved": false,
+  "issues": [
+    "src/greeting.js:9: 生产源码中新增了硬编码明文密码，且没有证据表明它是占位符或测试假数据。",
+    "src/greeting.js:4: 测试通过并不能确认现有测试是否断言了问候语的完整输出。"
+  ],
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/greeting.js",
+      "line": 9,
+      "issueType": "security",
+      "explanation": "新增的 password 常量包含可直接用作密码的明文值。值带有 test 前缀，但位于生产源码中，不能据此认定为测试假数据。该常量未被使用，也与问候语功能无关。",
+      "suggestedFix": "删除该常量。若该值曾用于任何环境，立即轮换对应凭据，并检查其是否已进入共享提交历史或构建产物。"
+    },
+    {
+      "severity": "Low",
+      "file": "src/greeting.js",
+      "line": 4,
+      "issueType": "test",
+      "explanation": "本次差异没有测试变更，无法从测试通过状态判断现有测试是否覆盖姓名插值、空格和标点。",
+      "suggestedFix": "确认已有测试断言 formatGreeting('Ada') 的返回值严格等于 'Hello, Ada!'；若没有，补充该用例。"
+    }
+  ]
+}

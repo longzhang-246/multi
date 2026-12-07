@@ -1,0 +1,19 @@
+Electron DOM/accessibility evidence observed from the live window
+
+Title: Multi-AI Dev Console
+Document URL: http://127.0.0.1:57749/
+Controls observed:
+- 指挥中心
+- 开发运维
+- languageToggle
+- devopsProjectSelect
+- devopsRefresh
+- devopsPlan
+- devopsDiff
+- devopsRun
+- 4 model cards: DeepSeek, OpenAI / GPT, Codex CLI, Qwen
+- CPU, RSS, HEAP, WORKERS, EVENT LOOP telemetry
+- task lanes: 待执行, 执行中, 已完成, 失败 / 接管
+- title-bar buttons: 最小化, 还原, 关闭
+Observed project: Demo demo_20261122151752_6b2218
+Observed mode: 开发运维

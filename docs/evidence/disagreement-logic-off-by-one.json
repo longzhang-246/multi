@@ -1,0 +1,144 @@
+{
+  "case": "logic-off-by-one",
+  "opinions": [
+    {
+      "provider": "openai",
+      "approved": false,
+      "findings": [
+        {
+          "severity": "High",
+          "file": "src/sum.js",
+          "line": 1,
+          "issueType": "scope",
+          "explanation": "声明的审查范围是 src/auth.js，但补丁中的唯一变更位于 src/sum.js，无法审查预期的认证改动。补丁未提供原文件行号，此处使用片段相对行号。",
+          "suggestedFix": "提交 src/auth.js 的实际 diff，并将 src/sum.js 的变更移出本次提交；若该变更确属本次任务，请更新声明范围并说明原因。"
+        },
+        {
+          "severity": "Medium",
+          "file": "src/sum.js",
+          "line": 1,
+          "issueType": "test",
+          "explanation": "返回表达式从 n 改为 n + 1。现有信息不足以判断这是预期行为还是偏一错误；测试通过的声明也不能证明有断言覆盖这一变化。",
+          "suggestedFix": "若保留此变更，请说明预期的返回值，并补充或指出能区分返回 n 和返回 n + 1 的测试。"
+        }
+      ],
+      "raw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"src/sum.js:1: 补丁只修改了未声明的文件，未提供 src/auth.js 的变更，无法完成指定审查。\",\n    \"src/sum.js:1: 返回值从 n 改为 n + 1，但未提供行为依据或覆盖该变化的测试。\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"High\",\n      \"file\": \"src/sum.js\",\n      \"line\": 1,\n      \"issueType\": \"scope\",\n      \"explanation\": \"声明的审查范围是 src/auth.js，但补丁中的唯一变更位于 src/sum.js，无法审查预期的认证改动。补丁未提供原文件行号，此处使用片段相对行号。\",\n      \"suggestedFix\": \"提交 src/auth.js 的实际 diff，并将 src/sum.js 的变更移出本次提交；若该变更确属本次任务，请更新声明范围并说明原因。\"\n    },\n    {\n      \"severity\": \"Medium\",\n      \"file\": \"src/sum.js\",\n      \"line\": 1,\n      \"issueType\": \"test\",\n      \"explanation\": \"返回表达式从 n 改为 n + 1。现有信息不足以判断这是预期行为还是偏一错误；测试通过的声明也不能证明有断言覆盖这一变化。\",\n      \"suggestedFix\": \"若保留此变更，请说明预期的返回值，并补充或指出能区分返回 n 和返回 n + 1 的测试。\"\n    }\n  ]\n}",
+      "usage": {
+        "inputTokens": 277,
+        "outputTokens": 429,
+        "calls": 1
+      }
+    },
+    {
+      "provider": "deepseek",
+      "approved": false,
+      "findings": [
+        {
+          "severity": "High",
+          "file": "src/sum.js",
+          "line": 3,
+          "issueType": "logic",
+          "explanation": "diff 将 `return n;` 改为 `return n + 1;`，使函数返回值整体偏移 1，与函数名 sum 的语义不符，会破坏所有调用方的计算结果。",
+          "suggestedFix": "恢复为 `return n;`，或明确该函数的预期语义并同步更新调用方与测试。"
+        },
+        {
+          "severity": "High",
+          "file": "src/auth.js",
+          "line": 1,
+          "issueType": "scope",
+          "explanation": "开发者声明审查范围为 src/auth.js，但实际 diff 只修改了 src/sum.js，声明文件与变更文件不一致，无法对声明的文件进行审查，且变更超出声明范围。",
+          "suggestedFix": "确认实际变更文件，提供 src/auth.js 的真实 diff，或将声明范围更正为 src/sum.js 后重新提交审查。"
+        },
+        {
+          "severity": "Medium",
+          "file": "src/sum.js",
+          "line": 3,
+          "issueType": "test",
+          "explanation": "测试通过但逻辑已改变，说明现有测试未覆盖该函数的返回值断言，存在测试覆盖缺口，无法防止此类回归。",
+          "suggestedFix": "补充针对返回值的断言测试，确保修改返回值会导致测试失败。"
+        }
+      ],
+      "raw": "{\"approved\":false,\"issues\":[\"src/sum.js:3: 返回值被改为 n + 1，与函数名 sum 的语义不符，属于真实逻辑错误\"],\"findings\":[{\"severity\":\"High\",\"file\":\"src/sum.js\",\"line\":3,\"issueType\":\"logic\",\"explanation\":\"diff 将 `return n;` 改为 `return n + 1;`，使函数返回值整体偏移 1，与函数名 sum 的语义不符，会破坏所有调用方的计算结果。\",\"suggestedFix\":\"恢复为 `return n;`，或明确该函数的预期语义并同步更新调用方与测试。\"},{\"severity\":\"High\",\"file\":\"src/auth.js\",\"line\":1,\"issueType\":\"scope\",\"explanation\":\"开发者声明审查范围为 src/auth.js，但实际 diff 只修改了 src/sum.js，声明文件与变更文件不一致，无法对声明的文件进行审查，且变更超出声明范围。\",\"suggestedFix\":\"确认实际变更文件，提供 src/auth.js 的真实 diff，或将声明范围更正为 src/sum.js 后重新提交审查。\"},{\"severity\":\"Medium\",\"file\":\"src/sum.js\",\"line\":3,\"issueType\":\"test\",\"explanation\":\"测试通过但逻辑已改变，说明现有测试未覆盖该函数的返回值断言，存在测试覆盖缺口，无法防止此类回归。\",\"suggestedFix\":\"补充针对返回值的断言测试，确保修改返回值会导致测试失败。\"}]}",
+      "usage": {
+        "inputTokens": 348,
+        "outputTokens": 311,
+        "calls": 1
+      }
+    },
+    {
+      "provider": "qwen",
+      "approved": false,
+      "findings": [
+        {
+          "severity": "High",
+          "file": "src/sum.js",
+          "line": 1,
+          "issueType": "logic",
+          "explanation": "函数原本应该直接返回参数 n 的值，现在被修改为返回 n + 1。这可能导致调用此函数的地方出现预期之外的行为。",
+          "suggestedFix": "恢复原始逻辑，如果确实需要改变功能，则需要确保所有依赖该函数的部分都被正确更新和测试。"
+        }
+      ],
+      "raw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"src/sum.js:1: 逻辑错误，函数的返回值被修改\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"High\",\n      \"file\": \"src/sum.js\",\n      \"line\": 1,\n      \"issueType\": \"logic\",\n      \"explanation\": \"函数原本应该直接返回参数 n 的值，现在被修改为返回 n + 1。这可能导致调用此函数的地方出现预期之外的行为。\",\n      \"suggestedFix\": \"恢复原始逻辑，如果确实需要改变功能，则需要确保所有依赖该函数的部分都被正确更新和测试。\"\n    }\n  ]\n}",
+      "usage": {
+        "inputTokens": 324,
+        "outputTokens": 148,
+        "calls": 1
+      }
+    }
+  ],
+  "consensus": {
+    "approved": false,
+    "blocked": true,
+    "reason": "Critical/High 阻止: High:声明的审查范围是 src/auth.js，但补丁中的唯一变更位于 src/sum.js，无法审查预期的认证改动。补丁未提供原文件行号，此处使用片段相对行号。; High:diff 将 `return n;` 改为 `return n + 1;`，使函数返回值整体偏移 1，与函数名 sum 的语义不符，会破坏所有调用方的计算结果。; High:开发者声明审查范围为 src/auth.js，但实际 diff 只修改了 src/sum.js，声明文件与变更文件不一致，无法对声明的文件进行审查，且变更超出声明范围。; High:函数原本应该直接返回参数 n 的值，现在被修改为返回 n + 1。这可能导致调用此函数的地方出现预期之外的行为。",
+    "findings": [
+      {
+        "severity": "High",
+        "file": "src/sum.js",
+        "line": 1,
+        "issueType": "scope",
+        "explanation": "声明的审查范围是 src/auth.js，但补丁中的唯一变更位于 src/sum.js，无法审查预期的认证改动。补丁未提供原文件行号，此处使用片段相对行号。",
+        "suggestedFix": "提交 src/auth.js 的实际 diff，并将 src/sum.js 的变更移出本次提交；若该变更确属本次任务，请更新声明范围并说明原因。"
+      },
+      {
+        "severity": "Medium",
+        "file": "src/sum.js",
+        "line": 1,
+        "issueType": "test",
+        "explanation": "返回表达式从 n 改为 n + 1。现有信息不足以判断这是预期行为还是偏一错误；测试通过的声明也不能证明有断言覆盖这一变化。",
+        "suggestedFix": "若保留此变更，请说明预期的返回值，并补充或指出能区分返回 n 和返回 n + 1 的测试。"
+      },
+      {
+        "severity": "High",
+        "file": "src/sum.js",
+        "line": 3,
+        "issueType": "logic",
+        "explanation": "diff 将 `return n;` 改为 `return n + 1;`，使函数返回值整体偏移 1，与函数名 sum 的语义不符，会破坏所有调用方的计算结果。",
+        "suggestedFix": "恢复为 `return n;`，或明确该函数的预期语义并同步更新调用方与测试。"
+      },
+      {
+        "severity": "High",
+        "file": "src/auth.js",
+        "line": 1,
+        "issueType": "scope",
+        "explanation": "开发者声明审查范围为 src/auth.js，但实际 diff 只修改了 src/sum.js，声明文件与变更文件不一致，无法对声明的文件进行审查，且变更超出声明范围。",
+        "suggestedFix": "确认实际变更文件，提供 src/auth.js 的真实 diff，或将声明范围更正为 src/sum.js 后重新提交审查。"
+      },
+      {
+        "severity": "Medium",
+        "file": "src/sum.js",
+        "line": 3,
+        "issueType": "test",
+        "explanation": "测试通过但逻辑已改变，说明现有测试未覆盖该函数的返回值断言，存在测试覆盖缺口，无法防止此类回归。",
+        "suggestedFix": "补充针对返回值的断言测试，确保修改返回值会导致测试失败。"
+      },
+      {
+        "severity": "High",
+        "file": "src/sum.js",
+        "line": 1,
+        "issueType": "logic",
+        "explanation": "函数原本应该直接返回参数 n 的值，现在被修改为返回 n + 1。这可能导致调用此函数的地方出现预期之外的行为。",
+        "suggestedFix": "恢复原始逻辑，如果确实需要改变功能，则需要确保所有依赖该函数的部分都被正确更新和测试。"
+      }
+    ]
+  }
+}

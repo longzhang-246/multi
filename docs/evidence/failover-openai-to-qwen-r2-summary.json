@@ -1,0 +1,339 @@
+{
+  "mode": "openai-to-qwen",
+  "from": "openai",
+  "to": "qwen",
+  "ok": true,
+  "plan": [
+    {
+      "key": "work-1",
+      "title": "编写 formatGreeting(name) 函数",
+      "description": "在 src/greeting.js 中创建一个名为 formatGreeting 的函数，该函数接收一个参数 name 并返回字符串 'Hello, <name>!'。注意保持代码简洁易读。",
+      "role": "worker",
+      "provider": "openai",
+      "providerLocked": true,
+      "dependsOn": [],
+      "fileClaims": [
+        "src/greeting.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "payload": {
+        "notes": "当调用 formatGreeting('Alice') 应返回 'Hello, Alice!'；执行 `node --test tests/greeting.test.js` 所有相关测试通过。"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_4d4f5aebe3f142ce",
+      "key": "plan_75264fa31a774b6b:work-1",
+      "title": "编写 formatGreeting(name) 函数",
+      "role": "worker",
+      "status": "Completed",
+      "provider": "qwen",
+      "agentId": "ag_b8b095d044a2465b",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_c247e94a74ad408b",
+      "key": "plan_75264fa31a774b6b:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "provider": "qwen",
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "takeovers": [
+    {
+      "taskId": "task_4d4f5aebe3f142ce",
+      "from": "openai",
+      "to": "qwen",
+      "mode": "cross_model",
+      "reason": "cross_model: openai → qwen; API/执行超时",
+      "handoffId": "ho_47819a1e47164706",
+      "checkpointId": "cp_9bacfa2fbcae4e96",
+      "gitHead": "620b864a847ed08ff57795569cd5819219ed44be",
+      "failureType": "timeout"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_47819a1e47164706",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "projectId": "prj_9698b97679f1409a",
+      "goal": "编写 formatGreeting(name) 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "injected openai timeout for failover"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 34,
+        "limitTokens": 20000,
+        "percent": 0.17,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_9bacfa2fbcae4e96",
+      "kind": "failure",
+      "failedProvider": "openai",
+      "failureType": "timeout",
+      "errorMessage": "injected openai timeout for failover",
+      "gitHead": "620b864a847ed08ff57795569cd5819219ed44be",
+      "baseCommit": "620b864a847ed08ff57795569cd5819219ed44be",
+      "diff": "",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T07:54:58.442Z"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_9bacfa2fbcae4e96",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "runId": "run_414ea958e8b742ad",
+      "phase": "takeover_checkpoint",
+      "gitHead": "620b864a847ed08ff57795569cd5819219ed44be",
+      "summary": "API/执行超时; diff 0 bytes",
+      "data": {
+        "diff": "",
+        "classification": {
+          "type": "timeout",
+          "retryable": true,
+          "crossModelRequired": false,
+          "sameProviderRetryAllowed": true,
+          "reason": "API/执行超时"
+        },
+        "fallback": "cross_model",
+        "failedProvider": "openai",
+        "workspace": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-openai-to-qwen\\workspaces\\prj_9698b97679f1409a\\task_4d4f5aebe3f142ce"
+      },
+      "createdAt": "2026-11-21T07:54:58.403Z"
+    },
+    {
+      "id": "cp_314af369ea124eed",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "runId": "run_e5c866863f45413b",
+      "phase": "completed",
+      "gitHead": "50071a683bd9a0033c97e3b1d1d7ddf907d496ae",
+      "summary": "实现了 formatGreeting 函数，该函数接收一个 name 参数并返回格式化的问候语。",
+      "data": {
+        "testResultId": "tr_aece8fa4e4954d59",
+        "changedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "createdAt": "2026-11-21T07:55:01.589Z"
+    },
+    {
+      "id": "cp_d8e5b40e112b4437",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "runId": "run_e5c866863f45413b",
+      "phase": "handoff",
+      "gitHead": "50071a683bd9a0033c97e3b1d1d7ddf907d496ae",
+      "summary": "Handoff: 在 src/greeting.js 中创建一个名为 formatGreeting 的函数，该函数接收一个参数 name 并返回字符串 'Hello, <name>!'。注意保持代码简洁易读。",
+      "data": {
+        "id": "ho_c4c5988aa24d490c",
+        "taskId": "task_4d4f5aebe3f142ce",
+        "projectId": "prj_9698b97679f1409a",
+        "goal": "在 src/greeting.js 中创建一个名为 formatGreeting 的函数，该函数接收一个参数 name 并返回字符串 'Hello, <name>!'。注意保持代码简洁易读。",
+        "completed": [
+          "takeover_checkpoint: API/执行超时; diff 0 bytes",
+          "completed: 实现了 formatGreeting 函数，该函数接收一个 name 参数并返回格式化的问候语。",
+          "测试通过: node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)"
+        ],
+        "filesChanged": [],
+        "tests": [
+          {
+            "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+            "passed": true,
+            "exitCode": 0
+          }
+        ],
+        "unresolved": [],
+        "nextSteps": [
+          "无；任务已完成"
+        ],
+        "contextUsage": {
+          "usedTokens": 2019,
+          "limitTokens": 20000,
+          "percent": 10.1,
+          "status": "actual"
+        },
+        "createdAt": "2026-11-21T07:55:08.569Z",
+        "checkpointId": "cp_d8e5b40e112b4437"
+      },
+      "createdAt": "2026-11-21T07:55:08.603Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rv_2648c760098b4610",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "reviewerAgentId": "ag_b9a46ed0615a414a",
+      "developerAgentId": "ag_b8b095d044a2465b",
+      "approved": true,
+      "issues": [],
+      "findings": [],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "createdAt": "2026-11-21T07:55:01.677Z",
+      "reviewLayer": "deterministic"
+    },
+    {
+      "id": "rv_b267f77dfd7644d0",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "reviewerAgentId": "ai-reviewer-qwen",
+      "developerAgentId": "ag_b8b095d044a2465b",
+      "approved": true,
+      "issues": [
+        "src/greeting.js:7: 文件缺少末尾换行符，这可能会影响某些版本控制系统或工具的处理方式。"
+      ],
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "src/greeting.js",
+          "line": 7,
+          "issueType": "quality",
+          "explanation": "文件缺少末尾换行符，这可能会影响某些版本控制系统或工具的处理方式。",
+          "suggestedFix": "在文件的最后一行添加一个空行。"
+        }
+      ],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "createdAt": "2026-11-21T07:55:04.592Z",
+      "reviewerProvider": "qwen",
+      "reviewerModel": "qwen-max",
+      "reviewMode": "cross_model",
+      "rawResponsePath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-openai-to-qwen\\runs\\review-raw\\cross-rv_a8b005b98e764596.json",
+      "repairAttempts": 0,
+      "reviewLayer": "ai"
+    },
+    {
+      "id": "rv_5a16079165a04027",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "reviewerAgentId": "final-reviewer-openai",
+      "reviewerProvider": "openai",
+      "reviewerModel": "gpt-6.2-sol",
+      "reviewMode": "cross_model",
+      "final": true,
+      "approved": true,
+      "issues": [
+        "src/greeting.js:4: 差异未展示测试变更；仅凭测试通过状态无法确认新行为已被覆盖。"
+      ],
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "src/greeting.js",
+          "line": 4,
+          "issueType": "test",
+          "explanation": "实现将原先抛出异常的占位逻辑替换为问候语格式化，但差异未展示测试变更，无法确认现有测试是否校验了完整输出。",
+          "suggestedFix": "确认现有测试断言 formatGreeting('Ada') 返回 'Hello, Ada!'；若未覆盖，则补充该断言。"
+        }
+      ],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "rawResponsePath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-openai-to-qwen\\runs\\review-raw\\rv_5a16079165a04027.json",
+      "repairAttempts": 0,
+      "createdAt": "2026-11-21T07:55:08.529Z"
+    }
+  ],
+  "finalReview": {
+    "attempted": true,
+    "passed": true,
+    "reviewerProvider": "openai",
+    "reviewerModel": "gpt-6.2-sol",
+    "findings": 1,
+    "reason": "Final Review 通过"
+  },
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_c247e94a74ad408b",
+    "commit": "5e22864dc2076a9b8cbe9dc46ad76a2546e15305",
+    "test": {
+      "command": "node --test tests/greeting.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "usage": [
+    {
+      "provider": "qwen",
+      "purpose": "ai-planner",
+      "inputTokens": 306,
+      "outputTokens": 554,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "worker",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "inputTokens": 810,
+      "outputTokens": 91,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "ai-reviewer",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "inputTokens": 430,
+      "outputTokens": 100,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "openai",
+      "purpose": "final-reviewer",
+      "taskId": "task_4d4f5aebe3f142ce",
+      "inputTokens": 367,
+      "outputTokens": 221,
+      "usageStatus": "actual"
+    }
+  ],
+  "workspaces": [
+    {
+      "taskId": "task_4d4f5aebe3f142ce",
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-openai-to-qwen\\workspaces\\prj_9698b97679f1409a\\task_4d4f5aebe3f142ce",
+      "branch": "agent/task_4d4f5aebe3f142ce"
+    },
+    {
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-openai-to-qwen\\workspaces\\prj_9698b97679f1409a\\integration",
+      "branch": "integration"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-openai-to-qwen\\report.json"
+}

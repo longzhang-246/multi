@@ -1,0 +1,55 @@
+﻿TAP version 13
+# Subtest: 两个独立任务真实并行
+ok 1 - 两个独立任务真实并行
+  ---
+  duration_ms: 266.5776
+  ...
+# Subtest: 依赖任务在依赖完成前不启动
+ok 2 - 依赖任务在依赖完成前不启动
+  ---
+  duration_ms: 230.7876
+  ...
+# Subtest: 无依赖任务声明同一文件被计划校验拒绝
+ok 3 - 无依赖任务声明同一文件被计划校验拒绝
+  ---
+  duration_ms: 10.7325
+  ...
+# Subtest: 失败后可重试，达到上限后 Failed
+ok 4 - 失败后可重试，达到上限后 Failed
+  ---
+  duration_ms: 259.2238
+  ...
+# Subtest: 暂停时不启动任务，恢复后继续
+ok 5 - 暂停时不启动任务，恢复后继续
+  ---
+  duration_ms: 139.8328
+  ...
+# Subtest: 没有测试证据不得标记完成
+ok 6 - 没有测试证据不得标记完成
+  ---
+  duration_ms: 16.9006
+  ...
+# Subtest: 任务超时后进入失败并记录
+ok 7 - 任务超时后进入失败并记录
+  ---
+  duration_ms: 1025.6762
+  ...
+# Subtest: 心跳超时触发看门狗并终止任务
+ok 8 - 心跳超时触发看门狗并终止任务
+  ---
+  duration_ms: 265.922
+  ...
+# Subtest: 恢复把 Running 任务放回 Ready，并标记 Run crashed
+ok 9 - 恢复把 Running 任务放回 Ready，并标记 Run crashed
+  ---
+  duration_ms: 17.5486
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32015.767

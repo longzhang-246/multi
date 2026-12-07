@@ -1,0 +1,1 @@
+{"approved":true,"issues":[],"findings":[{"severity":"Low","file":"src/greeting.js","line":1,"issueType":"quality","explanation":"移除了文件开头的 UTF-8 BOM（U+FEFF），这是无害的清理，但属于与功能无关的改动，可能在某些工具链中造成不必要的 diff 噪音。","suggestedFix":"如无特殊需要，可保留此清理；若团队要求最小化 diff，可单独提交该格式变更。"}]}

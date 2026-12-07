@@ -1,0 +1,42 @@
+{
+  "schema": "multi3-final-delivery-v1",
+  "codeHead": "66c3955",
+  "reportCommit": "7dafa3e",
+  "deliveryCommit": "c9c5eda",
+  "tests": {
+    "multi3": "78/78",
+    "full": "413/413",
+    "e2e": "28/28"
+  },
+  "status": {
+    "p001": "TESTED",
+    "p002": "TESTED",
+    "p003": "TESTED",
+    "p101": "PARTIAL",
+    "p102": "PARTIAL",
+    "p103": "TESTED",
+    "p104": "PARTIAL",
+    "p105": "TESTED",
+    "p106": "TESTED",
+    "p107": "TESTED",
+    "p108": "PARTIAL",
+    "p2OwnerPid": "TESTED",
+    "p2Budget": "TESTED",
+    "p2Usage": "TESTED",
+    "p2Revoke": "TESTED"
+  },
+  "blocked": [
+    "real AI joint exam",
+    "Windows VM install/rollback",
+    "network sandbox explicit denial",
+    "formal 2.2.85 copy migration",
+    "code signing/MSI",
+    "GPT/BOSS acceptance"
+  ],
+  "sourceArchive": {
+    "file": "SOURCE_ARCHIVE.zip",
+    "sha256": "5d2c9599453d6d5addb861554ccaef077a5e71866d3b4092dc78f72c865d5e8d",
+    "commit": "c9c5eda",
+    "includesNative": true
+  }
+}

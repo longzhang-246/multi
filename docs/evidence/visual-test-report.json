@@ -1,0 +1,75 @@
+{
+  "startedAt": "2026-11-21T06:37:47.864Z",
+  "windows": {
+    "a": "1",
+    "b": "2",
+    "a2": "3"
+  },
+  "sessions": {
+    "a": {
+      "id": "vs_40b3d76c0b7a4db5",
+      "pid": 23532,
+      "supervised": true,
+      "jobKeeperPid": 25264,
+      "stateAfterClose": "detached"
+    },
+    "b": {
+      "id": "vs_24f93b358011446c",
+      "pid": 37864,
+      "supervised": true,
+      "jobKeeperPid": 33776,
+      "stateAfterClose": "running",
+      "takeover": {
+        "sessionId": "vs_24f93b358011446c",
+        "agentId": "agent_beta",
+        "lease": null,
+        "pausedTaskId": "task-beta",
+        "previousAgentState": "running"
+      }
+    }
+  },
+  "assertions": {
+    "independentOutput": true,
+    "closeDoesNotStop": true,
+    "otherWindowUnaffected": true,
+    "backgroundContinues": true,
+    "reopenRestoresHistory": true,
+    "agentInputRejectedDuringTakeover": true,
+    "humanInputAllowed": true,
+    "agentInputDidNotRun": true,
+    "ansiColorOutput": true,
+    "actionLogHasNoSecret": true,
+    "terminalLogHasNoSecret": true,
+    "arbitrarySensitiveTextHidden": true,
+    "actionLogChainValid": true,
+    "windowIdentityIsolation": true
+  },
+  "logs": {
+    "a": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_40b3d76c0b7a4db5\\actions.jsonl",
+    "b": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_24f93b358011446c\\actions.jsonl",
+    "terminalB": "E:\\codex\\Multi-AI-Dev-Console\\runs\\vs_24f93b358011446c\\terminal.log"
+  },
+  "errors": [],
+  "windowDebug": [
+    {
+      "key": "2",
+      "url": "http://127.0.0.1:61804/visual.html?session=vs_24f93b358011446c",
+      "search": "?session=vs_24f93b358011446c",
+      "jsSessionId": "vs_24f93b358011446c",
+      "title": "Agent Beta · Visual Session",
+      "header": "Agent Beta",
+      "footer": "vs_24f93b358011446c"
+    },
+    {
+      "key": "3",
+      "url": "http://127.0.0.1:61804/visual.html?session=vs_40b3d76c0b7a4db5",
+      "search": "?session=vs_40b3d76c0b7a4db5",
+      "jsSessionId": "vs_40b3d76c0b7a4db5",
+      "title": "Agent Alpha · Visual Session",
+      "header": "Agent Alpha",
+      "footer": "vs_40b3d76c0b7a4db5"
+    }
+  ],
+  "finishedAt": "2026-11-21T06:37:55.513Z",
+  "ok": true
+}

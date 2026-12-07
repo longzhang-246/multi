@@ -1,0 +1,165 @@
+{
+  "mode": "deepseek-to-openai",
+  "from": "deepseek",
+  "to": "openai",
+  "ok": false,
+  "blockedReason": "初始开发任务未全部完成",
+  "plan": [
+    {
+      "key": "work-1",
+      "title": "使用 DeepSeek 实现 greeting.js 中的 formatGreeting 函数",
+      "description": "在 greeting.js 文件中添加或更新 formatGreeting(name) 函数，使之返回 'Hello, <name>!' 形式的字符串。请遵守现有代码风格。",
+      "role": "worker",
+      "provider": "deepseek",
+      "providerLocked": true,
+      "dependsOn": [],
+      "fileClaims": [
+        "src/greeting.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "payload": {
+        "notes": "函数应接受一个名为 name 的参数，并返回形式为 'Hello, <name>!' 的字符串。运行 `node --test tests/greeting.test.js` 应全部通过。"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_85291ae7e1374542",
+      "key": "plan_7a3cbbf582644f25:work-1",
+      "title": "使用 DeepSeek 实现 greeting.js 中的 formatGreeting 函数",
+      "role": "worker",
+      "status": "Failed",
+      "provider": "openai",
+      "agentId": "ag_54d95a835cd7464d",
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+          "passed": false,
+          "exitCode": 1
+        }
+      ]
+    }
+  ],
+  "takeovers": [
+    {
+      "taskId": "task_85291ae7e1374542",
+      "from": "deepseek",
+      "to": "openai",
+      "mode": "cross_model",
+      "reason": "cross_model: deepseek → openai; API/执行超时",
+      "handoffId": "ho_5233b54b0c6749d0",
+      "checkpointId": "cp_f5ca05c80df94657",
+      "gitHead": "fd514de0f9341cf580cee4680e7618378be91c8d",
+      "failureType": "timeout"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_5233b54b0c6749d0",
+      "taskId": "task_85291ae7e1374542",
+      "projectId": "prj_8c13bab575984a0d",
+      "goal": "使用 DeepSeek 实现 greeting.js 中的 formatGreeting 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "injected deepseek timeout for failover"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 37,
+        "limitTokens": 20000,
+        "percent": 0.18,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_f5ca05c80df94657",
+      "kind": "failure",
+      "failedProvider": "deepseek",
+      "failureType": "timeout",
+      "errorMessage": "injected deepseek timeout for failover",
+      "gitHead": "fd514de0f9341cf580cee4680e7618378be91c8d",
+      "baseCommit": "fd514de0f9341cf580cee4680e7618378be91c8d",
+      "diff": "",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T07:42:44.608Z"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_f5ca05c80df94657",
+      "taskId": "task_85291ae7e1374542",
+      "runId": "run_4ce8d79545b345f0",
+      "phase": "takeover_checkpoint",
+      "gitHead": "fd514de0f9341cf580cee4680e7618378be91c8d",
+      "summary": "API/执行超时; diff 0 bytes",
+      "data": {
+        "diff": "",
+        "classification": {
+          "type": "timeout",
+          "retryable": true,
+          "crossModelRequired": false,
+          "sameProviderRetryAllowed": true,
+          "reason": "API/执行超时"
+        },
+        "fallback": "cross_model",
+        "failedProvider": "deepseek",
+        "workspace": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\workspaces\\prj_8c13bab575984a0d\\task_85291ae7e1374542"
+      },
+      "createdAt": "2026-11-21T07:42:44.568Z"
+    },
+    {
+      "id": "cp_f24796a05ea34105",
+      "taskId": "task_85291ae7e1374542",
+      "runId": "run_d4e62b311f2e4652",
+      "phase": "test_failed",
+      "gitHead": "fd514de0f9341cf580cee4680e7618378be91c8d",
+      "summary": "验收失败 (exit 1)",
+      "data": {
+        "testResultId": "tr_ef148c8e71584417",
+        "stdoutPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\runs\\run_d4e62b311f2e4652\\test-1795246968214.stdout.log"
+      },
+      "createdAt": "2026-11-21T07:42:48.437Z"
+    }
+  ],
+  "reviews": [],
+  "usage": [
+    {
+      "provider": "qwen",
+      "purpose": "ai-planner",
+      "inputTokens": 308,
+      "outputTokens": 655,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "openai",
+      "purpose": "worker",
+      "taskId": "task_85291ae7e1374542",
+      "inputTokens": 203,
+      "outputTokens": 108,
+      "usageStatus": "actual"
+    }
+  ],
+  "workspaces": [
+    {
+      "taskId": "task_85291ae7e1374542",
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\workspaces\\prj_8c13bab575984a0d\\task_85291ae7e1374542",
+      "branch": "agent/task_85291ae7e1374542"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-openai\\report.json"
+}

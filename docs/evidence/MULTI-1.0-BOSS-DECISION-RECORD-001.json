@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "recordId": "MULTI-1.0-BOSS-DECISION-RECORD-001",
+  "date": "2026-11-29",
+  "repo": "E:/codex/Multi-AI-Studio-recovery",
+  "head": "ca3b1ca9e6f4141acc9fee4f3e4f12402f1e2cf4",
+  "commitTime": "2026-11-29 11:40:36 +0800",
+  "decisions": {
+    "D1": "CONFIRMED_BY_BOSS",
+    "D2": "CONFIRMED_BY_BOSS",
+    "D3": "DEFERRED",
+    "D4": "DEFERRED",
+    "D5": "CONFIRMED_BY_BOSS",
+    "D6": "CONFIRMED_BY_BOSS",
+    "D7": "DEFERRED"
+  },
+  "retainedDecisionIds": [
+    "BOSS-001",
+    "BOSS-002",
+    "BOSS-003",
+    "BOSS-004",
+    "BOSS-005",
+    "BOSS-006",
+    "BOSS-007",
+    "BOSS-008",
+    "BOSS-009",
+    "BOSS-010",
+    "BOSS-011",
+    "BOSS-012",
+    "BOSS-013"
+  ],
+  "gate1": "DRAFT_NOT_FROZEN",
+  "stage1": {
+    "status": "AWAITING_BOSS",
+    "substatus": "FINAL_ACCEPTANCE_PENDING"
+  },
+  "stage2": {
+    "status": "NOT_STARTED",
+    "branch": null,
+    "commits": 0,
+    "admittedModules": 0,
+    "branchMatches": [],
+    "gitLogMatches": []
+  },
+  "logs": {
+    "MULTI-1.0-PHASE1-TEST-AFTER.log": {
+      "mtime": "2026-11-29T03:35:52.950Z",
+      "bytes": 153348,
+      "testBlocks": [
+        1,
+        1,
+        13,
+        396
+      ],
+      "passBlocks": [
+        1,
+        1,
+        13,
+        396
+      ],
+      "failBlocks": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalTests": 411,
+      "totalPass": 411,
+      "totalFail": 0,
+      "tail": [
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 109564.428"
+      ]
+    },
+    "MULTI-1.0-PHASE1-TEST-STABILITY.log": {
+      "mtime": "2026-11-29T03:40:08.234Z",
+      "bytes": 154380,
+      "testBlocks": [
+        1,
+        1,
+        13,
+        396
+      ],
+      "passBlocks": [
+        1,
+        1,
+        13,
+        396
+      ],
+      "failBlocks": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalTests": 411,
+      "totalPass": 411,
+      "totalFail": 0,
+      "tail": [
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 108450.6306"
+      ]
+    },
+    "MULTI-1.0-PHASE1-BUILD-AFTER.log": {
+      "mtime": "2026-11-29T03:27:52.766Z",
+      "bytes": 130,
+      "testBlocks": [],
+      "passBlocks": [],
+      "failBlocks": [],
+      "totalTests": 0,
+      "totalPass": 0,
+      "totalFail": 0,
+      "tail": [
+        "﻿",
+        "> multi-ai-dev-console@2.0.1 build",
+        "> tsc -p tsconfig.json"
+      ]
+    }
+  },
+  "sourceHashes": {
+    "src/core/orchestrator.ts": "31fe6c4ba7048ddb10ec118761714d7bbcab1c0d1e1cbd92959f908ac0e9f2a9",
+    "src/core/agent-runtime.ts": "ced7fe84f66340c273b3d019bc898f1510b82f28c7ff715efc9f2888ba580bcf",
+    "tests/final-closure.test.ts": "f57e0114838da6ea6ec59ff23ea5a56dde30386c58f6f7f9d5b04beb583aed57",
+    "tests/t006-p1-close.test.ts": "047ccda884e6463d09dc07e676615fc9a3aff7f94f944e9afa4fbc1d9c75e805",
+    "tests/project-workspace-http.test.ts": "29915870b14e2eda97d8a54779719f3b4e6da667f9fd7b4c7e308029b543badf",
+    "scripts/test-stable.js": "278456b22da1a807652360ab9dbfb4c202182915088fecf633130902c0c78f96"
+  },
+  "correspondence": {
+    "logsEmbedCommit": false,
+    "method": "logs generated before commit on same working tree; commit contains same source/test/runner changes; post-commit worktree clean; tree content verified by hashes and clean status"
+  },
+  "worktreeCleanAtStart": true,
+  "worktreeCleanAtEvidenceGeneration": false,
+  "note": "Decision task writes only docs/evidence; worktree was clean at start; will be committed and clean at final.",
+  "decisionRecord": "docs/MULTI-1.0-BOSS-DECISION-RECORD-001.md",
+  "logsCommit": "ca3b1ca"
+}

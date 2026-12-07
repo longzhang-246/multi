@@ -1,0 +1,19 @@
+﻿| S1 | src\core\multi3\agent-profiles.ts | 27 | VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,model_version=excluded.model_version,developer_score=excluded.developer_score,tester_score=excluded.tester_score,reviewer_score=excluded.reviewer_score,documenter_score=excluded.documenter_score,role=excluded.role,permissions_json=excluded.permissions_json,exam_status=excluded.exam_status,updated_at=excluded.updated_at`) |
+| S2 | src\core\multi3\agents.ts | 36 | ON CONFLICT(id) DO UPDATE SET name=excluded.name,role=excluded.role,exam_status=excluded.exam_status,permissions_json=excluded.permissions_json`) |
+| S3 | src\core\multi3\agents.ts | 90 | this.db.prepare('UPDATE plan_tasks SET owner_agent_id=? WHERE id=?').run(chosen.id, task.id); |
+| S4 | src\core\multi3\chat.ts | 87 | this.db.prepare("UPDATE chat_dispatches SET actual_agent_id=?,provider=?,model=?,status='COMPLETED' WHERE id=?").run(actualAgentId, provider, model, dispatchId); |
+| S5 | src\core\multi3\chat.ts | 96 | this.db.prepare("UPDATE chat_dispatches SET status='FAILED',error=? WHERE id=?").run(error, dispatchId); |
+| S6 | src\core\multi3\governance.ts | 16 | this.db.prepare('UPDATE agents SET exam_status=?,permissions_json=? WHERE id=?').run(passed ? 'PASSED' : 'FAILED', JSON.stringify(passed ? (ROLE_PERMISSIONS[role] || []) : []), agentId); |
+| S7 | src\core\multi3\handoff.ts | 24 | this.db.prepare('UPDATE plan_tasks SET owner_agent_id=? WHERE id=?').run(toAgentId, taskId); |
+| S8 | src\core\multi3\operations.ts | 56 | this.db.prepare('UPDATE defects SET status=?,closed_at=? WHERE id=?').run(to, to === 'CLOSED' ? now() : null, defectId); |
+| S9 | src\core\multi3\projects.ts | 50 | this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at') |
+| S10 | src\core\multi3\requirements.ts | 81 | this.db.prepare("UPDATE requirement_change_requests SET status='APPROVED',decided_by=?,decided_at=? WHERE id=?").run(boss.boss_id, now(), changeId); |
+| S11 | src\core\multi3\requirements.ts | 92 | this.db.prepare("UPDATE requirement_change_requests SET status='REJECTED',decided_by=?,decided_at=? WHERE id=?").run(decidedBy, now(), changeId); |
+| S12 | src\core\multi3\reservations.ts | 55 | this.db.prepare("UPDATE file_reservations SET status='RELEASED' WHERE id=?").run(reservationId); |
+| S13 | src\core\multi3\reservations.ts | 64 | this.db.prepare("UPDATE file_reservations SET status='RELEASED' WHERE id=?").run(row.id); |
+| S14 | src\core\multi3\runtime.ts | 54 | const updated = this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=? AND status='RUNNING'").run(JSON.stringify(result), now(), runId); |
+| S15 | src\core\multi3\runtime.ts | 60 | this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=? AND status='RUNNING'").run((error as Error).message, now(), runId); |
+| S16 | src\core\multi3\state-machine.ts | 20 | const sql = `UPDATE ${table} SET status=?${extraSet ? ',' + extraSet : ''} WHERE id=? AND status=?`; |
+| S17 | src\core\multi3\state-machine.ts | 43 | SET status=excluded.status,version=state_registry.version+1,project_id=excluded.project_id,updated_at=excluded.updated_at`).run(type, id, status, projectId, now()); |
+| S18 | src\core\multi3\state-machine.ts | 82 | this.db.prepare('INSERT INTO state_registry (object_type,object_id,status,version,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(object_type,object_id) DO UPDATE SET status=excluded.status,version=excluded.version,updated_at=excluded.updated_at') |
+| S19 | src\core\multi3\tasks.ts | 130 | this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code='LEASE_EXPIRED',ended_at=? WHERE task_run_id=? AND status='RUNNING'").run(recoveredAt, run.id); |

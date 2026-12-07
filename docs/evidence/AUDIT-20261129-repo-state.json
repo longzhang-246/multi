@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T02:45:05.774Z",
+  "repo": "E:/codex/Multi-AI-Studio-recovery",
+  "branch": "audit/industry-arch-master-inventory-20261129",
+  "head": "8342abe34a471ff09ecbd94fe1866e17d3b705d0",
+  "statusClean": true,
+  "counts": {
+    "sourceTs": 107,
+    "sourceLines": 24370,
+    "tests": 120,
+    "dashboardHtml": 4,
+    "scripts": 86,
+    "docs": 319,
+    "evidenceJson": 320,
+    "evidenceLogs": 85,
+    "apiRoutes": 75
+  },
+  "latestExam": {
+    "units": 27,
+    "statusCounts": {
+      "COMPLETED": 22,
+      "BLOCKED": 5
+    },
+    "archiveRecords": 44,
+    "source": "docs/evidence/qual-002-exam-archive.json"
+  },
+  "testsEvidence": {
+    "log": "docs/evidence/qual-002-r1-full-regression.log",
+    "reported": "410/410",
+    "note": "committed prior evidence; not rerun during read-only audit"
+  },
+  "processes": {
+    "repoLockFiles": 0,
+    "activeDesktopProcessesObserved": [
+      "Codex",
+      "WorkBuddy",
+      "DoubaoWork",
+      "Multi-AI Studio",
+      "发布平台"
+    ],
+    "note": "no evidence these processes write this repository; audit only docs"
+  }
+}

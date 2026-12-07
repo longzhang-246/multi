@@ -1,0 +1,204 @@
+{
+  "mode": "deepseek-to-qwen",
+  "from": "deepseek",
+  "to": "qwen",
+  "ok": false,
+  "blockedReason": "初始开发任务未全部完成",
+  "plan": [
+    {
+      "key": "work-1",
+      "title": "在 src/greeting.js 中实现 formatGreeting(name) 函数",
+      "description": "创建一个名为 formatGreeting 的函数，它接收一个字符串参数 name，并返回格式化后的问候语 'Hello, <name>!'。确保此改动不会破坏现有的测试。",
+      "role": "worker",
+      "provider": "deepseek",
+      "providerLocked": true,
+      "dependsOn": [],
+      "fileClaims": [
+        "src/greeting.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "payload": {
+        "notes": "通过运行 `node --test tests/greeting.test.js` 来验证新添加的功能是否按预期工作。所有与 formatGreeting 相关的测试都应通过。"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_ab9f8c9f129045d9",
+      "key": "plan_e64deb5d517a445e:work-1",
+      "title": "在 src/greeting.js 中实现 formatGreeting(name) 函数",
+      "role": "worker",
+      "status": "Blocked",
+      "provider": "deepseek",
+      "agentId": "ag_b33bcb8156974ffd",
+      "tests": []
+    }
+  ],
+  "takeovers": [
+    {
+      "taskId": "task_ab9f8c9f129045d9",
+      "from": "deepseek",
+      "to": "qwen",
+      "mode": "cross_model",
+      "reason": "cross_model: deepseek → qwen; Provider 网络/服务异常",
+      "handoffId": "ho_c4b08ca9f9a84a29",
+      "checkpointId": "cp_ca63e9d4ee7444ed",
+      "gitHead": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "failureType": "provider_unavailable"
+    },
+    {
+      "taskId": "task_ab9f8c9f129045d9",
+      "from": "qwen",
+      "to": "deepseek",
+      "mode": "cross_model",
+      "reason": "cross_model: qwen → deepseek; Provider 网络/服务异常",
+      "handoffId": "ho_1c8808278c0b4a9c",
+      "checkpointId": "cp_2a817d1b0c3b4633",
+      "gitHead": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "failureType": "provider_unavailable"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_c4b08ca9f9a84a29",
+      "taskId": "task_ab9f8c9f129045d9",
+      "projectId": "prj_6ac8c83e2f3d47d5",
+      "goal": "在 src/greeting.js 中实现 formatGreeting(name) 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "all candidate providers failed"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 37,
+        "limitTokens": 20000,
+        "percent": 0.18,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_ca63e9d4ee7444ed",
+      "kind": "failure",
+      "failedProvider": "deepseek",
+      "failureType": "provider_unavailable",
+      "errorMessage": "all candidate providers failed",
+      "gitHead": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "baseCommit": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "diff": "",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T08:02:44.600Z"
+    },
+    {
+      "id": "ho_1c8808278c0b4a9c",
+      "taskId": "task_ab9f8c9f129045d9",
+      "projectId": "prj_6ac8c83e2f3d47d5",
+      "goal": "在 src/greeting.js 中实现 formatGreeting(name) 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "all candidate providers failed"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 37,
+        "limitTokens": 20000,
+        "percent": 0.18,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_2a817d1b0c3b4633",
+      "kind": "failure",
+      "failedProvider": "qwen",
+      "failureType": "provider_unavailable",
+      "errorMessage": "all candidate providers failed",
+      "gitHead": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "baseCommit": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "diff": "",
+      "takeoverCount": 2,
+      "createdAt": "2026-11-21T08:02:44.837Z"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_ca63e9d4ee7444ed",
+      "taskId": "task_ab9f8c9f129045d9",
+      "runId": "run_c21d10b719b44b6e",
+      "phase": "takeover_checkpoint",
+      "gitHead": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "summary": "Provider 网络/服务异常; diff 0 bytes",
+      "data": {
+        "diff": "",
+        "classification": {
+          "type": "provider_unavailable",
+          "retryable": true,
+          "crossModelRequired": false,
+          "sameProviderRetryAllowed": true,
+          "reason": "Provider 网络/服务异常"
+        },
+        "fallback": "cross_model",
+        "failedProvider": "deepseek",
+        "workspace": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-all_fail\\workspaces\\prj_6ac8c83e2f3d47d5\\task_ab9f8c9f129045d9"
+      },
+      "createdAt": "2026-11-21T08:02:44.560Z"
+    },
+    {
+      "id": "cp_2a817d1b0c3b4633",
+      "taskId": "task_ab9f8c9f129045d9",
+      "runId": "run_a84e5641f67e4b1a",
+      "phase": "takeover_checkpoint",
+      "gitHead": "215c041f12564d46e297702a00c85c55813a5bd3",
+      "summary": "Provider 网络/服务异常; diff 0 bytes",
+      "data": {
+        "diff": "",
+        "classification": {
+          "type": "provider_unavailable",
+          "retryable": true,
+          "crossModelRequired": false,
+          "sameProviderRetryAllowed": true,
+          "reason": "Provider 网络/服务异常"
+        },
+        "fallback": "cross_model",
+        "failedProvider": "qwen",
+        "workspace": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-all_fail\\workspaces\\prj_6ac8c83e2f3d47d5\\task_ab9f8c9f129045d9"
+      },
+      "createdAt": "2026-11-21T08:02:44.800Z"
+    }
+  ],
+  "reviews": [],
+  "usage": [
+    {
+      "provider": "qwen",
+      "purpose": "ai-planner",
+      "inputTokens": 310,
+      "outputTokens": 356,
+      "usageStatus": "actual"
+    }
+  ],
+  "workspaces": [
+    {
+      "taskId": "task_ab9f8c9f129045d9",
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-all_fail\\workspaces\\prj_6ac8c83e2f3d47d5\\task_ab9f8c9f129045d9",
+      "branch": "agent/task_ab9f8c9f129045d9"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-all_fail\\report.json"
+}

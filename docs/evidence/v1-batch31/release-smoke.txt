@@ -1,0 +1,9 @@
+﻿Release candidate: v1.0.0-rc1
+Build: PASS
+Package: release/multi-ai-dev-console-v1.0.0-rc1.zip
+SHA256: ca1bb942a84ea31b7f12dd3e59cfa73d8532d967932a1529e495b91d69362086
+Independent extract: release/extract-test
+Startup smoke: GET / 200 (9761 bytes)
+Health: scripted available=true
+Restart smoke: GET / 200, /api/state 200
+Note: V1.0 not approved; 2h soak NOT_RUN; four-model matrix partial; dashboard clicks NOT_RUN.

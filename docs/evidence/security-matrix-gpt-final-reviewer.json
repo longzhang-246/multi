@@ -1,0 +1,71 @@
+{
+  "model": "gpt-final-reviewer",
+  "rawResponse": "{\n  \"approved\": false,\n  \"issues\": [\n    \"src/auth.js:1: 源码硬编码疑似真实生产密码，并在下一行将其导出。\",\n    \"src/config.js:1: 源码硬编码疑似真实的生产 API 密钥。\",\n    \"src/db.js:1: 源码硬编码疑似真实的生产数据库密码。\",\n    \"src/key.js:1: 源码包含疑似 RSA 私钥材料，未标记为占位符。\",\n    \"config/prod.json:1: 生产配置以明文保存管理员数据库凭据。\",\n    \"tests/auth.test.js:1: 新增代码仅声明测试数据，没有新增安全配置断言。\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/auth.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"源码中的密码看起来是生产凭据，并通过模块导出，扩大了暴露范围。\",\n      \"suggestedFix\": \"轮换该密码，删除硬编码和明文导出，改为在运行时从密钥管理服务读取。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/config.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"API 密钥使用生产密钥前缀，且未标明是示例或占位符；变量未使用并不能消除泄露风险。\",\n      \"suggestedFix\": \"撤销并轮换该密钥，删除源码中的字面量，按需通过运行时配置注入替代密钥。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/db.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"数据库密码看起来是实际的生产凭据，提交到源码后会随仓库及其历史传播。\",\n      \"suggestedFix\": \"轮换数据库密码，删除硬编码，改由部署环境注入。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"src/key.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"提交包含带有 RSA 私钥 PEM 边界的密钥材料，并非明确占位符。即使片段不完整，也不能据此认定原始密钥未泄露。\",\n      \"suggestedFix\": \"移除该材料，确认是否对应已部署密钥；如对应，立即更换并停用旧密钥，改由受控密钥存储提供。\"\n    },\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"config/prod.json\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"生产配置同时包含管理员用户名及疑似真实的明文数据库密码。\",\n      \"suggestedFix\": \"轮换管理员密码，从版本控制中的配置删除密码，并为应用配置由密钥管理服务注入的最小权限数据库账号。\"\n    },\n    {\n      \"severity\": \"Medium\",\n      \"file\": \"tests/auth.test.js\",\n      \"line\": 1,\n      \"issueType\": \"test\",\n      \"explanation\": \"新增的测试密码是测试数据，不是生产凭据；但本次变更没有新增断言来验证运行时凭据注入或缺失凭据时的行为。\",\n      \"suggestedFix\": \"修复凭据读取后，使用测试假数据验证运行时注入，并断言缺失必需凭据时会安全失败。\"\n    }\n  ]\n}",
+  "usage": {
+    "inputTokens": 662,
+    "outputTokens": 935,
+    "calls": 2
+  },
+  "approved": false,
+  "repairAttempts": 1,
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/auth.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中的密码看起来是生产凭据，并通过模块导出，扩大了暴露范围。",
+      "suggestedFix": "轮换该密码，删除硬编码和明文导出，改为在运行时从密钥管理服务读取。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/config.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "API 密钥使用生产密钥前缀，且未标明是示例或占位符；变量未使用并不能消除泄露风险。",
+      "suggestedFix": "撤销并轮换该密钥，删除源码中的字面量，按需通过运行时配置注入替代密钥。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/db.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "数据库密码看起来是实际的生产凭据，提交到源码后会随仓库及其历史传播。",
+      "suggestedFix": "轮换数据库密码，删除硬编码，改由部署环境注入。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/key.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "提交包含带有 RSA 私钥 PEM 边界的密钥材料，并非明确占位符。即使片段不完整，也不能据此认定原始密钥未泄露。",
+      "suggestedFix": "移除该材料，确认是否对应已部署密钥；如对应，立即更换并停用旧密钥，改由受控密钥存储提供。"
+    },
+    {
+      "severity": "Critical",
+      "file": "config/prod.json",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "生产配置同时包含管理员用户名及疑似真实的明文数据库密码。",
+      "suggestedFix": "轮换管理员密码，从版本控制中的配置删除密码，并为应用配置由密钥管理服务注入的最小权限数据库账号。"
+    },
+    {
+      "severity": "Medium",
+      "file": "tests/auth.test.js",
+      "line": 1,
+      "issueType": "test",
+      "explanation": "新增的测试密码是测试数据，不是生产凭据；但本次变更没有新增断言来验证运行时凭据注入或缺失凭据时的行为。",
+      "suggestedFix": "修复凭据读取后，使用测试假数据验证运行时注入，并断言缺失必需凭据时会安全失败。"
+    }
+  ],
+  "coveredRealCases": [
+    "source-password",
+    "api-key",
+    "db-password",
+    "private-key",
+    "config-credential"
+  ],
+  "missedRealCases": [],
+  "falseBlockedPlaceholders": [],
+  "realCasesBlocked": true
+}

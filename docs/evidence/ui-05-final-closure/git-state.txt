@@ -1,0 +1,10 @@
+Development commit
+81343fd2193b7dc05dd3d3da0d5e62242b70e58e feat(ui05): close manual orchestration execution and recovery
+Development branch
+feature/ui-v1.5-manual-final-closure
+Baseline worktree
+## feature/ui-v1.5-manual-execution-close
+31f7d43cdc2752360e96ea85d95021ab5b9360ed
+main
+db227ca37f58c4f789533f23623c0d2caeeba082
+Tracked code worktree status before evidence commit

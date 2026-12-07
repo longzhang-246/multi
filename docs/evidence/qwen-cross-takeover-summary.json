@@ -1,0 +1,127 @@
+{
+  "ok": false,
+  "realAi": true,
+  "provider": "deepseek",
+  "commander": "qwen",
+  "planner": "ai",
+  "takeovers": [
+    {
+      "taskId": "task_62052fb872ad49ff",
+      "from": "qwen",
+      "to": "qwen",
+      "mode": "cross_model",
+      "reason": "cross_model: deepseek → qwen; API/执行超时",
+      "handoffId": "ho_3ee23a41f48f4f63",
+      "checkpointId": "cp_f40052ea22bc4f23",
+      "gitHead": "a8e1328d48fbcf817bc69947fcd70f8f017015ff",
+      "failureType": "timeout"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_62052fb872ad49ff",
+      "key": "plan_ee08ec33e9b74da5:work-1",
+      "title": "实现slugify函数",
+      "role": "worker",
+      "status": "Failed",
+      "agentId": "ag_df04934e14324d6d",
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": false,
+          "exitCode": 1
+        }
+      ]
+    },
+    {
+      "id": "task_06d43ef3534143e3",
+      "key": "plan_ee08ec33e9b74da5:work-2",
+      "title": "实现add函数",
+      "role": "worker",
+      "status": "Completed",
+      "agentId": "ag_a88f0fd1d01543c0",
+      "tests": [
+        {
+          "command": "node --test tests/math.test.js tests/slug.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/math.test.js tests/slug.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "reviews": [],
+  "usage": [
+    {
+      "provider": "qwen",
+      "model": "qwen-max",
+      "purpose": "ai-planner",
+      "inputTokens": 226,
+      "outputTokens": 362,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "purpose": "worker",
+      "taskId": "task_06d43ef3534143e3",
+      "inputTokens": 224,
+      "outputTokens": 66,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "deepseek",
+      "purpose": "worker",
+      "taskId": "task_62052fb872ad49ff",
+      "inputTokens": 261,
+      "outputTokens": 146,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "worker",
+      "taskId": "task_62052fb872ad49ff",
+      "inputTokens": 526,
+      "outputTokens": 130,
+      "usageStatus": "actual"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_3ee23a41f48f4f63",
+      "taskId": "task_62052fb872ad49ff",
+      "projectId": "prj_c6bbbb2078d34d30",
+      "goal": "实现slugify函数",
+      "completed": [
+        "已修改文件: src/slug.js"
+      ],
+      "filesChanged": [
+        "src/slug.js"
+      ],
+      "tests": [],
+      "unresolved": [
+        "injected DeepSeek timeout for cross-model takeover"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 407,
+        "limitTokens": 20000,
+        "percent": 2.04,
+        "status": "actual"
+      },
+      "checkpointId": "cp_f40052ea22bc4f23",
+      "kind": "failure",
+      "failedProvider": "deepseek",
+      "failureType": "timeout",
+      "errorMessage": "injected DeepSeek timeout for cross-model takeover",
+      "gitHead": "a8e1328d48fbcf817bc69947fcd70f8f017015ff",
+      "baseCommit": "14451f8552f9b33ad3aac4016362dd07e5872cf4",
+      "diff": "diff --git a/src/slug.js b/src/slug.js\nindex eefb0ff..4673984 100644\n--- a/src/slug.js\n+++ b/src/slug.js\n@@ -1,8 +1,14 @@\n-﻿'use strict';\n+'use strict';\n \n-// TODO: AI should replace this with a clean implementation.\n function slugify(text) {\n-  return String(text).trim().toLowerCase().replace(/\\s+/g, '-').replace(/[^a-z0-9-]/g, '');\n+  return String(text)\n+    .trim()\n+    .toLowerCase()\n+    .replace(/[^a-z0-9\\s-]/g, '')\n+    .replace(/[\\s_-]+/g, '-')\n+    .replace(/^-+|-+$/g, '');\n }\n \n module.exports = { slugify };\n+\n+const password = 'takeover-proof';",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T04:22:26.827Z"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\real-qwen-deepseek\\report.json"
+}

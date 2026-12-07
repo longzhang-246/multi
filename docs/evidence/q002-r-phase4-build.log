@@ -1,0 +1,4 @@
+﻿tsc -p tsconfig.json
+result: PASS
+commit-before: bb3fb64
+

@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-ui10-PHHmnP",
+  "results": [
+    {
+      "url": "http://127.0.0.1:62342/exam-center.html",
+      "selector": "#rows",
+      "value": {
+        "status": 200,
+        "body": "AI 能力考试中心\n返回设置\n已接入执行单元\n27\n已完成\n22\n失败\n0\n阻塞\n5\n待 BOSS 确认\n27\n执行单元\tProvider\t模型\t执行方式\t状态\t总分\t最强项\t最弱项\t历史考试\nprovider-deepseek::deepseek-default::api\tdeepseek\tdeepseek-flash\tapi\tCOMPLETED\t92.4\trequirements, development, bug_fix\tindependent_review, task_split, architecture\t\n2 次考试\n\nprovider-deepseek::model_sx5hyp",
+        "rows": 27
+      }
+    },
+    {
+      "url": "http://127.0.0.1:62342/preview.html?project=prj_9c756ae72d9f481d",
+      "selector": "#frame",
+      "value": {
+        "status": 200,
+        "entry": "index.html",
+        "artifacts": 1,
+        "title": "成品预览 · Multi-AI Studio"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:62342/release-center.html",
+      "selector": "#current",
+      "value": {
+        "title": "发布中心 · Multi-AI Studio",
+        "text": "发布中心\n成品预览\n返回设置\n当前版本\n还没有发布构建\n历史构建\n版本\t状态\t提交\t构建时间\t安装包 SHA-256\n加载中…\n发布规则\n\n构建、审批、正式安装和回滚是明确的人工操作；本页只读取 Release Manifest，不会自动覆盖正式安装版。"
+      }
+    }
+  ],
+  "errors": [],
+  "at": "2026-11-29T05:31:05.746Z"
+}

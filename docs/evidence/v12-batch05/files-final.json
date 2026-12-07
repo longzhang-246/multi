@@ -1,0 +1,18 @@
+{
+  "projectId": "prj_e03cde74264c4c50",
+  "rootPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch05\\workspaces\\prj_e03cde74264c4c50\\integration",
+  "files": [
+    {
+      "path": "app.js",
+      "size": 50,
+      "modifiedAt": "2026-11-22T15:53:18.003Z",
+      "kind": "file"
+    },
+    {
+      "path": "test/app.test.js",
+      "size": 114,
+      "modifiedAt": "2026-11-22T15:53:17.859Z",
+      "kind": "file"
+    }
+  ]
+}

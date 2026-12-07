@@ -1,0 +1,115 @@
+{
+  "batch": "Batch 2 Closeout",
+  "createdAt": "2026-12-02",
+  "declaredCount": 9,
+  "actualListedCount": 10,
+  "countDiscrepancy": "任务书称 9 项，实际列 10 项",
+  "tasks": [
+    {
+      "id": "UI-04",
+      "title": "需求管理正式页面",
+      "group": "UI",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "dashboard/requirements.html",
+        "src/core/multi3/requirements.ts",
+        "tests/multi3/batch2-requirements.test.ts"
+      ]
+    },
+    {
+      "id": "UI-05",
+      "title": "Plan 计划管理完整页面",
+      "group": "UI",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "dashboard/multi3.html"
+      ]
+    },
+    {
+      "id": "CORE-06",
+      "title": "统一状态机",
+      "group": "CORE",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/state-machine.ts",
+        "tests/multi3/state-machine.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-05",
+      "title": "关键路径与预计工作量",
+      "group": "CORE",
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/governance.ts",
+        "tests/multi3/batch2-projects.test.ts"
+      ]
+    },
+    {
+      "id": "AI-01",
+      "title": "大脑统一指挥协议",
+      "group": "AI",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-02",
+      "title": "成员能力考试与权限",
+      "group": "AI",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "AI-03",
+      "title": "统一 Provider 接口",
+      "group": "AI",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "TEST-13",
+      "title": "Worker 自动恢复",
+      "group": "TEST",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "TEST-14",
+      "title": "多项目数据隔离",
+      "group": "TEST",
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "tests/multi3/closeout-isolation.test.ts"
+      ]
+    },
+    {
+      "id": "TEST-15",
+      "title": "Plan 与需求审批边界",
+      "group": "TEST",
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "tests/multi3/closeout-boundary.test.ts"
+      ]
+    }
+  ]
+}

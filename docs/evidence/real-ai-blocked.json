@@ -1,0 +1,7 @@
+﻿{
+  "deepseekApiKeyPresent": false,
+  "codexAuthenticated": true,
+  "codexQuotaBlockedUntil": "2026-11-22T10:09:00Z",
+  "scriptedSubstitutionUsed": false,
+  "note": "P2-13/P2-14 real AI acceptance blocked; scripted only in test framework."
+}

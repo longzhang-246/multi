@@ -1,0 +1,57 @@
+{
+  "before": {
+    "models": 4,
+    "deck": true,
+    "mode": "performance-balanced",
+    "api": "1/4 providers · 0 workers · 0 runs"
+  },
+  "high": {
+    "mode": "performance-high",
+    "saved": "high",
+    "active": "high"
+  },
+  "low": {
+    "mode": "performance-low",
+    "saved": "low",
+    "active": "low"
+  },
+  "fault": [
+    {
+      "mode": "500",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "timeout",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "offline",
+      "state": {
+        "apiState": "error",
+        "hidden": false,
+        "text": "state:Failed to fetch | workers:Failed to fetch | usage:Failed to fetch | health:Failed to fetch | fallback:Failed to fetch | system:Failed to fetch",
+        "health": "0/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "normal",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
+    }
+  ],
+  "action": null
+}

@@ -1,0 +1,19 @@
+{"seq":1,"at":"2026-11-23T09:51:25.217Z","type":"project_created","projectId":"prj_3e651946befa429a","data":{"name":"UI-01 Isolated Project","rootPath":"E:\\codex\\work\\ui01-last-verify\\project"}}
+{"seq":2,"at":"2026-11-23T09:53:56.754Z","type":"recovery_completed","data":{"recoveredAt":"2026-11-23T09:53:56.753Z","crashedRuns":[],"resetTasks":[],"keptReview":[],"paused":true,"notes":["恢复后默认 paused，不自动发起付费 Provider 调用"]}}
+{"seq":3,"at":"2026-11-23T09:54:41.717Z","type":"orchestration_run_created","projectId":"prj_3e651946befa429a","data":{"runId":"orun_3577d27c0ee140ba","goal":"检查 UI-01 隔离任务创建链路","status":"queued"}}
+{"seq":4,"at":"2026-11-23T09:54:56.132Z","type":"provider_usage","runId":"orch_74974087c12c437d","data":{"provider":"qwen","calls":1,"inputTokens":262,"outputTokens":510}}
+{"seq":5,"at":"2026-11-23T09:54:56.142Z","type":"agent_created","agentId":"ag_b3a6ed62648b4795","data":{"name":"Planner-0","provider":"deepseek"}}
+{"seq":6,"at":"2026-11-23T09:54:56.150Z","type":"task_created","projectId":"prj_3e651946befa429a","taskId":"task_8df762f9fda642ac","data":{"title":"审查README.md中关于UI-01隔离任务创建的部分","status":"Pending","fileClaims":["[\"README.md\"]"]}}
+{"seq":7,"at":"2026-11-23T09:54:56.158Z","type":"task_created","projectId":"prj_3e651946befa429a","taskId":"task_b3b3eabdc4e94074","data":{"title":"从用户体验角度评估隔离任务创建流程","status":"Pending","fileClaims":["[\"README.md\"]"]}}
+{"seq":8,"at":"2026-11-23T09:54:56.163Z","type":"task_created","projectId":"prj_3e651946befa429a","taskId":"task_89e3f7149efd43b4","data":{"title":"独立审查隔离任务创建文档的准确性与完整性","status":"Pending","fileClaims":["[\"README.md\"]"]}}
+{"seq":9,"at":"2026-11-23T09:54:56.170Z","type":"task_updated","projectId":"prj_3e651946befa429a","taskId":"task_8df762f9fda642ac","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":10,"at":"2026-11-23T09:54:56.178Z","type":"task_updated","projectId":"prj_3e651946befa429a","taskId":"task_b3b3eabdc4e94074","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":11,"at":"2026-11-23T09:54:56.185Z","type":"task_updated","projectId":"prj_3e651946befa429a","taskId":"task_89e3f7149efd43b4","data":{"fields":["ruleIds","ruleContext"]}}
+{"seq":12,"at":"2026-11-23T09:54:56.194Z","type":"task_updated","projectId":"prj_3e651946befa429a","taskId":"task_8df762f9fda642ac","data":{"fields":["orchestrationId"]}}
+{"seq":13,"at":"2026-11-23T09:54:56.200Z","type":"agent_created","agentId":"ag_c9238d22c29144ed","data":{"name":"Developer-1","provider":"deepseek"}}
+{"seq":14,"at":"2026-11-23T09:54:56.207Z","type":"task_updated","projectId":"prj_3e651946befa429a","taskId":"task_b3b3eabdc4e94074","data":{"fields":["orchestrationId"]}}
+{"seq":15,"at":"2026-11-23T09:54:56.214Z","type":"agent_created","agentId":"ag_f00fad4e0122467a","data":{"name":"Developer-2","provider":"qwen"}}
+{"seq":16,"at":"2026-11-23T09:54:56.223Z","type":"task_updated","projectId":"prj_3e651946befa429a","taskId":"task_89e3f7149efd43b4","data":{"fields":["orchestrationId"]}}
+{"seq":17,"at":"2026-11-23T09:54:56.230Z","type":"agent_created","agentId":"ag_e9036f3c7a9946f1","data":{"name":"Developer-3","provider":"openai"}}
+{"seq":18,"at":"2026-11-23T09:54:56.241Z","type":"orchestrator_failed","projectId":"prj_3e651946befa429a","orchestrationId":"orun_3577d27c0ee140ba","runId":"orun_3577d27c0ee140ba","data":{"error":"任务 task_8df762f9fda642ac 与 task_b3b3eabdc4e94074 无依赖关系却声明同一文件: [\"README.md\"]"}}
+{"seq":19,"at":"2026-11-23T09:54:56.249Z","type":"orchestrator_finished","projectId":"prj_3e651946befa429a","data":{"orchestrationId":"orch_74974087c12c437d","ok":false,"realAi":true,"blockedReason":"任务 task_8df762f9fda642ac 与 task_b3b3eabdc4e94074 无依赖关系却声明同一文件: [\"README.md\"]"}}

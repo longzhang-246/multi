@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-29T05:14:21.212Z",
+  "requirement": "REQ-M03-004",
+  "fixture": {
+    "sourceRestored": true,
+    "hashesVerified": true,
+    "manifestVerified": true,
+    "replayExitCode": 0,
+    "invalidHeadRejected": true
+  },
+  "historical": {
+    "completed": 22,
+    "gitCommitsAvailableInRecovery": 0
+  }
+}

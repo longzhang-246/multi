@@ -1,0 +1,136 @@
+{
+  "hostPid": 30136,
+  "scenarios": [
+    {
+      "name": "ack-loss",
+      "requestId": "ack-loss-1",
+      "result": {
+        "schemaVersion": 1,
+        "workerPid": 37848,
+        "instanceId": "instance-A",
+        "sequence": 10,
+        "timestamp": "2026-11-21T09:22:05.601Z",
+        "type": "control.result",
+        "channel": "control",
+        "requestId": "ack-loss-1",
+        "ok": true,
+        "cached": true,
+        "executed": false,
+        "operationCount": 1
+      },
+      "workerPid": 37848,
+      "instanceId": "instance-A"
+    },
+    {
+      "name": "duplicate-request",
+      "requestId": "ack-loss-1",
+      "result": {
+        "schemaVersion": 1,
+        "workerPid": 37848,
+        "instanceId": "instance-A",
+        "sequence": 11,
+        "timestamp": "2026-11-21T09:22:05.602Z",
+        "type": "control.result",
+        "channel": "control",
+        "requestId": "ack-loss-1",
+        "ok": true,
+        "cached": true,
+        "executed": false,
+        "operationCount": 1
+      },
+      "workerPid": 37848,
+      "instanceId": "instance-A"
+    },
+    {
+      "name": "delayed-ack",
+      "requestId": "delay-1",
+      "result": {
+        "schemaVersion": 1,
+        "workerPid": 37848,
+        "instanceId": "instance-A",
+        "sequence": 12,
+        "timestamp": "2026-11-21T09:22:05.602Z",
+        "type": "control.result",
+        "channel": "control",
+        "requestId": "delay-1",
+        "ok": true,
+        "cached": false,
+        "executed": true,
+        "operationCount": 2,
+        "action": "resume"
+      },
+      "workerPid": 37848,
+      "instanceId": "instance-A"
+    },
+    {
+      "name": "worker-terminate",
+      "requestId": "terminate-1",
+      "result": {
+        "error": "worker exited null"
+      },
+      "exited": true,
+      "workerPid": 37848,
+      "instanceId": "instance-A"
+    },
+    {
+      "name": "stale-generation",
+      "requestId": "old-request",
+      "result": {
+        "schemaVersion": 1,
+        "workerPid": 13824,
+        "instanceId": "instance-B",
+        "sequence": 3,
+        "timestamp": "2026-11-21T09:22:05.825Z",
+        "type": "control.result",
+        "channel": "control",
+        "requestId": "old-request",
+        "ok": false,
+        "error": "stale-instance",
+        "executed": false,
+        "operationCount": 0
+      },
+      "workerPid": 13824,
+      "instanceId": "instance-B"
+    },
+    {
+      "name": "new-generation",
+      "requestId": "new-request",
+      "result": {
+        "schemaVersion": 1,
+        "workerPid": 13824,
+        "instanceId": "instance-B",
+        "sequence": 4,
+        "timestamp": "2026-11-21T09:22:05.826Z",
+        "type": "control.result",
+        "channel": "control",
+        "requestId": "new-request",
+        "ok": true,
+        "cached": false,
+        "executed": true,
+        "operationCount": 1,
+        "action": "resume"
+      },
+      "workerPid": 13824,
+      "instanceId": "instance-B"
+    },
+    {
+      "name": "channel-isolation",
+      "note": "heartbeat channel does not gate control result",
+      "workerPid": 13824,
+      "instanceId": "instance-B"
+    }
+  ],
+  "workers": [
+    {
+      "instanceId": "instance-A",
+      "workerPid": 37848,
+      "exited": true
+    },
+    {
+      "instanceId": "instance-B",
+      "workerPid": 13824,
+      "exited": true
+    }
+  ],
+  "ok": true
+}

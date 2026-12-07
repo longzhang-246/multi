@@ -1,0 +1,339 @@
+{
+  "mode": "deepseek-to-qwen",
+  "from": "deepseek",
+  "to": "qwen",
+  "ok": true,
+  "plan": [
+    {
+      "key": "work-1",
+      "title": "实现 formatGreeting 函数",
+      "description": "在 src/greeting.js 文件中创建一个名为 formatGreeting 的函数，接受一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+      "role": "worker",
+      "provider": "deepseek",
+      "providerLocked": true,
+      "dependsOn": [],
+      "fileClaims": [
+        "src/greeting.js"
+      ],
+      "acceptance": {
+        "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+        "args": [
+          "--test",
+          "tests/greeting.test.js"
+        ],
+        "display": "node --test tests/greeting.test.js",
+        "timeoutMs": 120000,
+        "expectedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "payload": {
+        "notes": "通过运行 `node --test tests/greeting.test.js` 命令来验证实现是否符合预期。"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_fc6f7f9960ab46c4",
+      "key": "plan_99c5bf6b0c8a4ca4:work-1",
+      "title": "实现 formatGreeting 函数",
+      "role": "worker",
+      "status": "Completed",
+      "provider": "qwen",
+      "agentId": "ag_413537473d3c476f",
+      "reviewApproved": true,
+      "reviewIssues": [],
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    },
+    {
+      "id": "task_077e6172aabd4e71",
+      "key": "plan_99c5bf6b0c8a4ca4:integration",
+      "title": "集成与验收",
+      "role": "integrator",
+      "status": "Completed",
+      "provider": "qwen",
+      "tests": [
+        {
+          "command": "node --test tests/greeting.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      ]
+    }
+  ],
+  "takeovers": [
+    {
+      "taskId": "task_fc6f7f9960ab46c4",
+      "from": "deepseek",
+      "to": "qwen",
+      "mode": "cross_model",
+      "reason": "cross_model: deepseek → qwen; Provider 网络/服务异常",
+      "handoffId": "ho_5a03363cf2d040cd",
+      "checkpointId": "cp_a65ab6b775514609",
+      "gitHead": "f4bcc438977e05ee5c1b8ce1173d0fcf21fa42bb",
+      "failureType": "provider_unavailable"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "ho_5a03363cf2d040cd",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "projectId": "prj_4f7b08dcd643487e",
+      "goal": "实现 formatGreeting 函数",
+      "completed": [],
+      "filesChanged": [],
+      "tests": [],
+      "unresolved": [
+        "injected invalid JSON"
+      ],
+      "nextSteps": [
+        "读取 Handoff 与 checkpoint，确认已完成文件",
+        "不要重复修改已完成文件或重复提交",
+        "继续未完成的工作并运行真实测试"
+      ],
+      "contextUsage": {
+        "usedTokens": 31,
+        "limitTokens": 20000,
+        "percent": 0.15,
+        "status": "estimated"
+      },
+      "checkpointId": "cp_a65ab6b775514609",
+      "kind": "failure",
+      "failedProvider": "deepseek",
+      "failureType": "provider_unavailable",
+      "errorMessage": "injected invalid JSON",
+      "gitHead": "f4bcc438977e05ee5c1b8ce1173d0fcf21fa42bb",
+      "baseCommit": "f4bcc438977e05ee5c1b8ce1173d0fcf21fa42bb",
+      "diff": "",
+      "takeoverCount": 1,
+      "createdAt": "2026-11-21T08:01:54.277Z"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_a65ab6b775514609",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "runId": "run_ecf3539c55014f81",
+      "phase": "takeover_checkpoint",
+      "gitHead": "f4bcc438977e05ee5c1b8ce1173d0fcf21fa42bb",
+      "summary": "Provider 网络/服务异常; diff 0 bytes",
+      "data": {
+        "diff": "",
+        "classification": {
+          "type": "provider_unavailable",
+          "retryable": true,
+          "crossModelRequired": false,
+          "sameProviderRetryAllowed": true,
+          "reason": "Provider 网络/服务异常"
+        },
+        "fallback": "cross_model",
+        "failedProvider": "deepseek",
+        "workspace": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-invalid_json\\workspaces\\prj_4f7b08dcd643487e\\task_fc6f7f9960ab46c4"
+      },
+      "createdAt": "2026-11-21T08:01:54.240Z"
+    },
+    {
+      "id": "cp_e06f6a50ef12461b",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "runId": "run_d8ecad1476514abc",
+      "phase": "completed",
+      "gitHead": "79a53fb408301b328a59e20fac749077b7bf9ec1",
+      "summary": "实现了 formatGreeting 函数，该函数接受一个参数 name 并返回格式为 'Hello, <name>!' 的字符串。",
+      "data": {
+        "testResultId": "tr_1fec6b899aa341d5",
+        "changedFiles": [
+          "src/greeting.js"
+        ]
+      },
+      "createdAt": "2026-11-21T08:01:59.152Z"
+    },
+    {
+      "id": "cp_da97b20c7a144062",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "runId": "run_d8ecad1476514abc",
+      "phase": "handoff",
+      "gitHead": "79a53fb408301b328a59e20fac749077b7bf9ec1",
+      "summary": "Handoff: 在 src/greeting.js 文件中创建一个名为 formatGreeting 的函数，接受一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+      "data": {
+        "id": "ho_73cb1e325b3f41e7",
+        "taskId": "task_fc6f7f9960ab46c4",
+        "projectId": "prj_4f7b08dcd643487e",
+        "goal": "在 src/greeting.js 文件中创建一个名为 formatGreeting 的函数，接受一个参数 name，并返回格式为 'Hello, <name>!' 的字符串。",
+        "completed": [
+          "takeover_checkpoint: Provider 网络/服务异常; diff 0 bytes",
+          "completed: 实现了 formatGreeting 函数，该函数接受一个参数 name 并返回格式为 'Hello, <name>!' 的字符串。",
+          "测试通过: node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)"
+        ],
+        "filesChanged": [],
+        "tests": [
+          {
+            "command": "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+            "passed": true,
+            "exitCode": 0
+          }
+        ],
+        "unresolved": [],
+        "nextSteps": [
+          "无；任务已完成"
+        ],
+        "contextUsage": {
+          "usedTokens": 1990,
+          "limitTokens": 20000,
+          "percent": 9.95,
+          "status": "actual"
+        },
+        "createdAt": "2026-11-21T08:02:06.067Z",
+        "checkpointId": "cp_da97b20c7a144062"
+      },
+      "createdAt": "2026-11-21T08:02:06.102Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rv_9806e5490f0f4e39",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "reviewerAgentId": "ag_e4b4eaa31b7a46f1",
+      "developerAgentId": "ag_413537473d3c476f",
+      "approved": true,
+      "issues": [],
+      "findings": [],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "createdAt": "2026-11-21T08:01:59.240Z",
+      "reviewLayer": "deterministic"
+    },
+    {
+      "id": "rv_222a8d1559894cac",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "reviewerAgentId": "ai-reviewer-qwen",
+      "developerAgentId": "ag_413537473d3c476f",
+      "approved": true,
+      "issues": [
+        "src/greeting.js:8: 文件缺少末尾的新行。根据某些编码标准，每个文件的最后一行应该是一个空行。"
+      ],
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "src/greeting.js",
+          "line": 8,
+          "issueType": "quality",
+          "explanation": "文件缺少末尾的新行。根据某些编码标准，每个文件的最后一行应该是一个空行。",
+          "suggestedFix": "在文件的最后一行添加一个新行。"
+        }
+      ],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "createdAt": "2026-11-21T08:02:02.005Z",
+      "reviewerProvider": "qwen",
+      "reviewerModel": "qwen-max",
+      "reviewMode": "cross_model",
+      "rawResponsePath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-invalid_json\\runs\\review-raw\\cross-rv_4e5a925a689248ef.json",
+      "repairAttempts": 0,
+      "reviewLayer": "ai"
+    },
+    {
+      "id": "rv_553ee9c3d1e44881",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "reviewerAgentId": "final-reviewer-openai",
+      "reviewerProvider": "openai",
+      "reviewerModel": "gpt-6.2-sol",
+      "reviewMode": "cross_model",
+      "final": true,
+      "approved": true,
+      "issues": [
+        "src/greeting.js:7: 文件末尾缺少换行符。"
+      ],
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "src/greeting.js",
+          "line": 7,
+          "issueType": "quality",
+          "explanation": "此次修改移除了文件末尾的换行符，不影响运行，但可能触发格式检查。",
+          "suggestedFix": "恢复文件末尾的换行符。"
+        }
+      ],
+      "testPassed": true,
+      "changedFiles": [
+        "src/greeting.js"
+      ],
+      "rawResponsePath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-invalid_json\\runs\\review-raw\\rv_553ee9c3d1e44881.json",
+      "repairAttempts": 0,
+      "createdAt": "2026-11-21T08:02:06.026Z"
+    }
+  ],
+  "finalReview": {
+    "attempted": true,
+    "passed": true,
+    "reviewerProvider": "openai",
+    "reviewerModel": "gpt-6.2-sol",
+    "findings": 1,
+    "reason": "Final Review 通过"
+  },
+  "integration": {
+    "attempted": true,
+    "passed": true,
+    "taskId": "task_077e6172aabd4e71",
+    "commit": "353dc5200cea73dd6514416ecd8a4e68183be55e",
+    "test": {
+      "command": "node --test tests/greeting.test.js",
+      "passed": true,
+      "exitCode": 0
+    }
+  },
+  "usage": [
+    {
+      "provider": "qwen",
+      "purpose": "ai-planner",
+      "inputTokens": 310,
+      "outputTokens": 267,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "worker",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "inputTokens": 792,
+      "outputTokens": 99,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "qwen",
+      "purpose": "ai-reviewer",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "inputTokens": 428,
+      "outputTokens": 101,
+      "usageStatus": "actual"
+    },
+    {
+      "provider": "openai",
+      "purpose": "final-reviewer",
+      "taskId": "task_fc6f7f9960ab46c4",
+      "inputTokens": 367,
+      "outputTokens": 203,
+      "usageStatus": "actual"
+    }
+  ],
+  "workspaces": [
+    {
+      "taskId": "task_fc6f7f9960ab46c4",
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-invalid_json\\workspaces\\prj_4f7b08dcd643487e\\task_fc6f7f9960ab46c4",
+      "branch": "agent/task_fc6f7f9960ab46c4"
+    },
+    {
+      "path": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-invalid_json\\workspaces\\prj_4f7b08dcd643487e\\integration",
+      "branch": "integration"
+    }
+  ],
+  "reportPath": "E:\\codex\\Multi-AI-Dev-Console\\runs\\failover-deepseek-to-qwen-invalid_json\\report.json"
+}

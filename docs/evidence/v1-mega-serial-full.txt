@@ -1,0 +1,583 @@
+TAP version 13
+# Subtest: AgentHealthMonitor 区分 Idle/Running/Stalled/Failed，不把无 heartbeat 的长任务误判死机
+ok 1 - AgentHealthMonitor 区分 Idle/Running/Stalled/Failed，不把无 heartbeat 的长任务误判死机
+  ---
+  duration_ms: 30.5593
+  ...
+# Subtest: AI Planner 只解析真实 LLM JSON；无 Key 明确失败
+ok 2 - AI Planner 只解析真实 LLM JSON；无 Key 明确失败
+  ---
+  duration_ms: 9.8516
+  ...
+# Subtest: AI Reviewer 输出结构化 issue，不通过时保持 approved=false
+ok 3 - AI Reviewer 输出结构化 issue，不通过时保持 approved=false
+  ---
+  duration_ms: 8.3025
+  ...
+# Subtest: 终端策略阻断会生成待审批记录，且不执行命令
+ok 4 - 终端策略阻断会生成待审批记录，且不执行命令
+  ---
+  duration_ms: 1609.4116
+  ...
+# Subtest: Supervisor Token 鉴权、SSE 凭据与 session 级越权隔离
+ok 5 - Supervisor Token 鉴权、SSE 凭据与 session 级越权隔离
+  ---
+  duration_ms: 1756.6155
+  ...
+# Subtest: Dashboard 短时凭据会过期
+ok 6 - Dashboard 短时凭据会过期
+  ---
+  duration_ms: 41.6333
+  ...
+# Subtest: Supervisor 重启后旧凭据失效
+ok 7 - Supervisor 重启后旧凭据失效
+  ---
+  duration_ms: 1603.3925
+  ...
+# Subtest: 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+ok 8 - 统一预算账本：真实 usage 记录，无 usage 标 unknown 不伪造
+  ---
+  duration_ms: 10.1954
+  ...
+# Subtest: Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+ok 9 - Run/模型预算与预警：超限前 preflight 失败，unknown 不计费用
+  ---
+  duration_ms: 7.1431
+  ...
+# Subtest: RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+ok 10 - RunQueue 预算闸门：每日硬上限后 canStartNewRun 返回 blocked
+  ---
+  duration_ms: 9.5649
+  ...
+# Subtest: 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+ok 11 - 预算日期边界：按本地日历归属，跨本地午夜/UTC 日期不同不误计
+  ---
+  duration_ms: 5.9434
+  ...
+# Subtest: 预算日期边界：重启后仍按本地日历读取当天 usage
+ok 12 - 预算日期边界：重启后仍按本地日历读取当天 usage
+  ---
+  duration_ms: 8.2027
+  ...
+# Subtest: suspended ConPTY host：先 Job 监管后运行，杀 host 清理 shell
+ok 13 - suspended ConPTY host：先 Job 监管后运行，杀 host 清理 shell
+  ---
+  duration_ms: 1878.9135
+  ...
+# warning: in the working copy of 'src/feature.js', LF will be replaced by CRLF the next time Git touches it
+# warning: in the working copy of 'tests/feature.test.js', LF will be replaced by CRLF the next time Git touches it
+# Subtest: 真实 AgentRuntime 读取 Handoff checkpoint 续接任务
+ok 14 - 真实 AgentRuntime 读取 Handoff checkpoint 续接任务
+  ---
+  duration_ms: 1369.722
+  ...
+# Subtest: Control：正常 ACK 匹配 requestId
+ok 15 - Control：正常 ACK 匹配 requestId
+  ---
+  duration_ms: 1.0269
+  ...
+# Subtest: Control：错误 requestId 拒绝
+ok 16 - Control：错误 requestId 拒绝
+  ---
+  duration_ms: 0.4198
+  ...
+# Subtest: Control：重复请求幂等，不再发送
+ok 17 - Control：重复请求幂等，不再发送
+  ---
+  duration_ms: 0.1189
+  ...
+# Subtest: Control：ACK 丢失有限重试后成功
+ok 18 - Control：ACK 丢失有限重试后成功
+  ---
+  duration_ms: 0.1994
+  ...
+# Subtest: Control：超时后明确失败，不无限等待
+ok 19 - Control：超时后明确失败，不无限等待
+  ---
+  duration_ms: 0.1165
+  ...
+# Subtest: 生产 Control：ACK 丢失后重试，状态正确
+ok 20 - 生产 Control：ACK 丢失后重试，状态正确
+  ---
+  duration_ms: 5173.0018
+  ...
+# Subtest: 生产 Control：重复 requestId 幂等缓存
+ok 21 - 生产 Control：重复 requestId 幂等缓存
+  ---
+  duration_ms: 158.7035
+  ...
+# Subtest: 生产 Control：旧 generation 被拒绝，新 generation 正常
+ok 22 - 生产 Control：旧 generation 被拒绝，新 generation 正常
+  ---
+  duration_ms: 142.5109
+  ...
+# Subtest: R10：ACK 超时后有限重试并清理 Pending
+ok 23 - R10：ACK 超时后有限重试并清理 Pending
+  ---
+  duration_ms: 5166.9869
+  ...
+# Subtest: R10：Worker 强杀时 Pending 被清理，不永久挂起
+ok 24 - R10：Worker 强杀时 Pending 被清理，不永久挂起
+  ---
+  duration_ms: 209.2774
+  ...
+# Subtest: R10：运行中 Cancel 真实停止执行
+ok 25 - R10：运行中 Cancel 真实停止执行
+  ---
+  duration_ms: 256.752
+  ...
+# Subtest: R10：重复 Cancel 只发送一次
+ok 26 - R10：重复 Cancel 只发送一次
+  ---
+  duration_ms: 149.0066
+  ...
+# Subtest: R11：Worker 执行 pause 时意外崩溃，Pending 清理
+ok 27 - R11：Worker 执行 pause 时意外崩溃，Pending 清理
+  ---
+  duration_ms: 329.0188
+  ...
+# Subtest: R11：ACK 超时后迟到 ACK 不覆盖终态
+ok 28 - R11：ACK 超时后迟到 ACK 不覆盖终态
+  ---
+  duration_ms: 5166.5039
+  ...
+# Subtest: R11：重启后旧 generation ACK 被拒绝
+ok 29 - R11：重启后旧 generation ACK 被拒绝
+  ---
+  duration_ms: 287.5867
+  ...
+# Subtest: R12：Resume 期间 Worker 自然退出，Pending 清理
+ok 30 - R12：Resume 期间 Worker 自然退出，Pending 清理
+  ---
+  duration_ms: 393.3982
+  ...
+# Subtest: R12：Cancel 期间 Worker 自然退出，不能伪造 Cancelled
+ok 31 - R12：Cancel 期间 Worker 自然退出，不能伪造 Cancelled
+  ---
+  duration_ms: 388.4869
+  ...
+# Subtest: R12：自然异常退出状态不是 Completed
+ok 32 - R12：自然异常退出状态不是 Completed
+  ---
+  duration_ms: 436.4815
+  ...
+# Subtest: R12：Windows 平台记录与结果未知 Pending 清理
+ok 33 - R12：Windows 平台记录与结果未知 Pending 清理
+  ---
+  duration_ms: 384.9376
+  ...
+# Subtest: R13：Worker 未捕获异常退出，状态不是 Completed
+ok 34 - R13：Worker 未捕获异常退出，状态不是 Completed
+  ---
+  duration_ms: 328.2946
+  ...
+# Subtest: R13：Worker 未处理 Promise 异常退出
+ok 35 - R13：Worker 未处理 Promise 异常退出
+  ---
+  duration_ms: 330.1077
+  ...
+# Subtest: R13：stdout 关闭但 Worker 仍存活，Control 结果未知且不伪造状态
+ok 36 - R13：stdout 关闭但 Worker 仍存活，Control 结果未知且不伪造状态
+  ---
+  duration_ms: 84.2796
+  ...
+# Subtest: R13：IPC stdin 中断，Pending 超时清理并记录未知
+ok 37 - R13：IPC stdin 中断，Pending 超时清理并记录未知
+  ---
+  duration_ms: 82.9406
+  ...
+# Subtest: R9：真实 ACK 延迟后 Control 成功
+ok 38 - R9：真实 ACK 延迟后 Control 成功
+  ---
+  duration_ms: 306.6551
+  ...
+# Subtest: R9：Worker 重启后旧 generation 拒绝，新 generation 正常
+ok 39 - R9：Worker 重启后旧 generation 拒绝，新 generation 正常
+  ---
+  duration_ms: 280.9048
+  ...
+# Subtest: R9：heartbeat 不影响 Control 状态
+ok 40 - R9：heartbeat 不影响 Control 状态
+  ---
+  duration_ms: 412.2732
+  ...
+# Subtest: 合法状态转换通过
+ok 41 - 合法状态转换通过
+  ---
+  duration_ms: 0.6493
+  ...
+# Subtest: 非法状态转换被拒绝
+ok 42 - 非法状态转换被拒绝
+  ---
+  duration_ms: 0.23
+  ...
+# Subtest: 路径穿越与绝对路径被拒绝
+ok 43 - 路径穿越与绝对路径被拒绝
+  ---
+  duration_ms: 1.0449
+  ...
+# Subtest: 危险命令与未授权可执行文件被拒绝
+ok 44 - 危险命令与未授权可执行文件被拒绝
+  ---
+  duration_ms: 0.595
+  ...
+# Subtest: 日志脱敏不保留明文 Key
+ok 45 - 日志脱敏不保留明文 Key
+  ---
+  duration_ms: 0.302
+  ...
+# Subtest: Store 原子写与重新加载
+ok 46 - Store 原子写与重新加载
+  ---
+  duration_ms: 11.2095
+  ...
+# Subtest: 任务去重：同 key + hash 返回原任务
+ok 47 - 任务去重：同 key + hash 返回原任务
+  ---
+  duration_ms: 9.4198
+  ...
+# Subtest: 非法状态转换不会写入 Store
+ok 48 - 非法状态转换不会写入 Store
+  ---
+  duration_ms: 12.1488
+  ...
+# Subtest: 成本历史：按天/Provider/模型/Run 聚合，未知成本独立
+ok 49 - 成本历史：按天/Provider/模型/Run 聚合，未知成本独立
+  ---
+  duration_ms: 6.9423
+  ...
+# Subtest: 价格历史：相同价格不重复记录，变更价格追加审计版本
+ok 50 - 价格历史：相同价格不重复记录，变更价格追加审计版本
+  ---
+  duration_ms: 12.0411
+  ...
+# Subtest: 成本历史 API：/api/costs/history 与 /api/cost-prices/history 返回真实数据
+ok 51 - 成本历史 API：/api/costs/history 与 /api/cost-prices/history 返回真实数据
+  ---
+  duration_ms: 651.127
+  ...
+# Subtest: Planner 真实 localhost TCP HTTP：请求、计划、Usage、预算阻断全链路
+ok 52 - Planner 真实 localhost TCP HTTP：请求、计划、Usage、预算阻断全链路
+  ---
+  duration_ms: 256.7528
+  ...
+# Subtest: Planner 真实入口：预算不足时在 aiPlanner.plan 前阻断
+ok 53 - Planner 真实入口：预算不足时在 aiPlanner.plan 前阻断
+  ---
+  duration_ms: 91.3199
+  ...
+# Subtest: Planner 正常执行：真实 DeepSeek Adapter HTTP、计划返回、Usage 归属与重启持久化
+ok 54 - Planner 正常执行：真实 DeepSeek Adapter HTTP、计划返回、Usage 归属与重启持久化
+  ---
+  duration_ms: 222.3053
+  ...
+# Subtest: 成本策略：四模型与未知成本独立统计，价格可追溯
+ok 55 - 成本策略：四模型与未知成本独立统计，价格可追溯
+  ---
+  duration_ms: 1.1628
+  ...
+# Subtest: 预算策略：阈值可配置，50/80/100 产生不同级别
+ok 56 - 预算策略：阈值可配置，50/80/100 产生不同级别
+  ---
+  duration_ms: 0.2552
+  ...
+# Subtest: 模型/Provider 预算与手动指定不自动切换
+ok 57 - 模型/Provider 预算与手动指定不自动切换
+  ---
+  duration_ms: 1.8712
+  ...
+# Subtest: 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+ok 58 - 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+  ---
+  duration_ms: 1.3506
+  ...
+# Subtest: 预算配置持久化后重新加载，未知价格保持 unknown
+ok 59 - 预算配置持久化后重新加载，未知价格保持 unknown
+  ---
+  duration_ms: 6.2525
+  ...
+# Subtest: 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+ok 60 - 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+  ---
+  duration_ms: 929.2762
+  ...
+# Subtest: 成本报告：按本地当天聚合 Provider/Run/模型，unknown 不伪造为 0 成本
+ok 61 - 成本报告：按本地当天聚合 Provider/Run/模型，unknown 不伪造为 0 成本
+  ---
+  duration_ms: 1.0831
+  ...
+# Subtest: 成本报告：GET /api/costs 返回当天真实聚合
+ok 62 - 成本报告：GET /api/costs 返回当天真实聚合
+  ---
+  duration_ms: 1147.0932
+  ...
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 63 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 22.1849
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 64 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 15.8444
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 65 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 9.8411
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 66 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 8.6907
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 67 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 13.7349
+  ...
+# Subtest: Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+ok 68 - Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+  ---
+  duration_ms: 1.2839
+  ...
+# Subtest: 执行路由按语言/复杂度/额度/成本选择模型
+ok 69 - 执行路由按语言/复杂度/额度/成本选择模型
+  ---
+  duration_ms: 0.7363
+  ...
+# Subtest: 执行路由排除额度耗尽模型；全部不可用则失败，不伪造接手
+ok 70 - 执行路由排除额度耗尽模型；全部不可用则失败，不伪造接手
+  ---
+  duration_ms: 0.287
+  ...
+# Subtest: 文件内容校验：拒绝 NUL，不写入
+ok 71 - 文件内容校验：拒绝 NUL，不写入
+  ---
+  duration_ms: 0.9569
+  ...
+# Subtest: 文件内容校验：拒绝空内容覆盖非空文件
+ok 72 - 文件内容校验：拒绝空内容覆盖非空文件
+  ---
+  duration_ms: 0.172
+  ...
+# Subtest: 文件内容校验：拒绝二进制文本协议
+ok 73 - 文件内容校验：拒绝二进制文本协议
+  ---
+  duration_ms: 0.0848
+  ...
+# Subtest: 文件内容校验：拒绝路径穿越
+ok 74 - 文件内容校验：拒绝路径穿越
+  ---
+  duration_ms: 0.1415
+  ...
+# Subtest: 文件内容校验：合法文本通过
+ok 75 - 文件内容校验：合法文本通过
+  ---
+  duration_ms: 0.0974
+  ...
+# Subtest: GPT Reviewer：结构化 findings 解析，Medium 不阻止，非法 JSON 有限重试
+ok 76 - GPT Reviewer：结构化 findings 解析，Medium 不阻止，非法 JSON 有限重试
+  ---
+  duration_ms: 1.5626
+  ...
+# Subtest: GPT 无 Key 时必须显示未配置并 Blocked，不能伪造在线
+ok 77 - GPT 无 Key 时必须显示未配置并 Blocked，不能伪造在线
+  ---
+  duration_ms: 1.1452
+  ...
+# Subtest: GPT 配置后可按结构化 JSON 分配执行模型与审核
+ok 78 - GPT 配置后可按结构化 JSON 分配执行模型与审核
+  ---
+  duration_ms: 1.0799
+  ...
+# Subtest: GPT 调用也经过 BudgetManager，并记录真实 usage
+ok 79 - GPT 调用也经过 BudgetManager，并记录真实 usage
+  ---
+  duration_ms: 7.7906
+  ...
+# Subtest: GPT 连接检查：200 /models 才可用，403 保持 blocked
+ok 80 - GPT 连接检查：200 /models 才可用，403 保持 blocked
+  ---
+  duration_ms: 0.5006
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 81 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 0.8844
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 82 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 667.8344
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 83 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 629.395
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 84 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 652.6819
+  ...
+# Subtest: R20：Integrator reserve/complete/release 幂等
+ok 85 - R20：Integrator reserve/complete/release 幂等
+  ---
+  duration_ms: 16.4256
+  ...
+# Subtest: R23：fingerprint 冲突拒绝
+ok 86 - R23：fingerprint 冲突拒绝
+  ---
+  duration_ms: 5.3564
+  ...
+# Subtest: R23：空/损坏 Claim 不返回可集成
+ok 87 - R23：空/损坏 Claim 不返回可集成
+  ---
+  duration_ms: 1.6407
+  ...
+# Subtest: R23：仅残留 tmp 文件不阻断新 claim
+ok 88 - R23：仅残留 tmp 文件不阻断新 claim
+  ---
+  duration_ms: 4.4592
+  ...
+# Subtest: R21：两个真实进程并发 claim，只允许一个成功
+ok 89 - R21：两个真实进程并发 claim，只允许一个成功
+  ---
+  duration_ms: 37.8711
+  ...
+# Subtest: R21：文件哈希不一致进入 RECONCILIATION_REQUIRED
+ok 90 - R21：文件哈希不一致进入 RECONCILIATION_REQUIRED
+  ---
+  duration_ms: 188.9267
+  ...
+# Subtest: R21：Git blob 哈希与工作区哈希一致时通过
+ok 91 - R21：Git blob 哈希与工作区哈希一致时通过
+  ---
+  duration_ms: 166.8733
+  ...
+# Subtest: IPC：heartbeat 与 task 各自 sequence，不互相覆盖
+ok 92 - IPC：heartbeat 与 task 各自 sequence，不互相覆盖
+  ---
+  duration_ms: 0.695
+  ...
+# Subtest: IPC：重复 task.result 只接受一次
+ok 93 - IPC：重复 task.result 只接受一次
+  ---
+  duration_ms: 0.2251
+  ...
+# Subtest: IPC：终态后 heartbeat/progress 不覆盖
+ok 94 - IPC：终态后 heartbeat/progress 不覆盖
+  ---
+  duration_ms: 0.1132
+  ...
+# Subtest: IPC：同通道乱序消息拒绝
+ok 95 - IPC：同通道乱序消息拒绝
+  ---
+  duration_ms: 0.074
+  ...
+# Subtest: IPC 日志：三 Worker 并发追加不覆盖、不重复
+ok 96 - IPC 日志：三 Worker 并发追加不覆盖、不重复
+  ---
+  duration_ms: 27.6343
+  ...
+# Subtest: IPC 日志：密钥脱敏
+ok 97 - IPC 日志：密钥脱敏
+  ---
+  duration_ms: 4.7969
+  ...
+# Subtest: IPC 日志：写入失败抛错，不静默
+ok 98 - IPC 日志：写入失败抛错，不静默
+  ---
+  duration_ms: 1.0353
+  ...
+# Subtest: IPC 日志：重新启动后历史仍存在
+ok 99 - IPC 日志：重新启动后历史仍存在
+  ---
+  duration_ms: 7.0016
+  ...
+# Subtest: JobKeeper 捕获 assign 之后派生的后代进程
+ok 100 - JobKeeper 捕获 assign 之后派生的后代进程
+  ---
+  duration_ms: 1656.1163
+  ...
+# Subtest: 父进程异常退出时 JobKeeper 关闭 Job 并清理后代
+ok 101 - 父进程异常退出时 JobKeeper 关闭 Job 并清理后代
+  ---
+  duration_ms: 1290.4924
+  ...
+# Subtest: runProcess 返回 supervised=true，且命令在 Job Object 中执行
+ok 102 - runProcess 返回 supervised=true，且命令在 Job Object 中执行
+  ---
+  duration_ms: 813.6811
+  ...
+# Subtest: 日志失败：关键审计写失败抛 LogPersistenceError，不静默
+ok 103 - 日志失败：关键审计写失败抛 LogPersistenceError，不静默
+  ---
+  duration_ms: 4.7592
+  ...
+# Subtest: 对账：日志 + Git + 文件一致才 Completed
+ok 104 - 对账：日志 + Git + 文件一致才 Completed
+  ---
+  duration_ms: 202.1545
+  ...
+# Subtest: 对账：日志 commit 与 Git HEAD 不一致，进入 RECONCILIATION_REQUIRED
+ok 105 - 对账：日志 commit 与 Git HEAD 不一致，进入 RECONCILIATION_REQUIRED
+  ---
+  duration_ms: 169.8737
+  ...
+# Subtest: 对账：无日志无 Git 证据，OUTCOME_UNKNOWN，不重放
+ok 106 - 对账：无日志无 Git 证据，OUTCOME_UNKNOWN，不重放
+  ---
+  duration_ms: 1.1151
+  ...
+# Subtest: 集成幂等：同一 task+commit 第二次不执行
+ok 107 - 集成幂等：同一 task+commit 第二次不执行
+  ---
+  duration_ms: 6.3565
+  ...
+# Subtest: ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+ok 108 - ModelRegistry 保留三个 Provider；无 GPT Key 时排除 GPT 候选，不伪造状态
+  ---
+  duration_ms: 3.9298
+  ...
+# Subtest: ModelRegistry 记录真实 usage / cost，并区分未知额度
+ok 109 - ModelRegistry 记录真实 usage / cost，并区分未知额度
+  ---
+  duration_ms: 7.0471
+  ...
+# Subtest: ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+ok 110 - ExecutionRouter 接入 Registry：自动选择、指定不可用必须报错、禁止静默切换
+  ---
+  duration_ms: 7.899
+  ...
+# Subtest: 后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消、重启可查询
+ok 111 - 后台 Orchestrator：立即返回 runId、SSE/状态、暂停恢复取消、重启可查询
+  ---
+  duration_ms: 17083.5313
+  ...
+# Subtest: R25：同实例并发 run 被拒绝，不串审计
+ok 112 - R25：同实例并发 run 被拒绝，不串审计
+  ---
+  duration_ms: 516.4289
+  ...
+# Subtest: R25：Store Guard 按 orchestrationId 隔离
+ok 113 - R25：Store Guard 按 orchestrationId 隔离
+  ---
+  duration_ms: 15.6864
+  ...
+# Subtest: R25：不同项目并发的 Session 不互相污染
+ok 114 - R25：不同项目并发的 Session 不互相污染
+  ---
+  duration_ms: 1062.5902
+  ...
+# Subtest: R25：同项目两个 Run 的 Session 按 runId 隔离
+ok 115 - R25：同项目两个 Run 的 Session 按 runId 隔离
+  ---
+  duration_ms: 949.1012
+  ...
+# Subtest: R26：无 orchestrationId 的终态任务拒绝使用其他 Run Guard
+ok 116 - R26：无 orchestrationId 的终态任务拒绝使用其他 Run Guard
+  ---
+  duration_ms: 8.9629
+  ...

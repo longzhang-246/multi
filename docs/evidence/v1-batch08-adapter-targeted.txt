@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: Codex CLI protocol harness: real OS process cwd/args/stdout/stderr/exit/timeout/abort
+ok 1 - Codex CLI protocol harness: real OS process cwd/args/stdout/stderr/exit/timeout/abort
+  ---
+  duration_ms: 222.1161
+  ...
+# Subtest: GPT 真实 Adapter 本地 HTTP 端到端：请求、文件写入、usage 归属
+ok 2 - GPT 真实 Adapter 本地 HTTP 端到端：请求、文件写入、usage 归属
+  ---
+  duration_ms: 4.547
+  ...
+# Subtest: Scripted Provider 真实写入声明文件
+ok 3 - Scripted Provider 真实写入声明文件
+  ---
+  duration_ms: 1.2852
+  ...
+# Subtest: DeepSeek 无 Key 时不可用且不发起请求
+ok 4 - DeepSeek 无 Key 时不可用且不发起请求
+  ---
+  duration_ms: 0.1986
+  ...
+# Subtest: DeepSeek 严格 JSON 协议写入文件
+ok 5 - DeepSeek 严格 JSON 协议写入文件
+  ---
+  duration_ms: 1.408
+  ...
+# Subtest: DeepSeek 401 被分类为 auth 且阻塞
+ok 6 - DeepSeek 401 被分类为 auth 且阻塞
+  ---
+  duration_ms: 4.9435
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 619.1067

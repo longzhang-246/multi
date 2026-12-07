@@ -1,0 +1,719 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-AI Dev Console</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/command.css">
+</head>
+<body class="performance-balanced" data-active-agents="false">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <b>MULTI-AI</b>
+          <span>DEV CONSOLE</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#overview" class="active"><span>01</span>总览</a>
+        <a href="#tasks"><span>02</span>任务板</a>
+        <a href="#providers"><span>03</span>Provider</a>
+        <a href="#evidence"><span>04</span>证据</a>
+        <a href="#logs"><span>05</span>日志</a>
+      </nav>
+      <div class="side-note">
+        <b>真实状态</b>
+        <p>没有模拟进度。所有任务状态来自 Store，测试结果来自真实退出码。</p>
+      </div>
+      <div class="side-foot">
+        <span>v0.1.0 · LOCAL</span>
+        <span id="clock">22:16:40</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="head" id="overview">
+        <div>
+          <div class="eyebrow">MULTI-AGENT ORCHESTRATION</div>
+          <h1>开发控制台</h1>
+          <p class="sub">任务拆分 · 并行隔离 · 真实测试 · 可恢复执行</p>
+        </div>
+        <div class="actions">
+          <div class="performance-switch" id="performanceSwitch" title="动画性能模式">
+            <button data-performance="high">高效果</button>
+            <button data-performance="balanced" class="active">平衡</button>
+            <button data-performance="low">低功耗</button>
+          </div>
+          <button class="btn ghost" id="refresh">刷新</button>
+          <button class="btn primary" id="runDemo">运行 scripted 演示</button>
+        </div>
+      </header>
+
+      <section class="command-deck" id="commandDeck" aria-label="多 AI 动态指挥中心" data-performance="balanced">
+        <div class="command-topline">
+          <div class="command-title">
+            <span class="live-dot"></span>
+            <b>MULTI-AI COMMAND</b>
+            <span id="commandClock">22:16:40</span>
+            <span class="command-mode" id="commandMode">BALANCED / REAL STATE</span>
+          </div>
+          <div class="command-health" id="commandHealth">1/4 providers · 0 workers · 0 runs</div>
+        </div>
+        <div class="model-matrix" id="modelMatrix">
+          <article class="model-card deepseek" data-model="deepseek" data-state="offline">
+            <div class="model-orb"><i></i><i></i><span>DS</span></div>
+            <div class="model-meta"><b>DeepSeek</b><span class="model-role">推理 / 实现</span><em class="model-state">未配置</em></div>
+            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0.0000</span></div>
+            <div class="model-beam"></div>
+          </article>
+          <article class="model-card openai" data-model="openai" data-state="active">
+            <div class="model-orb"><i></i><i></i><span>GPT</span></div>
+            <div class="model-meta"><b>OpenAI / GPT</b><span class="model-role">总指挥 / 验收</span><em class="model-state">执行中</em></div>
+            <div class="model-stats"><span data-field="tokens">120 tok</span><span data-field="cost">unknown</span></div>
+            <div class="model-beam"></div>
+          </article>
+          <article class="model-card codex" data-model="codex" data-state="online">
+            <div class="model-orb"><i></i><i></i><span>CX</span></div>
+            <div class="model-meta"><b>Codex CLI</b><span class="model-role">进程 / 执行</span><em class="model-state">已连接</em></div>
+            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0.0000</span></div>
+            <div class="model-beam"></div>
+          </article>
+          <article class="model-card qwen" data-model="qwen" data-state="offline">
+            <div class="model-orb"><i></i><i></i><span>QW</span></div>
+            <div class="model-meta"><b>Qwen</b><span class="model-role">接管 / 校验</span><em class="model-state">未配置</em></div>
+            <div class="model-stats"><span data-field="tokens">0 tok</span><span data-field="cost">$0.0000</span></div>
+            <div class="model-beam"></div>
+          </article>
+        </div>
+        <div class="command-grid">
+          <div class="stage-panel" data-active="false">
+            <div class="stage-head"><span>AGENT MESH</span><b id="stageActive">0 active</b></div>
+            <svg id="agentStage" viewBox="0 0 760 260" preserveAspectRatio="none" aria-label="Agent 任务连线">
+              <defs>
+                <linearGradient id="meshLine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4" stop-opacity=".65"></stop><stop offset="1" stop-color="#a78bfa" stop-opacity=".25"></stop></linearGradient>
+                <filter id="glow"><feGaussianBlur stdDeviation="2.4" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+              </defs>
+              <path class="mesh-path" d="M70 190 C 190 40, 300 40, 380 130 S 560 230, 690 70"></path>
+              <path class="mesh-path alt" d="M70 70 C 210 210, 330 220, 380 130 S 560 30, 690 190"></path>
+              <circle class="mesh-node" cx="70" cy="190" r="7" data-node="planner"><title>Planner</title></circle>
+              <circle class="mesh-node" cx="380" cy="130" r="9" data-node="orchestrator"><title>Orchestrator</title></circle>
+              <circle class="mesh-node" cx="690" cy="70" r="7" data-node="integrator"><title>Integrator</title></circle>
+              <circle class="mesh-node alt" cx="70" cy="70" r="6" data-node="reviewer"><title>Reviewer</title></circle>
+              <circle class="mesh-node alt" cx="690" cy="190" r="6" data-node="worker"><title>Worker</title></circle>
+              <circle class="flow-dot dot-a" r="3.5" filter="url(#glow)"><animateMotion dur="4.2s" repeatCount="indefinite" path="M70 190 C 190 40, 300 40, 380 130 S 560 230, 690 70"></animateMotion></circle>
+              <circle class="flow-dot dot-b" r="3" filter="url(#glow)"><animateMotion dur="5.4s" repeatCount="indefinite" path="M70 70 C 210 210, 330 220, 380 130 S 560 30, 690 190"></animateMotion></circle>
+            </svg>
+            <div class="stage-legend"><span><i class="lg-mint"></i>Planner</span><span><i class="lg-violet"></i>Worker</span><span><i class="lg-amber"></i>Fallback</span></div>
+          </div>
+          <div class="telemetry-panel">
+            <div class="telemetry-grid">
+              <div class="telem"><span>CPU</span><b id="telemetryCpu">0%</b><canvas id="cpuCanvas" width="220" height="34"></canvas></div>
+              <div class="telem"><span>RSS</span><b id="telemetryRss">48 MB</b><canvas id="rssCanvas" width="220" height="34"></canvas></div>
+              <div class="telem"><span>WORKERS</span><b id="telemetryWorkers">0</b><em id="telemetryRunning">0 running</em></div>
+              <div class="telem"><span>EVENT LOOP</span><b id="telemetryLoop">30.97 ms</b><em>real /api/system</em></div>
+            </div>
+            <div class="fallback-feed"><div class="stage-head"><span>FALLBACK STREAM</span><b id="fallbackCount">0</b></div><div id="fallbackFeed" class="fallback-feed-list"><span class="feed-empty">暂无接管事件</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="notice" id="notice">
+        <div class="notice-icon">!</div>
+        <div>
+          <b>当前演示不是 AI 调用</b>
+          <span>Codex 已登录（codex-cli 0.166.0-alpha.6），但代码实测额度耗尽，当前不能执行真实任务。 DeepSeek 不可用：未配置 DEEPSEEK_API_KEY。 当前可运行的是 scripted Provider：真实写文件、真实测试，但不是 AI 调用。</span>
+        </div>
+      </section>
+
+      <section class="metrics" id="metrics">
+        <div class="metric"><span>任务总数</span><strong id="mTotal">2</strong><em>本次运行范围</em></div>
+        <div class="metric accent"><span>已完成</span><strong id="mDone">2</strong><em>需真实测试证据</em></div>
+        <div class="metric"><span>运行中</span><strong id="mRunning">0</strong><em>并发槽</em></div>
+        <div class="metric warn"><span>阻塞 / 失败</span><strong id="mBlocked">0</strong><em>不计入完成</em></div>
+        <div class="metric accent"><span>Today Cost</span><strong id="mCost">$0.0000</strong><em>unknown not counted as 0</em></div>
+        <div class="metric warn"><span>Unknown Cost Calls</span><strong id="mUnknown">0</strong><em>cannot reconcile</em></div>
+      </section>
+
+      <section class="panel providers" id="providers">
+        <div class="panel-head">
+          <div><h2>Provider 状态</h2><p>来自真实 CLI / 环境变量检查</p></div>
+          <span class="mono" id="providerTime">state @ 22:16:33</span>
+        </div>
+        <div class="provider-grid" id="providerGrid">
+    <div class="provider-card">
+      <div class="provider-top"><i class="status-dot bad"></i><b>Qwen API</b><span class="pill">不可用</span></div>
+      <p>未配置 DASHSCOPE_API_KEY</p>
+      <span class="tag">qwen</span>
+    </div>
+  
+    <div class="provider-card">
+      <div class="provider-top"><i class="status-dot ok"></i><b>Codex CLI</b><span class="pill">已连接</span></div>
+      <p>已登录 ChatGPT</p>
+      <span class="tag">codex-cli 0.166.0-alpha.6</span>
+    </div>
+  
+    <div class="provider-card">
+      <div class="provider-top"><i class="status-dot bad"></i><b>DeepSeek API</b><span class="pill">不可用</span></div>
+      <p>未配置 DEEPSEEK_API_KEY</p>
+      <span class="tag">deepseek</span>
+    </div>
+  
+    <div class="provider-card">
+      <div class="provider-top"><i class="status-dot ok"></i><b>Scripted</b><span class="pill">已连接</span></div>
+      <p>scripted provider：不调用 AI，仅用于验证控制平面</p>
+      <span class="tag">scripted</span>
+    </div>
+  </div>
+      </section>
+
+      <section class="panel" id="costPolicy">
+        <div class="panel-head"><div><h2>Four-Model Cost / Budget</h2><p>Configured prices only; unknown stays unknown</p></div><span class="mono" id="costPolicyState">within budget</span></div>
+        <div class="provider-grid" id="costModels"><div class="ai-card"><div class="ai-card-top"><b>deepseek</b><span class="pill">0 calls</span></div><span class="tag">known $0.0000 · unknown 0 · no budget</span></div><div class="ai-card"><div class="ai-card-top"><b>openai</b><span class="pill">0 calls</span></div><span class="tag">known $0.0000 · unknown 0 · no budget</span></div><div class="ai-card"><div class="ai-card-top"><b>codex</b><span class="pill">0 calls</span></div><span class="tag">known $0.0000 · unknown 0 · no budget</span></div><div class="ai-card"><div class="ai-card-top"><b>qwen</b><span class="pill">0 calls</span></div><span class="tag">known $0.0000 · unknown 0 · no budget</span></div></div>
+      </section>
+
+      <section class="panel" id="modelRoutesPanel">
+        <div class="panel-head"><div><h2>Model Routing History</h2><p>Persisted model_routed events</p></div><span class="mono" id="modelRoutesState">0 route(s)</span></div>
+        <div class="takeover-list" id="modelRoutes"><div class="empty">No routes</div></div>
+      </section>
+
+      <section class="panel" id="costHistoryPanel">
+        <div class="panel-head"><div><h2>Cost History / Price Audit</h2><p>Local-day usage; unknown never counted as 0</p></div><span class="mono" id="costHistoryState">1 day(s) · month $0.0000</span></div>
+        <div class="takeover-list" id="costHistory">
+        <div class="takeover-row">
+          <b>2026-11-21</b>
+          <span class="tag">2 calls</span>
+          <span class="tag">known $0.0000</span>
+          <span class="tag">unknown 2</span>
+          <span class="tag">openai:2</span>
+        </div></div>
+        <div class="takeover-head">Price history</div><div class="takeover-list" id="priceHistory"><div class="empty">No price versions</div></div>
+      </section>
+
+      <section class="panel" id="monthlyBudgetPanel">
+        <div class="panel-head"><div><h2>Monthly Budget</h2><p>Configured limit, used, remaining and unknown usage</p></div><span class="mono" id="monthlyBudgetState">not configured</span></div>
+        <div id="monthlyBudgetBody"><div class="empty">Monthly budget not configured</div></div>
+      </section>
+
+      <section class="panel" id="usagePanel">
+        <div class="panel-head"><div><h2>Usage Details</h2><p>Provider / Model / Run / Request / Attempt; unknown cost stays unknown</p></div><span class="mono" id="usageState">2 record(s)</span></div>
+        <div class="takeover-list" id="usageDetail">
+      <div class="takeover-row usage-row">
+        <b>openai / gpt-6.2-sol</b>
+        <span class="tag">worker unavailable</span>
+        <span class="tag">run unavailable</span>
+        <span class="tag">task unavailable</span>
+        <span class="tag">agent unavailable</span>
+        <span class="tag">in 42 / out 18 / total unknown</span>
+        <span class="tag">cost unknown</span>
+        <span class="tag" title="">req unavailable / att unavailable</span>
+        <span class="tag">actual</span>
+        <span class="tag">2026-11-21T06:01:44.561Z</span>
+      </div>
+      <div class="takeover-row usage-row">
+        <b>openai / gpt-6.2-sol</b>
+        <span class="tag">worker unavailable</span>
+        <span class="tag">run unavailable</span>
+        <span class="tag">task unavailable</span>
+        <span class="tag">agent unavailable</span>
+        <span class="tag">in 42 / out 18 / total unknown</span>
+        <span class="tag">cost unknown</span>
+        <span class="tag" title="">req unavailable / att unavailable</span>
+        <span class="tag">actual</span>
+        <span class="tag">2026-11-21T05:57:03.842Z</span>
+      </div></div>
+      </section>
+
+      <section class="panel" id="workersPanel" data-running="false">
+        <div class="panel-head"><div><h2>Worker 管理</h2><p>真实 Worker 进程、生命周期、日志和执行结果</p></div><button class="btn tiny ghost" id="refreshWorkers">刷新</button></div>
+        <div class="metrics worker-metrics"><div class="metric"><span>Total</span><strong id="workerTotal">1</strong></div><div class="metric"><span>Running</span><strong id="workerRunning">0</strong></div><div class="metric accent"><span>Success</span><strong id="workerSuccess">0</strong></div><div class="metric warn"><span>Failed</span><strong id="workerFailed">0</strong></div><div class="metric warn"><span>Cancelled</span><strong id="workerCancelled">0</strong></div><div class="metric warn"><span>Abnormal</span><strong id="workerAbnormal">1</strong></div></div>
+        <div class="takeover-list" id="workerList"><div class="approval-row"><div><b class="mono">worker-run_fixture_1795356946036_f7cg1</b><span>PID 24664 · Job unavailable · scripted / fixture · abnormal_exit</span><span>prj_3ea4a54beb164c77 · run_fixture_1795356946036_f7cg1 · task-fixture</span><span>运行时间 30003 ms · CPU unavailable · RSS unavailable</span></div><div class="approval-actions"><button class="btn tiny" data-worker-view="worker-run_fixture_1795356946036_f7cg1">详情</button></div></div></div>
+        <pre class="log" id="workerDetail">Select a worker to inspect logs and result.</pre>
+      </section>
+
+      <section class="panel" id="threeAi">
+        <div class="panel-head"><div><h2>三 AI 指挥台</h2><p>GPT 总指挥 · DeepSeek / Codex 执行 Agent；不准用登录状态冒充 GPT API</p></div><span class="mono" id="gptState">no commander</span></div>
+        <div class="ai-roster" id="aiRoster">
+      <div class="ai-card">
+        <div class="ai-card-top"><i class="status-dot bad"></i><b>Qwen</b><span class="pill">Blocked</span></div>
+        <p>当前总指挥 / Planner · Reviewer · 可执行</p>
+        <span class="tag">未配置 DASHSCOPE_API_KEY</span>
+        <span class="tag">calls 0 · tokens 0 · cost unknown · success 0%</span>
+      </div>
+      <div class="ai-card">
+        <div class="ai-card-top"><i class="status-dot bad"></i><b>DeepSeek</b><span class="pill">Blocked</span></div>
+        <p>平等执行 / 全角色</p>
+        <span class="tag">未配置 DEEPSEEK_API_KEY</span>
+        <span class="tag">calls 0 · tokens 0 · cost unknown · success 0%</span>
+      </div>
+      <div class="ai-card">
+        <div class="ai-card-top"><i class="status-dot warn"></i><b>Codex</b><span class="pill">online · quota unknown</span></div>
+        <p>平等执行 / 全角色</p>
+        <span class="tag">已登录 ChatGPT</span>
+        <span class="tag">calls 0 · tokens 0 · cost unknown · success 0%</span>
+      </div>
+      <div class="ai-card">
+        <div class="ai-card-top"><i class="status-dot bad"></i><b>GPT</b><span class="pill">未来候选</span></div>
+        <p>未来总指挥候选 / Reviewer</p>
+        <span class="tag">未配置 OPENAI_API_KEY / GPT_API_KEY；GPT 总指挥 Blocked</span>
+        <span class="tag">calls 2 · tokens 120 · cost unknown · success 0%</span>
+      </div></div>
+        <div class="takeover-head">模型交接历史</div>
+        <div class="takeover-list" id="takeoverTimeline"><div class="empty">暂无 Provider 故障接管</div></div>
+      </section>
+
+      <section class="panel" id="dagPanel">
+        <div class="panel-head"><div><h2>任务 DAG · 并行时间线</h2><p>真实 Store：Provider / Agent / Review / Fixer / 接管</p></div><span class="mono" id="dagState">14 tasks · 12 runs</span></div>
+        <div class="dag-wrap"><div class="dag-list" id="taskDag"><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Blocked · deepseek</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Blocked · deepseek</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Blocked · deepseek</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Blocked · deepseek</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Blocked · codex</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Blocked · codex</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Completed · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Completed · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Completed · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Completed · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Completed · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Completed · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 sum()</b></div>
+        <span class="tag">Blocked · scripted</span>
+        <span class="tag">deps: root</span>
+      </div><div class="dag-node">
+        <div><span class="pill">worker</span><b>实现 greet()</b></div>
+        <span class="tag">Blocked · scripted</span>
+        <span class="tag">deps: root</span>
+      </div></div><div class="timeline-list" id="parallelTimeline"><div class="timeline-row">
+      <span class="pill">deepseek</span>
+      <b>task_63792</b>
+      <span class="tag">failed · </span>
+      <span class="tag">09:05:58</span>
+    </div><div class="timeline-row">
+      <span class="pill">deepseek</span>
+      <b>task_f9aa8</b>
+      <span class="tag">failed · </span>
+      <span class="tag">09:05:58</span>
+    </div><div class="timeline-row">
+      <span class="pill">codex</span>
+      <b>task_b1298</b>
+      <span class="tag">failed · </span>
+      <span class="tag">09:02:40</span>
+    </div><div class="timeline-row">
+      <span class="pill">codex</span>
+      <b>task_a9601</b>
+      <span class="tag">failed · </span>
+      <span class="tag">09:02:40</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_c60e0</b>
+      <span class="tag">completed · </span>
+      <span class="tag">09:01:56</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_73e40</b>
+      <span class="tag">completed · </span>
+      <span class="tag">09:01:56</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_f026f</b>
+      <span class="tag">completed · </span>
+      <span class="tag">08:59:44</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_d8982</b>
+      <span class="tag">completed · </span>
+      <span class="tag">08:59:43</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_834a1</b>
+      <span class="tag">completed · </span>
+      <span class="tag">08:55:35</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_b2b59</b>
+      <span class="tag">completed · </span>
+      <span class="tag">08:55:34</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_87913</b>
+      <span class="tag">failed · </span>
+      <span class="tag">08:53:30</span>
+    </div><div class="timeline-row">
+      <span class="pill">scripted</span>
+      <b>task_5e0b8</b>
+      <span class="tag">failed · </span>
+      <span class="tag">08:53:30</span>
+    </div></div></div>
+      </section>
+
+      <section class="panel" id="opsPanel">
+        <div class="panel-head"><div><h2>Agent 健康 · Run 队列</h2><p>真实 heartbeat / run 状态 / 队列并发；无 heartbeat 不误判死机</p></div><span class="mono" id="queueState">queued 0 · active 0/2</span></div>
+        <div class="ops-grid">
+          <div><div class="takeover-head">Agent Health</div><div class="health-list" id="agentHealth">
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Alpha</b><span class="pill">Idle</span>
+        <span class="tag">codex · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Beta</b><span class="pill">Idle</span>
+        <span class="tag">codex · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Alpha</b><span class="pill">Idle</span>
+        <span class="tag">deepseek · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Beta</b><span class="pill">Idle</span>
+        <span class="tag">deepseek · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Alpha</b><span class="pill">Idle</span>
+        <span class="tag">deepseek · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Beta</b><span class="pill">Idle</span>
+        <span class="tag">deepseek · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Alpha</b><span class="pill">Idle</span>
+        <span class="tag">scripted · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Beta</b><span class="pill">Idle</span>
+        <span class="tag">scripted · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Alpha</b><span class="pill">Idle</span>
+        <span class="tag">scripted · pid — · 无当前任务</span>
+      </div>
+    
+      <div class="health-row">
+        <i class="status-dot ok"></i>
+        <b>Agent Beta</b><span class="pill">Idle</span>
+        <span class="tag">scripted · pid — · 无当前任务</span>
+      </div>
+    </div></div>
+          <div><div class="takeover-head">Queue</div><div class="queue-list" id="queueList">
+      <div class="health-row"><b>queued</b><span>0</span></div>
+      <div class="health-row"><b>active</b><span>0/2</span></div>
+      <div class="health-row"><b>continuous</b><span>off</span></div>
+      <div class="health-row"><b>budget gate</b><span>OPEN</span></div>
+      <div class="tag">health: {"Starting":0,"Running":0,"Idle":18,"Paused":0,"Stalled":0,"ProcessCrashed":0,"ProviderFailed":0,"Failed":0,"Recovering":0,"Completed":0,"Blocked":0}</div></div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="tasks">
+        <div class="panel-head">
+          <div><h2>任务板</h2><p id="boardMeta">Demo demo_20261121011324_308897 · 2 个任务 · 分支 main</p></div>
+          <span class="legend"><i class="dot done"></i>完成需测试通过</span>
+        </div>
+        <div class="board" id="board">
+      <div class="column">
+        <h3>待执行<span>0</span></h3>
+        <div class="empty">空</div>
+      </div>
+    
+      <div class="column">
+        <h3>运行中<span>0</span></h3>
+        <div class="empty">空</div>
+      </div>
+    
+      <div class="column">
+        <h3>待验收<span>0</span></h3>
+        <div class="empty">空</div>
+      </div>
+    
+      <div class="column">
+        <h3>已完成<span>2</span></h3>
+        
+    <div class="task-card" style="border-left:3px solid #34d399">
+      <b>实现 sum()</b>
+      <div class="meta">
+        <span class="pill scripted">scripted</span>
+        <span>完成 09:13:27</span>
+      </div>
+      <div class="claim" title="src/sum.js">src/sum.js</div>
+      
+    </div>
+  
+    <div class="task-card" style="border-left:3px solid #34d399">
+      <b>实现 greet()</b>
+      <div class="meta">
+        <span class="pill scripted">scripted</span>
+        <span>完成 09:13:27</span>
+      </div>
+      <div class="claim" title="src/greet.js">src/greet.js</div>
+      
+    </div>
+  
+      </div>
+    
+      <div class="column">
+        <h3>异常<span>0</span></h3>
+        <div class="empty">空</div>
+      </div>
+    </div>
+      </section>
+
+      <div class="two-col">
+        <section class="panel" id="agents">
+          <div class="panel-head"><div><h2>Agent 工位</h2><p>独立 worktree / 独立日志</p></div></div>
+          <div class="agent-grid" id="agentGrid">
+    <div class="agent-card">
+      <div class="agent-avatar">A</div>
+      <div>
+        <b>Agent Beta</b>
+        <span>scripted · worker</span>
+      </div>
+      <div class="right">
+        <div class="status-text idle">idle</div>
+        <span>no task</span>
+        
+      </div>
+    </div>
+  
+    <div class="agent-card">
+      <div class="agent-avatar">A</div>
+      <div>
+        <b>Agent Alpha</b>
+        <span>scripted · worker</span>
+      </div>
+      <div class="right">
+        <div class="status-text idle">idle</div>
+        <span>no task</span>
+        
+      </div>
+    </div>
+  
+    <div class="agent-card">
+      <div class="agent-avatar">A</div>
+      <div>
+        <b>Agent Beta</b>
+        <span>scripted · worker</span>
+      </div>
+      <div class="right">
+        <div class="status-text idle">idle</div>
+        <span>no task</span>
+        
+      </div>
+    </div>
+  
+    <div class="agent-card">
+      <div class="agent-avatar">A</div>
+      <div>
+        <b>Agent Alpha</b>
+        <span>scripted · worker</span>
+      </div>
+      <div class="right">
+        <div class="status-text idle">idle</div>
+        <span>no task</span>
+        
+      </div>
+    </div>
+  
+    <div class="agent-card">
+      <div class="agent-avatar">A</div>
+      <div>
+        <b>Agent Beta</b>
+        <span>deepseek · worker</span>
+      </div>
+      <div class="right">
+        <div class="status-text idle">idle</div>
+        <span>no task</span>
+        
+      </div>
+    </div>
+  
+    <div class="agent-card">
+      <div class="agent-avatar">A</div>
+      <div>
+        <b>Agent Alpha</b>
+        <span>deepseek · worker</span>
+      </div>
+      <div class="right">
+        <div class="status-text idle">idle</div>
+        <span>no task</span>
+        
+      </div>
+    </div>
+  </div>
+        </section>
+
+        <section class="panel" id="evidence">
+          <div class="panel-head"><div><h2>验收证据</h2><p>真实命令与退出码</p></div><span class="mono" id="parallelBadge">并行重叠 1601ms</span></div>
+          <div class="evidence-list" id="evidenceList">
+    <div class="evidence-item">
+      <div class="top">
+        <b>集成回归</b>
+        <span class="pass">PASS · exit 0</span>
+      </div>
+      <code>node --test (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test)</code>
+      <div class="foot"><span>86ms</span><span>09:13:28</span></div>
+    </div>
+  
+    <div class="evidence-item">
+      <div class="top">
+        <b>验收测试</b>
+        <span class="pass">PASS · exit 0</span>
+      </div>
+      <code>node --test tests/sum.test.js (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test tests/sum.test.js)</code>
+      <div class="foot"><span>215ms</span><span>09:13:27</span></div>
+    </div>
+  
+    <div class="evidence-item">
+      <div class="top">
+        <b>验收测试</b>
+        <span class="pass">PASS · exit 0</span>
+      </div>
+      <code>node --test tests/greet.test.js (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test tests/greet.test.js)</code>
+      <div class="foot"><span>96ms</span><span>09:13:26</span></div>
+    </div>
+  
+    <div class="evidence-item">
+      <div class="top">
+        <b>集成回归</b>
+        <span class="pass">PASS · exit 0</span>
+      </div>
+      <code>node --test (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test)</code>
+      <div class="foot"><span>87ms</span><span>09:07:37</span></div>
+    </div>
+  
+    <div class="evidence-item">
+      <div class="top">
+        <b>集成回归</b>
+        <span class="pass">PASS · exit 0</span>
+      </div>
+      <code>node --test (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test)</code>
+      <div class="foot"><span>95ms</span><span>09:01:59</span></div>
+    </div>
+  
+    <div class="evidence-item">
+      <div class="top">
+        <b>集成回归</b>
+        <span class="pass">PASS · exit 0</span>
+      </div>
+      <code>node --test (C:\Users\user\AppData\Local\manju-tools\node20\node.exe --test)</code>
+      <div class="foot"><span>86ms</span><span>08:59:46</span></div>
+    </div>
+  </div>
+        </section>
+
+        <section class="panel" id="approvals">
+          <div class="panel-head"><div><h2>危险操作审批</h2><p>pending / approved / denied · 审批不自动执行命令</p></div><span class="mono" id="approvalBadge">2 pending</span></div>
+          <div class="approval-list" id="approvalList">
+    <div class="approval-row pending">
+      <div><b>file_policy_violation</b><span>high · 未声明文件: src/</span></div>
+      <div class="approval-actions">
+        
+          <button class="btn tiny" data-approval="ap_b34e6ced767b4487" data-decision="approve">批准</button>
+          <button class="btn tiny ghost" data-approval="ap_b34e6ced767b4487" data-decision="deny">拒绝</button>
+        
+      </div>
+    </div>
+  
+    <div class="approval-row pending">
+      <div><b>file_policy_violation</b><span>high · 未声明文件: src/</span></div>
+      <div class="approval-actions">
+        
+          <button class="btn tiny" data-approval="ap_44aa527501d74ef0" data-decision="approve">批准</button>
+          <button class="btn tiny ghost" data-approval="ap_44aa527501d74ef0" data-decision="deny">拒绝</button>
+        
+      </div>
+    </div>
+  </div>
+        </section>
+
+        <section class="panel" id="autonomous">
+          <div class="panel-head"><div><h2>自主开发闭环</h2><p>Planner → Developer → Reviewer → Fixer → Tester → Integrator；没有真实 Provider 时明确阻塞</p></div><span class="mono" id="autonomyState">idle</span></div>
+          <div class="autonomy-control">
+            <input id="autonomyGoal" type="text" placeholder="输入一个完整开发目标，例如：实现 src/add.js 与 src/multiply.js，并保证测试通过">
+            <button class="btn primary" id="runAutonomy">运行</button>
+            <button class="btn tiny ghost" id="pauseAutonomy">暂停</button>
+            <button class="btn tiny ghost" id="resumeAutonomy">恢复</button>
+            <button class="btn tiny ghost" id="cancelAutonomy">取消</button>
+          </div>
+          <div id="autonomyResult" class="autonomy-result"><div class="empty">尚未运行自主开发</div></div>
+        </section>
+      </div>
+
+      <section class="panel logs" id="logs">
+        <div class="panel-head">
+          <div><h2>实时事件</h2><p>SSE · 来自 data/events.jsonl</p></div>
+          <button class="btn tiny ghost" id="clearLogs">清屏</button>
+        </div>
+        <div class="log" id="log"><div class="log-line"><span class="t">09:02:43</span><span class="ty">demo_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">project_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">scheduler_started</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_status_changed</span><span class="msg">未配置 DEEPSEEK_API_KEY</span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">task_status_changed</span><span class="msg">未配置 DEEPSEEK_API_KEY</span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">scheduler_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:05:58</span><span class="ty">demo_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">project_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">scheduler_started</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:30</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">task_status_changed</span><span class="msg">未配置 DEEPSEEK_API_KEY</span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">task_status_changed</span><span class="msg">未配置 DEEPSEEK_API_KEY</span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">scheduler_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:31</span><span class="ty">demo_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:33</span><span class="ty">project_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">scheduler_started</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">provider_event</span><span class="msg">准备写入 1 个文件</span></div><div class="log-line"><span class="t">09:07:34</span><span class="ty">provider_event</span><span class="msg">准备写入 1 个文件</span></div><div class="log-line"><span class="t">09:07:35</span><span class="ty">provider_event</span><span class="msg">src/greet.js</span></div><div class="log-line"><span class="t">09:07:35</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:35</span><span class="ty">provider_event</span><span class="msg">src/sum.js</span></div><div class="log-line"><span class="t">09:07:35</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:35</span><span class="ty">test_result</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">test_result</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">scheduler_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:36</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:37</span><span class="ty">test_result</span><span class="msg"></span></div><div class="log-line"><span class="t">09:07:37</span><span class="ty">demo_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">project_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">agent_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_created</span><span class="msg">Pending</span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">scheduler_started</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">task_launched</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">run_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">provider_event</span><span class="msg">准备写入 1 个文件</span></div><div class="log-line"><span class="t">09:13:25</span><span class="ty">provider_event</span><span class="msg">准备写入 1 个文件</span></div><div class="log-line"><span class="t">09:13:26</span><span class="ty">provider_event</span><span class="msg">src/greet.js</span></div><div class="log-line"><span class="t">09:13:26</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:26</span><span class="ty">provider_event</span><span class="msg">src/sum.js</span></div><div class="log-line"><span class="t">09:13:26</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:26</span><span class="ty">test_result</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">test_result</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">checkpoint_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">task_status_changed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">scheduler_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:27</span><span class="ty">workspace_created</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:28</span><span class="ty">test_result</span><span class="msg"></span></div><div class="log-line"><span class="t">09:13:28</span><span class="ty">demo_finished</span><span class="msg"></span></div><div class="log-line"><span class="t">09:37:37</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:38:30</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:38:49</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:39:01</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:43:03</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:44:14</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:44:27</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:46:47</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:47:03</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:47:20</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:47:52</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:49:49</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:50:22</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:51:33</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:51:41</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:51:48</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:52:44</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:53:24</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:54:17</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:54:26</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">09:56:54</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:04:34</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:04:46</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:04:55</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:05:01</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:08:28</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:09:21</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:09:27</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:12:19</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:12:31</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:12:38</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:15:58</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:16:05</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:16:20</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:16:33</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:27:07</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:27:17</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:27:24</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:29:07</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:29:17</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:29:24</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:30:37</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:37:06</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:42:26</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:42:33</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:42:43</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:44:44</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:44:54</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:45:01</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:48:43</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:48:51</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:49:02</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:49:37</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:50:01</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:50:10</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:55:10</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:55:20</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:55:27</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:56:53</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:57:02</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">10:57:10</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:10:44</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:22:00</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:22:36</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:23:40</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:32:46</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:32:59</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:35:08</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:35:44</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:44:04</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:45:38</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">11:46:40</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:09:11</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:21:58</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:23:57</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:24:14</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:31:44</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:31:58</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:32:47</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:41:26</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:42:13</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:51:33</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">12:52:16</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:08:49</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:09:15</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:09:34</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:13:32</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:13:49</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:23:32</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:31:42</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:38:48</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:45:57</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:49:03</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:50:22</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">13:57:03</span><span class="ty">provider_usage</span><span class="msg"></span></div><div class="log-line"><span class="t">14:00:13</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:01:25</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:01:44</span><span class="ty">provider_usage</span><span class="msg"></span></div><div class="log-line"><span class="t">14:03:05</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:03:24</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:08:32</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:08:52</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:14:57</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:15:23</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:20:50</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:21:23</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:22:57</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:23:25</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:33:02</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:37:47</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:39:10</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:51:20</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:51:31</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">14:59:45</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:00:21</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:07:30</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:08:11</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:13:26</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:14:02</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:22:42</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:23:28</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:30:26</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:31:28</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:43:46</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:44:25</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:44:34</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:49:37</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:49:59</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:56:26</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">15:57:02</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:03:48</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:06:51</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:15:39</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:23:50</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:24:06</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:30:27</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:30:53</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">16:46:21</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">17:25:42</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">22:15:14</span><span class="ty">recovery_completed</span><span class="msg"></span></div><div class="log-line"><span class="t">22:15:39</span><span class="ty">recovery_completed</span><span class="msg"></span></div></div>
+      </section>
+
+      <footer class="foot">
+        <span>E:\codex\Multi-AI-Dev-Console</span>
+        <span>所有数据本地保存 · 不自动发布</span>
+      </footer>
+    </main>
+  </div>
+  <div class="agent-cursors" aria-hidden="true">
+    <div class="agent-cursor cursor-deepseek" id="cursorDeepSeek" style="opacity: 0;"><i></i><span>DeepSeek</span></div>
+    <div class="agent-cursor cursor-openai" id="cursorOpenAI" style="opacity: 0;"><i></i><span>GPT</span></div>
+    <div class="agent-cursor cursor-codex" id="cursorCodex" style="opacity: 0;"><i></i><span>Codex</span></div>
+    <div class="agent-cursor cursor-qwen" id="cursorQwen" style="opacity: 0;"><i></i><span>Qwen</span></div>
+  </div>
+  <div class="toast" id="toast" hidden=""></div>
+  <script src="/app.js"></script>
+  <script src="/command.js"></script>
+
+
+</body></html>

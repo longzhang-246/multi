@@ -1,0 +1,112 @@
+{
+  "formalCopyReadOnly": {
+    "projects": 14,
+    "tasks": 128,
+    "events": 5034,
+    "taskLinked": 3091,
+    "unknownTask": 561,
+    "runLinked": 1313,
+    "unknownRun": 325,
+    "collisions": [
+      {
+        "sequence": 148,
+        "types": [
+          "recovery_completed",
+          "recovery_completed"
+        ],
+        "records": 2,
+        "uniqueRaw": 2,
+        "associatedTasks": 0,
+        "associatedRuns": 0,
+        "linkedTaskStatusHistory": [
+          null,
+          null
+        ]
+      },
+      {
+        "sequence": 149,
+        "types": [
+          "provider_usage",
+          "recovery_completed"
+        ],
+        "records": 2,
+        "uniqueRaw": 2,
+        "associatedTasks": 0,
+        "associatedRuns": 0,
+        "linkedTaskStatusHistory": [
+          null,
+          null
+        ]
+      },
+      {
+        "sequence": 150,
+        "types": [
+          "provider_usage",
+          "recovery_completed"
+        ],
+        "records": 2,
+        "uniqueRaw": 2,
+        "associatedTasks": 0,
+        "associatedRuns": 0,
+        "linkedTaskStatusHistory": [
+          null,
+          null
+        ]
+      },
+      {
+        "sequence": 151,
+        "types": [
+          "recovery_completed",
+          "recovery_completed"
+        ],
+        "records": 2,
+        "uniqueRaw": 2,
+        "associatedTasks": 0,
+        "associatedRuns": 0,
+        "linkedTaskStatusHistory": [
+          null,
+          null
+        ]
+      },
+      {
+        "sequence": 1174,
+        "types": [
+          "project_updated",
+          "project_updated"
+        ],
+        "records": 2,
+        "uniqueRaw": 2,
+        "associatedTasks": 0,
+        "associatedRuns": 0,
+        "linkedTaskStatusHistory": [
+          null,
+          null
+        ]
+      },
+      {
+        "sequence": 1175,
+        "types": [
+          "recovery_completed",
+          "recovery_completed"
+        ],
+        "records": 2,
+        "uniqueRaw": 2,
+        "associatedTasks": 0,
+        "associatedRuns": 0,
+        "linkedTaskStatusHistory": [
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "isolatedMigration": {
+    "normalMigration": true,
+    "failedCommitInjected": true,
+    "stateBytesRestored": true,
+    "residualFiles": [
+      "settings.json",
+      "state.json.<pid>.tmp"
+    ]
+  }
+}

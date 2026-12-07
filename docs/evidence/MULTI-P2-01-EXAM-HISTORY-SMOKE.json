@@ -1,0 +1,15 @@
+{
+  "startedAt": "2026-11-29T04:07:55.537Z",
+  "ok": true,
+  "errors": [],
+  "title": "AI 能力考试中心 · Multi-AI Studio",
+  "url": "http://127.0.0.1:64564/exam-center.html",
+  "bodyLength": 4218,
+  "cards": 5,
+  "rows": 27,
+  "history": {
+    "units": 27,
+    "opens": true,
+    "attempts": 44
+  }
+}

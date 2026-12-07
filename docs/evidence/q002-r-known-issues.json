@@ -1,0 +1,21 @@
+{
+  "q001_001": {
+    "reproduced": true,
+    "sequence": [
+      1,
+      2,
+      2
+    ]
+  },
+  "q001_002": {
+    "reproduced": true,
+    "emptyTestPassed": true
+  },
+  "q001_003": {
+    "reproduced": true,
+    "persisted": 1001,
+    "delivered": 1000,
+    "resumeId": false
+  },
+  "scope": "isolated recovery candidate"
+}

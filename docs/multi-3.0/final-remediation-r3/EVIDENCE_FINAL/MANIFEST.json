@@ -1,0 +1,50 @@
+{
+  "schema": "multi3-final-remediation-r3",
+  "codeHead": "e957158",
+  "docsCommit": "3158dad",
+  "tests": {
+    "multi3": "79/79",
+    "full": "413/413",
+    "e2e": "28/28",
+    "e2eProjectId": "358bf115-af82-45ef-9c24-655fab6711fa"
+  },
+  "status": {
+    "p001": "TESTED",
+    "p002": "TESTED",
+    "p003": "TESTED",
+    "p101": "PARTIAL",
+    "p102": "PARTIAL",
+    "p103": "TESTED",
+    "p104": "PARTIAL",
+    "p105": "TESTED",
+    "p106": "TESTED",
+    "p107": "TESTED",
+    "p108": "PARTIAL",
+    "p2OwnerPid": "TESTED",
+    "p2Budget": "TESTED",
+    "p2Usage": "TESTED",
+    "p2Revoke": "TESTED"
+  },
+  "unproven": [
+    "network sandbox explicit denial",
+    "parent process SIGKILL tree cleanup"
+  ],
+  "blocked": [
+    "real AI joint exam",
+    "Windows VM install/rollback",
+    "formal 2.2.85 copy migration",
+    "code signing/MSI",
+    "GPT/BOSS acceptance"
+  ],
+  "sourceArchive": {
+    "file": "SOURCE_ARCHIVE.zip",
+    "sha256": "42620ac245f127b26e1bde044f0add426e18eacfa4bd7775c5e8d81a4ac16d4a",
+    "commit": "3158dad",
+    "includesNative": true
+  },
+  "gitBundle": {
+    "file": "Multi3_GIT_HISTORY_e957158.bundle",
+    "sha256": "e87a8a1459c874011bccc0cc049a1010b478b6d936f83852f17d0b09125f6ba0",
+    "separate": true
+  }
+}

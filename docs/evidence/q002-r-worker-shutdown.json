@@ -1,0 +1,13 @@
+{
+  "candidateBuild": "d36af40607ee9c3289ed161e08fdea6edd65aaca",
+  "diagnosticWorkerTests": {
+    "passed": 2,
+    "failed": 0,
+    "changedFixtureBehavior": "Closes open HTTP connections before server shutdown. Original business assertions retained."
+  },
+  "isolatedSseShutdown": {
+    "httpStatus": 200,
+    "closeCompletedWithin350MsWithClientOpen": false,
+    "closeCompletedWithin2sAfterClosingConnections": true
+  }
+}

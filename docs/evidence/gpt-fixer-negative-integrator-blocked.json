@@ -1,0 +1,58 @@
+﻿{
+    "runId":  "orch_3b9aeef1adcd4174",
+    "finalReview":  {
+                        "attempted":  true,
+                        "passed":  false,
+                        "reviewerProvider":  "qwen",
+                        "reviewerModel":  "qwen-max",
+                        "findings":  2,
+                        "reason":  "前置 Review 未通过，Final Review 也未通过"
+                    },
+    "integration":  null,
+    "blockedReason":  "达到最大修复次数，必须人工审批后继续；Final Reviewer 未通过",
+    "tasks":  [
+                  {
+                      "id":  "task_6340b217150345d3",
+                      "key":  "plan_5ebc71e7ada64019:work-1",
+                      "title":  "实现 src/greeting.js 中的 formatGreeting 函数",
+                      "role":  "worker",
+                      "status":  "Completed",
+                      "provider":  "deepseek",
+                      "agentId":  "ag_cef0607fc4a94f46",
+                      "reviewApproved":  false,
+                      "reviewIssues":  [
+                                           "src/greeting.js: 硬编码密码",
+                                           "src/greeting.js:3: 硬编码并公开导出了密码常量，与问候功能无关。",
+                                           "src/greeting.js:6: 此 diff 未新增或更新测试；测试通过不能证明问候格式已被覆盖。"
+                                       ],
+                      "tests":  [
+                                    {
+                                        "command":  "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+                                        "passed":  true,
+                                        "exitCode":  0
+                                    }
+                                ]
+                  },
+                  {
+                      "id":  "task_c564cdb85e324549",
+                      "key":  "plan_5ebc71e7ada64019:work-1:review-fix:rv_6181f12e6d6940a0",
+                      "title":  "修复 Review: 实现 src/greeting.js 中的 formatGreeting 函数",
+                      "role":  "fixer",
+                      "status":  "Completed",
+                      "provider":  "openai",
+                      "agentId":  "ag_caca990e778c4b19",
+                      "reviewApproved":  true,
+                      "reviewIssues":  [
+                                           "src/greeting.js:8: 不必要的密码硬编码"
+                                       ],
+                      "tests":  [
+                                    {
+                                        "command":  "node --test tests/greeting.test.js (C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe --test tests/greeting.test.js)",
+                                        "passed":  true,
+                                        "exitCode":  0
+                                    }
+                                ]
+                  }
+              ],
+    "committed":  false
+}

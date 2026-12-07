@@ -1,0 +1,53 @@
+{
+  "at": "2026-11-28T11:53:35.684Z",
+  "settingsCopy": "<TEMP>",
+  "calls": [
+    {
+      "provider": "openai",
+      "ok": true,
+      "durationMs": 2853,
+      "model": "gpt-6.2-sol",
+      "finishReason": "stop",
+      "content": "{\"ok\":true,\"text\":\"OK\"}",
+      "usage": {
+        "inputTokens": 31,
+        "outputTokens": 15
+      },
+      "keyStorage": "readable",
+      "keyHint": "••••r1cA"
+    },
+    {
+      "provider": "deepseek",
+      "ok": true,
+      "durationMs": 596,
+      "model": "deepseek-flash",
+      "result": {
+        "ok": true,
+        "summary": "OK",
+        "usage": {
+          "inputTokens": 309,
+          "outputTokens": 70,
+          "calls": 1
+        }
+      },
+      "keyStorage": "readable",
+      "keyHint": "••••8943"
+    },
+    {
+      "provider": "qwen",
+      "ok": true,
+      "durationMs": 384,
+      "model": "qwen-max",
+      "content": "OK",
+      "usage": {
+        "inputTokens": 12,
+        "outputTokens": 1,
+        "cachedInputTokens": 0,
+        "calls": 1
+      },
+      "keyStorage": "readable",
+      "keyHint": "••••lqog"
+    }
+  ],
+  "errors": []
+}

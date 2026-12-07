@@ -1,0 +1,5 @@
+﻿2ba8b1a fix(multi3): enforce active-plan and task.execute gates, integrate multi3 test discovery
+f177001 feat(multi3): add auto recovery and agent capability profiles
+24bd1bd feat(multi3): closeout requirement page, unified state matrix, weighted progress
+1ef09fe feat(multi3): closeout weighted progress and approval/isolation boundary tests
+653f1e0 feat(multi3): batch2 workbench, project CRUD, traceability, crash recovery, tamper gate

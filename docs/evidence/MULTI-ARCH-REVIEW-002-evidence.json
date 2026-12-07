@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-11-29T03:03:21.019Z",
+  "repo": "E:/codex/Multi-AI-Studio-recovery",
+  "baselineHead": "5e4d990",
+  "reviewBranch": "audit/arch-review-002-20261129",
+  "worktreeCleanBeforeReview": true,
+  "gates": {
+    "gate1": {
+      "status": "BLOCKED_NOT_FROZEN",
+      "technicalReview": "READY_FOR_BOSS_CONSIDERATION",
+      "blockers": [
+        "10 supplements not BOSS approved",
+        "L1/L2/L3 not registered",
+        "13 BOSS decisions",
+        "4 cycles",
+        "6 merges",
+        "coverage classification",
+        "M12-004 classification"
+      ]
+    },
+    "gate2": {
+      "status": "NOT_OPEN",
+      "formallyAdmitted": 0,
+      "conditionalCandidates": [
+        "M03",
+        "M06",
+        "M08",
+        "M10",
+        "M13"
+      ],
+      "blocked": [
+        "M01",
+        "M02",
+        "M04",
+        "M05",
+        "M07",
+        "M09",
+        "M11",
+        "M12"
+      ]
+    },
+    "gate3": {
+      "status": "NOT_OPEN",
+      "realProjectDeliveries": 0,
+      "currentHeadInstallVerified": false,
+      "currentHeadRollbackVerified": false
+    }
+  },
+  "requirements": {
+    "baseline": 77,
+    "supplements": 10,
+    "draftTotal": 87,
+    "l1Candidates": 80,
+    "l2Approved": 0,
+    "l3Suggestions": 7,
+    "supplementRequirements": [
+      {
+        "id": "REQ-M01-007",
+        "layer": "L1",
+        "status": "NOT_STARTED",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M01-008",
+        "layer": "L1",
+        "status": "NOT_STARTED",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M03-009",
+        "layer": "L1",
+        "status": "PARTIAL",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M03-010",
+        "layer": "L1",
+        "status": "NOT_STARTED",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M04-007",
+        "layer": "L1",
+        "status": "NOT_STARTED",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M05-007",
+        "layer": "L1",
+        "status": "NOT_STARTED",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M08-010",
+        "layer": "L1",
+        "status": "NOT_STARTED",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M12-007",
+        "layer": "L1",
+        "status": "PARTIAL",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M12-008",
+        "layer": "L1",
+        "status": "PARTIAL",
+        "bossApproved": false
+      },
+      {
+        "id": "REQ-M13-006",
+        "layer": "L1",
+        "status": "UNKNOWN",
+        "bossApproved": false
+      }
+    ]
+  },
+  "issues": {
+    "total": 20,
+    "byGate": {
+      "GATE1": 16,
+      "GATE2": 2,
+      "GATE3": 2
+    },
+    "mapping": {
+      "GATE1": [
+        "ARI-001",
+        "ARI-002",
+        "ARI-003",
+        "ARI-004",
+        "ARI-005",
+        "ARI-006",
+        "ARI-007",
+        "ARI-008",
+        "ARI-009",
+        "ARI-010",
+        "ARI-011",
+        "ARI-012",
+        "ARI-013",
+        "ARI-014",
+        "ARI-017",
+        "ARI-018"
+      ],
+      "GATE2": [
+        "ARI-016",
+        "ARI-020"
+      ],
+      "GATE3": [
+        "ARI-015",
+        "ARI-019"
+      ]
+    },
+    "mergeGroups": 6,
+    "bossConfirmations": 13
+  },
+  "dependencies": {
+    "cyclesBefore": 4,
+    "cycles": [
+      "M01-006<->M12-003",
+      "M03-008<->M04-002",
+      "M01-001<->M10-001",
+      "M06-001<->M13-001"
+    ],
+    "dagDocument": "docs/MULTI-1.0-DEPENDENCY-DAG.md",
+    "topologicalOrder": [
+      "requirement-ledger",
+      "permission-policy",
+      "task-run",
+      "exam-archive",
+      "authorization",
+      "capability-control",
+      "scheduling",
+      "development",
+      "evidence",
+      "L3-L5",
+      "preview",
+      "release-tech-acceptance",
+      "boss-release-approval",
+      "release-rollback",
+      "boss-final-acceptance"
+    ]
+  },
+  "realProjectEvidence": {
+    "exists": false,
+    "evidence": [
+      "Q003 task-log module",
+      "QUAL-002 math module",
+      "2.0 RC4 historical platform release not current HEAD AI project"
+    ],
+    "testsEvidence": {
+      "log": "docs/evidence/qual-002-r1-full-regression.log",
+      "reported": "410/410",
+      "rerunInThisAudit": false
+    }
+  },
+  "sourceDocHashes": {
+    "MULTI-ARCH-REVIEW-001-REPORT.md": "c0e70312daa865ca39fece5ebe0aa676da5264c6157e0ebfa4ec9b829bb1de39",
+    "MULTI-ARCH-REVIEW-001-ISSUES.md": "7dcd55ff24fb9e32316b88a75617ec870d77e772226e01fde9f4911b0412d372",
+    "MULTI-ARCH-REVIEW-001-BASELINE-DECISION.md": "267eb41701ebee9620677907f4610d998c8022c2438447529d48f948d58b02e7",
+    "MULTI-1.0-UNIFIED-REQUIREMENTS-BASELINE.md": "d492f8dbacaca03284e232242186b5bbd3bd959ba274325c3d7fd306cbc33524",
+    "MULTI-1.0-REQUIREMENT-TRACEABILITY.md": "2aee8550a068745cf2fac3a1e3008b9492c094654fe5c71abbea8812370500fd",
+    "MULTI-1.0-REQUIREMENTS-DEPENDENCIES.md": "d0e6be50800ac73774eac24b98a3509e6f57efd7844bbc101d64b0f15fe8b7cc",
+    "MULTI-MASTER-INVENTORY.md": "095df08060b56a4dade9cfa1c965fae7207d98a1930ab03f111bb98bab2ed3fb"
+  }
+}

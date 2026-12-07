@@ -1,0 +1,394 @@
+warning: in the working copy of 'config/cost-policy.json', LF will be replaced by CRLF the next time Git touches it
+{
+  "port": 50610,
+  "results": [
+    {
+      "provider": "openai",
+      "created": {
+        "status": 202,
+        "body": {
+          "runId": "orun_fd2054acad924455",
+          "status": "queued",
+          "message": "Worker run created through orchestration service"
+        }
+      },
+      "worker": {
+        "workerId": "worker-run_1c8b3af584314b4a",
+        "runId": "run_1c8b3af584314b4a",
+        "taskId": "task_97d6995040a74afd",
+        "orchestrationId": "orun_fd2054acad924455",
+        "projectId": "prj_b37fe20d06ab4109",
+        "provider": "openai",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-stage14-88o3Vp\\workspaces\\prj_b37fe20d06ab4109\\task_97d6995040a74afd",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-stage14-88o3Vp\\runs\\run_1c8b3af584314b4a",
+        "usage": {
+          "requestId": "run_1c8b3af584314b4a:task_97d6995040a74afd",
+          "attemptId": "run_1c8b3af584314b4a:1"
+        },
+        "createdAt": "2026-11-22T11:29:20.699Z",
+        "status": "success",
+        "pid": 9900,
+        "hostPid": 15716,
+        "startedAt": "2026-11-22T11:29:20.770Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "local; tests exit 0"
+        },
+        "endedAt": "2026-11-22T11:29:20.982Z"
+      },
+      "usage": {
+        "status": 200,
+        "body": {
+          "usage": [
+            {
+              "id": "use_a8bbd5bc39124a51",
+              "provider": "openai",
+              "model": "gpt-local",
+              "taskId": "task_97d6995040a74afd",
+              "runId": "run_1c8b3af584314b4a",
+              "orchestrationId": "orun_fd2054acad924455",
+              "agentId": "ag_27026352cb5742b6",
+              "workerId": "worker-run_1c8b3af584314b4a",
+              "purpose": "worker",
+              "inputTokens": 20,
+              "outputTokens": 10,
+              "totalTokens": 30,
+              "requestId": "run_1c8b3af584314b4a:task_97d6995040a74afd",
+              "attemptId": "run_1c8b3af584314b4a:1",
+              "costUsd": 0.00004,
+              "calls": 1,
+              "usageStatus": "actual",
+              "createdAt": "2026-11-22T11:29:20.801Z"
+            }
+          ]
+        }
+      },
+      "costs": {
+        "status": 200,
+        "body": {
+          "generatedAt": "2026-11-22T11:29:21.191Z",
+          "day": "2026-11-22",
+          "totals": {
+            "calls": 1,
+            "knownCostUsd": 0.00004,
+            "unknownCalls": 0
+          },
+          "providers": {
+            "openai": {
+              "calls": 1,
+              "knownCostUsd": 0.00004,
+              "unknownCalls": 0
+            }
+          },
+          "runs": {
+            "run_1c8b3af584314b4a": {
+              "calls": 1,
+              "knownCostUsd": 0.00004,
+              "unknownCalls": 0
+            }
+          },
+          "models": {
+            "gpt-local": {
+              "calls": 1,
+              "knownCostUsd": 0.00004,
+              "unknownCalls": 0
+            }
+          },
+          "budget": {
+            "dailyCalls": 100,
+            "dailyCostUsd": 5,
+            "usedCalls": 1,
+            "usedCostUsd": 0.00004,
+            "remainingCalls": 99,
+            "remainingCostUsd": 4.99996,
+            "callsPercent": 1,
+            "costPercent": 0,
+            "unknownCalls": 0
+          }
+        }
+      }
+    },
+    {
+      "provider": "qwen",
+      "created": {
+        "status": 202,
+        "body": {
+          "runId": "orun_11b385e7d0874482",
+          "status": "queued",
+          "message": "Worker run created through orchestration service"
+        }
+      },
+      "worker": {
+        "workerId": "worker-run_c40b0da668974dbe",
+        "runId": "run_c40b0da668974dbe",
+        "taskId": "task_d4ce8e12b59f4d1e",
+        "orchestrationId": "orun_11b385e7d0874482",
+        "projectId": "prj_b37fe20d06ab4109",
+        "provider": "qwen",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-stage14-88o3Vp\\workspaces\\prj_b37fe20d06ab4109\\task_d4ce8e12b59f4d1e",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-stage14-88o3Vp\\runs\\run_c40b0da668974dbe",
+        "usage": {
+          "requestId": "run_c40b0da668974dbe:task_d4ce8e12b59f4d1e",
+          "attemptId": "run_c40b0da668974dbe:1"
+        },
+        "createdAt": "2026-11-22T11:29:21.547Z",
+        "status": "success",
+        "pid": 18052,
+        "hostPid": 28948,
+        "startedAt": "2026-11-22T11:29:21.611Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "local; tests exit 0"
+        },
+        "endedAt": "2026-11-22T11:29:21.822Z"
+      },
+      "usage": {
+        "status": 200,
+        "body": {
+          "usage": [
+            {
+              "id": "use_83b746bfbf7245b4",
+              "provider": "qwen",
+              "model": "qwen-local",
+              "taskId": "task_d4ce8e12b59f4d1e",
+              "runId": "run_c40b0da668974dbe",
+              "orchestrationId": "orun_11b385e7d0874482",
+              "agentId": "ag_a5df58662be04576",
+              "workerId": "worker-run_c40b0da668974dbe",
+              "purpose": "worker",
+              "inputTokens": 20,
+              "outputTokens": 10,
+              "totalTokens": 30,
+              "requestId": "run_c40b0da668974dbe:task_d4ce8e12b59f4d1e",
+              "attemptId": "run_c40b0da668974dbe:1",
+              "costUsd": 0.0001,
+              "calls": 1,
+              "usageStatus": "actual",
+              "createdAt": "2026-11-22T11:29:21.639Z"
+            },
+            {
+              "id": "use_a8bbd5bc39124a51",
+              "provider": "openai",
+              "model": "gpt-local",
+              "taskId": "task_97d6995040a74afd",
+              "runId": "run_1c8b3af584314b4a",
+              "orchestrationId": "orun_fd2054acad924455",
+              "agentId": "ag_27026352cb5742b6",
+              "workerId": "worker-run_1c8b3af584314b4a",
+              "purpose": "worker",
+              "inputTokens": 20,
+              "outputTokens": 10,
+              "totalTokens": 30,
+              "requestId": "run_1c8b3af584314b4a:task_97d6995040a74afd",
+              "attemptId": "run_1c8b3af584314b4a:1",
+              "costUsd": 0.00004,
+              "calls": 1,
+              "usageStatus": "actual",
+              "createdAt": "2026-11-22T11:29:20.801Z"
+            }
+          ]
+        }
+      },
+      "costs": {
+        "status": 200,
+        "body": {
+          "generatedAt": "2026-11-22T11:29:22.026Z",
+          "day": "2026-11-22",
+          "totals": {
+            "calls": 2,
+            "knownCostUsd": 0.00014000000000000001,
+            "unknownCalls": 0
+          },
+          "providers": {
+            "openai": {
+              "calls": 1,
+              "knownCostUsd": 0.00004,
+              "unknownCalls": 0
+            },
+            "qwen": {
+              "calls": 1,
+              "knownCostUsd": 0.0001,
+              "unknownCalls": 0
+            }
+          },
+          "runs": {
+            "run_1c8b3af584314b4a": {
+              "calls": 1,
+              "knownCostUsd": 0.00004,
+              "unknownCalls": 0
+            },
+            "run_c40b0da668974dbe": {
+              "calls": 1,
+              "knownCostUsd": 0.0001,
+              "unknownCalls": 0
+            }
+          },
+          "models": {
+            "gpt-local": {
+              "calls": 1,
+              "knownCostUsd": 0.00004,
+              "unknownCalls": 0
+            },
+            "qwen-local": {
+              "calls": 1,
+              "knownCostUsd": 0.0001,
+              "unknownCalls": 0
+            }
+          },
+          "budget": {
+            "dailyCalls": 100,
+            "dailyCostUsd": 5,
+            "usedCalls": 2,
+            "usedCostUsd": 0.00014,
+            "remainingCalls": 98,
+            "remainingCostUsd": 4.99986,
+            "callsPercent": 2,
+            "costPercent": 0,
+            "unknownCalls": 0
+          }
+        }
+      }
+    }
+  ],
+  "policy": {
+    "status": 200,
+    "body": {
+      "config": {
+        "enabled": true,
+        "daily": {
+          "calls": 20,
+          "costUsd": 20
+        },
+        "monthly": {
+          "calls": 100,
+          "costUsd": 100
+        },
+        "providers": {},
+        "models": {},
+        "warningPercent": [
+          50,
+          80,
+          100
+        ],
+        "routing": {
+          "mode": "auto",
+          "allowFallback": true,
+          "unknownPricePenalty": 5
+        },
+        "prices": [
+          {
+            "provider": "openai",
+            "model": "gpt-local",
+            "inputPerMillionUsd": 1,
+            "outputPerMillionUsd": 2,
+            "source": "test",
+            "effectiveAt": "2026-11-22T11:29:20.120Z"
+          },
+          {
+            "provider": "qwen",
+            "model": "qwen-local",
+            "inputPerMillionUsd": 3,
+            "outputPerMillionUsd": 4,
+            "source": "test",
+            "effectiveAt": "2026-11-22T11:29:20.120Z"
+          }
+        ]
+      },
+      "report": {
+        "day": "2026-11-22",
+        "totalCalls": 2,
+        "knownCostUsd": 0.00014,
+        "unknownCalls": 0,
+        "providers": {
+          "openai": {
+            "calls": 1,
+            "knownCostUsd": 0.00004,
+            "unknownCalls": 0
+          },
+          "qwen": {
+            "calls": 1,
+            "knownCostUsd": 0.0001,
+            "unknownCalls": 0
+          }
+        },
+        "models": {
+          "openai:gpt-local": {
+            "calls": 1,
+            "knownCostUsd": 0.00004,
+            "unknownCalls": 0
+          },
+          "qwen:qwen-local": {
+            "calls": 1,
+            "knownCostUsd": 0.0001,
+            "unknownCalls": 0
+          }
+        },
+        "warnings": [],
+        "prices": [
+          {
+            "provider": "openai",
+            "model": "gpt-local",
+            "inputPerMillionUsd": 1,
+            "outputPerMillionUsd": 2,
+            "source": "test",
+            "effectiveAt": "2026-11-22T11:29:20.120Z"
+          },
+          {
+            "provider": "qwen",
+            "model": "qwen-local",
+            "inputPerMillionUsd": 3,
+            "outputPerMillionUsd": 4,
+            "source": "test",
+            "effectiveAt": "2026-11-22T11:29:20.120Z"
+          }
+        ]
+      }
+    }
+  },
+  "afterRestart": {
+    "usage": [
+      {
+        "id": "use_83b746bfbf7245b4",
+        "provider": "qwen",
+        "model": "qwen-local",
+        "taskId": "task_d4ce8e12b59f4d1e",
+        "runId": "run_c40b0da668974dbe",
+        "orchestrationId": "orun_11b385e7d0874482",
+        "agentId": "ag_a5df58662be04576",
+        "workerId": "worker-run_c40b0da668974dbe",
+        "purpose": "worker",
+        "inputTokens": 20,
+        "outputTokens": 10,
+        "totalTokens": 30,
+        "requestId": "run_c40b0da668974dbe:task_d4ce8e12b59f4d1e",
+        "attemptId": "run_c40b0da668974dbe:1",
+        "costUsd": 0.0001,
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-22T11:29:21.639Z"
+      },
+      {
+        "id": "use_a8bbd5bc39124a51",
+        "provider": "openai",
+        "model": "gpt-local",
+        "taskId": "task_97d6995040a74afd",
+        "runId": "run_1c8b3af584314b4a",
+        "orchestrationId": "orun_fd2054acad924455",
+        "agentId": "ag_27026352cb5742b6",
+        "workerId": "worker-run_1c8b3af584314b4a",
+        "purpose": "worker",
+        "inputTokens": 20,
+        "outputTokens": 10,
+        "totalTokens": 30,
+        "requestId": "run_1c8b3af584314b4a:task_97d6995040a74afd",
+        "attemptId": "run_1c8b3af584314b4a:1",
+        "costUsd": 0.00004,
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-22T11:29:20.801Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+cwd=E:/codex/q003-real-collab-2026-11-28T11-54-22-056Z
+at=2026-11-28T11:59:45.551Z
+
+$ "git" "rev-parse" "--show-toplevel"
+E:/codex/q003-real-collab-2026-11-28T11-54-22-056Z
+
+$ "git" "rev-parse" "HEAD"
+0429cccf6e07796a33bbe72c35824033358e24ec
+
+$ "git" "status" "--short"
+
+
+$ "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe" "--test" "tests/task-log.test.js"
+TAP version 13
+# Subtest: 无记录时查询历史返回空列表
+ok 1 - 无记录时查询历史返回空列表
+  ---
+  duration_ms: 1.3757
+  ...
+# Subtest: 创建任务后可查询到该记录
+ok 2 - 创建任务后可查询到该记录
+  ---
+  duration_ms: 0.293
+  ...
+# Subtest: 更新后可查询到正确的状态、执行时间和执行结果
+ok 3 - 更新后可查询到正确的状态、执行时间和执行结果
+  ---
+  duration_ms: 0.2512
+  ...
+# Subtest: 创建多条记录后可查询到全部记录
+ok 4 - 创建多条记录后可查询到全部记录
+  ---
+  duration_ms: 0.1175
+  ...
+# Subtest: 更新一条记录不会影响其他记录
+ok 5 - 更新一条记录不会影响其他记录
+  ---
+  duration_ms: 0.2409
+  ...
+# Subtest: 返回的记录是副本，外部修改不会污染存储
+ok 6 - 返回的记录是副本，外部修改不会污染存储
+  ---
+  duration_ms: 0.079
+  ...
+# Subtest: 更新不存在的任务会抛出错误且不新增记录
+ok 7 - 更新不存在的任务会抛出错误且不新增记录
+  ---
+  duration_ms: 0.2729
+  ...
+# Subtest: 不同实例之间的数据相互隔离
+ok 8 - 不同实例之间的数据相互隔离
+  ---
+  duration_ms: 0.2526
+  ...
+# Subtest: 写入与读取均深拷贝 result 和任意嵌套 metadata
+ok 9 - 写入与读取均深拷贝 result 和任意嵌套 metadata
+  ---
+  duration_ms: 0.3596
+  ...
+# Subtest: updateTask 对 name/status getter 只读取一次且使用同一个校验值
+ok 10 - updateTask 对 name/status getter 只读取一次且使用同一个校验值
+  ---
+  duration_ms: 0.2047
+  ...
+# Subtest: 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变
+ok 11 - 混合有效与无效字段更新失败后整条记录（含 updatedAt）保持不变
+  ---
+  duration_ms: 0.4307
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 49.5102
+
+--- ancestry evidence ---
+$ git merge-base --is-ancestor 59a1ea8ec7e2fe1118ea7b8d37409105ffc70204 0429cccf6e07796a33bbe72c35824033358e24ec
+exit=0 (feature is ancestor of verified HEAD)
+
+$ git log --oneline -6
+0429ccc chore: ignore local Q003 harness artifacts
+59a1ea8 fix: isolate records and make updates atomic after GPT rejection
+3440c7b fix: isolate records and make updates atomic after GPT rejection
+c9e6344 feat: implement task execution record module
+0d8939a base: empty task record project
+
+$ git status --short
+(clean)

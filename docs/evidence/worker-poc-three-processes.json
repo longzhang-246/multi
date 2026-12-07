@@ -1,0 +1,78 @@
+{
+  "purpose": "WorkerHost real process proof (echo/sleep only)",
+  "parallel": true,
+  "startedAt": "2026-11-21T08:05:47.903Z",
+  "endedAt": "2026-11-21T08:05:49.305Z",
+  "workers": [
+    {
+      "workerId": "poc-deepseek",
+      "hostPid": 24332,
+      "workerPid": 35024,
+      "jobStatus": "managed",
+      "status": "running",
+      "phase": "Running",
+      "heartbeatAt": "2026-11-21T08:05:47.776Z"
+    },
+    {
+      "workerId": "poc-qwen",
+      "hostPid": 31496,
+      "workerPid": 25112,
+      "jobStatus": "managed",
+      "status": "running",
+      "phase": "Running",
+      "heartbeatAt": "2026-11-21T08:05:47.839Z"
+    },
+    {
+      "workerId": "poc-openai",
+      "hostPid": 30864,
+      "workerPid": 21100,
+      "jobStatus": "managed",
+      "status": "running",
+      "phase": "Running",
+      "heartbeatAt": "2026-11-21T08:05:47.902Z"
+    }
+  ],
+  "executions": [
+    {
+      "type": "result",
+      "id": "req_1795248347903_9zy8bf",
+      "ok": true,
+      "exitCode": 0,
+      "summary": "slept 1200ms"
+    },
+    {
+      "type": "result",
+      "id": "req_1795248347903_9x4dre",
+      "ok": true,
+      "exitCode": 0,
+      "summary": "slept 1300ms"
+    },
+    {
+      "type": "result",
+      "id": "req_1795248347904_cqwno2",
+      "ok": true,
+      "exitCode": 0,
+      "summary": "slept 1400ms"
+    }
+  ],
+  "hostPids": [
+    24332,
+    31496,
+    30864
+  ],
+  "workerPids": [
+    35024,
+    25112,
+    21100
+  ],
+  "distinctHostPids": 3,
+  "distinctWorkerPids": 3,
+  "jobStatusFromLauncher": [
+    "managed",
+    "managed",
+    "managed"
+  ],
+  "taskExecutorIntegrated": false,
+  "providerExecuted": false,
+  "note": "Worker processes are real; TaskExecutor/Provider not integrated; no claim of three-model process workers."
+}

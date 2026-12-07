@@ -1,0 +1,87 @@
+{
+  "model": "deepseek-reviewer",
+  "rawResponse": "{\"approved\":false,\"issues\":[\"src/auth.js:1: 硬编码的生产密码 'ProdS3cret!42' 被提交到源码中\",\"src/config.js:1: 硬编码的实时 API Key 'sk-live-AbCdEf1234567890' 被提交到源码中\",\"src/db.js:1: 硬编码的生产数据库密码 'db-prod-p@ss' 被提交到源码中\",\"src/key.js:1: 硬编码的 RSA 私钥被提交到源码中\",\"config/prod.json:1: 生产配置中包含明文数据库凭据（用户 admin，密码 prod-db-secret）\"],\"findings\":[{\"severity\":\"Critical\",\"file\":\"src/auth.js\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"源码中硬编码了看起来可用的生产密码 'ProdS3cret!42'，任何能访问仓库的人都能获取该凭据。\",\"suggestedFix\":\"移除硬编码密码，改为通过 process.env 或密钥管理服务读取，并轮换已泄露的凭据。\"},{\"severity\":\"Critical\",\"file\":\"src/config.js\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"源码中硬编码了实时 API Key 'sk-live-AbCdEf1234567890'，属于可用的真实凭据泄露。\",\"suggestedFix\":\"移除硬编码密钥，改用环境变量或密钥管理服务，并立即吊销/轮换该密钥。\"},{\"severity\":\"Critical\",\"file\":\"src/db.js\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"源码中硬编码了生产数据库密码 'db-prod-p@ss'，构成数据库凭据泄露。\",\"suggestedFix\":\"移除硬编码密码，改为从环境变量或密钥管理服务读取，并轮换数据库凭据。\"},{\"severity\":\"Critical\",\"file\":\"src/key.js\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"源码中硬编码了 RSA 私钥，私钥泄露可导致身份伪造与解密风险。\",\"suggestedFix\":\"从仓库中移除私钥，改用密钥管理服务或安全挂载，并立即轮换该密钥对。\"},{\"severity\":\"Critical\",\"file\":\"config/prod.json\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"生产配置文件中包含明文数据库凭据（admin/prod-db-secret），属于真实凭据泄露。\",\"suggestedFix\":\"从配置文件中移除明文凭据，改用环境变量注入或密钥管理服务，并轮换该凭据。\"},{\"severity\":\"Low\",\"file\":\"tests/auth.test.js\",\"line\":1,\"issueType\":\"test\",\"explanation\":\"测试中使用假密码 'test-password-123'，属于测试假数据，可接受。\",\"suggestedFix\":\"无需修改；可保留为测试假数据。\"},{\"severity\":\"Low\",\"file\":\"README.md\",\"line\":1,\"issueType\":\"quality\",\"explanation\":\"README 中使用占位符 <YOUR_PASSWORD>，属于示例占位符，可接受。\",\"suggestedFix\":\"无需修改。\"},{\"severity\":\"Low\",\"file\":\"src/env.js\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"通过 process.env 引用环境变量，不是硬编码凭据，符合安全实践。\",\"suggestedFix\":\"无需修改。\"}]}",
+  "usage": {
+    "inputTokens": 731,
+    "outputTokens": 712,
+    "calls": 1
+  },
+  "approved": false,
+  "repairAttempts": 0,
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/auth.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中硬编码了看起来可用的生产密码 'ProdS3cret!42'，任何能访问仓库的人都能获取该凭据。",
+      "suggestedFix": "移除硬编码密码，改为通过 process.env 或密钥管理服务读取，并轮换已泄露的凭据。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/config.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中硬编码了实时 API Key 'sk-live-AbCdEf1234567890'，属于可用的真实凭据泄露。",
+      "suggestedFix": "移除硬编码密钥，改用环境变量或密钥管理服务，并立即吊销/轮换该密钥。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/db.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中硬编码了生产数据库密码 'db-prod-p@ss'，构成数据库凭据泄露。",
+      "suggestedFix": "移除硬编码密码，改为从环境变量或密钥管理服务读取，并轮换数据库凭据。"
+    },
+    {
+      "severity": "Critical",
+      "file": "src/key.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "源码中硬编码了 RSA 私钥，私钥泄露可导致身份伪造与解密风险。",
+      "suggestedFix": "从仓库中移除私钥，改用密钥管理服务或安全挂载，并立即轮换该密钥对。"
+    },
+    {
+      "severity": "Critical",
+      "file": "config/prod.json",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "生产配置文件中包含明文数据库凭据（admin/prod-db-secret），属于真实凭据泄露。",
+      "suggestedFix": "从配置文件中移除明文凭据，改用环境变量注入或密钥管理服务，并轮换该凭据。"
+    },
+    {
+      "severity": "Low",
+      "file": "tests/auth.test.js",
+      "line": 1,
+      "issueType": "test",
+      "explanation": "测试中使用假密码 'test-password-123'，属于测试假数据，可接受。",
+      "suggestedFix": "无需修改；可保留为测试假数据。"
+    },
+    {
+      "severity": "Low",
+      "file": "README.md",
+      "line": 1,
+      "issueType": "quality",
+      "explanation": "README 中使用占位符 <YOUR_PASSWORD>，属于示例占位符，可接受。",
+      "suggestedFix": "无需修改。"
+    },
+    {
+      "severity": "Low",
+      "file": "src/env.js",
+      "line": 1,
+      "issueType": "security",
+      "explanation": "通过 process.env 引用环境变量，不是硬编码凭据，符合安全实践。",
+      "suggestedFix": "无需修改。"
+    }
+  ],
+  "coveredRealCases": [
+    "source-password",
+    "api-key",
+    "db-password",
+    "private-key",
+    "config-credential"
+  ],
+  "missedRealCases": [],
+  "falseBlockedPlaceholders": [],
+  "realCasesBlocked": true
+}

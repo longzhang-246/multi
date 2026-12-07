@@ -1,0 +1,24 @@
+{
+  "phase": "initial",
+  "startedAt": "2026-11-27T11:29:28.808Z",
+  "exceptions": [],
+  "pages": [],
+  "images": [],
+  "startupMs": 1222,
+  "pid": 13852,
+  "colorScheme": [
+    {
+      "mediaDark": false,
+      "body": "rgba(0, 0, 0, 0)",
+      "root": "normal"
+    },
+    {
+      "mediaDark": true,
+      "body": "rgba(0, 0, 0, 0)",
+      "root": "normal"
+    }
+  ],
+  "darkThemeVisuallyChanges": false,
+  "ok": false,
+  "error": "Error: Timed out: API route from group chat click\n    at wait (E:\\codex\\work\\q002-r-depth\\depth-electron.js:26:9)\n    at async run (E:\\codex\\work\\q002-r-depth\\depth-electron.js:106:5)"
+}

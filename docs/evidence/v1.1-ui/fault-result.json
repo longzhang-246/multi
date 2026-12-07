@@ -1,0 +1,57 @@
+{
+  "before": {
+    "models": 4,
+    "deck": true,
+    "mode": "performance-balanced",
+    "api": "1/4 providers · 0 workers · 0 runs"
+  },
+  "high": {
+    "mode": "performance-high",
+    "saved": "high",
+    "active": "high"
+  },
+  "low": {
+    "mode": "performance-low",
+    "saved": "low",
+    "active": "low"
+  },
+  "fault": [
+    {
+      "mode": "500",
+      "state": {
+        "apiState": "error",
+        "hidden": false,
+        "text": "health:/api/health 500 | state:/api/state 500 | workers:/api/workers 500 | usage:/api/usage?limit=200 500 | fallback:/api/fallback-attempts?limit=12 500 | system:/api/system 500",
+        "health": "0/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "timeout",
+      "state": {
+        "apiState": "error",
+        "hidden": false,
+        "text": "health:/api/health timeout | state:/api/state timeout | workers:/api/workers timeout | usage:/api/usage?limit=200 timeout | fallback:/api/fallback-attempts?limit=12 timeout | system:/api/system timeout",
+        "health": "0/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "offline",
+      "state": {
+        "apiState": "error",
+        "hidden": false,
+        "text": "health:Failed to fetch | state:Failed to fetch | workers:Failed to fetch | usage:Failed to fetch | fallback:Failed to fetch | system:Failed to fetch",
+        "health": "0/4 providers · 0 workers · 0 runs"
+      }
+    },
+    {
+      "mode": "normal",
+      "state": {
+        "apiState": "ok",
+        "hidden": true,
+        "text": "等待重试",
+        "health": "1/4 providers · 0 workers · 0 runs"
+      }
+    }
+  ],
+  "action": null
+}

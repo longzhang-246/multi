@@ -1,0 +1,188 @@
+{
+  "batch": "Phase 3 - Batch 2",
+  "createdAt": "2026-12-02",
+  "total": 12,
+  "tasks": [
+    {
+      "id": "UI-02",
+      "title": "工作台正式页面",
+      "group": "UI",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "UI-01"
+      ],
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "dashboard/workbench.html",
+        "tests/multi3/batch2-ui.test.ts"
+      ]
+    },
+    {
+      "id": "UI-03",
+      "title": "我的项目正式页面",
+      "group": "UI",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "UI-01"
+      ],
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "dashboard/projects.html",
+        "src/core/multi3/projects.ts",
+        "tests/multi3/batch2-projects.test.ts"
+      ]
+    },
+    {
+      "id": "UI-04",
+      "title": "需求管理正式页面",
+      "group": "UI",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "UI-01"
+      ],
+      "status": "NOT_STARTED",
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "UI-05",
+      "title": "Plan 计划管理正式页面",
+      "group": "UI",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "UI-04"
+      ],
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "dashboard/multi3.html"
+      ]
+    },
+    {
+      "id": "CORE-02",
+      "title": "Worker Lease/崩溃恢复",
+      "group": "CORE",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "tests/multi3/batch2-crash.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-05",
+      "title": "真实进度和关键路径",
+      "group": "CORE",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/governance.ts",
+        "tests/multi3/batch2-projects.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-06",
+      "title": "统一状态机",
+      "group": "CORE",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "CORE-01"
+      ],
+      "status": "NOT_STARTED",
+      "code": [],
+      "tests": [],
+      "evidence": []
+    },
+    {
+      "id": "CORE-07",
+      "title": "消息任务计划追溯",
+      "group": "CORE",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "CORE-04"
+      ],
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/trace.ts",
+        "tests/multi3/e2e.test.ts"
+      ]
+    },
+    {
+      "id": "CORE-08",
+      "title": "交付文件安全复核",
+      "group": "CORE",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "CORE-05"
+      ],
+      "status": "TESTED",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/delivery.ts",
+        "tests/multi3/batch2-delivery.test.ts"
+      ]
+    },
+    {
+      "id": "AI-01",
+      "title": "大脑统一指挥协议",
+      "group": "AI",
+      "owner": "DeepSeek",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/requirements.ts"
+      ]
+    },
+    {
+      "id": "AI-02",
+      "title": "成员能力考试与权限",
+      "group": "AI",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "AI-01"
+      ],
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/agents.ts",
+        "src/core/multi3/exam.ts"
+      ]
+    },
+    {
+      "id": "AI-03",
+      "title": "统一 Provider 接口",
+      "group": "AI",
+      "owner": "DeepSeek",
+      "dependencies": [
+        "AI-01"
+      ],
+      "status": "IN_PROGRESS",
+      "code": [],
+      "tests": [],
+      "evidence": [
+        "src/core/multi3/provider-runtime.ts"
+      ]
+    }
+  ]
+}

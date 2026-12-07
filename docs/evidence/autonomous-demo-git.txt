@@ -1,0 +1,3 @@
+﻿f7d6af5 (HEAD -> main) fixture: calculator base
+--- branches ---
++ agent/task_76e705864ea544c7 + agent/task_83a8bf86d49f4bf4 + agent/task_ad8f20959ac8444b + integration * main

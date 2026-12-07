@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: 成本策略：四模型与未知成本独立统计，价格可追溯
+ok 1 - 成本策略：四模型与未知成本独立统计，价格可追溯
+  ---
+  duration_ms: 1.1242
+  ...
+# Subtest: 预算策略：阈值可配置，50/80/100 产生不同级别
+ok 2 - 预算策略：阈值可配置，50/80/100 产生不同级别
+  ---
+  duration_ms: 0.2578
+  ...
+# Subtest: 模型/Provider 预算与手动指定不自动切换
+ok 3 - 模型/Provider 预算与手动指定不自动切换
+  ---
+  duration_ms: 2.2424
+  ...
+# Subtest: 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+ok 4 - 自动路由与切换记录：锁定/指定不切换，fallback 显式记录价格影响
+  ---
+  duration_ms: 1.3575
+  ...
+# Subtest: 预算配置持久化后重新加载，未知价格保持 unknown
+ok 5 - 预算配置持久化后重新加载，未知价格保持 unknown
+  ---
+  duration_ms: 5.6163
+  ...
+# Subtest: 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+ok 6 - 成本策略 API：保存价格配置并重新读取，未知价格不被编造
+  ---
+  duration_ms: 1063.7998
+  ...
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 7 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 25.529
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 8 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 19.5064
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 9 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 12.6304
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 10 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 10.3085
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 11 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 16.4505
+  ...
+# Subtest: Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+ok 12 - Dashboard contract：成本/Usage/月度预算面板与加载函数存在
+  ---
+  duration_ms: 1.4229
+  ...
+# Subtest: ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+ok 13 - ProviderFailureHandler 区分超时/额度/认证，额度认证不允许同 Provider 无限重试
+  ---
+  duration_ms: 1.2503
+  ...
+# Subtest: 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+ok 14 - 接管：保存 checkpoint/diff/tests/usage，选择 Codex，任务重新 Ready 且不覆盖 worktree
+  ---
+  duration_ms: 698.4833
+  ...
+# Subtest: 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+ok 15 - 额度耗尽且只有原模型时拒绝接管，不伪造跨模型成功
+  ---
+  duration_ms: 631.5001
+  ...
+# Subtest: Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+ok 16 - Scheduler 故障注入：超时后自动切换执行模型并完成，不重复完成测试
+  ---
+  duration_ms: 667.3006
+  ...
+# Subtest: real controlled Worker fixture: running -> paused -> running -> cancelled
+ok 17 - real controlled Worker fixture: running -> paused -> running -> cancelled
+  ---
+  duration_ms: 189.7328
+  ...
+# Subtest: real controlled Worker fixture: abnormal exit is observable and cleaned up
+ok 18 - real controlled Worker fixture: abnormal exit is observable and cleaned up
+  ---
+  duration_ms: 337.4552
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3967.9688

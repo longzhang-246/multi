@@ -1,0 +1,210 @@
+{
+  "run": {
+    "id": "orun_414d8a10ec234f32",
+    "projectId": "prj_03f5bba642b34209",
+    "goal": "修改 app.js",
+    "status": "completed",
+    "realAi": false,
+    "createdAt": "2026-11-22T15:38:04.949Z",
+    "maxDurationMs": 900000,
+    "plannerMode": "rules",
+    "reviewerMode": "deterministic",
+    "allowScripted": true,
+    "providerOverride": "scripted",
+    "events": [
+      {
+        "at": "2026-11-22T15:38:04.949Z",
+        "stage": "queue",
+        "status": "info",
+        "message": "已创建，等待后台执行"
+      },
+      {
+        "at": "2026-11-22T15:38:04.959Z",
+        "stage": "provider",
+        "status": "started",
+        "message": "检查真实 AI Provider"
+      },
+      {
+        "at": "2026-11-22T15:38:05.028Z",
+        "stage": "provider",
+        "status": "completed",
+        "message": "provider=scripted realAi=false",
+        "data": {
+          "provider": "scripted",
+          "realAi": false
+        }
+      },
+      {
+        "at": "2026-11-22T15:38:05.029Z",
+        "stage": "planner",
+        "status": "started",
+        "message": "生成开发计划"
+      },
+      {
+        "at": "2026-11-22T15:38:05.063Z",
+        "stage": "planner",
+        "status": "completed",
+        "message": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+        "data": {
+          "tasks": 2,
+          "aiBacked": false
+        }
+      },
+      {
+        "at": "2026-11-22T15:38:05.112Z",
+        "stage": "develop",
+        "status": "started",
+        "message": "并行执行开发任务",
+        "data": {
+          "tasks": 1
+        }
+      },
+      {
+        "at": "2026-11-22T15:38:07.081Z",
+        "stage": "develop",
+        "status": "completed",
+        "message": "开发任务执行结束",
+        "data": {
+          "scheduler": [
+            {
+              "total": 1,
+              "completed": 1,
+              "failed": 0,
+              "blocked": 0,
+              "cancelled": 0
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-11-22T15:38:07.083Z",
+        "stage": "review",
+        "status": "started",
+        "message": "独立 Review + Fixer 循环"
+      },
+      {
+        "at": "2026-11-22T15:38:07.156Z",
+        "stage": "review",
+        "status": "completed",
+        "message": "Review + Test 通过"
+      },
+      {
+        "at": "2026-11-22T15:38:07.157Z",
+        "stage": "final_review",
+        "status": "completed",
+        "message": "独立 Final Review 通过"
+      },
+      {
+        "at": "2026-11-22T15:38:07.158Z",
+        "stage": "context",
+        "status": "started",
+        "message": "检查上下文 Handoff"
+      },
+      {
+        "at": "2026-11-22T15:38:07.226Z",
+        "stage": "context",
+        "status": "completed",
+        "message": "上下文检查结束"
+      },
+      {
+        "at": "2026-11-22T15:38:07.227Z",
+        "stage": "integrate",
+        "status": "started",
+        "message": "Integrator 合并与集成测试"
+      },
+      {
+        "at": "2026-11-22T15:38:07.8Z",
+        "stage": "integrate",
+        "status": "completed",
+        "message": "集成测试通过",
+        "data": {
+          "attempted": true,
+          "passed": true,
+          "taskId": "task_c6ca4cab71504beb",
+          "commit": "358e926523548e95b756c896daca832d886e83c6",
+          "test": {
+            "command": "node --test test/app.test.js",
+            "passed": true,
+            "exitCode": 0
+          }
+        }
+      },
+      {
+        "at": "2026-11-22T15:38:07.814Z",
+        "stage": "finish",
+        "status": "completed",
+        "message": "completed",
+        "data": {
+          "ok": true,
+          "realAi": false,
+          "provider": "scripted",
+          "tasks": 2,
+          "taskCount": 2,
+          "reviews": 1,
+          "reviewCount": 1,
+          "integration": {
+            "attempted": true,
+            "passed": true,
+            "taskId": "task_c6ca4cab71504beb",
+            "commit": "358e926523548e95b756c896daca832d886e83c6",
+            "test": {
+              "command": "node --test test/app.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          },
+          "finalReview": {
+            "attempted": true,
+            "passed": true,
+            "findings": 0,
+            "reason": "Final Review 通过"
+          },
+          "parallel": {
+            "workerRuns": 1,
+            "startDeltaMs": null,
+            "overlapping": false
+          },
+          "modelRoutes": []
+        }
+      }
+    ],
+    "priority": 0,
+    "startedAt": "2026-11-22T15:38:04.951Z",
+    "currentStage": "finish",
+    "provider": "scripted",
+    "reportPath": "E:\\codex\\Multi-AI-Dev-Console-v11\\work\\v12-batch04\\runs\\orch_c58aedfdc1b94fc2\\report.json",
+    "reportSummary": {
+      "ok": true,
+      "realAi": false,
+      "provider": "scripted",
+      "tasks": 2,
+      "taskCount": 2,
+      "reviews": 1,
+      "reviewCount": 1,
+      "integration": {
+        "attempted": true,
+        "passed": true,
+        "taskId": "task_c6ca4cab71504beb",
+        "commit": "358e926523548e95b756c896daca832d886e83c6",
+        "test": {
+          "command": "node --test test/app.test.js",
+          "passed": true,
+          "exitCode": 0
+        }
+      },
+      "finalReview": {
+        "attempted": true,
+        "passed": true,
+        "findings": 0,
+        "reason": "Final Review 通过"
+      },
+      "parallel": {
+        "workerRuns": 1,
+        "startDeltaMs": null,
+        "overlapping": false
+      },
+      "modelRoutes": []
+    },
+    "finishedAt": "2026-11-22T15:38:07.814Z"
+  }
+}

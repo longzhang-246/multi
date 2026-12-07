@@ -1,0 +1,1004 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T04:05:35.651Z",
+  "branch": "feature/multi-1.0-five-stage",
+  "head": "9842b314f5bc21abfaab1c0de07bf8313420eb02",
+  "checks": [
+    {
+      "name": "backlog schemaVersion=1",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "stage1 status is recognized",
+      "ok": true,
+      "detail": "ACCEPTED"
+    },
+    {
+      "name": "accepted stage1 has BOSS freeze evidence",
+      "ok": true,
+      "detail": {
+        "status": "FROZEN",
+        "approvedBy": "BOSS",
+        "source": "全系统五阶段连续施工总指令 FINAL V1.0",
+        "baseline": "REQ-BASELINE-1.0-rc.1",
+        "candidateCommit": "9842b31",
+        "automaticGate2Authorized": true,
+        "deferredDecisions": [
+          "D3",
+          "D4",
+          "D7"
+        ]
+      }
+    },
+    {
+      "name": "stage1 records blocking reasons",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "requirements total=87",
+      "ok": true,
+      "detail": {
+        "total": 87,
+        "uniqueIds": 87
+      }
+    },
+    {
+      "name": "five stages present",
+      "ok": true,
+      "detail": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "name": "package count=15",
+      "ok": true,
+      "detail": 15
+    },
+    {
+      "name": "package ids unique",
+      "ok": true,
+      "detail": [
+        "WP-P1-01",
+        "WP-P1-02",
+        "WP-P1-03",
+        "WP-P2-01",
+        "WP-P2-02",
+        "WP-P2-03",
+        "WP-P2-04",
+        "WP-P2-05",
+        "WP-P3-01",
+        "WP-P3-02",
+        "WP-P3-03",
+        "WP-P3-04",
+        "WP-P4-01",
+        "WP-P4-02",
+        "WP-P5-01"
+      ]
+    },
+    {
+      "name": "package WP-P1-01 stage 1..5",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "package WP-P1-01 non-empty",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "name": "requirement REQ-M01-001 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-002 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-003 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-004 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-005 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-006 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-007 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "requirement REQ-M01-008 assigned once",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "package WP-P1-02 stage 1..5",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "package WP-P1-02 non-empty",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "requirement REQ-M10-001 assigned once",
+      "ok": true,
+      "detail": "WP-P1-02"
+    },
+    {
+      "name": "requirement REQ-M10-002 assigned once",
+      "ok": true,
+      "detail": "WP-P1-02"
+    },
+    {
+      "name": "package WP-P1-03 stage 1..5",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "package WP-P1-03 non-empty",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "requirement REQ-M08-009 assigned once",
+      "ok": true,
+      "detail": "WP-P1-03"
+    },
+    {
+      "name": "package WP-P2-01 stage 1..5",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "package WP-P2-01 non-empty",
+      "ok": true,
+      "detail": 10
+    },
+    {
+      "name": "requirement REQ-M03-001 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-002 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-003 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-004 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-005 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-006 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-007 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-008 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-009 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "requirement REQ-M03-010 assigned once",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "package WP-P2-02 stage 1..5",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "package WP-P2-02 non-empty",
+      "ok": true,
+      "detail": 7
+    },
+    {
+      "name": "requirement REQ-M04-001 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "requirement REQ-M04-002 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "requirement REQ-M04-003 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "requirement REQ-M04-004 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "requirement REQ-M04-005 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "requirement REQ-M04-006 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "requirement REQ-M04-007 assigned once",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "package WP-P2-03 stage 1..5",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "package WP-P2-03 non-empty",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "name": "requirement REQ-M06-001 assigned once",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "requirement REQ-M06-002 assigned once",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "requirement REQ-M06-003 assigned once",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "requirement REQ-M06-004 assigned once",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "requirement REQ-M06-005 assigned once",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "requirement REQ-M06-006 assigned once",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "package WP-P2-04 stage 1..5",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "package WP-P2-04 non-empty",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "name": "requirement REQ-M13-001 assigned once",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "requirement REQ-M13-002 assigned once",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "requirement REQ-M13-003 assigned once",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "requirement REQ-M13-004 assigned once",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "requirement REQ-M13-005 assigned once",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "requirement REQ-M13-006 assigned once",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "package WP-P2-05 stage 1..5",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "package WP-P2-05 non-empty",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "name": "requirement REQ-M11-001 assigned once",
+      "ok": true,
+      "detail": "WP-P2-05"
+    },
+    {
+      "name": "requirement REQ-M11-002 assigned once",
+      "ok": true,
+      "detail": "WP-P2-05"
+    },
+    {
+      "name": "requirement REQ-M11-003 assigned once",
+      "ok": true,
+      "detail": "WP-P2-05"
+    },
+    {
+      "name": "requirement REQ-M11-004 assigned once",
+      "ok": true,
+      "detail": "WP-P2-05"
+    },
+    {
+      "name": "package WP-P3-01 stage 1..5",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "package WP-P3-01 non-empty",
+      "ok": true,
+      "detail": 7
+    },
+    {
+      "name": "requirement REQ-M05-001 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "requirement REQ-M05-002 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "requirement REQ-M05-003 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "requirement REQ-M05-004 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "requirement REQ-M05-005 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "requirement REQ-M05-006 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "requirement REQ-M05-007 assigned once",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "package WP-P3-02 stage 1..5",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "package WP-P3-02 non-empty",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "name": "requirement REQ-M07-001 assigned once",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "requirement REQ-M07-002 assigned once",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "requirement REQ-M07-003 assigned once",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "requirement REQ-M07-004 assigned once",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "requirement REQ-M07-005 assigned once",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "requirement REQ-M07-006 assigned once",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "package WP-P3-03 stage 1..5",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "package WP-P3-03 non-empty",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "requirement REQ-M10-003 assigned once",
+      "ok": true,
+      "detail": "WP-P3-03"
+    },
+    {
+      "name": "requirement REQ-M10-004 assigned once",
+      "ok": true,
+      "detail": "WP-P3-03"
+    },
+    {
+      "name": "requirement REQ-M10-005 assigned once",
+      "ok": true,
+      "detail": "WP-P3-03"
+    },
+    {
+      "name": "package WP-P3-04 stage 1..5",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "package WP-P3-04 non-empty",
+      "ok": true,
+      "detail": 5
+    },
+    {
+      "name": "requirement REQ-M02-001 assigned once",
+      "ok": true,
+      "detail": "WP-P3-04"
+    },
+    {
+      "name": "requirement REQ-M02-002 assigned once",
+      "ok": true,
+      "detail": "WP-P3-04"
+    },
+    {
+      "name": "requirement REQ-M02-003 assigned once",
+      "ok": true,
+      "detail": "WP-P3-04"
+    },
+    {
+      "name": "requirement REQ-M02-004 assigned once",
+      "ok": true,
+      "detail": "WP-P3-04"
+    },
+    {
+      "name": "requirement REQ-M02-005 assigned once",
+      "ok": true,
+      "detail": "WP-P3-04"
+    },
+    {
+      "name": "package WP-P4-01 stage 1..5",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "name": "package WP-P4-01 non-empty",
+      "ok": true,
+      "detail": 9
+    },
+    {
+      "name": "requirement REQ-M08-001 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-002 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-003 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-004 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-005 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-006 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-007 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-008 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "requirement REQ-M08-010 assigned once",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "package WP-P4-02 stage 1..5",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "name": "package WP-P4-02 non-empty",
+      "ok": true,
+      "detail": 5
+    },
+    {
+      "name": "requirement REQ-M09-001 assigned once",
+      "ok": true,
+      "detail": "WP-P4-02"
+    },
+    {
+      "name": "requirement REQ-M09-002 assigned once",
+      "ok": true,
+      "detail": "WP-P4-02"
+    },
+    {
+      "name": "requirement REQ-M09-003 assigned once",
+      "ok": true,
+      "detail": "WP-P4-02"
+    },
+    {
+      "name": "requirement REQ-M09-004 assigned once",
+      "ok": true,
+      "detail": "WP-P4-02"
+    },
+    {
+      "name": "requirement REQ-M09-005 assigned once",
+      "ok": true,
+      "detail": "WP-P4-02"
+    },
+    {
+      "name": "package WP-P5-01 stage 1..5",
+      "ok": true,
+      "detail": 5
+    },
+    {
+      "name": "package WP-P5-01 non-empty",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "name": "requirement REQ-M12-001 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-002 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-003 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-004 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-005 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-006 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-007 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "requirement REQ-M12-008 assigned once",
+      "ok": true,
+      "detail": "WP-P5-01"
+    },
+    {
+      "name": "every requirement mapped",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no unknown requirement mapped",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "87 unique assignments",
+      "ok": true,
+      "detail": 87
+    },
+    {
+      "name": "dep WP-P1-02 -> WP-P1-01 exists",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "dep WP-P2-01 -> WP-P1-01 exists",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "dep WP-P2-02 -> WP-P2-01 exists",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "dep WP-P2-03 -> WP-P2-04 exists",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "dep WP-P2-04 -> WP-P1-01 exists",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "dep WP-P2-05 -> WP-P2-01 exists",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "dep WP-P2-05 -> WP-P2-03 exists",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "dep WP-P3-01 -> WP-P2-01 exists",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "dep WP-P3-01 -> WP-P2-02 exists",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "dep WP-P3-01 -> WP-P2-03 exists",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "dep WP-P3-02 -> WP-P2-03 exists",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "dep WP-P3-02 -> WP-P2-04 exists",
+      "ok": true,
+      "detail": "WP-P2-04"
+    },
+    {
+      "name": "dep WP-P3-03 -> WP-P2-03 exists",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "dep WP-P3-04 -> WP-P2-01 exists",
+      "ok": true,
+      "detail": "WP-P2-01"
+    },
+    {
+      "name": "dep WP-P3-04 -> WP-P2-02 exists",
+      "ok": true,
+      "detail": "WP-P2-02"
+    },
+    {
+      "name": "dep WP-P3-04 -> WP-P2-03 exists",
+      "ok": true,
+      "detail": "WP-P2-03"
+    },
+    {
+      "name": "dep WP-P4-01 -> WP-P3-01 exists",
+      "ok": true,
+      "detail": "WP-P3-01"
+    },
+    {
+      "name": "dep WP-P4-01 -> WP-P3-02 exists",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "dep WP-P4-02 -> WP-P4-01 exists",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "dep WP-P4-02 -> WP-P3-02 exists",
+      "ok": true,
+      "detail": "WP-P3-02"
+    },
+    {
+      "name": "dep WP-P5-01 -> WP-P4-01 exists",
+      "ok": true,
+      "detail": "WP-P4-01"
+    },
+    {
+      "name": "dep WP-P5-01 -> WP-P4-02 exists",
+      "ok": true,
+      "detail": "WP-P4-02"
+    },
+    {
+      "name": "dep WP-P5-01 -> WP-P1-01 exists",
+      "ok": true,
+      "detail": "WP-P1-01"
+    },
+    {
+      "name": "package DAG acyclic",
+      "ok": true,
+      "detail": "WP-P1-01 -> WP-P1-02 -> WP-P1-03 -> WP-P2-01 -> WP-P2-02 -> WP-P2-04 -> WP-P2-03 -> WP-P2-05 -> WP-P3-01 -> WP-P3-02 -> WP-P3-03 -> WP-P3-04 -> WP-P4-01 -> WP-P4-02 -> WP-P5-01"
+    },
+    {
+      "name": "13 systems represented",
+      "ok": true,
+      "detail": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M11",
+        "M12",
+        "M13"
+      ]
+    },
+    {
+      "name": "13 BOSS decisions unique",
+      "ok": true,
+      "detail": 13
+    },
+    {
+      "name": "7 BOSS decision groups cover 13 decisions",
+      "ok": true,
+      "detail": 7
+    },
+    {
+      "name": "20 known issues recorded",
+      "ok": true,
+      "detail": 20
+    },
+    {
+      "name": "20 known issues mapped to stages",
+      "ok": true,
+      "detail": 20
+    },
+    {
+      "name": "issue stage ids 1..5",
+      "ok": true,
+      "detail": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        4,
+        2,
+        1,
+        1,
+        5,
+        2
+      ]
+    },
+    {
+      "name": "4 known dependency cycles recorded",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "name": "phase1 freeze task matches acceptance status",
+      "ok": true,
+      "detail": [
+        {
+          "id": "P1-T01",
+          "title": "核实仓库/分支/HEAD/历史",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T02",
+          "title": "87需求去重/映射",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T03",
+          "title": "五阶段施工包",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T04",
+          "title": "BOSS决策清单",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T05",
+          "title": "JSON/依赖/唯一性校验",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T06",
+          "title": "BOSS确认并冻结需求",
+          "status": "DONE",
+          "detail": "BOSS 在 FINAL V1.0 总指令中批准冻结候选版本，并授权自动执行 GATE2 技术准入。"
+        },
+        {
+          "id": "P1-T07",
+          "title": "全量回归测试 410",
+          "status": "DONE",
+          "detail": "修复 WorkerSupervisor 环境竞态与 Git config 测试竞态；隔离运行器 411/411 通过"
+        }
+      ]
+    },
+    {
+      "name": "phase1 regression task done",
+      "ok": true,
+      "detail": [
+        {
+          "id": "P1-T01",
+          "title": "核实仓库/分支/HEAD/历史",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T02",
+          "title": "87需求去重/映射",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T03",
+          "title": "五阶段施工包",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T04",
+          "title": "BOSS决策清单",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T05",
+          "title": "JSON/依赖/唯一性校验",
+          "status": "DONE"
+        },
+        {
+          "id": "P1-T06",
+          "title": "BOSS确认并冻结需求",
+          "status": "DONE",
+          "detail": "BOSS 在 FINAL V1.0 总指令中批准冻结候选版本，并授权自动执行 GATE2 技术准入。"
+        },
+        {
+          "id": "P1-T07",
+          "title": "全量回归测试 410",
+          "status": "DONE",
+          "detail": "修复 WorkerSupervisor 环境竞态与 Git config 测试竞态；隔离运行器 411/411 通过"
+        }
+      ]
+    },
+    {
+      "name": "canonical unique scopes=78",
+      "ok": true,
+      "detail": 78
+    },
+    {
+      "name": "canonical maps all 87 raw records",
+      "ok": true,
+      "detail": 87
+    },
+    {
+      "name": "canonical status counts sum to 78",
+      "ok": true,
+      "detail": {
+        "PARTIAL": 39,
+        "NOT_STARTED": 18,
+        "DUPLICATE": 1,
+        "DONE": 16,
+        "UNKNOWN": 3,
+        "DEFECT": 1
+      }
+    },
+    {
+      "name": "canonical open scopes=62",
+      "ok": true,
+      "detail": 62
+    },
+    {
+      "name": "stage requirement totals=87",
+      "ok": true,
+      "detail": 87
+    }
+  ],
+  "passed": 166,
+  "failed": 0,
+  "total": 166,
+  "statusCounts": {
+    "PARTIAL": 45,
+    "NOT_STARTED": 20,
+    "DONE": 16,
+    "DEFECT": 2,
+    "DUPLICATE": 1,
+    "UNKNOWN": 3
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "label": "legacy-2.0.1",
+  "exe": "E:\\codex\\multi-1.0-release\\backup-before-install\\program\\Multi-AI Studio.exe",
+  "profile": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-formal-data-X9hWZV",
+  "tab": {
+    "url": "http://127.0.0.1:65378/group-chat.html",
+    "title": ""
+  },
+  "counts": {
+    "projects": 1,
+    "providers": 5,
+    "examUnits": 0
+  },
+  "statuses": {
+    "projects": 200,
+    "settings": 200,
+    "exams": 0,
+    "releases": 0
+  },
+  "screenshot": "E:\\codex\\Multi-AI-Studio-recovery\\docs\\evidence\\release-1.0\\rollback-legacy-data-legacy-2.0.1.png",
+  "errors": [
+    "DevTools listening on ws://127.0.0.1:65372/devtools/browser/c4c52fc1-5465-482f-ac3d-ca9f77975b63"
+  ],
+  "at": "2026-11-29T06:40:44.523Z"
+}

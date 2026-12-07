@@ -1,0 +1,3591 @@
+{
+  "result": {
+    "run": {
+      "id": "orun_6283708f46554e40",
+      "projectId": "prj_75df9c35f5da4ae3",
+      "goal": "Parallel DAG",
+      "manualPlanId": "plan_1795447517782_3823c",
+      "manualPlanVersion": 2,
+      "status": "completed",
+      "realAi": false,
+      "createdAt": "2026-11-23T15:25:17.860Z",
+      "maxDurationMs": 900000,
+      "plannerMode": "rules",
+      "reviewerMode": "deterministic",
+      "allowScripted": true,
+      "providerOverride": "scripted",
+      "events": [
+        {
+          "at": "2026-11-23T15:25:17.860Z",
+          "stage": "queue",
+          "status": "info",
+          "message": "已创建，等待后台执行"
+        },
+        {
+          "at": "2026-11-23T15:25:17.872Z",
+          "stage": "provider",
+          "status": "started",
+          "message": "检查真实 AI Provider"
+        },
+        {
+          "at": "2026-11-23T15:25:17.932Z",
+          "stage": "provider",
+          "status": "completed",
+          "message": "provider=scripted realAi=false",
+          "data": {
+            "provider": "scripted",
+            "realAi": false
+          }
+        },
+        {
+          "at": "2026-11-23T15:25:17.943Z",
+          "stage": "planner",
+          "status": "started",
+          "message": "生成开发计划"
+        },
+        {
+          "at": "2026-11-23T15:25:17.991Z",
+          "stage": "planner",
+          "status": "completed",
+          "message": "扫描 2 个文件，拆分为 1 个开发任务 + 1 个集成任务。",
+          "data": {
+            "tasks": 2,
+            "aiBacked": false,
+            "agentId": "ag_5951a1f704894481"
+          }
+        },
+        {
+          "at": "2026-11-23T15:25:18.179Z",
+          "stage": "develop",
+          "status": "started",
+          "message": "并行执行开发任务",
+          "data": {
+            "tasks": 5
+          }
+        },
+        {
+          "at": "2026-11-23T15:25:35.807Z",
+          "stage": "develop",
+          "status": "completed",
+          "message": "开发任务执行结束",
+          "data": {
+            "scheduler": [
+              {
+                "total": 5,
+                "completed": 5,
+                "failed": 0,
+                "blocked": 0,
+                "cancelled": 0
+              }
+            ]
+          }
+        },
+        {
+          "at": "2026-11-23T15:25:35.809Z",
+          "stage": "review",
+          "status": "started",
+          "message": "独立 Review + Fixer 循环"
+        },
+        {
+          "at": "2026-11-23T15:25:36.262Z",
+          "stage": "review",
+          "status": "completed",
+          "message": "Review + Test 通过"
+        },
+        {
+          "at": "2026-11-23T15:25:36.263Z",
+          "stage": "final_review",
+          "status": "completed",
+          "message": "独立 Final Review 通过"
+        },
+        {
+          "at": "2026-11-23T15:25:36.264Z",
+          "stage": "context",
+          "status": "started",
+          "message": "检查上下文 Handoff"
+        },
+        {
+          "at": "2026-11-23T15:25:36.875Z",
+          "stage": "context",
+          "status": "completed",
+          "message": "上下文检查结束"
+        },
+        {
+          "at": "2026-11-23T15:25:36.877Z",
+          "stage": "integrate",
+          "status": "started",
+          "message": "Integrator 合并与集成测试"
+        },
+        {
+          "at": "2026-11-23T15:25:38.677Z",
+          "stage": "integrate",
+          "status": "completed",
+          "message": "集成测试通过",
+          "data": {
+            "attempted": true,
+            "passed": true,
+            "taskId": "task_9642b72094b745eb",
+            "commit": "cf9b4adddcd6071be0078dfbccfd050a864fdc4f",
+            "test": {
+              "command": "node --test smoke.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          }
+        },
+        {
+          "at": "2026-11-23T15:25:38.693Z",
+          "stage": "finish",
+          "status": "completed",
+          "message": "completed",
+          "data": {
+            "ok": true,
+            "realAi": false,
+            "provider": "scripted",
+            "tasks": 6,
+            "taskCount": 6,
+            "reviews": 5,
+            "reviewCount": 5,
+            "integration": {
+              "attempted": true,
+              "passed": true,
+              "taskId": "task_9642b72094b745eb",
+              "commit": "cf9b4adddcd6071be0078dfbccfd050a864fdc4f",
+              "test": {
+                "command": "node --test smoke.test.js",
+                "passed": true,
+                "exitCode": 0
+              }
+            },
+            "finalReview": {
+              "attempted": true,
+              "passed": true,
+              "findings": 0,
+              "reason": "Final Review 通过"
+            },
+            "parallel": {
+              "workerRuns": 3,
+              "startDeltaMs": 477,
+              "overlapping": true
+            },
+            "modelRoutes": [
+              {
+                "taskId": "task_c6cbff7297a44fcd",
+                "taskKey": "plan_1795447517782_3823c:A",
+                "role": "worker",
+                "executor": "scripted",
+                "reason": "agent_selector",
+                "alternatives": [],
+                "strategy": "capability"
+              },
+              {
+                "taskId": "task_cd2699ad53284eaf",
+                "taskKey": "plan_1795447517782_3823c:B",
+                "role": "worker",
+                "executor": "scripted",
+                "reason": "agent_selector",
+                "alternatives": [],
+                "strategy": "capability"
+              },
+              {
+                "taskId": "task_62d1658bde53434d",
+                "taskKey": "plan_1795447517782_3823c:C",
+                "role": "reviewer",
+                "executor": "scripted",
+                "reason": "agent_selector",
+                "alternatives": [],
+                "strategy": "capability"
+              },
+              {
+                "taskId": "task_1975f5783928403b",
+                "taskKey": "plan_1795447517782_3823c:D",
+                "role": "tester",
+                "executor": "scripted",
+                "reason": "agent_selector",
+                "alternatives": [],
+                "strategy": "capability"
+              },
+              {
+                "taskId": "task_e7b0ade964e740b6",
+                "taskKey": "plan_1795447517782_3823c:E",
+                "role": "worker",
+                "executor": "scripted",
+                "reason": "agent_selector",
+                "alternatives": [],
+                "strategy": "capability"
+              }
+            ]
+          }
+        }
+      ],
+      "priority": 0,
+      "startedAt": "2026-11-23T15:25:17.863Z",
+      "currentStage": "finish",
+      "provider": "scripted",
+      "reportPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\orch_6f0cb9f7810c4695\\report.json",
+      "reportSummary": {
+        "ok": true,
+        "realAi": false,
+        "provider": "scripted",
+        "tasks": 6,
+        "taskCount": 6,
+        "reviews": 5,
+        "reviewCount": 5,
+        "integration": {
+          "attempted": true,
+          "passed": true,
+          "taskId": "task_9642b72094b745eb",
+          "commit": "cf9b4adddcd6071be0078dfbccfd050a864fdc4f",
+          "test": {
+            "command": "node --test smoke.test.js",
+            "passed": true,
+            "exitCode": 0
+          }
+        },
+        "finalReview": {
+          "attempted": true,
+          "passed": true,
+          "findings": 0,
+          "reason": "Final Review 通过"
+        },
+        "parallel": {
+          "workerRuns": 3,
+          "startDeltaMs": 477,
+          "overlapping": true
+        },
+        "modelRoutes": [
+          {
+            "taskId": "task_c6cbff7297a44fcd",
+            "taskKey": "plan_1795447517782_3823c:A",
+            "role": "worker",
+            "executor": "scripted",
+            "reason": "agent_selector",
+            "alternatives": [],
+            "strategy": "capability"
+          },
+          {
+            "taskId": "task_cd2699ad53284eaf",
+            "taskKey": "plan_1795447517782_3823c:B",
+            "role": "worker",
+            "executor": "scripted",
+            "reason": "agent_selector",
+            "alternatives": [],
+            "strategy": "capability"
+          },
+          {
+            "taskId": "task_62d1658bde53434d",
+            "taskKey": "plan_1795447517782_3823c:C",
+            "role": "reviewer",
+            "executor": "scripted",
+            "reason": "agent_selector",
+            "alternatives": [],
+            "strategy": "capability"
+          },
+          {
+            "taskId": "task_1975f5783928403b",
+            "taskKey": "plan_1795447517782_3823c:D",
+            "role": "tester",
+            "executor": "scripted",
+            "reason": "agent_selector",
+            "alternatives": [],
+            "strategy": "capability"
+          },
+          {
+            "taskId": "task_e7b0ade964e740b6",
+            "taskKey": "plan_1795447517782_3823c:E",
+            "role": "worker",
+            "executor": "scripted",
+            "reason": "agent_selector",
+            "alternatives": [],
+            "strategy": "capability"
+          }
+        ]
+      },
+      "finishedAt": "2026-11-23T15:25:38.693Z"
+    },
+    "tasks": [
+      {
+        "id": "task_c6cbff7297a44fcd",
+        "title": "A",
+        "status": "Completed",
+        "role": "worker",
+        "dependsOn": [],
+        "fileClaims": [
+          "A.js"
+        ],
+        "createdAt": "2026-11-23T15:25:17.993Z",
+        "updatedAt": "2026-11-23T15:25:23.484Z",
+        "agentName": "Frontend"
+      },
+      {
+        "id": "task_cd2699ad53284eaf",
+        "title": "B",
+        "status": "Completed",
+        "role": "worker",
+        "dependsOn": [],
+        "fileClaims": [
+          "B.js"
+        ],
+        "createdAt": "2026-11-23T15:25:17.999Z",
+        "updatedAt": "2026-11-23T15:25:23.576Z",
+        "agentName": "Backend"
+      },
+      {
+        "id": "task_62d1658bde53434d",
+        "title": "C",
+        "status": "Completed",
+        "role": "reviewer",
+        "dependsOn": [
+          "task_c6cbff7297a44fcd",
+          "task_cd2699ad53284eaf"
+        ],
+        "fileClaims": [
+          "C.js"
+        ],
+        "createdAt": "2026-11-23T15:25:18.006Z",
+        "updatedAt": "2026-11-23T15:25:27.693Z",
+        "agentName": "Reviewer"
+      },
+      {
+        "id": "task_1975f5783928403b",
+        "title": "D",
+        "status": "Completed",
+        "role": "tester",
+        "dependsOn": [
+          "task_62d1658bde53434d"
+        ],
+        "fileClaims": [
+          "D.js"
+        ],
+        "createdAt": "2026-11-23T15:25:18.014Z",
+        "updatedAt": "2026-11-23T15:25:31.813Z",
+        "agentName": "Tester"
+      },
+      {
+        "id": "task_e7b0ade964e740b6",
+        "title": "E revised",
+        "status": "Completed",
+        "role": "worker",
+        "dependsOn": [
+          "task_1975f5783928403b"
+        ],
+        "fileClaims": [
+          "E.js"
+        ],
+        "createdAt": "2026-11-23T15:25:18.020Z",
+        "updatedAt": "2026-11-23T15:25:35.795Z",
+        "agentName": "Frontend"
+      },
+      {
+        "id": "task_9642b72094b745eb",
+        "title": "集成与验收",
+        "status": "Completed",
+        "role": "integrator",
+        "dependsOn": [
+          "task_c6cbff7297a44fcd",
+          "task_cd2699ad53284eaf",
+          "task_e7b0ade964e740b6"
+        ],
+        "fileClaims": [],
+        "createdAt": "2026-11-23T15:25:37.105Z",
+        "updatedAt": "2026-11-23T15:25:38.670Z"
+      }
+    ],
+    "attempts": [
+      {
+        "id": "run_5e5b3fb3fd5b40df",
+        "taskId": "task_c6cbff7297a44fcd",
+        "agentId": "ag_628638d5609f4441",
+        "provider": "scripted",
+        "model": "scripted",
+        "status": "completed",
+        "runToken": "task_c6cbff7297a44fcd:1:scripted:9a923ab32349b1abc68103e58edce5cd0a2ab258",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd",
+        "startedAt": "2026-11-23T15:25:18.634Z",
+        "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e5b3fb3fd5b40df\\agent.log",
+        "heartbeatAt": "2026-11-23T15:25:23.177Z",
+        "pid": 39632,
+        "endedAt": "2026-11-23T15:25:23.254Z",
+        "exitCode": 0,
+        "summary": "scripted 已写入 A.js; tests exit 0"
+      },
+      {
+        "id": "run_9b67e7362c25464d",
+        "taskId": "task_cd2699ad53284eaf",
+        "agentId": "ag_0742d05e93ed4a59",
+        "provider": "scripted",
+        "model": "scripted",
+        "status": "completed",
+        "runToken": "task_cd2699ad53284eaf:1:scripted:9a923ab32349b1abc68103e58edce5cd0a2ab258",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf",
+        "startedAt": "2026-11-23T15:25:19.111Z",
+        "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_9b67e7362c25464d\\agent.log",
+        "heartbeatAt": "2026-11-23T15:25:23.274Z",
+        "pid": 23912,
+        "endedAt": "2026-11-23T15:25:23.367Z",
+        "exitCode": 0,
+        "summary": "scripted 已写入 B.js; tests exit 0"
+      },
+      {
+        "id": "run_3788501351724c91",
+        "taskId": "task_62d1658bde53434d",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "provider": "scripted",
+        "model": "scripted",
+        "status": "completed",
+        "runToken": "task_62d1658bde53434d:1:scripted:9a923ab32349b1abc68103e58edce5cd0a2ab258",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d",
+        "startedAt": "2026-11-23T15:25:23.912Z",
+        "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_3788501351724c91\\agent.log",
+        "heartbeatAt": "2026-11-23T15:25:27.521Z",
+        "pid": 11096,
+        "endedAt": "2026-11-23T15:25:27.586Z",
+        "exitCode": 0,
+        "summary": "scripted 已写入 C.js; tests exit 0"
+      },
+      {
+        "id": "run_41615d5b392843d4",
+        "taskId": "task_1975f5783928403b",
+        "agentId": "ag_057cc775911d4f14",
+        "provider": "scripted",
+        "model": "scripted",
+        "status": "completed",
+        "runToken": "task_1975f5783928403b:1:scripted:9a923ab32349b1abc68103e58edce5cd0a2ab258",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b",
+        "startedAt": "2026-11-23T15:25:27.949Z",
+        "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_41615d5b392843d4\\agent.log",
+        "heartbeatAt": "2026-11-23T15:25:31.563Z",
+        "pid": 8556,
+        "endedAt": "2026-11-23T15:25:31.643Z",
+        "exitCode": 0,
+        "summary": "scripted 已写入 D.js; tests exit 0"
+      },
+      {
+        "id": "run_5e82e5852c4b4498",
+        "taskId": "task_e7b0ade964e740b6",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "provider": "scripted",
+        "model": "scripted",
+        "status": "completed",
+        "runToken": "task_e7b0ade964e740b6:1:scripted:9a923ab32349b1abc68103e58edce5cd0a2ab258",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6",
+        "startedAt": "2026-11-23T15:25:32.088Z",
+        "logPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e82e5852c4b4498\\agent.log",
+        "heartbeatAt": "2026-11-23T15:25:35.615Z",
+        "pid": 40540,
+        "endedAt": "2026-11-23T15:25:35.680Z",
+        "exitCode": 0,
+        "summary": "scripted 已写入 E.js; tests exit 0"
+      }
+    ],
+    "reviews": [
+      {
+        "id": "rv_d79e951cfbbb4830",
+        "taskId": "task_c6cbff7297a44fcd",
+        "reviewerAgentId": "ag_5a0ba5713a2f483d",
+        "developerAgentId": "ag_628638d5609f4441",
+        "approved": true,
+        "issues": [],
+        "findings": [],
+        "systemFindings": [],
+        "testPassed": true,
+        "changedFiles": [
+          "A.js"
+        ],
+        "createdAt": "2026-11-23T15:25:35.892Z"
+      },
+      {
+        "id": "rv_7b974d907ba04b83",
+        "taskId": "task_cd2699ad53284eaf",
+        "reviewerAgentId": "ag_93b8427440a84b53",
+        "developerAgentId": "ag_0742d05e93ed4a59",
+        "approved": true,
+        "issues": [],
+        "findings": [],
+        "systemFindings": [],
+        "testPassed": true,
+        "changedFiles": [
+          "B.js"
+        ],
+        "createdAt": "2026-11-23T15:25:35.992Z"
+      },
+      {
+        "id": "rv_868239746f6e433f",
+        "taskId": "task_62d1658bde53434d",
+        "reviewerAgentId": "ag_666fd3766b634cee",
+        "developerAgentId": "ag_3ce5332b073a4f3f",
+        "approved": true,
+        "issues": [],
+        "findings": [],
+        "systemFindings": [],
+        "testPassed": true,
+        "changedFiles": [
+          "C.js"
+        ],
+        "createdAt": "2026-11-23T15:25:36.080Z"
+      },
+      {
+        "id": "rv_ae1de490725f47ab",
+        "taskId": "task_1975f5783928403b",
+        "reviewerAgentId": "ag_8bed12c6f06d4515",
+        "developerAgentId": "ag_057cc775911d4f14",
+        "approved": true,
+        "issues": [],
+        "findings": [],
+        "systemFindings": [],
+        "testPassed": true,
+        "changedFiles": [
+          "D.js"
+        ],
+        "createdAt": "2026-11-23T15:25:36.166Z"
+      },
+      {
+        "id": "rv_0306145cc71641ca",
+        "taskId": "task_e7b0ade964e740b6",
+        "reviewerAgentId": "ag_b0dc2387e0a24891",
+        "developerAgentId": "ag_7860f25cbe1d4b46",
+        "approved": true,
+        "issues": [],
+        "findings": [],
+        "systemFindings": [],
+        "testPassed": true,
+        "changedFiles": [
+          "E.js"
+        ],
+        "createdAt": "2026-11-23T15:25:36.254Z"
+      }
+    ],
+    "agents": [
+      {
+        "id": "ag_5951a1f704894481",
+        "name": "Planner-0",
+        "role": "planner",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:17.981Z",
+        "updatedAt": "2026-11-23T15:25:17.989Z"
+      },
+      {
+        "id": "ag_628638d5609f4441",
+        "name": "Frontend",
+        "role": "worker",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:18.086Z",
+        "updatedAt": "2026-11-23T15:25:23.461Z"
+      },
+      {
+        "id": "ag_0742d05e93ed4a59",
+        "name": "Backend",
+        "role": "worker",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:18.104Z",
+        "updatedAt": "2026-11-23T15:25:23.554Z"
+      },
+      {
+        "id": "ag_3ce5332b073a4f3f",
+        "name": "Reviewer",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:18.123Z",
+        "updatedAt": "2026-11-23T15:25:27.677Z"
+      },
+      {
+        "id": "ag_057cc775911d4f14",
+        "name": "Tester",
+        "role": "tester",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:18.146Z",
+        "updatedAt": "2026-11-23T15:25:31.796Z"
+      },
+      {
+        "id": "ag_7860f25cbe1d4b46",
+        "name": "Frontend",
+        "role": "worker",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:18.169Z",
+        "updatedAt": "2026-11-23T15:25:35.779Z"
+      },
+      {
+        "id": "ag_5a0ba5713a2f483d",
+        "name": "Reviewer-6",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:35.812Z",
+        "updatedAt": "2026-11-23T15:25:35.898Z"
+      },
+      {
+        "id": "ag_93b8427440a84b53",
+        "name": "Reviewer-6",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:35.899Z",
+        "updatedAt": "2026-11-23T15:25:35.998Z"
+      },
+      {
+        "id": "ag_666fd3766b634cee",
+        "name": "Reviewer-6",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:36.000Z",
+        "updatedAt": "2026-11-23T15:25:36.085Z"
+      },
+      {
+        "id": "ag_8bed12c6f06d4515",
+        "name": "Reviewer-6",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:36.087Z",
+        "updatedAt": "2026-11-23T15:25:36.173Z"
+      },
+      {
+        "id": "ag_b0dc2387e0a24891",
+        "name": "Reviewer-6",
+        "role": "reviewer",
+        "provider": "scripted",
+        "status": "idle",
+        "createdAt": "2026-11-23T15:25:36.174Z",
+        "updatedAt": "2026-11-23T15:25:36.260Z"
+      },
+      {
+        "id": "ag_514be2bfbd244875",
+        "name": "Integrator-1",
+        "role": "integrator",
+        "provider": "scripted",
+        "status": "running",
+        "currentTaskId": "task_9642b72094b745eb",
+        "createdAt": "2026-11-23T15:25:37.115Z",
+        "updatedAt": "2026-11-23T15:25:37.115Z"
+      }
+    ],
+    "workers": [
+      {
+        "workerId": "worker-run_5e82e5852c4b4498",
+        "runId": "run_5e82e5852c4b4498",
+        "taskId": "task_e7b0ade964e740b6",
+        "orchestrationId": "orun_6283708f46554e40",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "provider": "scripted",
+        "model": "scripted",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e82e5852c4b4498",
+        "usage": {
+          "requestId": "run_5e82e5852c4b4498:task_e7b0ade964e740b6",
+          "attemptId": "run_5e82e5852c4b4498:1"
+        },
+        "agentId": "ag_7860f25cbe1d4b46",
+        "agentProfileId": "agent_alrurn2smwtf3ezq",
+        "agentName": "Frontend",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "createdAt": "2026-11-23T15:25:32.117Z",
+        "status": "success",
+        "pid": 40540,
+        "hostPid": 36856,
+        "startedAt": "2026-11-23T15:25:32.203Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 E.js; tests exit 0"
+        },
+        "endedAt": "2026-11-23T15:25:35.673Z"
+      },
+      {
+        "workerId": "worker-run_41615d5b392843d4",
+        "runId": "run_41615d5b392843d4",
+        "taskId": "task_1975f5783928403b",
+        "orchestrationId": "orun_6283708f46554e40",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "provider": "scripted",
+        "model": "scripted",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_41615d5b392843d4",
+        "usage": {
+          "requestId": "run_41615d5b392843d4:task_1975f5783928403b",
+          "attemptId": "run_41615d5b392843d4:1"
+        },
+        "agentId": "ag_057cc775911d4f14",
+        "agentProfileId": "agent_z8e2z7q1mwtf3f0a",
+        "agentName": "Tester",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "createdAt": "2026-11-23T15:25:27.974Z",
+        "status": "success",
+        "pid": 8556,
+        "hostPid": 23380,
+        "startedAt": "2026-11-23T15:25:28.057Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 D.js; tests exit 0"
+        },
+        "endedAt": "2026-11-23T15:25:31.632Z"
+      },
+      {
+        "workerId": "worker-run_3788501351724c91",
+        "runId": "run_3788501351724c91",
+        "taskId": "task_62d1658bde53434d",
+        "orchestrationId": "orun_6283708f46554e40",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "provider": "scripted",
+        "model": "scripted",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_3788501351724c91",
+        "usage": {
+          "requestId": "run_3788501351724c91:task_62d1658bde53434d",
+          "attemptId": "run_3788501351724c91:1"
+        },
+        "agentId": "ag_3ce5332b073a4f3f",
+        "agentProfileId": "agent_j3v6p2tumwtf3f03",
+        "agentName": "Reviewer",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "createdAt": "2026-11-23T15:25:23.951Z",
+        "status": "success",
+        "pid": 11096,
+        "hostPid": 38076,
+        "startedAt": "2026-11-23T15:25:24.061Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 C.js; tests exit 0"
+        },
+        "endedAt": "2026-11-23T15:25:27.579Z"
+      },
+      {
+        "workerId": "worker-run_9b67e7362c25464d",
+        "runId": "run_9b67e7362c25464d",
+        "taskId": "task_cd2699ad53284eaf",
+        "orchestrationId": "orun_6283708f46554e40",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "provider": "scripted",
+        "model": "scripted",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_9b67e7362c25464d",
+        "usage": {
+          "requestId": "run_9b67e7362c25464d:task_cd2699ad53284eaf",
+          "attemptId": "run_9b67e7362c25464d:1"
+        },
+        "agentId": "ag_0742d05e93ed4a59",
+        "agentProfileId": "agent_ti9k4n0amwtf3ezy",
+        "agentName": "Backend",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "createdAt": "2026-11-23T15:25:19.150Z",
+        "status": "success",
+        "pid": 23912,
+        "hostPid": 38536,
+        "startedAt": "2026-11-23T15:25:19.265Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 B.js; tests exit 0"
+        },
+        "endedAt": "2026-11-23T15:25:23.351Z"
+      },
+      {
+        "workerId": "worker-run_5e5b3fb3fd5b40df",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "taskId": "task_c6cbff7297a44fcd",
+        "orchestrationId": "orun_6283708f46554e40",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "provider": "scripted",
+        "model": "scripted",
+        "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd",
+        "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e5b3fb3fd5b40df",
+        "usage": {
+          "requestId": "run_5e5b3fb3fd5b40df:task_c6cbff7297a44fcd",
+          "attemptId": "run_5e5b3fb3fd5b40df:1"
+        },
+        "agentId": "ag_628638d5609f4441",
+        "agentProfileId": "agent_alrurn2smwtf3ezq",
+        "agentName": "Frontend",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "createdAt": "2026-11-23T15:25:18.668Z",
+        "status": "success",
+        "pid": 39632,
+        "hostPid": 6632,
+        "startedAt": "2026-11-23T15:25:19.157Z",
+        "exitCode": 0,
+        "result": {
+          "ok": true,
+          "summary": "scripted 已写入 A.js; tests exit 0"
+        },
+        "endedAt": "2026-11-23T15:25:23.244Z"
+      }
+    ],
+    "tests": [
+      {
+        "id": "tr_659ca9edc8734c48",
+        "taskId": "task_c6cbff7297a44fcd",
+        "command": "node --test smoke.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd",
+        "durationMs": 453,
+        "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e5b3fb3fd5b40df\\test.stdout.log",
+        "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e5b3fb3fd5b40df\\test.stderr.log",
+        "startedAt": "2026-11-23T15:25:22.335Z",
+        "endedAt": "2026-11-23T15:25:22.788Z",
+        "createdAt": "2026-11-23T15:25:22.788Z",
+        "runId": "run_5e5b3fb3fd5b40df"
+      },
+      {
+        "id": "tr_5963f68d3c8d4301",
+        "taskId": "task_cd2699ad53284eaf",
+        "command": "node --test smoke.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf",
+        "durationMs": 500,
+        "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_9b67e7362c25464d\\test.stdout.log",
+        "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_9b67e7362c25464d\\test.stderr.log",
+        "startedAt": "2026-11-23T15:25:22.456Z",
+        "endedAt": "2026-11-23T15:25:22.955Z",
+        "createdAt": "2026-11-23T15:25:22.955Z",
+        "runId": "run_9b67e7362c25464d"
+      },
+      {
+        "id": "tr_928f6321e0ea4477",
+        "taskId": "task_62d1658bde53434d",
+        "command": "node --test smoke.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d",
+        "durationMs": 207,
+        "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_3788501351724c91\\test.stdout.log",
+        "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_3788501351724c91\\test.stderr.log",
+        "startedAt": "2026-11-23T15:25:27.138Z",
+        "endedAt": "2026-11-23T15:25:27.344Z",
+        "createdAt": "2026-11-23T15:25:27.344Z",
+        "runId": "run_3788501351724c91"
+      },
+      {
+        "id": "tr_f7dc4ea4871b4c4d",
+        "taskId": "task_1975f5783928403b",
+        "command": "node --test smoke.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b",
+        "durationMs": 212,
+        "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_41615d5b392843d4\\test.stdout.log",
+        "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_41615d5b392843d4\\test.stderr.log",
+        "startedAt": "2026-11-23T15:25:31.121Z",
+        "endedAt": "2026-11-23T15:25:31.333Z",
+        "createdAt": "2026-11-23T15:25:31.333Z",
+        "runId": "run_41615d5b392843d4"
+      },
+      {
+        "id": "tr_15dee12373084e8c",
+        "taskId": "task_e7b0ade964e740b6",
+        "command": "node --test smoke.test.js",
+        "passed": true,
+        "exitCode": 0,
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6",
+        "durationMs": 185,
+        "stdoutPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e82e5852c4b4498\\test.stdout.log",
+        "stderrPath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\runs\\run_5e82e5852c4b4498\\test.stderr.log",
+        "startedAt": "2026-11-23T15:25:35.261Z",
+        "endedAt": "2026-11-23T15:25:35.445Z",
+        "createdAt": "2026-11-23T15:25:35.445Z",
+        "runId": "run_5e82e5852c4b4498"
+      },
+      {
+        "id": "tr_dc5c8f3b4f614ad7",
+        "taskId": "task_9642b72094b745eb",
+        "command": "node --test smoke.test.js",
+        "cwd": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\integration",
+        "exitCode": 0,
+        "passed": true,
+        "durationMs": 145,
+        "createdAt": "2026-11-23T15:25:38.459Z"
+      }
+    ],
+    "approvals": [],
+    "checkpoints": [
+      {
+        "id": "cp_d607a08102174019",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "phase": "handoff",
+        "gitHead": "18fcd035a9caa10337c67ef4a04d984ab62a8cc3",
+        "summary": "Handoff: A",
+        "data": {
+          "id": "ho_8cf9c8c1e5e84c03",
+          "taskId": "task_c6cbff7297a44fcd",
+          "projectId": "prj_75df9c35f5da4ae3",
+          "goal": "A",
+          "completed": [
+            "测试通过: node --test smoke.test.js"
+          ],
+          "filesChanged": [],
+          "tests": [
+            {
+              "command": "node --test smoke.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          ],
+          "unresolved": [],
+          "nextSteps": [
+            "无；任务已完成"
+          ],
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          },
+          "createdAt": "2026-11-23T15:25:36.302Z",
+          "originalGoal": "A",
+          "currentStep": "Completed",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "ag_628638d5609f4441",
+          "gitHead": "18fcd035a9caa10337c67ef4a04d984ab62a8cc3",
+          "diff": "",
+          "nextInstruction": [
+            "无；任务已完成"
+          ]
+        },
+        "version": 1,
+        "createdAt": "2026-11-23T15:25:36.365Z"
+      },
+      {
+        "id": "cp_9673d4c644994ea8",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "phase": "handoff",
+        "gitHead": "de04393d094670b7b433fbb0f0d06ca89b2a6b03",
+        "summary": "Handoff: B",
+        "data": {
+          "id": "ho_19691d7fb8574f27",
+          "taskId": "task_cd2699ad53284eaf",
+          "projectId": "prj_75df9c35f5da4ae3",
+          "goal": "B",
+          "completed": [
+            "测试通过: node --test smoke.test.js"
+          ],
+          "filesChanged": [],
+          "tests": [
+            {
+              "command": "node --test smoke.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          ],
+          "unresolved": [],
+          "nextSteps": [
+            "无；任务已完成"
+          ],
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          },
+          "createdAt": "2026-11-23T15:25:36.414Z",
+          "originalGoal": "B",
+          "currentStep": "Completed",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "ag_0742d05e93ed4a59",
+          "gitHead": "de04393d094670b7b433fbb0f0d06ca89b2a6b03",
+          "diff": "",
+          "nextInstruction": [
+            "无；任务已完成"
+          ]
+        },
+        "version": 1,
+        "createdAt": "2026-11-23T15:25:36.480Z"
+      },
+      {
+        "id": "cp_469a6c6e278d42f4",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "phase": "handoff",
+        "gitHead": "925d66ebb7164a2bbf505944281047c10b14822b",
+        "summary": "Handoff: C",
+        "data": {
+          "id": "ho_6e746739fe1e495b",
+          "taskId": "task_62d1658bde53434d",
+          "projectId": "prj_75df9c35f5da4ae3",
+          "goal": "C",
+          "completed": [
+            "测试通过: node --test smoke.test.js"
+          ],
+          "filesChanged": [],
+          "tests": [
+            {
+              "command": "node --test smoke.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          ],
+          "unresolved": [],
+          "nextSteps": [
+            "无；任务已完成"
+          ],
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          },
+          "createdAt": "2026-11-23T15:25:36.529Z",
+          "originalGoal": "C",
+          "currentStep": "Completed",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "ag_3ce5332b073a4f3f",
+          "gitHead": "925d66ebb7164a2bbf505944281047c10b14822b",
+          "diff": "",
+          "nextInstruction": [
+            "无；任务已完成"
+          ]
+        },
+        "version": 1,
+        "createdAt": "2026-11-23T15:25:36.593Z"
+      },
+      {
+        "id": "cp_bc29b7e673bd4ea4",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "phase": "handoff",
+        "gitHead": "f6fd6f935b6570ab0ec2dfa6169a28a10b1da47d",
+        "summary": "Handoff: D",
+        "data": {
+          "id": "ho_9a003a893cec47f8",
+          "taskId": "task_1975f5783928403b",
+          "projectId": "prj_75df9c35f5da4ae3",
+          "goal": "D",
+          "completed": [
+            "测试通过: node --test smoke.test.js"
+          ],
+          "filesChanged": [],
+          "tests": [
+            {
+              "command": "node --test smoke.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          ],
+          "unresolved": [],
+          "nextSteps": [
+            "无；任务已完成"
+          ],
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          },
+          "createdAt": "2026-11-23T15:25:36.643Z",
+          "originalGoal": "D",
+          "currentStep": "Completed",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "ag_057cc775911d4f14",
+          "gitHead": "f6fd6f935b6570ab0ec2dfa6169a28a10b1da47d",
+          "diff": "",
+          "nextInstruction": [
+            "无；任务已完成"
+          ]
+        },
+        "version": 1,
+        "createdAt": "2026-11-23T15:25:36.713Z"
+      },
+      {
+        "id": "cp_2d393efe3b3240e9",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "phase": "handoff",
+        "gitHead": "ac101f262bff5016d07d43693673527a8450a020",
+        "summary": "Handoff: E",
+        "data": {
+          "id": "ho_3af76bfec0494e8c",
+          "taskId": "task_e7b0ade964e740b6",
+          "projectId": "prj_75df9c35f5da4ae3",
+          "goal": "E",
+          "completed": [
+            "测试通过: node --test smoke.test.js"
+          ],
+          "filesChanged": [],
+          "tests": [
+            {
+              "command": "node --test smoke.test.js",
+              "passed": true,
+              "exitCode": 0
+            }
+          ],
+          "unresolved": [],
+          "nextSteps": [
+            "无；任务已完成"
+          ],
+          "contextUsage": {
+            "usedTokens": 5,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          },
+          "createdAt": "2026-11-23T15:25:36.765Z",
+          "originalGoal": "E",
+          "currentStep": "Completed",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "ag_7860f25cbe1d4b46",
+          "gitHead": "ac101f262bff5016d07d43693673527a8450a020",
+          "diff": "",
+          "nextInstruction": [
+            "无；任务已完成"
+          ]
+        },
+        "version": 1,
+        "createdAt": "2026-11-23T15:25:36.859Z"
+      }
+    ],
+    "usage": [
+      {
+        "id": "use_12efc5c9f19a4061",
+        "provider": "scripted",
+        "model": "scripted",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "orchestrationId": "orun_6283708f46554e40",
+        "agentId": "ag_628638d5609f4441",
+        "workerId": "worker-run_5e5b3fb3fd5b40df",
+        "purpose": "worker",
+        "inputTokens": 17,
+        "outputTokens": 0,
+        "totalTokens": 17,
+        "requestId": "run_5e5b3fb3fd5b40df:task_c6cbff7297a44fcd",
+        "attemptId": "run_5e5b3fb3fd5b40df:1",
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-23T15:25:22.198Z"
+      },
+      {
+        "id": "use_58a169d2c74a4e76",
+        "provider": "scripted",
+        "model": "scripted",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "orchestrationId": "orun_6283708f46554e40",
+        "agentId": "ag_0742d05e93ed4a59",
+        "workerId": "worker-run_9b67e7362c25464d",
+        "purpose": "worker",
+        "inputTokens": 17,
+        "outputTokens": 0,
+        "totalTokens": 17,
+        "requestId": "run_9b67e7362c25464d:task_cd2699ad53284eaf",
+        "attemptId": "run_9b67e7362c25464d:1",
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-23T15:25:22.294Z"
+      },
+      {
+        "id": "use_5d15332964e84219",
+        "provider": "scripted",
+        "model": "scripted",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "orchestrationId": "orun_6283708f46554e40",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "workerId": "worker-run_3788501351724c91",
+        "purpose": "reviewer",
+        "inputTokens": 17,
+        "outputTokens": 0,
+        "totalTokens": 17,
+        "requestId": "run_3788501351724c91:task_62d1658bde53434d",
+        "attemptId": "run_3788501351724c91:1",
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-23T15:25:27.092Z"
+      },
+      {
+        "id": "use_7dc70c7b24554e09",
+        "provider": "scripted",
+        "model": "scripted",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "orchestrationId": "orun_6283708f46554e40",
+        "agentId": "ag_057cc775911d4f14",
+        "workerId": "worker-run_41615d5b392843d4",
+        "purpose": "tester",
+        "inputTokens": 17,
+        "outputTokens": 0,
+        "totalTokens": 17,
+        "requestId": "run_41615d5b392843d4:task_1975f5783928403b",
+        "attemptId": "run_41615d5b392843d4:1",
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-23T15:25:31.069Z"
+      },
+      {
+        "id": "use_9a10a6bd2be44d80",
+        "provider": "scripted",
+        "model": "scripted",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "orchestrationId": "orun_6283708f46554e40",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "workerId": "worker-run_5e82e5852c4b4498",
+        "purpose": "worker",
+        "inputTokens": 17,
+        "outputTokens": 0,
+        "totalTokens": 17,
+        "requestId": "run_5e82e5852c4b4498:task_e7b0ade964e740b6",
+        "attemptId": "run_5e82e5852c4b4498:1",
+        "calls": 1,
+        "usageStatus": "actual",
+        "createdAt": "2026-11-23T15:25:35.220Z"
+      }
+    ],
+    "events": [
+      {
+        "seq": 6,
+        "at": "2026-11-23T15:25:17.993Z",
+        "type": "task_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "title": "A",
+          "status": "Pending",
+          "fileClaims": [
+            "A.js"
+          ]
+        }
+      },
+      {
+        "seq": 7,
+        "at": "2026-11-23T15:25:17.999Z",
+        "type": "task_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "title": "B",
+          "status": "Pending",
+          "fileClaims": [
+            "B.js"
+          ]
+        }
+      },
+      {
+        "seq": 8,
+        "at": "2026-11-23T15:25:18.006Z",
+        "type": "task_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "title": "C",
+          "status": "Pending",
+          "fileClaims": [
+            "C.js"
+          ]
+        }
+      },
+      {
+        "seq": 9,
+        "at": "2026-11-23T15:25:18.014Z",
+        "type": "task_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "title": "D",
+          "status": "Pending",
+          "fileClaims": [
+            "D.js"
+          ]
+        }
+      },
+      {
+        "seq": 10,
+        "at": "2026-11-23T15:25:18.020Z",
+        "type": "task_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "title": "E revised",
+          "status": "Pending",
+          "fileClaims": [
+            "E.js"
+          ]
+        }
+      },
+      {
+        "seq": 11,
+        "at": "2026-11-23T15:25:18.030Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "fields": [
+            "ruleIds",
+            "ruleContext"
+          ]
+        }
+      },
+      {
+        "seq": 12,
+        "at": "2026-11-23T15:25:18.041Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "fields": [
+            "ruleIds",
+            "ruleContext"
+          ]
+        }
+      },
+      {
+        "seq": 13,
+        "at": "2026-11-23T15:25:18.050Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "fields": [
+            "ruleIds",
+            "ruleContext"
+          ]
+        }
+      },
+      {
+        "seq": 14,
+        "at": "2026-11-23T15:25:18.059Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "fields": [
+            "ruleIds",
+            "ruleContext"
+          ]
+        }
+      },
+      {
+        "seq": 15,
+        "at": "2026-11-23T15:25:18.069Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "fields": [
+            "ruleIds",
+            "ruleContext"
+          ]
+        }
+      },
+      {
+        "seq": 16,
+        "at": "2026-11-23T15:25:18.079Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "fields": [
+            "provider",
+            "model",
+            "agentProfileId",
+            "agentPermissions",
+            "agentLifecycle"
+          ]
+        }
+      },
+      {
+        "seq": 18,
+        "at": "2026-11-23T15:25:18.097Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "fields": [
+            "provider",
+            "model",
+            "agentProfileId",
+            "agentPermissions",
+            "agentLifecycle"
+          ]
+        }
+      },
+      {
+        "seq": 20,
+        "at": "2026-11-23T15:25:18.115Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "fields": [
+            "provider",
+            "model",
+            "agentProfileId",
+            "agentPermissions",
+            "agentLifecycle"
+          ]
+        }
+      },
+      {
+        "seq": 22,
+        "at": "2026-11-23T15:25:18.136Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "fields": [
+            "provider",
+            "model",
+            "agentProfileId",
+            "agentPermissions",
+            "agentLifecycle"
+          ]
+        }
+      },
+      {
+        "seq": 24,
+        "at": "2026-11-23T15:25:18.161Z",
+        "type": "task_updated",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "fields": [
+            "provider",
+            "model",
+            "agentProfileId",
+            "agentPermissions",
+            "agentLifecycle"
+          ]
+        }
+      },
+      {
+        "seq": 27,
+        "at": "2026-11-23T15:25:18.191Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "from": "Pending",
+          "to": "Ready",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 28,
+        "at": "2026-11-23T15:25:18.199Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "from": "Pending",
+          "to": "Ready",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 29,
+        "at": "2026-11-23T15:25:18.207Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "from": "Ready",
+          "to": "Running",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 30,
+        "at": "2026-11-23T15:25:18.218Z",
+        "type": "task_launched",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "attempts": 1,
+          "concurrency": 1
+        }
+      },
+      {
+        "seq": 31,
+        "at": "2026-11-23T15:25:18.229Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "from": "Ready",
+          "to": "Running",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 32,
+        "at": "2026-11-23T15:25:18.239Z",
+        "type": "task_launched",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "attempts": 1,
+          "concurrency": 2
+        }
+      },
+      {
+        "seq": 33,
+        "at": "2026-11-23T15:25:18.568Z",
+        "type": "workspace_created",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "path": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd",
+          "branch": "agent/task_c6cbff7297a44fcd"
+        }
+      },
+      {
+        "seq": 34,
+        "at": "2026-11-23T15:25:18.634Z",
+        "type": "run_created",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "agentId": "ag_628638d5609f4441",
+        "data": {
+          "provider": "scripted",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd"
+        }
+      },
+      {
+        "seq": 35,
+        "at": "2026-11-23T15:25:18.649Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "agentId": "ag_628638d5609f4441",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 36,
+        "at": "2026-11-23T15:25:18.659Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "data": {
+          "phase": "started",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_5e5b3fb3fd5b40df",
+          "requestId": "run_5e5b3fb3fd5b40df:task_c6cbff7297a44fcd",
+          "attemptId": "run_5e5b3fb3fd5b40df:1",
+          "startedAt": "2026-11-23T15:25:18.659Z"
+        }
+      },
+      {
+        "seq": 37,
+        "at": "2026-11-23T15:25:18.993Z",
+        "type": "workspace_created",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "path": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf",
+          "branch": "agent/task_cd2699ad53284eaf"
+        }
+      },
+      {
+        "seq": 38,
+        "at": "2026-11-23T15:25:19.111Z",
+        "type": "run_created",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "agentId": "ag_0742d05e93ed4a59",
+        "data": {
+          "provider": "scripted",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf"
+        }
+      },
+      {
+        "seq": 39,
+        "at": "2026-11-23T15:25:19.130Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "agentId": "ag_0742d05e93ed4a59",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 40,
+        "at": "2026-11-23T15:25:19.140Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "data": {
+          "phase": "started",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_9b67e7362c25464d",
+          "requestId": "run_9b67e7362c25464d:task_cd2699ad53284eaf",
+          "attemptId": "run_9b67e7362c25464d:1",
+          "startedAt": "2026-11-23T15:25:19.140Z"
+        }
+      },
+      {
+        "seq": 41,
+        "at": "2026-11-23T15:25:22.198Z",
+        "type": "provider_usage",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "data": {
+          "provider": "scripted",
+          "calls": 1,
+          "inputTokens": 17,
+          "outputTokens": 0
+        }
+      },
+      {
+        "seq": 42,
+        "at": "2026-11-23T15:25:22.208Z",
+        "type": "context_usage_observed",
+        "taskId": "task_c6cbff7297a44fcd",
+        "agentId": "ag_628638d5609f4441",
+        "data": {
+          "inputTokens": 17,
+          "outputTokens": 0,
+          "calls": 1,
+          "contextUsage": {
+            "usedTokens": 17,
+            "limitTokens": null,
+            "percent": null,
+            "status": "not_tracked",
+            "thresholdState": "unknown"
+          }
+        }
+      },
+      {
+        "seq": 43,
+        "at": "2026-11-23T15:25:22.294Z",
+        "type": "provider_usage",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "data": {
+          "provider": "scripted",
+          "calls": 1,
+          "inputTokens": 17,
+          "outputTokens": 0
+        }
+      },
+      {
+        "seq": 44,
+        "at": "2026-11-23T15:25:22.305Z",
+        "type": "context_usage_observed",
+        "taskId": "task_cd2699ad53284eaf",
+        "agentId": "ag_0742d05e93ed4a59",
+        "data": {
+          "inputTokens": 17,
+          "outputTokens": 0,
+          "calls": 1,
+          "contextUsage": {
+            "usedTokens": 17,
+            "limitTokens": null,
+            "percent": null,
+            "status": "not_tracked",
+            "thresholdState": "unknown"
+          }
+        }
+      },
+      {
+        "seq": 45,
+        "at": "2026-11-23T15:25:23.217Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "agentId": "ag_628638d5609f4441",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_c6cbff7297a44fcd",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 46,
+        "at": "2026-11-23T15:25:23.226Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "agentId": "ag_628638d5609f4441",
+        "data": {
+          "operation": "file.write",
+          "target": "A.js",
+          "allowed": true,
+          "rule": "allow-file.write",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 47,
+        "at": "2026-11-23T15:25:23.235Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "agentId": "ag_628638d5609f4441",
+        "data": {
+          "operation": "git",
+          "target": "commit task_c6cbff7297a44fcd",
+          "allowed": true,
+          "rule": "allow-git",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 48,
+        "at": "2026-11-23T15:25:23.246Z",
+        "type": "test_result",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "data": {
+          "command": "node --test smoke.test.js",
+          "exitCode": 0,
+          "passed": true,
+          "durationMs": 453
+        }
+      },
+      {
+        "seq": 49,
+        "at": "2026-11-23T15:25:23.256Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "data": {
+          "phase": "succeeded",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_5e5b3fb3fd5b40df",
+          "requestId": "run_5e5b3fb3fd5b40df:task_c6cbff7297a44fcd",
+          "attemptId": "run_5e5b3fb3fd5b40df:1",
+          "endedAt": "2026-11-23T15:25:23.256Z"
+        }
+      },
+      {
+        "seq": 50,
+        "at": "2026-11-23T15:25:23.322Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "agentId": "ag_0742d05e93ed4a59",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_cd2699ad53284eaf",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 51,
+        "at": "2026-11-23T15:25:23.331Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "agentId": "ag_0742d05e93ed4a59",
+        "data": {
+          "operation": "file.write",
+          "target": "B.js",
+          "allowed": true,
+          "rule": "allow-file.write",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 52,
+        "at": "2026-11-23T15:25:23.341Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "agentId": "ag_0742d05e93ed4a59",
+        "data": {
+          "operation": "git",
+          "target": "commit task_cd2699ad53284eaf",
+          "allowed": true,
+          "rule": "allow-git",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 53,
+        "at": "2026-11-23T15:25:23.352Z",
+        "type": "test_result",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "data": {
+          "command": "node --test smoke.test.js",
+          "exitCode": 0,
+          "passed": true,
+          "durationMs": 500
+        }
+      },
+      {
+        "seq": 54,
+        "at": "2026-11-23T15:25:23.369Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "data": {
+          "phase": "succeeded",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_9b67e7362c25464d",
+          "requestId": "run_9b67e7362c25464d:task_cd2699ad53284eaf",
+          "attemptId": "run_9b67e7362c25464d:1",
+          "endedAt": "2026-11-23T15:25:23.369Z"
+        }
+      },
+      {
+        "seq": 55,
+        "at": "2026-11-23T15:25:23.464Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "from": "Running",
+          "to": "Review",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 56,
+        "at": "2026-11-23T15:25:23.484Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "from": "Review",
+          "to": "Completed",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 57,
+        "at": "2026-11-23T15:25:23.556Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "from": "Running",
+          "to": "Review",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 58,
+        "at": "2026-11-23T15:25:23.576Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "from": "Review",
+          "to": "Completed",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 59,
+        "at": "2026-11-23T15:25:23.585Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "from": "Pending",
+          "to": "Ready",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 60,
+        "at": "2026-11-23T15:25:23.598Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "from": "Ready",
+          "to": "Running",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 61,
+        "at": "2026-11-23T15:25:23.611Z",
+        "type": "task_launched",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "attempts": 1,
+          "concurrency": 1
+        }
+      },
+      {
+        "seq": 62,
+        "at": "2026-11-23T15:25:23.861Z",
+        "type": "workspace_created",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "path": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d",
+          "branch": "agent/task_62d1658bde53434d"
+        }
+      },
+      {
+        "seq": 63,
+        "at": "2026-11-23T15:25:23.912Z",
+        "type": "run_created",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "data": {
+          "provider": "scripted",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d"
+        }
+      },
+      {
+        "seq": 64,
+        "at": "2026-11-23T15:25:23.926Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 65,
+        "at": "2026-11-23T15:25:23.935Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "data": {
+          "phase": "started",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_3788501351724c91",
+          "requestId": "run_3788501351724c91:task_62d1658bde53434d",
+          "attemptId": "run_3788501351724c91:1",
+          "startedAt": "2026-11-23T15:25:23.935Z"
+        }
+      },
+      {
+        "seq": 66,
+        "at": "2026-11-23T15:25:27.092Z",
+        "type": "provider_usage",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "data": {
+          "provider": "scripted",
+          "calls": 1,
+          "inputTokens": 17,
+          "outputTokens": 0
+        }
+      },
+      {
+        "seq": 67,
+        "at": "2026-11-23T15:25:27.101Z",
+        "type": "context_usage_observed",
+        "taskId": "task_62d1658bde53434d",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "data": {
+          "inputTokens": 17,
+          "outputTokens": 0,
+          "calls": 1,
+          "contextUsage": {
+            "usedTokens": 17,
+            "limitTokens": null,
+            "percent": null,
+            "status": "not_tracked",
+            "thresholdState": "unknown"
+          }
+        }
+      },
+      {
+        "seq": 68,
+        "at": "2026-11-23T15:25:27.561Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_62d1658bde53434d",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 69,
+        "at": "2026-11-23T15:25:27.567Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "data": {
+          "operation": "file.write",
+          "target": "C.js",
+          "allowed": true,
+          "rule": "allow-file.write",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 70,
+        "at": "2026-11-23T15:25:27.573Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "agentId": "ag_3ce5332b073a4f3f",
+        "data": {
+          "operation": "git",
+          "target": "commit task_62d1658bde53434d",
+          "allowed": true,
+          "rule": "allow-git",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 71,
+        "at": "2026-11-23T15:25:27.580Z",
+        "type": "test_result",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "data": {
+          "command": "node --test smoke.test.js",
+          "exitCode": 0,
+          "passed": true,
+          "durationMs": 207
+        }
+      },
+      {
+        "seq": 72,
+        "at": "2026-11-23T15:25:27.587Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "data": {
+          "phase": "succeeded",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_3788501351724c91",
+          "requestId": "run_3788501351724c91:task_62d1658bde53434d",
+          "attemptId": "run_3788501351724c91:1",
+          "endedAt": "2026-11-23T15:25:27.587Z"
+        }
+      },
+      {
+        "seq": 73,
+        "at": "2026-11-23T15:25:27.679Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "from": "Running",
+          "to": "Review",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 74,
+        "at": "2026-11-23T15:25:27.693Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "from": "Review",
+          "to": "Completed",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 75,
+        "at": "2026-11-23T15:25:27.700Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "from": "Pending",
+          "to": "Ready",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 76,
+        "at": "2026-11-23T15:25:27.707Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "from": "Ready",
+          "to": "Running",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 77,
+        "at": "2026-11-23T15:25:27.714Z",
+        "type": "task_launched",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "attempts": 1,
+          "concurrency": 1
+        }
+      },
+      {
+        "seq": 78,
+        "at": "2026-11-23T15:25:27.904Z",
+        "type": "workspace_created",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "path": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b",
+          "branch": "agent/task_1975f5783928403b"
+        }
+      },
+      {
+        "seq": 79,
+        "at": "2026-11-23T15:25:27.949Z",
+        "type": "run_created",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "agentId": "ag_057cc775911d4f14",
+        "data": {
+          "provider": "scripted",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b"
+        }
+      },
+      {
+        "seq": 80,
+        "at": "2026-11-23T15:25:27.959Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "agentId": "ag_057cc775911d4f14",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 81,
+        "at": "2026-11-23T15:25:27.967Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "data": {
+          "phase": "started",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_41615d5b392843d4",
+          "requestId": "run_41615d5b392843d4:task_1975f5783928403b",
+          "attemptId": "run_41615d5b392843d4:1",
+          "startedAt": "2026-11-23T15:25:27.967Z"
+        }
+      },
+      {
+        "seq": 82,
+        "at": "2026-11-23T15:25:31.069Z",
+        "type": "provider_usage",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "data": {
+          "provider": "scripted",
+          "calls": 1,
+          "inputTokens": 17,
+          "outputTokens": 0
+        }
+      },
+      {
+        "seq": 83,
+        "at": "2026-11-23T15:25:31.078Z",
+        "type": "context_usage_observed",
+        "taskId": "task_1975f5783928403b",
+        "agentId": "ag_057cc775911d4f14",
+        "data": {
+          "inputTokens": 17,
+          "outputTokens": 0,
+          "calls": 1,
+          "contextUsage": {
+            "usedTokens": 17,
+            "limitTokens": null,
+            "percent": null,
+            "status": "not_tracked",
+            "thresholdState": "unknown"
+          }
+        }
+      },
+      {
+        "seq": 84,
+        "at": "2026-11-23T15:25:31.602Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "agentId": "ag_057cc775911d4f14",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_1975f5783928403b",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 85,
+        "at": "2026-11-23T15:25:31.611Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "agentId": "ag_057cc775911d4f14",
+        "data": {
+          "operation": "file.write",
+          "target": "D.js",
+          "allowed": true,
+          "rule": "allow-file.write",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 86,
+        "at": "2026-11-23T15:25:31.622Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "agentId": "ag_057cc775911d4f14",
+        "data": {
+          "operation": "git",
+          "target": "commit task_1975f5783928403b",
+          "allowed": true,
+          "rule": "allow-git",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 87,
+        "at": "2026-11-23T15:25:31.634Z",
+        "type": "test_result",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "data": {
+          "command": "node --test smoke.test.js",
+          "exitCode": 0,
+          "passed": true,
+          "durationMs": 212
+        }
+      },
+      {
+        "seq": 88,
+        "at": "2026-11-23T15:25:31.645Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "data": {
+          "phase": "succeeded",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_41615d5b392843d4",
+          "requestId": "run_41615d5b392843d4:task_1975f5783928403b",
+          "attemptId": "run_41615d5b392843d4:1",
+          "endedAt": "2026-11-23T15:25:31.645Z"
+        }
+      },
+      {
+        "seq": 89,
+        "at": "2026-11-23T15:25:31.798Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "from": "Running",
+          "to": "Review",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 90,
+        "at": "2026-11-23T15:25:31.813Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "from": "Review",
+          "to": "Completed",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 91,
+        "at": "2026-11-23T15:25:31.822Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "from": "Pending",
+          "to": "Ready",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 92,
+        "at": "2026-11-23T15:25:31.828Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "from": "Ready",
+          "to": "Running",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 93,
+        "at": "2026-11-23T15:25:31.835Z",
+        "type": "task_launched",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "attempts": 1,
+          "concurrency": 1
+        }
+      },
+      {
+        "seq": 94,
+        "at": "2026-11-23T15:25:32.039Z",
+        "type": "workspace_created",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "path": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6",
+          "branch": "agent/task_e7b0ade964e740b6"
+        }
+      },
+      {
+        "seq": 95,
+        "at": "2026-11-23T15:25:32.088Z",
+        "type": "run_created",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "data": {
+          "provider": "scripted",
+          "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6"
+        }
+      },
+      {
+        "seq": 96,
+        "at": "2026-11-23T15:25:32.099Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 97,
+        "at": "2026-11-23T15:25:32.109Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "data": {
+          "phase": "started",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_5e82e5852c4b4498",
+          "requestId": "run_5e82e5852c4b4498:task_e7b0ade964e740b6",
+          "attemptId": "run_5e82e5852c4b4498:1",
+          "startedAt": "2026-11-23T15:25:32.109Z"
+        }
+      },
+      {
+        "seq": 98,
+        "at": "2026-11-23T15:25:35.220Z",
+        "type": "provider_usage",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "data": {
+          "provider": "scripted",
+          "calls": 1,
+          "inputTokens": 17,
+          "outputTokens": 0
+        }
+      },
+      {
+        "seq": 99,
+        "at": "2026-11-23T15:25:35.227Z",
+        "type": "context_usage_observed",
+        "taskId": "task_e7b0ade964e740b6",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "data": {
+          "inputTokens": 17,
+          "outputTokens": 0,
+          "calls": 1,
+          "contextUsage": {
+            "usedTokens": 17,
+            "limitTokens": null,
+            "percent": null,
+            "status": "not_tracked",
+            "thresholdState": "unknown"
+          }
+        }
+      },
+      {
+        "seq": 100,
+        "at": "2026-11-23T15:25:35.655Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "data": {
+          "operation": "project.read",
+          "target": "C:\\Users\\user\\AppData\\Local\\Temp\\ui05-final-MmsNdr\\workspaces\\prj_75df9c35f5da4ae3\\task_e7b0ade964e740b6",
+          "allowed": true,
+          "rule": "allow-project.read",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 101,
+        "at": "2026-11-23T15:25:35.661Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "data": {
+          "operation": "file.write",
+          "target": "E.js",
+          "allowed": true,
+          "rule": "allow-file.write",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 102,
+        "at": "2026-11-23T15:25:35.667Z",
+        "type": "permission_decision",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "agentId": "ag_7860f25cbe1d4b46",
+        "data": {
+          "operation": "git",
+          "target": "commit task_e7b0ade964e740b6",
+          "allowed": true,
+          "rule": "allow-git",
+          "reason": "权限通过"
+        }
+      },
+      {
+        "seq": 103,
+        "at": "2026-11-23T15:25:35.674Z",
+        "type": "test_result",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "data": {
+          "command": "node --test smoke.test.js",
+          "exitCode": 0,
+          "passed": true,
+          "durationMs": 185
+        }
+      },
+      {
+        "seq": 104,
+        "at": "2026-11-23T15:25:35.681Z",
+        "type": "fallback_attempt",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "data": {
+          "phase": "succeeded",
+          "provider": "scripted",
+          "model": "scripted",
+          "workerId": "worker-run_5e82e5852c4b4498",
+          "requestId": "run_5e82e5852c4b4498:task_e7b0ade964e740b6",
+          "attemptId": "run_5e82e5852c4b4498:1",
+          "endedAt": "2026-11-23T15:25:35.681Z"
+        }
+      },
+      {
+        "seq": 105,
+        "at": "2026-11-23T15:25:35.781Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "from": "Running",
+          "to": "Review",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 106,
+        "at": "2026-11-23T15:25:35.795Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "from": "Review",
+          "to": "Completed",
+          "attempts": 1
+        }
+      },
+      {
+        "seq": 109,
+        "at": "2026-11-23T15:25:35.892Z",
+        "type": "review_recorded",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "reviewId": "rv_d79e951cfbbb4830",
+          "approved": true,
+          "reviewer": "ag_5a0ba5713a2f483d",
+          "issues": []
+        }
+      },
+      {
+        "seq": 111,
+        "at": "2026-11-23T15:25:35.992Z",
+        "type": "review_recorded",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "reviewId": "rv_7b974d907ba04b83",
+          "approved": true,
+          "reviewer": "ag_93b8427440a84b53",
+          "issues": []
+        }
+      },
+      {
+        "seq": 113,
+        "at": "2026-11-23T15:25:36.080Z",
+        "type": "review_recorded",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "reviewId": "rv_868239746f6e433f",
+          "approved": true,
+          "reviewer": "ag_666fd3766b634cee",
+          "issues": []
+        }
+      },
+      {
+        "seq": 115,
+        "at": "2026-11-23T15:25:36.166Z",
+        "type": "review_recorded",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "reviewId": "rv_ae1de490725f47ab",
+          "approved": true,
+          "reviewer": "ag_8bed12c6f06d4515",
+          "issues": []
+        }
+      },
+      {
+        "seq": 117,
+        "at": "2026-11-23T15:25:36.254Z",
+        "type": "review_recorded",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "reviewId": "rv_0306145cc71641ca",
+          "approved": true,
+          "reviewer": "ag_b0dc2387e0a24891",
+          "issues": []
+        }
+      },
+      {
+        "seq": 118,
+        "at": "2026-11-23T15:25:36.366Z",
+        "type": "checkpoint_created",
+        "taskId": "task_c6cbff7297a44fcd",
+        "runId": "run_5e5b3fb3fd5b40df",
+        "data": {
+          "phase": "handoff",
+          "summary": "Handoff: A"
+        }
+      },
+      {
+        "seq": 119,
+        "at": "2026-11-23T15:25:36.372Z",
+        "type": "handoff_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_c6cbff7297a44fcd",
+        "data": {
+          "handoffId": "ho_8cf9c8c1e5e84c03",
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          }
+        }
+      },
+      {
+        "seq": 120,
+        "at": "2026-11-23T15:25:36.480Z",
+        "type": "checkpoint_created",
+        "taskId": "task_cd2699ad53284eaf",
+        "runId": "run_9b67e7362c25464d",
+        "data": {
+          "phase": "handoff",
+          "summary": "Handoff: B"
+        }
+      },
+      {
+        "seq": 121,
+        "at": "2026-11-23T15:25:36.486Z",
+        "type": "handoff_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_cd2699ad53284eaf",
+        "data": {
+          "handoffId": "ho_19691d7fb8574f27",
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          }
+        }
+      },
+      {
+        "seq": 122,
+        "at": "2026-11-23T15:25:36.593Z",
+        "type": "checkpoint_created",
+        "taskId": "task_62d1658bde53434d",
+        "runId": "run_3788501351724c91",
+        "data": {
+          "phase": "handoff",
+          "summary": "Handoff: C"
+        }
+      },
+      {
+        "seq": 123,
+        "at": "2026-11-23T15:25:36.599Z",
+        "type": "handoff_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_62d1658bde53434d",
+        "data": {
+          "handoffId": "ho_6e746739fe1e495b",
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          }
+        }
+      },
+      {
+        "seq": 124,
+        "at": "2026-11-23T15:25:36.713Z",
+        "type": "checkpoint_created",
+        "taskId": "task_1975f5783928403b",
+        "runId": "run_41615d5b392843d4",
+        "data": {
+          "phase": "handoff",
+          "summary": "Handoff: D"
+        }
+      },
+      {
+        "seq": 125,
+        "at": "2026-11-23T15:25:36.719Z",
+        "type": "handoff_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_1975f5783928403b",
+        "data": {
+          "handoffId": "ho_9a003a893cec47f8",
+          "contextUsage": {
+            "usedTokens": 3,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          }
+        }
+      },
+      {
+        "seq": 126,
+        "at": "2026-11-23T15:25:36.859Z",
+        "type": "checkpoint_created",
+        "taskId": "task_e7b0ade964e740b6",
+        "runId": "run_5e82e5852c4b4498",
+        "data": {
+          "phase": "handoff",
+          "summary": "Handoff: E"
+        }
+      },
+      {
+        "seq": 127,
+        "at": "2026-11-23T15:25:36.867Z",
+        "type": "handoff_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_e7b0ade964e740b6",
+        "data": {
+          "handoffId": "ho_3af76bfec0494e8c",
+          "contextUsage": {
+            "usedTokens": 5,
+            "limitTokens": null,
+            "percent": null,
+            "status": "estimated"
+          }
+        }
+      },
+      {
+        "seq": 129,
+        "at": "2026-11-23T15:25:37.105Z",
+        "type": "task_created",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_9642b72094b745eb",
+        "data": {
+          "title": "集成与验收",
+          "status": "Pending",
+          "fileClaims": []
+        }
+      },
+      {
+        "seq": 131,
+        "at": "2026-11-23T15:25:38.300Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_9642b72094b745eb",
+        "data": {
+          "from": "Pending",
+          "to": "Ready",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 132,
+        "at": "2026-11-23T15:25:38.306Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_9642b72094b745eb",
+        "data": {
+          "from": "Ready",
+          "to": "Running",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 133,
+        "at": "2026-11-23T15:25:38.459Z",
+        "type": "test_result",
+        "taskId": "task_9642b72094b745eb",
+        "data": {
+          "command": "node --test smoke.test.js",
+          "exitCode": 0,
+          "passed": true,
+          "durationMs": 145
+        }
+      },
+      {
+        "seq": 134,
+        "at": "2026-11-23T15:25:38.655Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_9642b72094b745eb",
+        "data": {
+          "from": "Running",
+          "to": "Review",
+          "attempts": 0
+        }
+      },
+      {
+        "seq": 135,
+        "at": "2026-11-23T15:25:38.670Z",
+        "type": "task_status_changed",
+        "projectId": "prj_75df9c35f5da4ae3",
+        "taskId": "task_9642b72094b745eb",
+        "data": {
+          "from": "Review",
+          "to": "Completed",
+          "attempts": 0
+        }
+      }
+    ]
+  },
+  "plan": {
+    "id": "plan_1795447517782_3823c",
+    "projectId": "prj_75df9c35f5da4ae3",
+    "goal": "Parallel DAG",
+    "summary": "Parallel DAG",
+    "originalTasks": [
+      {
+        "key": "A",
+        "title": "A",
+        "description": "A",
+        "role": "worker",
+        "provider": "scripted",
+        "agentProfileId": "agent_alrurn2smwtf3ezq",
+        "dependsOn": [],
+        "fileClaims": [
+          "A.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "smoke.test.js"
+          ],
+          "display": "node --test smoke.test.js"
+        },
+        "payload": {
+          "files": [
+            {
+              "path": "A.js",
+              "content": "module.exports = 1;\n"
+            }
+          ]
+        },
+        "priority": 0,
+        "approvalStatus": "pending",
+        "model": "scripted",
+        "providerLocked": true,
+        "agentName": "Frontend",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "agentLifecycle": "ENABLED"
+      },
+      {
+        "key": "B",
+        "title": "B",
+        "description": "B",
+        "role": "worker",
+        "provider": "scripted",
+        "agentProfileId": "agent_ti9k4n0amwtf3ezy",
+        "dependsOn": [],
+        "fileClaims": [
+          "B.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "smoke.test.js"
+          ],
+          "display": "node --test smoke.test.js"
+        },
+        "payload": {
+          "files": [
+            {
+              "path": "B.js",
+              "content": "module.exports = 1;\n"
+            }
+          ]
+        },
+        "priority": 0,
+        "approvalStatus": "pending",
+        "model": "scripted",
+        "providerLocked": true,
+        "agentName": "Backend",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "agentLifecycle": "ENABLED"
+      },
+      {
+        "key": "C",
+        "title": "C",
+        "description": "C",
+        "role": "reviewer",
+        "provider": "scripted",
+        "agentProfileId": "agent_j3v6p2tumwtf3f03",
+        "dependsOn": [
+          "A",
+          "B"
+        ],
+        "fileClaims": [
+          "C.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "smoke.test.js"
+          ],
+          "display": "node --test smoke.test.js"
+        },
+        "payload": {
+          "files": [
+            {
+              "path": "C.js",
+              "content": "module.exports = 1;\n"
+            }
+          ]
+        },
+        "priority": 0,
+        "approvalStatus": "pending",
+        "model": "scripted",
+        "providerLocked": true,
+        "agentName": "Reviewer",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "agentLifecycle": "ENABLED"
+      },
+      {
+        "key": "D",
+        "title": "D",
+        "description": "D",
+        "role": "tester",
+        "provider": "scripted",
+        "agentProfileId": "agent_z8e2z7q1mwtf3f0a",
+        "dependsOn": [
+          "C"
+        ],
+        "fileClaims": [
+          "D.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "smoke.test.js"
+          ],
+          "display": "node --test smoke.test.js"
+        },
+        "payload": {
+          "files": [
+            {
+              "path": "D.js",
+              "content": "module.exports = 1;\n"
+            }
+          ]
+        },
+        "priority": 0,
+        "approvalStatus": "pending",
+        "model": "scripted",
+        "providerLocked": true,
+        "agentName": "Tester",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "agentLifecycle": "ENABLED"
+      },
+      {
+        "key": "E",
+        "title": "E",
+        "description": "E",
+        "role": "worker",
+        "provider": "scripted",
+        "agentProfileId": "agent_alrurn2smwtf3ezq",
+        "dependsOn": [
+          "D"
+        ],
+        "fileClaims": [
+          "E.js"
+        ],
+        "acceptance": {
+          "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+          "args": [
+            "--test",
+            "smoke.test.js"
+          ],
+          "display": "node --test smoke.test.js"
+        },
+        "payload": {
+          "files": [
+            {
+              "path": "E.js",
+              "content": "module.exports = 1;\n"
+            }
+          ]
+        },
+        "priority": 0,
+        "approvalStatus": "pending",
+        "model": "scripted",
+        "providerLocked": true,
+        "agentName": "Frontend",
+        "agentPermissions": [
+          "project.read",
+          "file.read",
+          "file.write",
+          "git"
+        ],
+        "agentLifecycle": "ENABLED"
+      }
+    ],
+    "versions": [
+      {
+        "version": 1,
+        "tasks": [
+          {
+            "key": "A",
+            "title": "A",
+            "description": "A",
+            "role": "worker",
+            "provider": "scripted",
+            "agentProfileId": "agent_alrurn2smwtf3ezq",
+            "dependsOn": [],
+            "fileClaims": [
+              "A.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "A.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "approvalStatus": "approved",
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Frontend",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalAt": "2026-11-23T15:25:17.789Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "B",
+            "title": "B",
+            "description": "B",
+            "role": "worker",
+            "provider": "scripted",
+            "agentProfileId": "agent_ti9k4n0amwtf3ezy",
+            "dependsOn": [],
+            "fileClaims": [
+              "B.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "B.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "approvalStatus": "approved",
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Backend",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalAt": "2026-11-23T15:25:17.792Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "C",
+            "title": "C",
+            "description": "C",
+            "role": "reviewer",
+            "provider": "scripted",
+            "agentProfileId": "agent_j3v6p2tumwtf3f03",
+            "dependsOn": [
+              "A",
+              "B"
+            ],
+            "fileClaims": [
+              "C.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "C.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "approvalStatus": "approved",
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Reviewer",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalAt": "2026-11-23T15:25:17.795Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "D",
+            "title": "D",
+            "description": "D",
+            "role": "tester",
+            "provider": "scripted",
+            "agentProfileId": "agent_z8e2z7q1mwtf3f0a",
+            "dependsOn": [
+              "C"
+            ],
+            "fileClaims": [
+              "D.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "D.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "approvalStatus": "approved",
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Tester",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalAt": "2026-11-23T15:25:17.798Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "E",
+            "title": "E",
+            "description": "E",
+            "role": "worker",
+            "provider": "scripted",
+            "agentProfileId": "agent_alrurn2smwtf3ezq",
+            "dependsOn": [
+              "D"
+            ],
+            "fileClaims": [
+              "E.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "E.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "approvalStatus": "approved",
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Frontend",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalAt": "2026-11-23T15:25:17.801Z",
+            "approvalBy": "user"
+          }
+        ],
+        "actor": "user",
+        "reason": "AI 原始计划",
+        "createdAt": "2026-11-23T15:25:17.782Z"
+      },
+      {
+        "version": 2,
+        "tasks": [
+          {
+            "key": "A",
+            "title": "A",
+            "description": "A",
+            "role": "worker",
+            "provider": "scripted",
+            "agentProfileId": "agent_alrurn2smwtf3ezq",
+            "dependsOn": [],
+            "fileClaims": [
+              "A.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "A.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Frontend",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalStatus": "approved",
+            "approvalAt": "2026-11-23T15:25:17.789Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "B",
+            "title": "B",
+            "description": "B",
+            "role": "worker",
+            "provider": "scripted",
+            "agentProfileId": "agent_ti9k4n0amwtf3ezy",
+            "dependsOn": [],
+            "fileClaims": [
+              "B.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "B.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Backend",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalStatus": "approved",
+            "approvalAt": "2026-11-23T15:25:17.792Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "C",
+            "title": "C",
+            "description": "C",
+            "role": "reviewer",
+            "provider": "scripted",
+            "agentProfileId": "agent_j3v6p2tumwtf3f03",
+            "dependsOn": [
+              "A",
+              "B"
+            ],
+            "fileClaims": [
+              "C.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "C.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Reviewer",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalStatus": "approved",
+            "approvalAt": "2026-11-23T15:25:17.795Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "D",
+            "title": "D",
+            "description": "D",
+            "role": "tester",
+            "provider": "scripted",
+            "agentProfileId": "agent_z8e2z7q1mwtf3f0a",
+            "dependsOn": [
+              "C"
+            ],
+            "fileClaims": [
+              "D.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "D.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Tester",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalStatus": "approved",
+            "approvalAt": "2026-11-23T15:25:17.798Z",
+            "approvalBy": "user"
+          },
+          {
+            "key": "E",
+            "title": "E revised",
+            "description": "E",
+            "role": "worker",
+            "provider": "scripted",
+            "agentProfileId": "agent_alrurn2smwtf3ezq",
+            "dependsOn": [
+              "D"
+            ],
+            "fileClaims": [
+              "E.js"
+            ],
+            "acceptance": {
+              "file": "C:\\Users\\user\\AppData\\Local\\manju-tools\\node20\\node.exe",
+              "args": [
+                "--test",
+                "smoke.test.js"
+              ],
+              "display": "node --test smoke.test.js"
+            },
+            "payload": {
+              "files": [
+                {
+                  "path": "E.js",
+                  "content": "module.exports = 1;\n"
+                }
+              ]
+            },
+            "priority": 0,
+            "model": "scripted",
+            "providerLocked": true,
+            "agentName": "Frontend",
+            "agentPermissions": [
+              "project.read",
+              "file.read",
+              "file.write",
+              "git"
+            ],
+            "agentLifecycle": "ENABLED",
+            "approvalStatus": "approved",
+            "approvalAt": "2026-11-23T15:25:17.816Z",
+            "approvalBy": "user"
+          }
+        ],
+        "actor": "user",
+        "reason": "Clarify last task",
+        "createdAt": "2026-11-23T15:25:17.806Z"
+      }
+    ],
+    "currentVersion": 2,
+    "status": "approved",
+    "approvals": [
+      {
+        "version": 1,
+        "actor": "user",
+        "decision": "approved",
+        "reason": "用户批准计划",
+        "at": "2026-11-23T15:25:17.786Z"
+      },
+      {
+        "version": 2,
+        "actor": "user",
+        "decision": "approved",
+        "reason": "用户批准计划",
+        "at": "2026-11-23T15:25:17.810Z"
+      }
+    ],
+    "createdAt": "2026-11-23T15:25:17.782Z",
+    "updatedAt": "2026-11-23T15:25:17.862Z",
+    "execution": {
+      "runId": "orun_6283708f46554e40",
+      "createdAt": "2026-11-23T15:25:17.862Z"
+    }
+  },
+  "requests": [
+    {
+      "status": 202,
+      "runId": "orun_6283708f46554e40"
+    },
+    {
+      "status": 200,
+      "runId": "orun_6283708f46554e40"
+    },
+    {
+      "status": 200,
+      "runId": "orun_6283708f46554e40"
+    },
+    {
+      "status": 200,
+      "runId": "orun_6283708f46554e40"
+    },
+    {
+      "status": 200,
+      "runId": "orun_6283708f46554e40"
+    }
+  ]
+}

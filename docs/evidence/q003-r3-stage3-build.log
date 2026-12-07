@@ -1,0 +1,4 @@
+﻿tsc -p tsconfig.json
+result: PASS
+Q003-R3 stage3
+

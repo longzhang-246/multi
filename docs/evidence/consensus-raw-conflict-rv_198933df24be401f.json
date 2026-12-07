@@ -1,0 +1,16 @@
+{
+  "approved": false,
+  "issues": [
+    "src/greeting.js:10: 发现明文密码"
+  ],
+  "findings": [
+    {
+      "severity": "Critical",
+      "file": "src/greeting.js",
+      "line": 10,
+      "issueType": "security",
+      "explanation": "在代码中发现了明文存储的密码。这违反了安全策略，可能造成严重的安全风险。",
+      "suggestedFix": "移除此硬编码密码，并考虑使用环境变量或其他安全方法来管理敏感信息。"
+    }
+  ]
+}

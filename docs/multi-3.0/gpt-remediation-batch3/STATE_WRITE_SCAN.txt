@@ -1,0 +1,56 @@
+﻿src\core\multi3\agent-profiles.ts:24: this.db.prepare(`INSERT INTO agent_profiles (agent_id,provider,model,model_version,developer_score,tester_score,reviewer_score,documenter_score,role,permissions_json,exam_status,updated_at)
+src\core\multi3\agent-profiles.ts:25: VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,model_version=excluded.model_version,developer_score=excluded.developer_score,tester_score=excluded.tester_score,reviewer_score=excluded.reviewer_score,documenter_score=excluded.documenter_score,role=excluded.role,permissions_json=excluded.permissions_json,exam_status=excluded.exam_status,updated_at=excluded.updated_at`)
+src\core\multi3\agents.ts:34: this.db.prepare(`INSERT INTO agents (id,name,role,exam_status,permissions_json) VALUES (?,?,?,?,?)
+src\core\multi3\agents.ts:35: ON CONFLICT(id) DO UPDATE SET name=excluded.name,role=excluded.role,exam_status=excluded.exam_status,permissions_json=excluded.permissions_json`)
+src\core\multi3\chat.ts:43: this.db.prepare('INSERT INTO chat_dispatches (id,message_id,requested_agent_id,status,created_at) VALUES (?,?,?,?,?)')
+src\core\multi3\chat.ts:62: this.db.prepare("UPDATE chat_dispatches SET actual_agent_id=?,provider=?,model=?,status='COMPLETED' WHERE id=?").run(actualAgentId, provider, model, dispatchId);
+src\core\multi3\chat.ts:71: this.db.prepare("UPDATE chat_dispatches SET status='FAILED',error=? WHERE id=?").run(error, dispatchId);
+src\core\multi3\continuity.ts:31: this.db.prepare('INSERT INTO continuation_records (id,source_task_id,agent_id,used_tokens,limit_tokens,percent,status,snapshot_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+src\core\multi3\delivery.ts:52: this.db.prepare('INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES (?,?,?,?,?)').run(deliveryId, projectId, planVersionId, 'BLOCKED', '[]');
+src\core\multi3\delivery.ts:62: this.db.prepare('INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES (?,?,?,?,?)')
+src\core\multi3\delivery.ts:81: this.db.prepare("UPDATE deliveries SET status='DELIVERED',accepted_by=?,accepted_at=?,accepted_approval_id=? WHERE id=?").run(boss.boss_id, now(), approvalId, deliveryId);
+src\core\multi3\governance.ts:16: this.db.prepare('UPDATE agents SET exam_status=?,permissions_json=? WHERE id=?').run(passed ? 'PASSED' : 'FAILED', JSON.stringify(passed ? (ROLE_PERMISSIONS[role] || []) : []), agentId);
+src\core\multi3\handoff.ts:22: this.db.prepare('INSERT INTO handoff_records (id,task_id,plan_version_id,from_agent_id,to_agent_id,content_hash,approval_id,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+src\core\multi3\migrate.ts:41: this.db.prepare('INSERT INTO migration_batches (id,source_path,source_hash,status,dry_run,counts_json,started_at,finished_at) VALUES (?,?,?,?,?,?,?,?)')
+src\core\multi3\migrate.ts:61: this.db.prepare('INSERT INTO migration_batches (id,source_path,source_hash,status,dry_run,counts_json,started_at,finished_at) VALUES (?,?,?,?,?,?,?,?)')
+src\core\multi3\operations.ts:41: this.db.prepare('INSERT INTO defects (id,project_id,task_id,title,severity,status,found_by,created_at) VALUES (?,?,?,?,?,?,?,?)')
+src\core\multi3\operations.ts:43: this.db.prepare('INSERT INTO defect_events (id,defect_id,from_status,to_status,actor_id,note,created_at) VALUES (?,?,NULL,?,?,?,?)')
+src\core\multi3\operations.ts:56: this.db.prepare('UPDATE defects SET status=?,closed_at=? WHERE id=?').run(to, to === 'CLOSED' ? now() : null, defectId);
+src\core\multi3\operations.ts:57: this.db.prepare('INSERT INTO defect_events (id,defect_id,from_status,to_status,actor_id,note,created_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\outbox-relay.ts:19: this.db.prepare('INSERT INTO outbox_attempts (id,outbox_id,attempt,status,error,created_at) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(), row.id, attempts + 1, 'PUBLISHED', null, now());
+src\core\multi3\outbox-relay.ts:24: this.db.prepare('INSERT INTO outbox_attempts (id,outbox_id,attempt,status,error,created_at) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(), row.id, attempts + 1, 'FAILED', message, now());
+src\core\multi3\plans.ts:47: this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\plans.ts:56: this.db.prepare('INSERT INTO agents (id,name,role,exam_status,permissions_json) VALUES (?,?,?,?,?)')
+src\core\multi3\plans.ts:72: this.db.prepare('INSERT INTO plan_versions (id,plan_id,version,content_hash,snapshot_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\plans.ts:130: this.db.prepare("UPDATE plan_versions SET status='APPROVED' WHERE id=?").run(planVersionId);
+src\core\multi3\plans.ts:143: this.db.prepare("UPDATE plan_versions SET status='ACTIVE' WHERE id=?").run(planVersionId);
+src\core\multi3\plans.ts:174: this.db.prepare('INSERT INTO boss_identities (boss_id,public_key_pem,status,created_at) VALUES (?,?,?,?)').run(bossId, publicKeyPem, 'ACTIVE', now());
+src\core\multi3\projects.ts:18: this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?)').run(id, description, 'ACTIVE', now());
+src\core\multi3\projects.ts:50: this.db.prepare('INSERT INTO project_meta (project_id,description,status,updated_at) VALUES (?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at')
+src\core\multi3\requirements.ts:45: this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\requirements.ts:58: this.db.prepare('INSERT INTO requirement_change_requests (id,requirement_id,requested_by,reason,proposed_json,proposed_hash,status,created_at) VALUES (?,?,?,?,?,?,?,?)')
+src\core\multi3\requirements.ts:74: this.db.prepare("UPDATE requirement_versions SET status='SUPERSEDED' WHERE id=?").run(current.id);
+src\core\multi3\requirements.ts:76: this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\requirements.ts:78: this.db.prepare("UPDATE requirement_change_requests SET status='APPROVED',decided_by=?,decided_at=? WHERE id=?").run(boss.boss_id, now(), changeId);
+src\core\multi3\requirements.ts:89: this.db.prepare("UPDATE requirement_change_requests SET status='REJECTED',decided_by=?,decided_at=? WHERE id=?").run(decidedBy, now(), changeId);
+src\core\multi3\reservations.ts:42: this.db.prepare('INSERT INTO file_reservations (id,project_id,path_norm,owner_task_id,status,lease_expires_at,created_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\reservations.ts:55: this.db.prepare("UPDATE file_reservations SET status='RELEASED' WHERE id=?").run(reservationId);
+src\core\multi3\reservations.ts:64: this.db.prepare("UPDATE file_reservations SET status='RELEASED' WHERE id=?").run(row.id);
+src\core\multi3\runtime.ts:44: this.db.prepare('INSERT INTO runtime_runs (id,task_run_id,runtime_id,provider,model,status,started_at) VALUES (?,?,?,?,?,?,?)')
+src\core\multi3\runtime.ts:54: this.db.prepare("UPDATE runtime_runs SET status='COMPLETED',result_json=?,ended_at=? WHERE id=?").run(JSON.stringify(result), now(), runId);
+src\core\multi3\runtime.ts:59: this.db.prepare("UPDATE runtime_runs SET status='FAILED',error_code=?,ended_at=? WHERE id=?").run((error as Error).message, now(), runId);
+src\core\multi3\schema.ts:208: BEFORE UPDATE OF status ON plan_versions
+src\core\multi3\state-machine.ts:37: this.db.prepare('INSERT INTO state_registry (object_type,object_id,status,version,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(object_type,object_id) DO UPDATE SET status=excluded.status,version=excluded.version,updated_at=excluded.updated_at')
+src\core\multi3\state.ts:30: this.db.prepare('UPDATE plan_tasks SET status=? WHERE id=?').run(to, taskId);
+src\core\multi3\tasks.ts:18: this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=? AND status='PENDING'").run(task.id);
+src\core\multi3\tasks.ts:45: this.db.prepare('INSERT INTO task_runs (id,task_id,attempt,status,developer_agent_id,fencing_token,idempotency_key,started_at) VALUES (?,?,?,?,?,?,?,?)')
+src\core\multi3\tasks.ts:49: this.db.prepare("UPDATE plan_tasks SET status='RUNNING' WHERE id=?").run(taskId);
+src\core\multi3\tasks.ts:66: this.db.prepare("UPDATE task_runs SET status='COMPLETED',ended_at=? WHERE id=?").run(now(), runId);
+src\core\multi3\tasks.ts:67: this.db.prepare("UPDATE plan_tasks SET status='COMPLETED' WHERE id=?").run(taskId);
+src\core\multi3\tasks.ts:80: this.db.prepare("UPDATE task_runs SET status='FAILED',ended_at=? WHERE id=? AND task_id=?").run(now(), runId, taskId);
+src\core\multi3\tasks.ts:81: this.db.prepare("UPDATE plan_tasks SET status='FAILED' WHERE id=?").run(taskId);
+src\core\multi3\tasks.ts:95: this.db.prepare("UPDATE plan_tasks SET status='PAUSED' WHERE id=?").run(taskId);
+src\core\multi3\tasks.ts:104: this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=?").run(taskId);
+src\core\multi3\tasks.ts:114: this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=?").run(taskId);
+src\core\multi3\tasks.ts:123: this.db.prepare("UPDATE plan_tasks SET status='READY' WHERE id=? AND status='RUNNING'").run(lease.task_id);
+src\core\multi3\tasks.ts:146: this.db.prepare('INSERT INTO reviewer_assignments (id,plan_version_id,task_id,reviewer_agent_id,status) VALUES (?,?,?,?,?)')

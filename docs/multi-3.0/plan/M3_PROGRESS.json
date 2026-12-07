@@ -1,0 +1,366 @@
+{
+  "planHash": "ab6a913a4c709b8c3efbbb93e0ffb7a5c71a57ce429f20763312ce3e6b19597b",
+  "updatedAt": "2026-12-02T09:00:00+08:00",
+  "tasks": [
+    {
+      "id": "M3-001",
+      "title": "统一系统架构",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    },
+    {
+      "id": "M3-002",
+      "title": "生产数据库",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    },
+    {
+      "id": "M3-003",
+      "title": "数据完整性",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
+    },
+    {
+      "id": "M3-004",
+      "title": "系统恢复机制",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/recovery.ts,anchor.ts + m3-recovery_anchor-test.log"
+    },
+    {
+      "id": "M3-005",
+      "title": "BOSS 身份管理",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    },
+    {
+      "id": "M3-006",
+      "title": "BOSS 审批中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
+    },
+    {
+      "id": "M3-007",
+      "title": "审批安全",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
+    },
+    {
+      "id": "M3-008",
+      "title": "原始需求管理",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
+    },
+    {
+      "id": "M3-009",
+      "title": "需求变更机制",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
+    },
+    {
+      "id": "M3-010",
+      "title": "AI 大脑升级",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
+    },
+    {
+      "id": "M3-011",
+      "title": "需求理解与确认",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
+    },
+    {
+      "id": "M3-012",
+      "title": "项目计划生成",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/requirements.ts + m3-requirements-test.log"
+    },
+    {
+      "id": "M3-013",
+      "title": "Plan 版本管理",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
+    },
+    {
+      "id": "M3-014",
+      "title": "任务 DAG",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    },
+    {
+      "id": "M3-015",
+      "title": "任务状态机",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
+    },
+    {
+      "id": "M3-016",
+      "title": "任务分配中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
+    },
+    {
+      "id": "M3-017",
+      "title": "AI 成员中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
+    },
+    {
+      "id": "M3-018",
+      "title": "统一岗位体系",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
+    },
+    {
+      "id": "M3-019",
+      "title": "AI 能力考试",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-approval_exam-test.log"
+    },
+    {
+      "id": "M3-020",
+      "title": "成员权限",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/agents.ts,runtime.ts + m3-agents-test.log"
+    },
+    {
+      "id": "M3-021",
+      "title": "群聊重构",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/chat.ts + m3-chat-test.log"
+    },
+    {
+      "id": "M3-022",
+      "title": "消息调度机制",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/chat.ts + m3-chat-test.log"
+    },
+    {
+      "id": "M3-023",
+      "title": "群聊与任务分离",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/chat.ts + m3-chat-test.log"
+    },
+    {
+      "id": "M3-024",
+      "title": "统一 Agent Runtime",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/provider-runtime.ts + m3-provider-runtime-test.log"
+    },
+    {
+      "id": "M3-025",
+      "title": "Codex 集成",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/provider-runtime.ts + m3-provider-runtime-test.log"
+    },
+    {
+      "id": "M3-026",
+      "title": "DeepSeek 集成",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/provider-runtime.ts + m3-provider-runtime-test.log"
+    },
+    {
+      "id": "M3-027",
+      "title": "多 AI 并行开发",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/worker-cli.ts,worker-manager.ts + m3-os-worker-test.log"
+    },
+    {
+      "id": "M3-028",
+      "title": "自动执行调度器",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/worker-cli.ts,worker-manager.ts + m3-os-worker-test.log"
+    },
+    {
+      "id": "M3-029",
+      "title": "文件权限中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/operations.ts + m3-operations-test.log"
+    },
+    {
+      "id": "M3-030",
+      "title": "文件 Reservation",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-lifecycle-test.log/m3-reservations-test.log"
+    },
+    {
+      "id": "M3-031",
+      "title": "Git 工程管理",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/git.ts,delivery.ts + m3-git-test.log"
+    },
+    {
+      "id": "M3-032",
+      "title": "独立审查系统",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    },
+    {
+      "id": "M3-033",
+      "title": "代码质量检查",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/static-quality.ts,summaries.ts + m3-summary-quality-test.log"
+    },
+    {
+      "id": "M3-034",
+      "title": "自动测试系统",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/quality.ts + m3-quality-test.log"
+    },
+    {
+      "id": "M3-035",
+      "title": "缺陷闭环",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/operations.ts + m3-operations-test.log"
+    },
+    {
+      "id": "M3-036",
+      "title": "完整项目路线图",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/api.ts + m3-api-test.log"
+    },
+    {
+      "id": "M3-037",
+      "title": "真实进度中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/api.ts + m3-api-test.log"
+    },
+    {
+      "id": "M3-038",
+      "title": "AI 实时工作面板",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/operations.ts + m3-operations-test.log"
+    },
+    {
+      "id": "M3-039",
+      "title": "BOSS 控制中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/api.ts + m3-api-test.log"
+    },
+    {
+      "id": "M3-040",
+      "title": "成品预览窗口",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/preview.ts,dashboard/multi3.html + tests"
+    },
+    {
+      "id": "M3-041",
+      "title": "交付物管理",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    },
+    {
+      "id": "M3-042",
+      "title": "正式交付门禁",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/git.ts,delivery.ts + m3-git-test.log"
+    },
+    {
+      "id": "M3-043",
+      "title": "审计中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/recovery.ts,anchor.ts + m3-recovery_anchor-test.log"
+    },
+    {
+      "id": "M3-044",
+      "title": "AI 运行监控",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/monitoring.ts + m3-monitoring-test.log"
+    },
+    {
+      "id": "M3-045",
+      "title": "系统健康监控",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/monitoring.ts + m3-monitoring-test.log"
+    },
+    {
+      "id": "M3-046",
+      "title": "故障处理",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/monitoring.ts + m3-monitoring-test.log"
+    },
+    {
+      "id": "M3-047",
+      "title": "统一 UI",
+      "status": "IN_PROGRESS",
+      "evidence": "dashboard/multi3.html + m3-ui-test.log"
+    },
+    {
+      "id": "M3-048",
+      "title": "显示模式",
+      "status": "IN_PROGRESS",
+      "evidence": "dashboard/multi3.html + m3-ui-test.log"
+    },
+    {
+      "id": "M3-049",
+      "title": "操作体验",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/preview.ts,dashboard/multi3.html + tests"
+    },
+    {
+      "id": "M3-050",
+      "title": "旧系统兼容",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/migrate.ts + m3-migrate-test.log"
+    },
+    {
+      "id": "M3-051",
+      "title": "迁移工具",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/migrate.ts + m3-migrate-test.log"
+    },
+    {
+      "id": "M3-052",
+      "title": "全系统联动测试",
+      "status": "IN_PROGRESS",
+      "evidence": "tests/multi3/e2e.test.ts + m3-e2e-test.log"
+    },
+    {
+      "id": "M3-053",
+      "title": "正式发布",
+      "status": "IN_PROGRESS",
+      "evidence": "docs/multi-3.0/RELEASE_3.0.0.md + evidence logs"
+    },
+    {
+      "id": "M3-054",
+      "title": "总指挥与 BOSS 确认桥梁",
+      "status": "IN_PROGRESS",
+      "evidence": "tests/multi3/e2e.test.ts + m3-e2e-test.log"
+    },
+    {
+      "id": "M3-055",
+      "title": "AI 成员能力档案",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/continuity.ts + m3-continuity-test.log"
+    },
+    {
+      "id": "M3-056",
+      "title": "上下文续接",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/continuity.ts + m3-continuity-test.log"
+    },
+    {
+      "id": "M3-057",
+      "title": "任务质量门禁",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/quality.ts + m3-quality-test.log"
+    },
+    {
+      "id": "M3-058",
+      "title": "多 AI 协作经验中心",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/continuity.ts + m3-continuity-test.log"
+    },
+    {
+      "id": "M3-059",
+      "title": "自动项目总结",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/static-quality.ts,summaries.ts + m3-summary-quality-test.log"
+    },
+    {
+      "id": "M3-060",
+      "title": "系统自检与自恢复",
+      "status": "IN_PROGRESS",
+      "evidence": "src/core/multi3/ + m3-*.log"
+    }
+  ]
+}

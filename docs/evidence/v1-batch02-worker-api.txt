@@ -1,0 +1,61 @@
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+{
+  "baseUrl": "http://127.0.0.1:54116",
+  "worker": {
+    "workerId": "worker-run_8b899c461ef34d00",
+    "runId": "run_8b899c461ef34d00",
+    "taskId": "task_ef262a66c76640bb",
+    "orchestrationId": "orun_7d4736e2665e49bc",
+    "projectId": "prj_0671eb88aa17494f",
+    "provider": "scripted",
+    "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
+    "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+    "usage": {
+      "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
+      "attemptId": "run_8b899c461ef34d00:1"
+    },
+    "createdAt": "2026-11-22T10:52:11.873Z",
+    "status": "success",
+    "pid": 11224,
+    "hostPid": 4200,
+    "startedAt": "2026-11-22T10:52:11.942Z",
+    "endedAt": "2026-11-22T10:52:11.996Z",
+    "exitCode": 0,
+    "result": {
+      "ok": true,
+      "summary": "scripted 已写入 src/planned-1.js; tests exit 0"
+    }
+  },
+  "restart": {
+    "workerId": "worker-run_8b899c461ef34d00",
+    "runId": "run_8b899c461ef34d00",
+    "taskId": "task_ef262a66c76640bb",
+    "orchestrationId": "orun_7d4736e2665e49bc",
+    "projectId": "prj_0671eb88aa17494f",
+    "provider": "scripted",
+    "workspacePath": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\workspaces\\prj_0671eb88aa17494f\\task_ef262a66c76640bb",
+    "artifactDir": "C:\\Users\\user\\AppData\\Local\\Temp\\mdc-worker-stage3-wk8gj1\\runs\\run_8b899c461ef34d00",
+    "usage": {
+      "requestId": "run_8b899c461ef34d00:task_ef262a66c76640bb",
+      "attemptId": "run_8b899c461ef34d00:1"
+    },
+    "createdAt": "2026-11-22T10:52:11.873Z",
+    "status": "success",
+    "pid": 11224,
+    "hostPid": 4200,
+    "startedAt": "2026-11-22T10:52:11.942Z",
+    "endedAt": "2026-11-22T10:52:11.996Z",
+    "exitCode": 0,
+    "result": {
+      "ok": true,
+      "summary": "scripted 已写入 src/planned-1.js; tests exit 0"
+    }
+  },
+  "restartControl": {
+    "status": 409,
+    "body": {
+      "error": "invalid worker state",
+      "status": "success"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+TAP version 13
+# Subtest: 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+ok 1 - 真实 Orchestrator：首选模型预算耗尽时选择备用 Provider 并持久化切换记录
+  ---
+  duration_ms: 19.4822
+  ...
+# Subtest: 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+ok 2 - 真实 Orchestrator：所有模型预算耗尽时任务被 Blocked，且不写成功路由
+  ---
+  duration_ms: 15.322
+  ...
+# Subtest: 真实 Orchestrator：providerLocked 任务保持原 Provider
+ok 3 - 真实 Orchestrator：providerLocked 任务保持原 Provider
+  ---
+  duration_ms: 11.2251
+  ...
+# Subtest: Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+ok 4 - Usage 账本：实际模型、token、runId、orchestrationId 与 agentId 一致且只记一次
+  ---
+  duration_ms: 8.03
+  ...
+# Subtest: Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+ok 5 - Usage 幂等：同 requestId+attemptId 只计一次，新 attempt 独立，重启后仍去重
+  ---
+  duration_ms: 13.6552
+  ...
+# Subtest: 生产 Worker：IPC 自动写 JSONL，Worker 崩溃后保留
+ok 6 - 生产 Worker：IPC 自动写 JSONL，Worker 崩溃后保留
+  ---
+  duration_ms: 432.8882
+  ...
+# Subtest: 生产 Worker：三 Worker 共用日志文件，事件不互相覆盖
+ok 7 - 生产 Worker：三 Worker 共用日志文件，事件不互相覆盖
+  ---
+  duration_ms: 179.9976
+  ...
+# Subtest: R17：三个真实 Worker IPC 汇入同一项目统一日志
+ok 8 - R17：三个真实 Worker IPC 汇入同一项目统一日志
+  ---
+  duration_ms: 198.4147
+  ...
+# Subtest: WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+ok 9 - WorkerHost PoC: 真实 PID/Job/心跳/执行/暂停/恢复/终止/重启
+  ---
+  duration_ms: 344.2536
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1405.7956

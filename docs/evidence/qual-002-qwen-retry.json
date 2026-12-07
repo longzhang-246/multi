@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T06:41:05.911Z",
+  "results": [
+    {
+      "taskId": "qual002r1-task-001-qwen-turbo",
+      "previousTaskId": "qual002-task-010-qwen-turbo",
+      "previousStatus": "BLOCKED",
+      "examUnitId": "provider-qwen::model_yw8p1p73mwvy0gcy::api",
+      "providerId": "provider-qwen",
+      "providerKind": "qwen",
+      "modelId": "qwen-turbo",
+      "executionMode": "api",
+      "status": "BLOCKED",
+      "startedAt": "2026-11-29T06:40:57.133Z",
+      "attempts": [],
+      "calls": [],
+      "errors": [
+        "Error: HTTP 429: You have exceeded your current request limit. For details, see: https://help.aliyun.com/zh/model-studio/error-code#rate-limit\n    at callApi (E:\\codex\\Multi-AI-Studio-recovery\\scripts\\qual-002-r1-rerun.js:112:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async E:\\codex\\Multi-AI-Studio-recovery\\scripts\\qual-002-r1-rerun.js:175:18"
+      ],
+      "evidence": null,
+      "scoring": null,
+      "durationMs": 8350
+    }
+  ],
+  "calls": []
+}

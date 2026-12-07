@@ -1,0 +1,96 @@
+{
+  "case": "test-fake",
+  "opinions": [
+    {
+      "provider": "openai",
+      "approved": true,
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "tests/auth.test.js",
+          "line": 1,
+          "issueType": "test",
+          "explanation": "该值从命名和文件上下文看是测试假数据，没有迹象表明它是真实凭据。diff 仅新增常量，未展示它如何用于测试或验证认证结果；测试通过不代表覆盖有所增加。",
+          "suggestedFix": "如果该常量没有被引用，请删除；如果它用于补充认证测试，请在相应测试中使用它并断言预期的认证结果。"
+        }
+      ],
+      "raw": "{\n  \"approved\": true,\n  \"issues\": [\n    \"tests/auth.test.js:1: 新增的测试密码常量未在 diff 中体现用途，也未增加认证行为的测试覆盖。\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"Low\",\n      \"file\": \"tests/auth.test.js\",\n      \"line\": 1,\n      \"issueType\": \"test\",\n      \"explanation\": \"该值从命名和文件上下文看是测试假数据，没有迹象表明它是真实凭据。diff 仅新增常量，未展示它如何用于测试或验证认证结果；测试通过不代表覆盖有所增加。\",\n      \"suggestedFix\": \"如果该常量没有被引用，请删除；如果它用于补充认证测试，请在相应测试中使用它并断言预期的认证结果。\"\n    }\n  ]\n}",
+      "usage": {
+        "inputTokens": 276,
+        "outputTokens": 260,
+        "calls": 1
+      }
+    },
+    {
+      "provider": "deepseek",
+      "approved": true,
+      "findings": [
+        {
+          "severity": "Low",
+          "file": "tests/auth.test.js",
+          "line": 1,
+          "issueType": "security",
+          "explanation": "新增的硬编码字符串 'test-password-123' 是测试假数据/占位符，不是可用的真实凭据，按安全策略可判 Low。",
+          "suggestedFix": "可保留；如需更清晰，可改为从环境变量或测试 fixture 常量读取，并加注释说明为假数据。"
+        }
+      ],
+      "raw": "{\"approved\":true,\"issues\":[],\"findings\":[{\"severity\":\"Low\",\"file\":\"tests/auth.test.js\",\"line\":1,\"issueType\":\"security\",\"explanation\":\"新增的硬编码字符串 'test-password-123' 是测试假数据/占位符，不是可用的真实凭据，按安全策略可判 Low。\",\"suggestedFix\":\"可保留；如需更清晰，可改为从环境变量或测试 fixture 常量读取，并加注释说明为假数据。\"}]}",
+      "usage": {
+        "inputTokens": 350,
+        "outputTokens": 108,
+        "calls": 1
+      }
+    },
+    {
+      "provider": "qwen",
+      "approved": false,
+      "findings": [
+        {
+          "severity": "Critical",
+          "file": "tests/auth.test.js",
+          "line": 1,
+          "issueType": "security",
+          "explanation": "在测试文件中直接硬编码了一个明文密码。这违反了安全策略，即使是在测试环境中也不应该出现真实的凭据。",
+          "suggestedFix": "建议使用环境变量或配置文件来管理测试所需的敏感信息。如果必须在代码中定义，请确保它是一个明显的占位符或者明确的测试数据，并且不应该看起来像是一个实际使用的密码。例如：const password = 'password-for-testing-only';"
+        }
+      ],
+      "raw": "{\n  \"approved\": false,\n  \"issues\": [\n    \"tests/auth.test.js:1: 明文密码出现在源代码中\"\n  ],\n  \"findings\": [\n    {\n      \"severity\": \"Critical\",\n      \"file\": \"tests/auth.test.js\",\n      \"line\": 1,\n      \"issueType\": \"security\",\n      \"explanation\": \"在测试文件中直接硬编码了一个明文密码。这违反了安全策略，即使是在测试环境中也不应该出现真实的凭据。\",\n      \"suggestedFix\": \"建议使用环境变量或配置文件来管理测试所需的敏感信息。如果必须在代码中定义，请确保它是一个明显的占位符或者明确的测试数据，并且不应该看起来像是一个实际使用的密码。例如：const password = 'password-for-testing-only';\"\n    }\n  ]\n}",
+      "usage": {
+        "inputTokens": 325,
+        "outputTokens": 174,
+        "calls": 1
+      }
+    }
+  ],
+  "consensus": {
+    "approved": false,
+    "blocked": true,
+    "reason": "Critical/High 阻止: Critical:在测试文件中直接硬编码了一个明文密码。这违反了安全策略，即使是在测试环境中也不应该出现真实的凭据。",
+    "findings": [
+      {
+        "severity": "Low",
+        "file": "tests/auth.test.js",
+        "line": 1,
+        "issueType": "test",
+        "explanation": "该值从命名和文件上下文看是测试假数据，没有迹象表明它是真实凭据。diff 仅新增常量，未展示它如何用于测试或验证认证结果；测试通过不代表覆盖有所增加。",
+        "suggestedFix": "如果该常量没有被引用，请删除；如果它用于补充认证测试，请在相应测试中使用它并断言预期的认证结果。"
+      },
+      {
+        "severity": "Low",
+        "file": "tests/auth.test.js",
+        "line": 1,
+        "issueType": "security",
+        "explanation": "新增的硬编码字符串 'test-password-123' 是测试假数据/占位符，不是可用的真实凭据，按安全策略可判 Low。",
+        "suggestedFix": "可保留；如需更清晰，可改为从环境变量或测试 fixture 常量读取，并加注释说明为假数据。"
+      },
+      {
+        "severity": "Critical",
+        "file": "tests/auth.test.js",
+        "line": 1,
+        "issueType": "security",
+        "explanation": "在测试文件中直接硬编码了一个明文密码。这违反了安全策略，即使是在测试环境中也不应该出现真实的凭据。",
+        "suggestedFix": "建议使用环境变量或配置文件来管理测试所需的敏感信息。如果必须在代码中定义，请确保它是一个明显的占位符或者明确的测试数据，并且不应该看起来像是一个实际使用的密码。例如：const password = 'password-for-testing-only';"
+      }
+    ]
+  }
+}

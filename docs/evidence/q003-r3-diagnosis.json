@@ -1,0 +1,43 @@
+{
+  "at": "2026-11-28T23:31:41.509Z",
+  "source": "docs/evidence/q003-r2-review-benchmark.json",
+  "head": "19565d7",
+  "metrics": {
+    "cases": 12,
+    "defects": 10,
+    "nominalRejectedDefects": 10,
+    "reviewableDefects": 9,
+    "effectiveReviewedRejections": 9,
+    "timeoutOrFormatErrors": 1,
+    "falseApprovals": 0,
+    "falseRejects": 2,
+    "structuredComplete": 11,
+    "structuredCompleteRate": 0.9166666666666666,
+    "evidenceCompletenessMetric": 0,
+    "formatRepairs": 0,
+    "qwenCalls": 12,
+    "gptCalls": 12,
+    "inputTokens": 215187,
+    "outputTokens": 19419,
+    "estimatedCostUsd": 0.31279826199999994
+  },
+  "checks": {
+    "total": 132,
+    "pass": 55,
+    "fail": 16,
+    "na": 0,
+    "unknown": 61,
+    "passWithCodeEvidence": 0,
+    "passWithDiffEvidence": 0,
+    "passWithTestEvidence": 0,
+    "passWithTestResult": 4,
+    "passWithAllRequiredEvidence": 0,
+    "emptyTopLevelEvidenceCases": 11
+  },
+  "totals": {
+    "qwenOnlyInput": 125537,
+    "qwenOnlyOutput": 12061,
+    "gptOnlyInput": 89650,
+    "gptOnlyOutput": 7358
+  }
+}

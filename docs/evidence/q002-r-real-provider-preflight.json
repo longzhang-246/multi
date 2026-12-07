@@ -1,0 +1,33 @@
+{
+  "at": "2026-11-27T13:04:06.828Z",
+  "realCallsMade": 0,
+  "authorization": "none in this task",
+  "reason": "The task explicitly forbids unauthorized paid model calls; this preflight only checks env key presence and never prints or uses key values.",
+  "providers": {
+    "openai": {
+      "envKeyPresent": false,
+      "authorizedForPaidCall": false,
+      "callsMade": 0,
+      "status": "BLOCKED_NO_EXPLICIT_PAID_CALL_AUTHORIZATION"
+    },
+    "deepseek": {
+      "envKeyPresent": false,
+      "authorizedForPaidCall": false,
+      "callsMade": 0,
+      "status": "BLOCKED_NO_EXPLICIT_PAID_CALL_AUTHORIZATION"
+    },
+    "qwen": {
+      "envKeyPresent": false,
+      "authorizedForPaidCall": false,
+      "callsMade": 0,
+      "status": "BLOCKED_NO_EXPLICIT_PAID_CALL_AUTHORIZATION"
+    },
+    "codex": {
+      "envKeyPresent": false,
+      "authorizedForPaidCall": false,
+      "callsMade": 0,
+      "status": "BLOCKED_NO_EXPLICIT_PAID_CALL_AUTHORIZATION"
+    }
+  },
+  "localProtocolTests": "Existing local/mock provider tests are not counted as real AI collaboration."
+}

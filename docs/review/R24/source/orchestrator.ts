@@ -1,0 +1,1537 @@
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { StateStore, newId, nowIso } from './store';
+import { AgentRuntime } from './agent-runtime';
+import { ContextManager } from './context-manager';
+import { DynamicPlanner, DevelopmentPlan, PlannedTask, RepoScan } from './planner';
+import { ReviewGate } from './review';
+import { toReviewFindings } from './review';
+import { resolveReviewerConsensus, ReviewerOpinion } from './review-consensus';
+import { ProjectSessionLog } from './project-session-log';
+import { ProjectLogStore } from './project-log';
+import { LogConsistencyGuard, hashGitFiles, hashWorkingFiles } from './log-consistency';
+import { approvalFromFindings, ReviewOutputError } from './review-schema';
+import { Scheduler } from './scheduler';
+import { WorkspaceManager } from './workspace';
+import { runProcess } from './exec';
+import { createProvider } from './providers';
+import { Agent, AgentRole, ProviderHealth, ProviderKind, SchedulerSummary, Task } from './types';
+import { loadBudgetConfig, BudgetGuard } from './budget';
+import { BudgetManager } from './budget-manager';
+import { ModelRegistry } from './model-registry';
+import { ExecutionRouter, RoutingStrategy } from './execution-router';
+import { AgentHandoffCoordinator } from './agent-handoff-coordinator';
+
+export interface AiReviewer {
+  provider?: ProviderKind;
+  model?: string;
+  lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+  review(input: { task: Task; diff: string; testPassed: boolean; workspacePath?: string }): Promise<{
+    approved: boolean;
+    issues: string[];
+    findings?: import('./types').ReviewFinding[];
+    rawResponse?: string;
+    parseError?: string;
+    repairAttempts?: number;
+  }>;
+}
+
+export interface OrchestrationControl {
+  signal: AbortSignal;
+  isPaused(): boolean;
+  waitIfPaused(): Promise<void>;
+  onStage?: (stage: string, status: 'started' | 'completed' | 'failed' | 'info', message?: string, data?: unknown) => void;
+  onScheduler?: (scheduler: Scheduler) => void;
+}
+
+export interface OrchestratorOptions {
+  baseDir: string;
+  runsDir?: string;
+  workspacesDir?: string;
+  concurrency?: number;
+  plannerMode?: 'rules' | 'ai';
+  reviewerMode?: 'deterministic' | 'ai';
+  orchestrationId?: string;
+  control?: OrchestrationControl;
+  /** 默认 true：没有真实 Provider 时必须在执行前阻塞，不使用 scripted 冒充 AI。 */
+  requireRealProvider?: boolean;
+  /** 仅测试框架使用；真实运行不要覆盖 Provider。 */
+  providerOverride?: ProviderKind;
+  /** 仅测试框架可显式打开；报告会标记 realAi=false。 */
+  allowScriptedForTests?: boolean;
+  maxRepairCycles?: number;
+  contextLimitTokens?: number;
+  payloads?: Record<string, string>;
+  fixPayloads?: Record<string, string>;
+  providerFactory?: (kind: Task['provider']) => import('./types').Provider;
+  aiPlanner?: {
+    provider?: ProviderKind;
+    model?: string;
+    lastUsage?: { inputTokens?: number; outputTokens?: number; calls?: number };
+    plan(input: { project: { id: string; rootPath: string }; goal: string; scan: RepoScan }): Promise<DevelopmentPlan>;
+  };
+  aiReviewer?: AiReviewer;
+  /** 按 Registry 选择与开发者不同的 Reviewer；不可用则回退 aiReviewer 并标记 single_model。 */
+  aiReviewers?: Partial<Record<ProviderKind, AiReviewer>>;
+  aiReviewerForTask?: (task: Task, developerProvider?: ProviderKind) => AiReviewer | undefined;
+  /** 生产开关：MDC_REVIEW_CONSENSUS=enabled 时启用多 Reviewer Consensus；默认旧路径。 */
+  reviewConsensus?: boolean;
+  consensusReviewers?: ProviderKind[];
+  takeoverPreference?: ProviderKind[];
+  /** 验收/专项测试可显式指定 Fixer Provider；生产默认仍由 Router 选择。 */
+  fixerProvider?: ProviderKind;
+  /** 专项测试可固定/裁剪 Planner 产物；生产不设置，Qwen 规划不变。 */
+  planTransform?: (plan: DevelopmentPlan) => DevelopmentPlan;
+  registry?: ModelRegistry;
+  routingStrategy?: RoutingStrategy;
+  finalReview?: boolean;
+  budget?: BudgetManager;
+}
+
+export interface OrchestrationReport {
+  id: string;
+  projectId: string;
+  goal: string;
+  startedAt: string;
+  finishedAt: string;
+  ok: boolean;
+  blockedReason?: string;
+  realAi: boolean;
+  provider?: ProviderKind;
+  providerHealth: Record<string, ProviderHealth>;
+  plannerMode: string;
+  reviewerMode: string;
+  plan?: DevelopmentPlan;
+  scheduler: SchedulerSummary[];
+  tasks: Array<{
+    id: string;
+    key: string;
+    title: string;
+    role: AgentRole;
+    status: string;
+    provider?: ProviderKind;
+    agentId?: string;
+    reviewApproved?: boolean;
+    reviewIssues?: string[];
+    tests: Array<{ command: string; passed: boolean; exitCode: number }>;
+  }>;
+  agents: Agent[];
+  reviews: Array<Record<string, unknown>>;
+  handoffs: Array<Record<string, unknown>>;
+  integration?: {
+    attempted: boolean;
+    passed: boolean;
+    taskId?: string;
+    commit?: string;
+    test?: { command: string; passed: boolean; exitCode: number };
+    reason?: string;
+  };
+  taskIntegrations?: Array<{
+    taskId: string;
+    title: string;
+    finalReview: { attempted: boolean; passed: boolean; reason: string };
+    integration?: {
+      attempted: boolean;
+      passed: boolean;
+      taskId?: string;
+      commit?: string;
+      test?: { command: string; passed: boolean; exitCode: number };
+      reason?: string;
+    };
+  }>;
+  finalReview?: {
+    attempted: boolean;
+    passed: boolean;
+    reviewerProvider?: ProviderKind;
+    reviewerModel?: string;
+    reason?: string;
+    findings?: number;
+  };
+  parallel?: {
+    workerRuns: number;
+    startDeltaMs: number | null;
+    overlapping: boolean;
+  };
+  logPath: string;
+  reportPath?: string;
+  modelRoutes?: Array<Record<string, unknown>>;
+  takeovers?: Array<Record<string, unknown>>;
+}
+
+interface ReviewLoopResult {
+  passed: boolean;
+  exhausted: boolean;
+  reason: string;
+}
+
+interface RunState {
+  agentsByTask: Map<string, Agent>;
+  reviewerByTask: Map<string, Agent>;
+  payloads: Record<string, string>;
+  fixPayloads: Record<string, string>;
+  reviews: Array<Record<string, unknown>>;
+  schedulerSummaries: SchedulerSummary[];
+  modelRoutes: Array<Record<string, unknown>>;
+  takeovers: Array<Record<string, unknown>>;
+}
+
+function agentName(role: AgentRole, index: number): string {
+  const names: Record<AgentRole, string> = {
+    orchestrator: 'Orchestrator',
+    planner: 'Planner',
+    worker: 'Developer',
+    fixer: 'Fixer',
+    tester: 'Tester',
+    reviewer: 'Reviewer',
+    integrator: 'Integrator',
+  };
+  return `${names[role]}-${index}`;
+}
+
+export class AutonomousOrchestrator {
+  private readonly runsDir: string;
+  private readonly workspacesDir: string;
+  private readonly concurrency: number;
+  private sessionLog?: ProjectSessionLog;
+  private projectLog?: ProjectLogStore;
+  private consistency?: LogConsistencyGuard;
+  private sessionListener?: (event: Record<string, unknown>) => void;
+  private auditCloseError?: string;
+  private readonly finishedReportIds = new Set<string>();
+  private readonly maxRepairCycles: number;
+  private readonly reviewConsensus: boolean;
+  private readonly consensusReviewers?: ProviderKind[];
+  private readonly requireRealProvider: boolean;
+  private readonly allowScripted: boolean;
+  private readonly workspaces: WorkspaceManager;
+  private readonly context: ContextManager;
+  private readonly budget: BudgetManager;
+  private readonly registry?: ModelRegistry;
+  private readonly router = new ExecutionRouter();
+
+  constructor(
+    private readonly store: StateStore,
+    private readonly options: OrchestratorOptions,
+  ) {
+    this.runsDir = path.resolve(options.runsDir || path.join(options.baseDir, 'runs'));
+    this.workspacesDir = path.resolve(options.workspacesDir || path.join(options.baseDir, 'workspaces'));
+    this.concurrency = Math.max(1, options.concurrency || 2);
+    this.maxRepairCycles = Math.max(0, options.maxRepairCycles ?? 2);
+    this.reviewConsensus = options.reviewConsensus ?? process.env.MDC_REVIEW_CONSENSUS === 'enabled';
+    this.consensusReviewers = options.consensusReviewers;
+    this.requireRealProvider = options.requireRealProvider !== false;
+    this.allowScripted = options.allowScriptedForTests === true;
+    this.workspaces = new WorkspaceManager(this.workspacesDir);
+    this.context = new ContextManager(store, {
+      workspaces: this.workspaces,
+      contextLimitTokens: options.contextLimitTokens,
+    });
+    this.budget = options.budget || BudgetManager.fromStore(store, options.baseDir);
+    this.registry = options.registry;
+  }
+
+  private createAgent(role: AgentRole, provider: ProviderKind, index: number): Agent {
+    return this.store.upsertAgent({
+      id: newId('ag'),
+      name: agentName(role, index),
+      role,
+      provider,
+      status: 'idle',
+    });
+  }
+
+  private ownTasks(projectId: string): Task[] {
+    const runId = this.options.orchestrationId;
+    return this.store.listTasks(projectId).filter((task) => !runId || task.orchestrationId === runId);
+  }
+
+  private async providerHealth(): Promise<{
+    health: Record<string, ProviderHealth>;
+    real?: ProviderKind;
+  }> {
+    const health: Record<string, ProviderHealth> = {};
+    for (const kind of ['deepseek', 'codex', 'scripted'] as ProviderKind[]) {
+      try {
+        health[kind] = await createProvider(kind).health();
+      } catch (error) {
+        health[kind] = {
+          id: kind,
+          kind,
+          available: false,
+          authenticated: false,
+          reason: (error as Error).message,
+        };
+      }
+    }
+    const preferred = process.env.MDC_PROVIDER as ProviderKind | undefined;
+    const real = [preferred, 'deepseek', 'codex'].find(
+      (kind): kind is ProviderKind =>
+        kind !== undefined &&
+        kind !== 'scripted' &&
+        Boolean(health[kind]?.available && health[kind]?.authenticated),
+    );
+    return { health, real };
+  }
+
+  private applyPayload(task: Task, payloads: Record<string, string>): void {
+    const files: Array<{ path: string; content: string }> = [];
+    for (const claim of task.fileClaims) {
+      const content = payloads[claim];
+      if (typeof content === 'string') files.push({ path: claim, content });
+    }
+    if (files.length) this.store.updateTask(task.id, { payload: { files } });
+  }
+
+  private openProductionAudit(projectId: string): void {
+    this.closeProductionAudit();
+    let session: ProjectSessionLog | undefined;
+    let project: ProjectLogStore | undefined;
+    try {
+      session = ProjectSessionLog.open(this.runsDir, projectId);
+      project = new ProjectLogStore(this.runsDir, projectId);
+      const guard = new LogConsistencyGuard(project, this.runsDir);
+      const listener = (event: Record<string, unknown>) => {
+        session!.append(event);
+        project!.append({
+          eventId: `store_${String(event.seq || Date.now())}_${String(event.type)}`,
+          sessionId: session!.sessionId,
+          runId: event.runId as string,
+          taskId: event.taskId as string,
+          provider: event.data ? String((event.data as Record<string, unknown>).provider || '') : undefined,
+          type: String(event.type),
+          data: (event.data as Record<string, unknown>) || {},
+        });
+      };
+      this.sessionLog = session;
+      this.projectLog = project;
+      this.consistency = guard;
+      this.sessionListener = listener;
+      this.store.on('event', listener);
+      this.store.setStatusGuard((task, to, patch) => {
+        if (to === 'Completed') guard.persistCritical(task.id, { type: 'task.completed', status: 'Completed', taskId: task.id, data: { commit: (patch as Record<string, unknown>).commit } });
+        else if (to === 'Failed') guard.persistCritical(task.id, { type: 'task.failed', status: 'Failed', taskId: task.id, data: { reason: task.lastError || task.blockedReason } });
+        else if (to === 'Blocked') guard.persistCritical(task.id, { type: 'task.blocked', status: 'Blocked', taskId: task.id, data: { reason: task.blockedReason || task.lastError } });
+      });
+    } catch (error) {
+      this.sessionListener = undefined;
+      this.sessionLog = undefined;
+      this.projectLog = undefined;
+      this.consistency = undefined;
+      this.store.setStatusGuard(undefined);
+      try { session?.close(); } catch { /* preserve original init error */ }
+      try { project?.rebuildIndex(); } catch { /* preserve original init error */ }
+      throw new Error(`production audit init failed: ${(error as Error).message}`);
+    }
+  }
+
+  private closeProductionAudit(): void {
+    const errors: string[] = [];
+    this.auditCloseError = undefined;
+    const listener = this.sessionListener;
+    this.sessionListener = undefined;
+    if (listener) {
+      try { this.store.off('event', listener); } catch (error) { errors.push(`listener remove: ${(error as Error).message}`); }
+    }
+    try { this.store.setStatusGuard(undefined); } catch (error) { errors.push(`status guard: ${(error as Error).message}`); }
+    try { this.sessionLog?.close(); } catch (error) { errors.push(`session close: ${(error as Error).message}`); }
+    try { this.projectLog?.rebuildIndex(); } catch (error) { errors.push(`project index: ${(error as Error).message}`); }
+    this.sessionLog = undefined;
+    this.projectLog = undefined;
+    this.consistency = undefined;
+    if (errors.length) {
+      this.auditCloseError = errors.join('; ');
+      throw new Error(`production audit cleanup failed: ${this.auditCloseError}`);
+    }
+  }
+
+  private async runScheduler(projectId: string, state: RunState): Promise<SchedulerSummary> {
+    const control = this.options.control;
+    await control?.waitIfPaused();
+    if (control?.signal.aborted) {
+      return { total: 0, completed: 0, failed: 0, blocked: 0, cancelled: 0 };
+    }
+    const runtime = new AgentRuntime(this.store, this.workspaces, {
+      runsDir: this.runsDir,
+      workspacesDir: this.workspacesDir,
+      budget: this.budget,
+      providerFactory: this.options.providerFactory,
+      contextManager: this.context,
+      ipcEventSink: (event) => {
+        if (!this.projectLog) return;
+        this.projectLog.append({
+          eventId: String(event.eventId || `ipc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
+          sessionId: this.sessionLog?.sessionId,
+          runId: event.runId as string,
+          taskId: event.taskId as string,
+          workerId: event.workerId as string,
+          instanceId: event.instanceId as string,
+          generation: Number(event.generation || 0),
+          provider: event.provider as string,
+          type: 'worker.ipc',
+          data: event,
+        });
+      },
+    });
+    const scheduler = new Scheduler(
+      this.store,
+      async (task, signal) => {
+        const agent = state.agentsByTask.get(task.id);
+        if (!agent) {
+          return {
+            ok: false,
+            summary: `任务没有分配 Agent: ${task.id}`,
+            errorCode: 'internal',
+            retryable: false,
+            blocked: true,
+          };
+        }
+        return runtime.execute(task, agent, signal);
+      },
+      {
+        concurrency: this.concurrency,
+        retryBaseDelayMs: 300,
+        retryMaxDelayMs: 2000,
+        signal: control?.signal,
+        onFailure: this.registry
+          ? (task, outcome) => {
+              const coordinator = new AgentHandoffCoordinator(this.store, {
+                workspaces: this.workspaces,
+                registry: this.registry!,
+                contextLimitTokens: this.options.contextLimitTokens,
+                maxTakeovers: 2,
+                fallbackPreference: this.options.takeoverPreference,
+              });
+              const result = coordinator.handleFailure(task, outcome);
+              if (result.recovered) {
+                state.takeovers.push({
+                  taskId: task.id,
+                  from: result.handoff?.failedProvider || task.provider,
+                  to: result.fallback?.provider,
+                  mode: result.mode,
+                  reason: result.reason,
+                  handoffId: result.handoff?.id,
+                  checkpointId: result.checkpoint?.id,
+                  gitHead: result.handoff?.gitHead,
+                  failureType: result.handoff?.failureType,
+                });
+                this.store.appendEvent('model_takeover_recorded', {
+                  projectId: task.projectId,
+                  taskId: task.id,
+                  data: result,
+                });
+              }
+              return result.recovered;
+            }
+          : undefined,
+      },
+    );
+    control?.onScheduler?.(scheduler);
+    if (control?.isPaused()) scheduler.pause();
+    const summary = await scheduler.run(projectId, this.ownTasks(projectId).map((task) => task.id));
+    state.schedulerSummaries.push(summary);
+    return summary;
+  }
+
+  private aiReviewEnabled(): boolean {
+    return this.options.reviewerMode === 'ai';
+  }
+
+  /** 根据真实 Registry 把任务分配给执行模型；不可用时保留原 Provider，不伪造切换。 */
+  private assignModelProviders(
+    tasks: Task[],
+    state: RunState,
+    role: 'developer' | 'fixer',
+  ): void {
+    if (!this.registry || this.options.providerOverride) return;
+    for (const task of tasks) {
+      if (role === 'fixer' && this.options.fixerProvider) {
+        this.store.updateTask(task.id, { provider: this.options.fixerProvider });
+        state.modelRoutes.push({
+          taskId: task.id,
+          taskKey: task.taskKey,
+          role,
+          executor: this.options.fixerProvider,
+          reason: 'explicit_fixer_provider',
+          alternatives: [],
+          strategy: 'specified',
+        });
+        continue;
+      }
+      if (task.providerLocked) {
+        state.modelRoutes.push({
+          taskId: task.id,
+          taskKey: task.taskKey,
+          role,
+          executor: task.provider,
+          reason: 'commander_assigned_locked',
+          alternatives: [],
+          strategy: 'specified',
+        });
+        continue;
+      }
+      try {
+        const decision = this.router.routeFromRegistry(this.registry, {
+          taskKey: task.taskKey,
+          role,
+          language: task.fileClaims.some((file) => file.endsWith('.py')) ? 'python'
+            : task.fileClaims.some((file) => file.endsWith('.rs')) ? 'rust'
+              : 'typescript',
+          complexity: Math.min(10, Math.max(1, Math.ceil(task.description.length / 200))),
+          strategy: this.options.routingStrategy || 'auto',
+        });
+        this.store.updateTask(task.id, { provider: decision.executor as ProviderKind });
+        const route = {
+          taskId: task.id,
+          taskKey: task.taskKey,
+          role,
+          executor: decision.executor,
+          reason: decision.reason,
+          alternatives: decision.alternatives,
+          strategy: decision.strategy,
+        };
+        state.modelRoutes.push(route);
+        this.store.appendEvent('model_routed', { projectId: task.projectId, taskId: task.id, data: route });
+      } catch (error) {
+        this.store.appendEvent('model_routing_blocked', {
+          projectId: task.projectId,
+          taskId: task.id,
+          data: { message: (error as Error).message, keptProvider: task.provider },
+        });
+      }
+    }
+  }
+
+  private reviewerForTask(task: Task, developerProvider?: ProviderKind): AiReviewer | undefined {
+    if (this.options.aiReviewerForTask) {
+      return this.options.aiReviewerForTask(task, developerProvider);
+    }
+    if (this.registry && this.options.aiReviewers) {
+      const cross = this.registry.candidates('reviewer')
+        .filter((record) => record.provider !== developerProvider)
+        .sort((a, b) => b.metrics.successRate - a.metrics.successRate);
+      for (const record of cross) {
+        const reviewer = this.options.aiReviewers[record.provider];
+        if (reviewer) return reviewer;
+      }
+    }
+    return this.options.aiReviewer;
+  }
+
+  private workspaceForTask(task: Task): import('./types').Workspace | undefined {
+    const direct = this.store.state.workspaces.find(
+      (candidate) => candidate.taskId === task.id && candidate.status === 'active',
+    );
+    if (direct) return direct;
+    if (task.parentTaskId) {
+      return this.store.state.workspaces.find(
+        (candidate) => candidate.taskId === task.parentTaskId && candidate.status === 'active',
+      );
+    }
+    return undefined;
+  }
+
+  private async runReviewLoop(projectId: string, state: RunState, plan: DevelopmentPlan): Promise<ReviewLoopResult> {
+    const gate = new ReviewGate(this.store, this.workspaces);
+    // ContextManager 可能已在 Provider usage 回调中创建续接任务；
+    // 必须先调度这些续接 worker，否则会把 Pending 误判为初始开发失败。
+    const pendingContinuations = this.ownTasks(projectId).filter(
+      (task) => task.role === 'worker' && task.parentTaskId &&
+        ['Pending', 'Ready'].includes(task.status),
+    );
+    if (pendingContinuations.length) {
+      for (const continuation of pendingContinuations) {
+        if (!state.agentsByTask.has(continuation.id)) {
+          state.agentsByTask.set(
+            continuation.id,
+            this.createAgent('worker', continuation.provider, state.agentsByTask.size + 1),
+          );
+        }
+      }
+      await this.runScheduler(projectId, state);
+    }
+    const initialWorkers = this.ownTasks(projectId).filter((task) => task.role === 'worker');
+    if (!initialWorkers.length || initialWorkers.some((task) => task.status !== 'Completed')) {
+      return { passed: false, exhausted: false, reason: '初始开发任务未全部完成' };
+    }
+    let cycles = 0;
+    let consensusBlocked = false;
+    let taskBlocked = false;
+    while (true) {
+      const tasks = this.ownTasks(projectId).filter(
+        (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed',
+      );
+      let createdFix = false;
+      for (const task of tasks) {
+        if (state.reviews.some((review) => review.taskId === task.id)) continue;
+        const developer = state.agentsByTask.get(task.id);
+        const reviewerImpl = this.aiReviewEnabled()
+          ? this.reviewerForTask(task, developer?.provider)
+          : undefined;
+        if (this.aiReviewEnabled() && !reviewerImpl) {
+          throw new Error('AI Reviewer 模式需要可用的 aiReviewer/aiReviewers；不能把确定性 Review 冒充 AI Review');
+        }
+        const reviewerProvider = reviewerImpl?.provider || developer?.provider || 'scripted';
+        const reviewer = this.createAgent('reviewer', reviewerProvider, state.agentsByTask.size + 1);
+        state.reviewerByTask.set(task.id, reviewer);
+        const result = gate.review(task.id, reviewer.id);
+        state.reviews.push({
+          ...result.review,
+          reviewLayer: 'deterministic',
+        });
+
+        let aiReview: {
+          approved: boolean;
+          issues: string[];
+          findings?: import('./types').ReviewFinding[];
+          rawResponse?: string;
+          parseError?: string;
+          repairAttempts?: number;
+        } | null = null;
+        if (this.aiReviewEnabled() && this.reviewConsensus) {
+          const workspace = this.workspaceForTask(task);
+          const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+          const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
+          const candidates: ProviderKind[] = this.consensusReviewers || (Object.keys(this.options.aiReviewers || {}) as ProviderKind[])
+            .filter((provider) => provider !== 'codex' && Boolean(this.options.aiReviewers?.[provider]));
+          const opinions: ReviewerOpinion[] = [];
+          for (const provider of [...new Set(candidates)]) {
+            const impl = this.options.aiReviewers?.[provider]
+              || (this.options.aiReviewer?.provider === provider ? this.options.aiReviewer : undefined);
+            if (!impl) {
+              opinions.push({ provider, approved: false, findings: [], error: 'reviewer unavailable' });
+              consensusBlocked = true;
+              continue;
+            }
+            this.budget.preflightCall({ provider, taskId: task.id });
+            try {
+              const ai = await impl.review({
+                task,
+                diff,
+                testPassed: result.review.testPassed,
+                workspacePath: run?.workspacePath,
+              });
+              opinions.push({ provider, approved: ai.approved, findings: ai.findings || toReviewFindings(ai.issues) });
+              const record = {
+                ...result.review,
+                id: newId('rv'),
+                reviewerAgentId: `ai-reviewer-${provider}`,
+                reviewerProvider: provider,
+                reviewerModel: impl.model,
+                reviewMode: developer?.provider === provider ? 'single_model' as const : 'cross_model' as const,
+                approved: ai.approved,
+                issues: ai.issues,
+                findings: ai.findings || toReviewFindings(ai.issues),
+                rawResponsePath: this.persistReviewRaw(`consensus-${provider}-${newId('rv')}`, ai.rawResponse),
+                parseError: ai.parseError,
+                repairAttempts: ai.repairAttempts,
+                reviewLayer: 'consensus',
+                createdAt: nowIso(),
+              };
+              this.store.addReview(record);
+              state.reviews.push(record);
+              this.budget.record({
+                provider,
+                model: impl.model || (provider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : provider),
+                taskId: task.id,
+                agentId: `ai-reviewer-${provider}`,
+                purpose: 'ai-reviewer',
+                usage: impl.lastUsage,
+              });
+            } catch (error) {
+              consensusBlocked = true;
+              const rawPath = error instanceof ReviewOutputError
+                ? this.persistReviewRaw(`consensus-failed-${provider}-${newId('rv')}`, error.rawResponse)
+                : undefined;
+              const message = error instanceof Error ? error.message : String(error);
+              opinions.push({ provider, approved: false, findings: [], error: message });
+              this.store.appendEvent('consensus_reviewer_failed', {
+                taskId: task.id,
+                data: { provider, error: message, rawResponsePath: rawPath },
+              });
+              const record = {
+                ...result.review,
+                id: newId('rv'),
+                reviewerAgentId: `ai-reviewer-${provider}`,
+                reviewerProvider: provider,
+                reviewerModel: impl.model,
+                reviewMode: 'cross_model' as const,
+                approved: false,
+                issues: [`Reviewer ${provider} 故障: ${message}`],
+                findings: [],
+                rawResponsePath: rawPath,
+                parseError: error instanceof ReviewOutputError ? error.parseError : undefined,
+                repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
+                reviewLayer: 'consensus',
+                createdAt: nowIso(),
+              };
+              this.store.addReview(record);
+              state.reviews.push(record);
+            }
+          }
+          const consensus = resolveReviewerConsensus(opinions);
+          this.store.appendEvent('review_consensus', {
+            taskId: task.id,
+            data: { approved: consensus.approved, blocked: consensus.blocked, reason: consensus.reason, opinions },
+          });
+          const summary = {
+            ...result.review,
+            id: newId('rv'),
+            reviewerAgentId: 'consensus',
+            approved: consensus.approved,
+            issues: consensus.approved ? [] : [consensus.reason],
+            findings: consensus.findings,
+            reviewLayer: 'consensus',
+            createdAt: nowIso(),
+          };
+          this.store.addReview(summary);
+          state.reviews.push(summary);
+          if (!consensus.approved) {
+            result.review.approved = false;
+            result.review.issues.push(consensus.reason);
+            if (!consensus.findings.some((finding) => finding.severity === 'Critical' || finding.severity === 'High')) {
+              consensusBlocked = true;
+            } else if (!result.fixTask) {
+              result.fixTask = gate.createFixTask(task, result.review.issues);
+              if (!result.fixTask) result.maxRepairReached = true;
+            }
+          }
+        } else if (this.aiReviewEnabled()) {
+          if (!reviewerImpl) throw new Error('AI Reviewer 不可用');
+          const workspace = this.workspaceForTask(task);
+          const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+          const diff = workspace && run ? this.workspaces.diffSince(run.workspacePath, workspace.baseCommit) : '';
+          this.budget.preflightCall({ provider: reviewerProvider, taskId: task.id });
+          try {
+            aiReview = await reviewerImpl.review({
+              task,
+              diff,
+              testPassed: result.review.testPassed,
+              workspacePath: run?.workspacePath,
+            });
+          } catch (error) {
+            const rawPath = error instanceof ReviewOutputError
+              ? this.persistReviewRaw(`cross-failed-${newId('rv')}`, error.rawResponse)
+              : undefined;
+            this.store.appendEvent('ai_review_failed', {
+              taskId: task.id,
+              data: {
+                error: (error as Error).message,
+                provider: reviewerProvider,
+                rawResponsePath: rawPath,
+                parseError: error instanceof ReviewOutputError ? error.parseError : undefined,
+                repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
+              },
+            });
+            throw error;
+          }
+          this.budget.record({
+            provider: reviewerProvider,
+            model: reviewerImpl.model || (reviewerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : reviewerProvider),
+            taskId: task.id,
+            agentId: `ai-reviewer-${reviewerProvider}`,
+            purpose: 'ai-reviewer',
+            usage: reviewerImpl.lastUsage,
+          });
+          const aiReviewMode: 'single_model' | 'cross_model' =
+            developer?.provider === reviewerProvider ? 'single_model' : 'cross_model';
+          const aiRecord = {
+            ...result.review,
+            id: newId('rv'),
+            reviewerAgentId: `ai-reviewer-${reviewerProvider}`,
+            reviewerProvider,
+            reviewerModel: reviewerImpl.model,
+            reviewMode: aiReviewMode,
+            approved: aiReview.approved,
+            issues: aiReview.issues,
+            findings: aiReview.findings || toReviewFindings(aiReview.issues),
+            rawResponsePath: this.persistReviewRaw(`cross-${newId('rv')}`, aiReview.rawResponse),
+            parseError: aiReview.parseError,
+            repairAttempts: aiReview.repairAttempts,
+            createdAt: nowIso(),
+          };
+          this.store.addReview(aiRecord);
+          state.reviews.push({ ...aiRecord, reviewLayer: 'ai' });
+          if (!aiReview.approved) {
+            result.review.approved = false;
+            result.review.issues.push(...aiReview.issues);
+            if (!result.fixTask) {
+              result.fixTask = gate.createFixTask(task, aiReview.issues);
+              if (!result.fixTask) result.maxRepairReached = true;
+            }
+          }
+        }
+        if (result.review.approved) {
+          this.store.upsertAgent({ ...reviewer, status: 'idle', currentTaskId: undefined });
+          continue;
+        }
+        if (result.fixTask) {
+          this.applyPayload(result.fixTask, state.fixPayloads);
+          this.assignModelProviders([result.fixTask], state, 'fixer');
+          state.agentsByTask.set(
+            result.fixTask.id,
+            this.createAgent('fixer', result.fixTask.provider, state.agentsByTask.size + 1),
+          );
+          createdFix = true;
+        } else if (result.maxRepairReached) {
+          this.store.appendEvent('orchestrator_repair_limit', {
+            projectId,
+            taskId: task.id,
+            data: { issues: result.review.issues, cycles: task.repairCycles },
+          });
+          this.store.addApproval({
+            id: newId('ap'),
+            taskId: task.id,
+            action: 'review_repair_limit',
+            risk: 'high',
+            status: 'pending',
+            requestedAt: nowIso(),
+            reason: '达到最大修复次数，必须人工审批后继续',
+            payload: { issues: result.review.issues, cycles: task.repairCycles },
+          });
+          this.store.setTaskStatus(task.id, 'Blocked', { blockedReason: 'Consensus 阻止：Reviewer 故障或未达成安全结论' });
+          taskBlocked = true;
+        }
+      }
+      if (taskBlocked) {
+        return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
+      }
+      if (consensusBlocked && !createdFix) {
+        return { passed: false, exhausted: false, reason: 'Consensus 阻止：Reviewer 故障或未达成安全结论' };
+      }
+      if (!createdFix) break;
+      cycles += 1;
+      if (cycles > this.maxRepairCycles) {
+        return { passed: false, exhausted: true, reason: '达到最大修复次数，必须人工审批后继续' };
+      }
+      await this.runScheduler(projectId, state);
+    }
+    return { passed: true, exhausted: false, reason: 'Review + Test 通过' };
+  }
+
+  private async handleContext(projectId: string, state: RunState): Promise<void> {
+    const tasks = this.ownTasks(projectId).filter((task) => task.status === 'Completed');
+    let continuationCreated = false;
+    for (const task of tasks) {
+      const handoff = this.context.build(task.id, { createContinuation: true });
+      if (handoff.continuationTaskId) {
+        const continuation = this.store.getTask(handoff.continuationTaskId);
+        if (continuation) {
+          state.agentsByTask.set(
+            continuation.id,
+            this.createAgent('worker', continuation.provider, state.agentsByTask.size + 1),
+          );
+          continuationCreated = true;
+        }
+      }
+    }
+    if (continuationCreated) await this.runScheduler(projectId, state);
+  }
+
+  private finalReviewerForTask(task: Task): AiReviewer | undefined {
+    const primary = this.reviewerForTask(task, task.provider);
+    if (primary && primary.provider !== task.provider) return primary;
+    const fallback = (Object.entries(this.options.aiReviewers || {}) as Array<[ProviderKind, AiReviewer]>)
+      .find(([provider, reviewer]) => provider !== task.provider && provider !== 'codex' && Boolean(reviewer));
+    return fallback?.[1] || primary;
+  }
+
+  private async integrateSafeTasks(
+    projectId: string,
+    state: RunState,
+    plan: DevelopmentPlan,
+    report: OrchestrationReport,
+  ): Promise<void> {
+    if (!this.reviewConsensus) return;
+    const safe = this.ownTasks(projectId).filter((task) => {
+      if (!['worker', 'fixer'].includes(task.role) || task.status !== 'Completed') return false;
+      const gate = new ReviewGate(this.store, this.workspaces).canMerge(task.id);
+      return gate.allowed && task.dependsOn.every((dependency) => this.store.getTask(dependency)?.status === 'Completed');
+    });
+    report.taskIntegrations = [];
+    for (const task of safe) {
+      const finalPassed = await this.finalReview(projectId, state, plan, new Set([task.id]));
+      const entry: NonNullable<OrchestrationReport['taskIntegrations']>[number] = {
+        taskId: task.id,
+        title: task.title,
+        finalReview: { attempted: true, passed: finalPassed, reason: finalPassed ? 'task final passed' : 'task final failed' },
+      };
+      if (finalPassed) {
+        entry.integration = await this.integrate(projectId, plan, state, new Set([task.id]));
+      }
+      report.taskIntegrations.push(entry);
+    }
+  }
+
+  private async finalReview(projectId: string, state: RunState, plan: DevelopmentPlan, scopeTaskIds?: Set<string>): Promise<boolean> {
+    if (!this.options.finalReview) return true;
+    const tasks = this.ownTasks(projectId).filter(
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed' &&
+        (!scopeTaskIds || scopeTaskIds.has(task.id)),
+    );
+    if (!tasks.length) return false;
+    const lastTask = tasks[tasks.length - 1];
+    const reviewer = this.finalReviewerForTask(lastTask);
+    if (!reviewer || (reviewer.provider && reviewer.provider === lastTask.provider)) {
+      this.store.appendEvent('final_review_blocked', {
+        projectId,
+        taskId: lastTask.id,
+        data: { reason: '没有独立于最后 Developer 的 Final Reviewer' },
+      });
+      return false;
+    }
+    const diffs: string[] = [];
+    const changedFiles = new Set<string>();
+    const seenWorkspacePaths = new Set<string>();
+    for (const task of tasks) {
+      const workspace = this.workspaceForTask(task);
+      const run = [...this.store.state.runs].reverse().find((candidate) => candidate.taskId === task.id);
+      if (!workspace || !run || seenWorkspacePaths.has(workspace.path)) continue;
+      seenWorkspacePaths.add(workspace.path);
+      try {
+        diffs.push(this.workspaces.diffSince(run.workspacePath, workspace.baseCommit));
+        for (const file of this.workspaces.changedFilesSince(run.workspacePath, workspace.baseCommit)) {
+          changedFiles.add(file);
+        }
+      } catch { /* keep other task diffs */ }
+    }
+    const testPassed = tasks.every((task) =>
+      [...this.store.state.testResults].reverse().find((result) => result.taskId === task.id)?.passed === true,
+    );
+    const provider = reviewer.provider || lastTask.provider;
+    this.budget.preflightCall({ provider, taskId: lastTask.id });
+    const finalTask = {
+      ...lastTask,
+      title: 'Final integration review',
+      description: '独立最终审查整个工程的最终 diff；fileClaims 为本次所有已完成任务的修改文件。',
+      fileClaims: [...changedFiles],
+    };
+    let result: {
+      approved: boolean;
+      issues: string[];
+      findings?: import('./types').ReviewFinding[];
+      rawResponse?: string;
+      parseError?: string;
+      repairAttempts?: number;
+    };
+    try {
+      result = await reviewer.review({
+        task: finalTask,
+        diff: diffs.join('\n'),
+        testPassed,
+      });
+    } catch (error) {
+      const rawPath = error instanceof ReviewOutputError
+        ? this.persistReviewRaw(`failed-${newId('rv')}`, error.rawResponse)
+        : undefined;
+      this.store.appendEvent('final_review_failed', {
+        projectId,
+        taskId: lastTask.id,
+        data: {
+          error: (error as Error).message,
+          provider,
+          rawResponsePath: rawPath,
+          parseError: error instanceof ReviewOutputError ? error.parseError : undefined,
+          repairAttempts: error instanceof ReviewOutputError ? error.repairAttempts : undefined,
+        },
+      });
+      return false;
+    }
+    this.budget.record({
+      provider,
+      model: reviewer.model || provider,
+      taskId: lastTask.id,
+      purpose: 'final-reviewer',
+      usage: reviewer.lastUsage,
+    });
+    const findings = result.findings || toReviewFindings(result.issues);
+    const approved = approvalFromFindings(result.approved, findings, result.issues);
+    const finalReviewMode: 'single_model' | 'cross_model' =
+      provider === lastTask.provider ? 'single_model' : 'cross_model';
+    const reviewId = newId('rv');
+    const rawResponsePath = this.persistReviewRaw(reviewId, result.rawResponse);
+    const record = {
+      id: reviewId,
+      taskId: lastTask.id,
+      reviewerAgentId: `final-reviewer-${provider}`,
+      reviewerProvider: provider,
+      reviewerModel: reviewer.model,
+      reviewMode: finalReviewMode,
+      final: true,
+      approved,
+      issues: result.issues,
+      findings,
+      testPassed,
+      changedFiles: [...changedFiles],
+      rawResponsePath,
+      parseError: result.parseError,
+      repairAttempts: result.repairAttempts,
+      createdAt: nowIso(),
+    };
+    this.store.addReview(record);
+    state.reviews.push(record);
+    return approved;
+  }
+
+  private persistReviewRaw(reviewId: string, raw?: string): string | undefined {
+    if (!raw) return undefined;
+    try {
+      const dir = path.join(this.runsDir, 'review-raw');
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `${reviewId.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
+      fs.writeFileSync(file, raw, 'utf8');
+      return file;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async finalAuditAfterReviewFailure(
+    projectId: string,
+    state: RunState,
+    plan: DevelopmentPlan,
+    report: OrchestrationReport,
+    reason: string,
+  ): Promise<void> {
+    const finalPassed = await this.finalReview(projectId, state, plan);
+    const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
+    report.finalReview = {
+      attempted: true,
+      passed: finalPassed,
+      reviewerProvider: finalRecord?.reviewerProvider as ProviderKind | undefined,
+      reviewerModel: finalRecord?.reviewerModel as string | undefined,
+      findings: Array.isArray(finalRecord?.findings) ? finalRecord.findings.length : 0,
+      reason: finalPassed
+        ? '前置 Review 未通过，Final Review 通过仅记录，禁止自动合并'
+        : '前置 Review 未通过，Final Review 也未通过',
+    };
+    report.ok = false;
+    report.blockedReason = finalPassed
+      ? `${reason}；Final Audit 通过但前置 Review 失败，禁止 Integrator`
+      : `${reason}；Final Reviewer 未通过`;
+    this.store.appendEvent('final_audit_after_review_failure', {
+      projectId,
+      data: report.finalReview,
+    });
+  }
+
+  private async integrate(
+    projectId: string,
+    plan: DevelopmentPlan,
+    state: RunState,
+    scopeTaskIds?: Set<string>,
+  ): Promise<OrchestrationReport['integration']> {
+    const project = this.store.getProject(projectId);
+    if (!project) return { attempted: false, passed: false, reason: '项目不存在' };
+    const allTasks = this.ownTasks(projectId);
+    const tasks = allTasks.filter(
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status === 'Completed' &&
+        (!scopeTaskIds || scopeTaskIds.has(task.id)),
+    );
+    const invalid = allTasks.filter(
+      (task) => ['worker', 'fixer'].includes(task.role) && task.status !== 'Completed' &&
+        (!scopeTaskIds || scopeTaskIds.has(task.id)),
+    );
+    if (invalid.length) {
+      return { attempted: false, passed: false, reason: `仍有未完成任务: ${invalid.map((task) => task.title).join('; ')}` };
+    }
+    // 被 Fixer 接管的原始任务不直接合并；只合并最终叶子任务，避免把带 bug 的分支合入。
+    const leafTasks = tasks.filter(
+      (task) => !allTasks.some((other) => other.parentTaskId === task.id),
+    );
+    const review = new ReviewGate(this.store, this.workspaces);
+    for (const task of leafTasks) {
+      const gate = review.canMerge(task.id);
+      if (!gate.allowed) {
+        return { attempted: false, passed: false, reason: `${task.title}: ${gate.reason}` };
+      }
+    }
+    const testCommand = scopeTaskIds ? tasks[0]?.acceptance : plan.scan.testCommand;
+    if (!testCommand) {
+      return { attempted: false, passed: false, reason: '未发现可执行验收命令' };
+    }
+    const integrationKey = `${projectId}:${plan.id}`;
+    const fingerprint = JSON.stringify({ projectId, planId: plan.id, tasks: tasks.map((task) => ({ id: task.id, status: task.status, attempts: task.attempts, payload: task.payload })) });
+    const reservation = this.consistency?.reserveIntegration(integrationKey, fingerprint);
+    if (reservation && !reservation.claimed) {
+      return { attempted: false, passed: false, taskId: "", commit: reservation.commit, reason: `integration not confirmed: ${reservation.conflict ? 'fingerprint conflict' : reservation.state || 'RESERVED'}` };
+    }
+    const integrationWorkspace = this.store.state.workspaces.find(
+      (workspace) => workspace.projectId === projectId && !workspace.taskId && workspace.status === 'active',
+    ) || this.workspaces.createIntegrationWorktree(project);
+    if (!this.store.state.workspaces.some((workspace) => workspace.id === integrationWorkspace.id)) {
+      this.store.addWorkspace(integrationWorkspace);
+    }
+    const now = nowIso();
+    const integrationTask: Task = {
+      id: newId('task'),
+      projectId,
+      taskKey: `${plan.id}:integration`,
+      inputHash: `${plan.id}:integration`,
+      title: '集成与验收',
+      description: '合并所有 Review+Test 通过的任务并运行集成测试',
+      role: 'integrator',
+      status: 'Pending',
+      priority: 1,
+      dependsOn: tasks.map((task) => task.id),
+      fileClaims: [],
+      acceptance: testCommand,
+      provider: tasks[0]?.provider || 'scripted',
+      attempts: 0,
+      maxAttempts: 1,
+      repairCycles: 0,
+      maxRepairCycles: this.maxRepairCycles,
+      timeoutMs: 120000,
+      createdAt: now,
+      updatedAt: now,
+      orchestrationId: this.options.orchestrationId,
+    };
+    this.store.createTask(integrationTask);
+    this.store.upsertAgent({
+      id: newId('ag'),
+      name: 'Integrator-1',
+      role: 'integrator',
+      provider: integrationTask.provider,
+      status: 'running',
+      currentTaskId: integrationTask.id,
+    });
+    try {
+      const branches = leafTasks
+        .map((task) => this.workspaceForTask(task))
+        .filter((workspace): workspace is NonNullable<typeof workspace> => Boolean(workspace))
+        .map((workspace) => workspace.branch);
+      if (branches.length) this.workspaces.merge(integrationWorkspace, branches);
+      this.store.setTaskStatus(integrationTask.id, 'Ready');
+      this.store.setTaskStatus(integrationTask.id, 'Running');
+      const result = await runProcess(testCommand, {
+        cwd: integrationWorkspace.path,
+        timeoutMs: testCommand.timeoutMs || 120000,
+        enforceAllowlist: false,
+      });
+      this.store.addTestResult({
+        id: newId('tr'),
+        taskId: integrationTask.id,
+        command: testCommand.display,
+        cwd: integrationWorkspace.path,
+        exitCode: result.exitCode,
+        passed: result.exitCode === 0,
+        durationMs: result.durationMs,
+        createdAt: nowIso(),
+      });
+      if (result.exitCode !== 0) {
+        this.consistency?.releaseIntegration(integrationKey);
+        this.store.setTaskStatus(integrationTask.id, 'Failed', {
+          lastError: `集成测试失败: exit ${result.exitCode}`,
+        });
+        return {
+          attempted: true,
+          passed: false,
+          taskId: integrationTask.id,
+          test: { command: testCommand.display, passed: false, exitCode: result.exitCode },
+          reason: result.stderr.slice(0, 2000),
+        };
+      }
+      const commit = this.workspaces.commit(integrationWorkspace, `integration: ${plan.summary}`);
+      const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: integrationWorkspace.path, encoding: "utf8" }).trim();
+      if (head !== commit) {
+        this.consistency?.markIntegrationUnknown(integrationKey, `Git HEAD mismatch: ${head} != ${commit}`);
+        return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: "RECONCILIATION_REQUIRED: Git HEAD mismatch" };
+      }
+      const changedFiles = execFileSync('git', ['show', '--name-only', '--pretty=format:', commit], { cwd: integrationWorkspace.path, encoding: 'utf8' }).split('\n').map((file) => file.trim()).filter(Boolean);
+      const gitHashes = hashGitFiles(integrationWorkspace.path, commit, changedFiles);
+      const workHashes = hashWorkingFiles(integrationWorkspace.path, changedFiles);
+      for (const file of changedFiles) {
+        if (gitHashes[file] !== workHashes[file]) {
+          this.consistency?.markIntegrationUnknown(integrationKey, `file hash mismatch: ${file}`);
+          return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'RECONCILIATION_REQUIRED: file hash mismatch' };
+        }
+      }
+      try {
+        this.consistency?.persistCritical(integrationTask.id, { type: "task.completed", status: "Completed", taskId: integrationTask.id, data: { commit, fileHashes: workHashes } });
+      } catch (error) {
+        this.consistency?.markIntegrationUnknown(integrationKey, `audit failed after commit: ${(error as Error).message}`);
+        return { attempted: true, passed: false, taskId: integrationTask.id, commit, reason: 'OUTCOME_UNKNOWN: commit exists but audit failed' };
+      }
+      this.consistency?.completeIntegration(integrationKey, commit, fingerprint);
+      this.store.setTaskStatus(integrationTask.id, 'Review');
+      this.store.setTaskStatus(integrationTask.id, 'Completed');
+      return {
+        attempted: true,
+        passed: true,
+        taskId: integrationTask.id,
+        commit,
+        test: { command: testCommand.display, passed: true, exitCode: 0 },
+      };
+    } catch (error) {
+      return { attempted: true, passed: false, taskId: integrationTask.id, reason: (error as Error).message };
+    }
+  }
+
+  /** 安全恢复：不重新 materialize，只续接当前 orchestrationId 的未完成任务。 */
+  async resume(projectId: string, goal: string): Promise<OrchestrationReport> {
+    const project = this.store.getProject(projectId);
+    if (!project) throw new Error(`项目不存在: ${projectId}`);
+    this.openProductionAudit(projectId);
+    const id = newId('orch');
+    const startedAt = nowIso();
+    const logDir = path.join(this.runsDir, id);
+    fs.mkdirSync(logDir, { recursive: true });
+    const logPath = path.join(logDir, 'orchestrator.log');
+    const tasks = this.ownTasks(projectId);
+    const scan = new DynamicPlanner({ provider: tasks[0]?.provider || 'scripted' }).scan(project.rootPath);
+    const plan: DevelopmentPlan = {
+      id: `${this.options.orchestrationId || id}:recovery`,
+      projectId,
+      goal,
+      summary: '安全恢复已有任务',
+      assumptions: ['仅续接未完成任务；已完成任务不会重复执行'],
+      risks: ['需要一个有效 checkpoint/workspace；否则恢复前应拒绝'],
+      scan,
+      tasks: [],
+      createdAt: nowIso(),
+      aiBacked: false,
+      maxRepairCycles: this.maxRepairCycles,
+    };
+    const report: OrchestrationReport = {
+      id,
+      projectId,
+      goal,
+      startedAt,
+      finishedAt: '',
+      ok: false,
+      realAi: false,
+      providerHealth: {},
+      plannerMode: 'recovery',
+      reviewerMode: this.options.reviewerMode || 'deterministic',
+      plan,
+      scheduler: [],
+      tasks: [],
+      agents: this.store.state.agents,
+      reviews: [],
+      handoffs: [],
+      logPath,
+    };
+    const state: RunState = {
+      agentsByTask: new Map(),
+      reviewerByTask: new Map(),
+      payloads: this.options.payloads || {},
+      fixPayloads: this.options.fixPayloads || {},
+      reviews: this.store.state.reviews.map((review) => ({ ...review })),
+      schedulerSummaries: [],
+      modelRoutes: [],
+      takeovers: [],
+    };
+    this.assignModelProviders(tasks, state, 'developer');
+    for (const task of tasks) {
+      if (task.status === 'Running') {
+        this.store.setTaskStatus(task.id, 'Ready', { lastError: 'recovery: 原进程/运行已中断，重新进入 Ready' });
+      }
+      if (!state.agentsByTask.has(task.id)) {
+        state.agentsByTask.set(
+          task.id,
+          this.createAgent(task.role === 'fixer' ? 'fixer' : 'worker', task.provider, state.agentsByTask.size + 1),
+        );
+      }
+    }
+    report.realAi = tasks.some((task) => task.provider !== 'scripted');
+    report.provider = tasks.find((task) => task.provider !== 'scripted')?.provider;
+    try {
+      await this.runScheduler(projectId, state);
+      const reviewResult = await this.runReviewLoop(projectId, state, plan);
+      if (!reviewResult.passed) {
+        report.ok = false;
+        report.blockedReason = reviewResult.reason;
+        if (reviewResult.exhausted) {
+          await this.finalAuditAfterReviewFailure(projectId, state, plan, report, reviewResult.reason);
+        }
+      } else {
+        const finalPassed = await this.finalReview(projectId, state, plan);
+        const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
+        report.finalReview = {
+          attempted: true,
+          passed: finalPassed,
+          reviewerProvider: finalRecord?.reviewerProvider as ProviderKind | undefined,
+          reviewerModel: finalRecord?.reviewerModel as string | undefined,
+          findings: Array.isArray(finalRecord?.findings) ? finalRecord.findings.length : 0,
+          reason: finalPassed ? 'Final Review 通过' : 'Final Review 未通过或缺少独立 Reviewer',
+        };
+        if (!finalPassed) {
+          report.ok = false;
+          report.blockedReason = report.finalReview.reason;
+        } else {
+          await this.handleContext(projectId, state);
+          report.integration = await this.integrate(projectId, plan, state);
+          report.ok = Boolean(report.integration?.passed);
+          if (!report.ok) report.blockedReason = report.integration?.reason || '恢复后集成未通过';
+        }
+      }      report.tasks = this.ownTasks(projectId).map((task) => ({
+        id: task.id,
+        key: task.taskKey,
+        title: task.title,
+        role: task.role,
+        status: task.status,
+        provider: task.provider,
+        agentId: state.agentsByTask.get(task.id)?.id,
+        reviewApproved: state.reviews.find((review) => review.taskId === task.id)?.approved as boolean | undefined,
+        reviewIssues: state.reviews.find((review) => review.taskId === task.id)?.issues as string[] | undefined,
+        tests: this.store.state.testResults
+          .filter((result) => result.taskId === task.id)
+          .map((result) => ({ command: result.command, passed: result.passed, exitCode: result.exitCode })),
+      }));
+      report.reviews = state.reviews;
+      report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
+      report.scheduler = state.schedulerSummaries;
+      report.modelRoutes = state.modelRoutes;
+      report.takeovers = state.takeovers;
+      report.finishedAt = nowIso();
+      return this.finish(report, logDir);
+    } catch (error) {
+      report.blockedReason = (error as Error).message;
+      report.finishedAt = nowIso();
+      return this.finish(report, logDir);
+    }
+  }
+
+  async run(projectId: string, goal: string): Promise<OrchestrationReport> {
+    const project = this.store.getProject(projectId);
+    if (!project) throw new Error(`项目不存在: ${projectId}`);
+    this.openProductionAudit(projectId);
+    const id = newId('orch');
+    const startedAt = nowIso();
+    const logDir = path.join(this.runsDir, id);
+    fs.mkdirSync(logDir, { recursive: true });
+    const logPath = path.join(logDir, 'orchestrator.log');
+    const report: OrchestrationReport = {
+      id,
+      projectId,
+      goal,
+      startedAt,
+      finishedAt: '',
+      ok: false,
+      realAi: false,
+      providerHealth: {},
+      plannerMode: this.options.plannerMode || 'rules',
+      reviewerMode: this.options.reviewerMode || 'deterministic',
+      scheduler: [],
+      tasks: [],
+      agents: [],
+      reviews: [],
+      handoffs: [],
+      logPath,
+    };
+    const write = (event: unknown) => {
+      fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, 'utf8');
+    };
+    const state: RunState = {
+      agentsByTask: new Map(),
+      reviewerByTask: new Map(),
+      payloads: this.options.payloads || {},
+      fixPayloads: this.options.fixPayloads || {},
+      reviews: [],
+      schedulerSummaries: [],
+      modelRoutes: [],
+      takeovers: [],
+    };
+    const stage = (name: string, status: 'started' | 'completed' | 'failed' | 'info', message?: string, data?: unknown) => {
+      this.options.control?.onStage?.(name, status, message, data);
+    };
+    try {
+      stage('provider', 'started', '检查真实 AI Provider');
+      await this.options.control?.waitIfPaused();
+      if (this.options.control?.signal.aborted) {
+        report.blockedReason = '运行已取消';
+        report.finishedAt = nowIso();
+        return this.finish(report, logDir);
+      }
+      const providers = await this.providerHealth();
+      report.providerHealth = providers.health;
+      let providerKind: ProviderKind;
+      if (this.options.providerOverride) {
+        providerKind = this.options.providerOverride;
+        if (providerKind === 'scripted' && !this.allowScripted) {
+          throw new Error('providerOverride=scripted 只允许测试框架开启');
+        }
+        report.realAi = providerKind !== 'scripted';
+      } else if (providers.real) {
+        providerKind = providers.real;
+        report.realAi = true;
+      } else if (this.allowScripted) {
+        providerKind = 'scripted';
+        report.realAi = false;
+      } else {
+        report.blockedReason = '没有可用的真实 AI Provider；拒绝用 scripted 冒充 AI 执行';
+        this.store.appendEvent('orchestrator_blocked', { projectId, data: { reason: report.blockedReason } });
+        report.finishedAt = nowIso();
+        return this.finish(report, logDir);
+      }
+      report.provider = providerKind;
+      write({ type: 'provider.selected', provider: providerKind, realAi: report.realAi, health: providers.health });
+      stage('provider', 'completed', `provider=${providerKind} realAi=${report.realAi}`, { provider: providerKind, realAi: report.realAi });
+
+      let plan: DevelopmentPlan;
+      stage('planner', 'started', '生成开发计划');
+      if (this.options.plannerMode === 'ai') {
+        if (!this.options.aiPlanner) throw new Error('AI Planner 模式需要 aiPlanner；未配置，不能用规则拆分冒充 AI');
+        const plannerProvider = this.options.aiPlanner.provider || 'deepseek';
+        this.budget.preflightCall({ provider: plannerProvider });
+        const scanner = new DynamicPlanner({ provider: providerKind });
+        const scan = scanner.scan(project.rootPath);
+        plan = await this.options.aiPlanner.plan({ project, goal, scan });
+        this.budget.record({
+          provider: plannerProvider,
+          model: this.options.aiPlanner.model || (plannerProvider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : plannerProvider),
+          purpose: 'ai-planner',
+          usage: this.options.aiPlanner.lastUsage,
+        });
+      } else {
+        const planner = new DynamicPlanner({ provider: providerKind, availableProviders: [providerKind] });
+        plan = planner.plan(project, goal);
+      }
+      report.plan = plan;
+      stage('planner', 'completed', plan.summary, { tasks: plan.tasks.length, aiBacked: plan.aiBacked });
+      if (this.options.planTransform) {
+        plan = this.options.planTransform(plan);
+        report.plan = plan;
+      }
+      plan = {
+        ...plan,
+        tasks: plan.tasks.map((task) => task.providerLocked ? task : { ...task, provider: providerKind }),
+      };
+      const workerPlan: DevelopmentPlan = {
+        ...plan,
+        tasks: plan.tasks.filter((task) => task.role !== 'integrator'),
+      };
+      const plannerAgent = this.createAgent('planner', providerKind, 0);
+      this.store.upsertAgent({ ...plannerAgent, status: 'idle' });
+      const plannerImpl = new DynamicPlanner({ provider: providerKind });
+      const tasks = plannerImpl.materialize(workerPlan, this.store);
+      this.assignModelProviders(tasks, state, 'developer');
+      for (const task of tasks) {
+        if (this.options.orchestrationId) {
+          this.store.updateTask(task.id, { orchestrationId: this.options.orchestrationId });
+        }
+        const agent = this.createAgent('worker', task.provider, state.agentsByTask.size + 1);
+        state.agentsByTask.set(task.id, agent);
+        this.applyPayload(task, state.payloads);
+      }
+      report.agents = this.store.state.agents.filter((agent) => agent.role !== 'reviewer' || agent.status !== 'offline');
+      write({ type: 'tasks.materialized', count: tasks.length, tasks: tasks.map((task) => ({ id: task.id, title: task.title })) });
+      stage('develop', 'started', '并行执行开发任务', { tasks: tasks.length });
+      await this.runScheduler(projectId, state);
+      stage('develop', 'completed', '开发任务执行结束', { scheduler: state.schedulerSummaries });
+      await this.options.control?.waitIfPaused();
+      stage('review', 'started', '独立 Review + Fixer 循环');
+      const reviewResult = await this.runReviewLoop(projectId, state, plan);
+      if (!reviewResult.passed) {
+        report.ok = false;
+        report.blockedReason = reviewResult.reason;
+        stage('review', 'failed', report.blockedReason);
+        await this.integrateSafeTasks(projectId, state, plan, report);
+        if (reviewResult.exhausted) {
+          await this.finalAuditAfterReviewFailure(projectId, state, plan, report, reviewResult.reason);
+          stage('final_review', report.finalReview?.passed ? 'completed' : 'failed', report.finalReview?.reason);
+        }
+      } else {
+        stage('review', 'completed', 'Review + Test 通过');
+        const finalPassed = await this.finalReview(projectId, state, plan);
+        const finalRecord = [...state.reviews].reverse().find((review) => review.final === true);
+        report.finalReview = {
+          attempted: true,
+          passed: finalPassed,
+          reviewerProvider: finalRecord?.reviewerProvider as ProviderKind | undefined,
+          reviewerModel: finalRecord?.reviewerModel as string | undefined,
+          findings: Array.isArray(finalRecord?.findings) ? finalRecord.findings.length : 0,
+          reason: finalPassed ? 'Final Review 通过' : 'Final Review 未通过或缺少独立 Reviewer',
+        };
+        if (!finalPassed) {
+          report.ok = false;
+          report.blockedReason = report.finalReview.reason;
+          stage('final_review', 'failed', report.blockedReason);
+        } else {
+          stage('final_review', 'completed', '独立 Final Review 通过');
+          stage('context', 'started', '检查上下文 Handoff');
+          await this.handleContext(projectId, state);
+          stage('context', 'completed', '上下文检查结束');
+          stage('integrate', 'started', 'Integrator 合并与集成测试');
+          report.integration = await this.integrate(projectId, plan, state);
+          report.ok = Boolean(report.integration?.passed);
+          if (!report.ok) {
+            report.blockedReason = report.integration?.reason || '集成未通过';
+            stage('integrate', 'failed', report.blockedReason);
+          } else {
+            stage('integrate', 'completed', '集成测试通过', report.integration);
+          }
+        }
+      }      report.finishedAt = nowIso();
+      const allTasks = this.ownTasks(projectId);
+      report.tasks = allTasks.map((task) => ({
+        id: task.id,
+        key: task.taskKey,
+        title: task.title,
+        role: task.role,
+        status: task.status,
+        provider: task.provider,
+        agentId: state.agentsByTask.get(task.id)?.id,
+        reviewApproved: state.reviews.find((review) => review.taskId === task.id)?.approved as boolean | undefined,
+        reviewIssues: state.reviews.find((review) => review.taskId === task.id)?.issues as string[] | undefined,
+        tests: this.store.state.testResults
+          .filter((result) => result.taskId === task.id)
+          .map((result) => ({ command: result.command, passed: result.passed, exitCode: result.exitCode })),
+      }));
+      report.agents = this.store.state.agents;
+      report.reviews = state.reviews;
+      report.handoffs = this.store.state.handoffs.map((handoff) => ({ ...handoff }));
+      report.scheduler = state.schedulerSummaries;
+      report.modelRoutes = state.modelRoutes;
+      report.takeovers = state.takeovers;
+      const workerTaskIds = new Set(
+        this.ownTasks(projectId).filter((task) => task.role === 'worker').map((task) => task.id),
+      );
+      const workerRuns = this.store.state.runs
+        .filter((run) => workerTaskIds.has(run.taskId))
+        .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+      const startDeltaMs = workerRuns.length >= 2
+        ? Math.abs(new Date(workerRuns[0].startedAt).getTime() - new Date(workerRuns[1].startedAt).getTime())
+        : null;
+      report.parallel = {
+        workerRuns: workerRuns.length,
+        startDeltaMs,
+        overlapping: startDeltaMs !== null && startDeltaMs < 1000,
+      };
+      return this.finish(report, logDir);
+    } catch (error) {
+      report.blockedReason = (error as Error).message;
+      report.finishedAt = nowIso();
+      write({ type: 'orchestrator.error', error: (error as Error).stack || String(error) });
+      this.store.appendEvent('orchestrator_failed', { projectId, data: { error: report.blockedReason } });
+      return this.finish(report, logDir);
+    }
+  }
+
+  private finish(report: OrchestrationReport, logDir: string): OrchestrationReport {
+    if (this.finishedReportIds.has(report.id)) return report;
+    report.finishedAt = report.finishedAt || nowIso();
+    report.reportPath = path.join(logDir, 'report.json');
+    try {
+      fs.writeFileSync(report.reportPath, JSON.stringify(report, null, 2), 'utf8');
+      this.store.appendEvent('orchestrator_finished', {
+        projectId: report.projectId,
+        data: { orchestrationId: report.id, ok: report.ok, realAi: report.realAi, blockedReason: report.blockedReason },
+      });
+      this.finishedReportIds.add(report.id);
+    } finally {
+      try {
+        this.closeProductionAudit();
+      } catch (error) {
+        this.auditCloseError = (error as Error).message;
+        try {
+          this.store.appendEvent('production_audit_close_failed', {
+            projectId: report.projectId,
+            data: { orchestrationId: report.id, error: this.auditCloseError },
+          });
+        } catch { /* close failure already retained in auditCloseError */ }
+      }
+    }
+    return report;
+  }
+}
