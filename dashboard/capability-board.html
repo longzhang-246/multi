@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>能力看板</title>
+<style>
+  :root { --ink:#1f2d3a; --muted:#6b7a8a; --line:#e3ebf3; --bg:#f6f8fb; --ok:#2f8a5f; --warn:#b4791f; --bad:#d14343; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 -apple-system,'Segoe UI','PingFang SC',sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:24px 20px 60px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .bar { display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+  button { border:0; background:#2f6fed; color:#fff; padding:8px 16px; border-radius:9px; font-size:13px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .card h3 { margin:0 0 4px; font-size:15px; display:flex; justify-content:space-between; align-items:center; }
+  .total { font-size:13px; color:var(--muted); }
+  .dim { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:12px; }
+  .dim span:first-child { width:118px; color:var(--muted); }
+  .track { flex:1; height:7px; background:#eef2f7; border-radius:99px; overflow:hidden; }
+  .fill { height:100%; border-radius:99px; background:#2f6fed; }
+  .fill.ok { background:var(--ok); } .fill.warn { background:var(--warn); } .fill.bad { background:var(--bad); }
+  .num { width:38px; text-align:right; color:var(--muted); }
+  .tags { margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; }
+  .tag { font-size:11px; padding:2px 8px; border-radius:99px; background:#eef5ff; color:#2c5d94; }
+  .tag.warn { background:#fdf3e3; color:#9a6a2f; }
+  .tag.bad { background:#fdeaea; color:#a33 }
+  .empty { color:var(--muted); padding:30px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>能力看板</h1>
+  <div class="sub">每个 AI 的考核成绩与能力画像。分数来自真实作答 + 评委打分；强项/弱项决定它能接什么任务。</div>
+  <div class="bar">
+    <button id="refresh">刷新</button>
+    <button id="runAll" class="ghost">给所有 AI 重新考试</button>
+    <button id="runOne" class="ghost">给 DeepSeek 重考</button>
+    <span id="status" class="sub" style="margin:0"></span>
+  </div>
+  <div id="cards" class="grid"><div class="empty">加载中…</div></div>
+</div>
+<script>
+const DIM_LABEL = {
+  requirements: '需求理解', architecture: '架构设计', task_split: '任务拆解',
+  development: '开发实现', bug_fix: '缺陷修复', testing: '测试设计',
+  independent_review: '独立评审', collaboration: '协作交接',
+  documentation: '文档交付', long_task: '长任务'
+};
+function tone(v) { return v >= 85 ? 'ok' : v >= 60 ? 'warn' : 'bad'; }
+
+async function load() {
+  const box = document.getElementById('cards');
+  try {
+    const res = await fetch('/api/exams/capability', { cache: 'no-store' });
+    const data = await res.json();
+    const units = (data.latest || []).map(u => ({ providerKind: u.providerKind, modelId: u.modelId, score: u.total, dimensions: u.dimensions, strongest: u.strongest, weakest: u.weakest, historyCount: (data.runs || []).filter(r => r.providerKind === u.providerKind).length }));
+    if (!units.length) { box.innerHTML = '<div class="empty">还没有真实考试记录，点上面的按钮开始考试</div>'; return; }
+    const best = new Map();
+    for (const unit of units) { best.set(unit.providerKind, unit); }
+    const cards = [];
+    for (const [kind, unit] of best.entries()) {
+      const dims = unit.dimensions || {};
+      const rows = Object.keys(DIM_LABEL)
+        .filter(k => typeof dims[k] === 'number')
+        .map(k => {
+          const v = Number(dims[k]);
+          return '<div class="dim"><span>' + DIM_LABEL[k] + '</span><div class="track"><div class="fill ' + tone(v) + '" style="width:' + Math.min(100, v) + '%"></div></div><span class="num">' + v.toFixed(0) + '</span></div>';
+        }).join('');
+      const strong = (unit.strongest || []).map(k => '<span class="tag">强项 · ' + (DIM_LABEL[k] || k) + '</span>').join('');
+      const weak = (unit.weakest || []).map(k => '<span class="tag bad">弱项 · ' + (DIM_LABEL[k] || k) + '</span>').join('');
+      cards.push(
+        '<div class="card"><h3>' + (unit.providerKind) + '<span class="total">总分 ' + Number(unit.score || 0).toFixed(1) + '</span></h3>'
+        + '<div class="total" style="margin-bottom:8px">' + (unit.modelId || '') + ' · 考试 ' + (unit.historyCount || 1) + ' 次</div>'
+        + rows
+        + '<div class="tags">' + strong + weak + '</div></div>'
+      );
+    }
+    box.innerHTML = cards.join('');
+  } catch (e) {
+    box.innerHTML = '<div class="empty">读取失败：' + e.message + '</div>';
+  }
+}
+
+async function runExam(kind) {
+  const status = document.getElementById('status');
+  const btnAll = document.getElementById('runAll');
+  const btnOne = document.getElementById('runOne');
+  btnAll.disabled = btnOne.disabled = true;
+  status.textContent = '正在出题考试，约 3-6 分钟…';
+  try {
+    const res = await fetch('/api/exams/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(kind ? { providerKind: kind } : {})
+    });
+    const data = await res.json();
+    const ok = (data.results || []).map(r => r.providerKind + ' ' + (r.total ?? r.error));
+    status.textContent = '完成：' + ok.join(' / ');
+    await load();
+  } catch (e) {
+    status.textContent = '失败：' + e.message;
+  } finally {
+    btnAll.disabled = btnOne.disabled = false;
+  }
+}
+
+document.getElementById('refresh').onclick = load;
+document.getElementById('runAll').onclick = () => runExam(null);
+document.getElementById('runOne').onclick = () => runExam('deepseek');
+load();
+</script>
+</body>
+</html>

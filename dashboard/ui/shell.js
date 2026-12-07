@@ -47,6 +47,7 @@
 
   // 其余页面收进「更多功能」，不占导航栏（对齐 2.2.85 的三入口结构）
   const MORE = [
+  { href: '/capability-board.html', label: '能力看板' },
     { href: '/workbench.html', label: '工作台概览' },
     { href: '/projects.html', label: '我的项目' },
     { href: '/chat.html', label: 'AI 群聊（3.0）' },
