@@ -86,7 +86,7 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
     assignments: new AssignmentService(db, agents, audit),
     exams: new ExamService(db, audit),
     scheduler,
-    localRunner: options.chat ? new LocalRunner(db, audit, options.chat) : null,
+    localRunner: options.chat ? new LocalRunner(db, audit, options.chat, { plans }) : null,
     reviews: new ReviewService(db, audit),
     delivery: new DeliveryService(db, audit, approvals),
     approvals,

@@ -568,11 +568,13 @@ export class Multi3Api {
         const row = this.ctx.db.prepare('SELECT * FROM plan_versions WHERE id=?').get(planVersionId) as any;
         if (!row) return { status: 404, body: { error: 'PLAN_NOT_FOUND' } };
         if (row.status !== 'APPROVED') return { status: 409, body: { error: 'PLAN_NOT_APPROVED' } };
+        const oldActive = this.ctx.db.prepare("SELECT id FROM plan_versions WHERE plan_id=? AND status='ACTIVE' AND id<>?").get(row.plan_id, planVersionId) as any;
+        if (oldActive) transitionRow(this.ctx.db, 'Plan', 'plan_versions', oldActive.id, 'ACTIVE', 'SUPERSEDED');
         transitionRow(this.ctx.db, 'Plan', 'plan_versions', planVersionId, 'APPROVED', 'ACTIVE');
         const projectId = (this.ctx.db.prepare('SELECT project_id FROM plans WHERE id=?').get(row.plan_id) as any)?.project_id;
         this.ctx.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: 'BOSS', action: 'PLAN_ACTIVATED_LOCAL', targetType: 'PLAN_VERSION', targetId: planVersionId, afterHash: row.content_hash, result: 'OK' });
         // 无依赖的任务直接置为可开始
-        this.ctx.db.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id=? AND id NOT IN (SELECT task_id FROM task_dependencies)").run(planVersionId);
+        this.ctx.db.prepare("UPDATE plan_tasks SET status='READY' WHERE plan_version_id=? AND status='PENDING' AND id NOT IN (SELECT task_id FROM task_dependencies)").run(planVersionId);
         return { status: 200, body: { ok: true, planVersionId, status: 'ACTIVE', mode: 'LOCAL' } };
       }
 
