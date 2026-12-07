@@ -1522,8 +1522,15 @@ $('#input').focus();
     if (!box) return;
     box.innerHTML = '';
     if (!item || !item.v3ProjectId) return;
-    var needsApprove = snap && snap.planStatus === 'PROPOSED';
+    var pendingId = snap && snap.pendingVersionId;
+    var needsApprove = (snap && snap.planStatus === 'PROPOSED') || pendingId;
     if (!needsApprove) return;
+    if (pendingId) {
+      var tip = document.createElement('div');
+      tip.style.cssText = 'font-size:11.5px;color:#b4791f;margin-bottom:6px';
+      tip.textContent = '有新方案待审批（上方显示的是正在执行的那一版）';
+      box.appendChild(tip);
+    }
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = '审批并执行';
@@ -1533,7 +1540,7 @@ $('#input').focus();
       btn.textContent = '执行中…';
       try {
         var list = await (await fetch('/api/v3/projects/' + encodeURIComponent(item.v3ProjectId) + '/plans', { cache: 'no-store' })).json();
-        var target = (list.plans || []).filter(function (p) { return p.status === 'PROPOSED'; })[0];
+        var target = pendingId ? { id: pendingId } : (list.plans || []).filter(function (p) { return p.status === 'PROPOSED'; })[0];
         if (!target) throw new Error('没有待审批的方案');
         var id = encodeURIComponent(target.id);
         await fetch('/api/v3/plans/' + id + '/approve-local', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
