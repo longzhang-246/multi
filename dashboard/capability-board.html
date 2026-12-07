@@ -153,7 +153,7 @@ load();
         + '<div class="total">当前大脑：' + (cur.name || '未知') + (cur.providerKind ? '（' + cur.providerKind + '）' : '') + (same ? ' · 已经是它' : '') + '</div></div>'
         + (same ? '' : '<button id="applyBrain">设为大脑</button>')
         + '</div>'
-        + '<div class="total" style="margin-top:8px">评分权重：需求 25% · 拆解 20% · 协作 15% · 架构 15% · 长任务 10% · 评审 10% · 文档 5%</div>';
+        + '<div class="total" style="margin-top:8px">评分权重：需求理解 40% · 架构设计 30% · 任务拆解 30%（大脑只看这三项）</div>';
       const btn = document.getElementById('applyBrain');
       if (btn) btn.onclick = async () => {
         btn.disabled = true;
