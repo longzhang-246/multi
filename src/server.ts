@@ -431,7 +431,10 @@ const OUTLINE_AI: Record<string, { provider: string; model: string; agent: strin
   planner: { provider: 'deepseek', model: 'deepseek-flash', agent: 'agent-local-planner', label: 'DeepSeek' },
   dev: { provider: 'qwen', model: 'qwen-max', agent: 'agent-local-dev', label: 'Qwen' },
   review: { provider: 'openai', model: 'gpt-4o-mini', agent: 'agent-local-review', label: 'OpenAI' },
-  docs: { provider: 'custom', model: 'kimi-k3', agent: 'agent-local-dev', label: 'Kimi' },
+  docs: { provider: 'custom', model: 'kimi-k3', agent: 'agent-local-docs', label: 'Kimi' },
+  gpt: { provider: 'openai', model: 'gpt-4o-mini', agent: 'agent-local-gpt', label: 'GPT' },
+  doubao: { provider: 'doubao', model: 'ep-m-20261108105747-4ds8b', agent: 'agent-local-doubao', label: '豆包' },
+  workbuddy: { provider: 'custom', model: 'auto', agent: 'agent-local-workbuddy', label: 'WorkBuddy' },
 };
 
 function extractJson(text: string): any {
@@ -458,7 +461,7 @@ async function outlineSkeleton(requirement: string): Promise<any[] | null> {
     '你是项目总负责人。只输出 JSON，不要解释。',
     [
       '针对下面的需求，先给出方案框架：分成 4-6 个大类，用 A、B、C、D 编号。',
-      '每个大类指定由谁负责细化，负责人只能从 planner（规划/需求/边界）、dev（实现/工程）、review（测试/验收）、docs（文档/交付）里选。',
+      '每个大类指定由谁负责细化，负责人只能从这些里选：planner（需求/边界）、dev（实现/工程）、review（测试/验收）、docs（文档/交付）、gpt（方案评审/风险分析）、doubao（内容/文案）、workbuddy（工具/集成）。',
       '输出格式：{"sections":[{"key":"A","title":"需求与边界","owner":"planner","goal":"这一块要解决什么"}]}',
       '',
       '需求：' + requirement.slice(0, 1000),
