@@ -335,18 +335,41 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
     if (!model) return { ok: false, error: 'NO_MODEL' };
     const secret = center.providerSecret(chosen.id) as any;
     if (!secret?.apiKey) return { ok: false, error: 'NO_API_KEY' };
-    const result = await chatWithProvider({
-      kind: chosen.kind,
-      baseUrl: chosen.baseUrl || '',
-      model: model.modelId,
-      apiKey: secret.apiKey,
-      messages,
-      maxOutputTokens: options?.maxOutputTokens ?? 2048,
-      deepSeekJson: !!options?.json && chosen.kind === 'deepseek',
-      timeoutMs: 120000,
-    } as any);
-    if (!result.ok) return { ok: false, error: result.reason || 'MODEL_CALL_FAILED', provider: chosen.name, model: model.modelId };
-    return { ok: true, content: result.content || '', provider: chosen.name, model: model.modelId };
+    const FALLBACK = ['deepseek', 'openai', 'qwen', 'custom'];
+    const queue: Array<{ provider: any; model: any; key: string }> = [{ provider: chosen, model, key: secret.apiKey }];
+    for (const kind of FALLBACK) {
+      if (queue.some((item) => item.provider.kind === kind)) continue;
+      for (const alt of providers.filter((p: any) => p.hasKey && p.kind === kind)) {
+        const altModel = (alt.models || []).find((mm: any) => mm.default && mm.enabled) || (alt.models || [])[0];
+        const altSecret = center.providerSecret(alt.id) as any;
+        if (altModel && altSecret?.apiKey) queue.push({ provider: alt, model: altModel, key: altSecret.apiKey });
+      }
+    }
+    let lastFailure = '';
+    for (let index = 0; index < queue.length; index += 1) {
+      const item = queue[index];
+      const result = await chatWithProvider({
+        kind: item.provider.kind,
+        baseUrl: item.provider.baseUrl || '',
+        model: item.model.modelId,
+        apiKey: item.key,
+        messages,
+        maxOutputTokens: options?.maxOutputTokens ?? 2048,
+        deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
+        timeoutMs: 120000,
+      } as any);
+      if (result.ok) {
+        return {
+          ok: true,
+          content: result.content || '',
+          provider: item.provider.name,
+          model: item.model.modelId,
+          fallbackFrom: index > 0 ? chosen.name : undefined,
+        };
+      }
+      lastFailure = result.reason || 'MODEL_CALL_FAILED';
+    }
+    return { ok: false, error: lastFailure || 'MODEL_CALL_FAILED' };
   } catch (error) {
     return { ok: false, error: (error as Error).message };
   }
