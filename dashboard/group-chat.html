@@ -954,6 +954,20 @@ function renderMonitor(){
 function renderPlan(){
   const g=active();const section=document.querySelector('#planSection');const body=document.querySelector('#planBody');if(!section||!body)return;
   const plan=g.pendingPlan||g.activePlan;
+  if(g.v3Snapshot&&(g.v3Snapshot.tasks||[]).length&&(!plan||!Array.isArray(plan.tasks)||!plan.tasks.length)){
+    section.style.display='block';
+    const st1=document.querySelector('#planStatus');
+    if(st1)st1.textContent='执行进度 '+g.v3Snapshot.completed+'/'+g.v3Snapshot.total+'（'+g.v3Snapshot.percent+'%）';
+    const L={COMPLETED:'已完成',RUNNING:'进行中',READY:'等待执行',PENDING:'等待前置',FAILED:'失败'};
+    const C={COMPLETED:'#2f8a5f',RUNNING:'#2f6fed',READY:'#8a94a0',PENDING:'#a9b3bd',FAILED:'#d14343'};
+    body.innerHTML=(g.v3Snapshot.tasks||[]).map(function(t){
+      return '<div style="display:flex;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px dashed #eef2f6">'
+        +'<span style="width:36px;font-size:11px;color:#8a94a0">'+t.key+'</span>'
+        +'<span style="flex:1;font-size:12.5px;color:#31414f">'+esc(t.title)+'</span>'
+        +'<span style="font-size:11px;color:'+(C[t.status]||'#8a94a0')+'">'+(L[t.status]||t.status)+'</span></div>';
+    }).join('');
+    return;
+  }
   if(!plan||!Array.isArray(plan.tasks)||!plan.tasks.length){
     section.style.display='block';
     const st0=document.querySelector('#planStatus'); if(st0) st0.textContent='尚未生成';
@@ -1396,7 +1410,7 @@ $('#input').focus();
 <link rel="stylesheet" href="/live-project-preview.css">
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
-<script src="group-chat.js"></script>
+<script src="group-chat.js?v=20261207c"></script>
 <script src="lifecycle-ui.js"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>

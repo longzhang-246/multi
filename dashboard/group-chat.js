@@ -606,14 +606,14 @@
     const previousGroups = new Map((B.groups || []).map((group) => [group.id, group]));
     const next = projects.map(project => {
       const previous = previousGroups.get(project.id);
-      if (previous) return { ...previous, name: project.name, project: project.name, taskConcurrency: Number(project.taskConcurrency) || previous.taskConcurrency || 2 };
+      if (previous) return { ...previous, name: project.name, project: project.name, taskConcurrency: Number(project.taskConcurrency) || previous.taskConcurrency || 2, v3Snapshot: project.v3Snapshot, v3ProjectId: project.v3ProjectId };
       const team = (settings.teams || []).find(team => team.id === project.teamId);
       return {
         ...placeholderGroup(), id: project.id, projectId: project.id, name: project.name, project: project.name,
         taskConcurrency: Number(project.taskConcurrency) || 2,
         teamId: project.teamId, teamMembers: team?.members || [], members: teamMembers(team || { members: [] }),
         leadership: project.projectType === 'leadership-software', suggestion: project.projectType === 'suggestion',
-        when: fmt(project.updatedAt) || '—', messages: [],
+        when: fmt(project.updatedAt) || '—', messages: [], v3Snapshot: project.v3Snapshot, v3ProjectId: project.v3ProjectId,
       };
     });
     B.groups = next.length ? next.sort((a, b) => Number(Boolean(b.leadership)) - Number(Boolean(a.leadership))) : [placeholderGroup()];

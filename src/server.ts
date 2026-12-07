@@ -1229,6 +1229,42 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
             }
           }
         } catch { /* 忽略：方案挂载失败不影响项目列表 */ }
+// 群 ↔ 3.0 项目绑定：让群聊右侧方案面板能显示真实执行进度
+        try {
+          const linkFile = path.join(dataDir, 'group-v3-links.json');
+          if (fs.existsSync(linkFile) && Array.isArray(page.items)) {
+            const links = JSON.parse(fs.readFileSync(linkFile, 'utf8')) || {};
+            const Database = require('better-sqlite3');
+            const v3db = new Database(path.join(dataDir, 'multi3.db'), { readonly: true });
+            page.items = page.items.map((item: any) => {
+              const v3Id = links[item.id];
+              if (!v3Id) return item;
+              try {
+                const version = v3db.prepare(
+                  "SELECT v.id AS versionId, v.status AS planStatus FROM plan_versions v JOIN plans p ON p.id = v.plan_id WHERE p.project_id = ? ORDER BY v.created_at DESC, v.version DESC LIMIT 1",
+                ).get(v3Id) as any;
+                if (!version) return { ...item, v3ProjectId: v3Id };
+                const tasks = v3db.prepare(
+                  'SELECT task_key AS "key", title, status, owner_agent_id AS agentId FROM plan_tasks WHERE plan_version_id = ? ORDER BY task_key',
+                ).all(version.versionId) as any[];
+                const done = tasks.filter((row: any) => row.status === 'COMPLETED').length;
+                return {
+                  ...item,
+                  v3ProjectId: v3Id,
+                  v3Snapshot: {
+                    planStatus: version.planStatus,
+                    percent: tasks.length ? Math.round((done / tasks.length) * 100) : 0,
+                    completed: done,
+                    total: tasks.length,
+                    tasks,
+                  },
+                };
+              } catch { return { ...item, v3ProjectId: v3Id }; }
+            });
+            try { v3db.close(); } catch { /* ignore */ }
+          }
+        } catch { /* 忽略：绑定信息不可用时不影响列表 */ }
+
         return writeJson(res, 200, page);
       }
       const softwareReportMatch = /^\/api\/projects\/([^/]+)\/software-reports$/.exec(pathname);

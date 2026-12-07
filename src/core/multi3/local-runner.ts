@@ -260,7 +260,7 @@ export class LocalRunner {
         const issues = reviewText
           .split(/\r?\n/)
           .map((line) => line.trim())
-          .filter((line) => /^([-*+]|\d+[.)]|)\s*\S/.test(line) && line.length > 6 && !/^#/.test(line))
+          .filter((line) => /^([-*+]|\d+[.)]|)\s*\S/.test(line) && line.length > 8 && !/^#/.test(line) && !/^>/.test(line) && !/^项目：/.test(line) && !/^[-*+]\s*$/.test(line))
           .slice(0, 5);
         if (issues.length) {
           const version = this.db.prepare('SELECT plan_id, snapshot_json FROM plan_versions WHERE id = ?').get(task.plan_version_id) as any;
