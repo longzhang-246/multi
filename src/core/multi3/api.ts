@@ -511,6 +511,10 @@ export class Multi3Api {
             { id: 'agent-local-planner', name: '规划', role: 'planner' },
             { id: 'agent-local-dev', name: '开发', role: 'developer' },
             { id: 'agent-local-review', name: '审查', role: 'reviewer' },
+            { id: 'agent-local-docs', name: '文档', role: 'documenter' },
+            { id: 'agent-local-gpt', name: 'GPT', role: 'worker' },
+            { id: 'agent-local-doubao', name: '豆包', role: 'worker' },
+            { id: 'agent-local-workbuddy', name: 'WorkBuddy', role: 'worker' },
           ];
           for (const agent of defaults) {
             this.ctx.db.prepare("INSERT OR IGNORE INTO agents (id,name,role,exam_status,permissions_json) VALUES (?,?,?,'PASSED','[]')")

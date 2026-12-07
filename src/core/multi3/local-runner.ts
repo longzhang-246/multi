@@ -41,6 +41,10 @@ const AGENT_ROUTING: Record<string, { provider: string; model: string; role: str
   'agent-local-planner': { provider: 'deepseek', model: 'deepseek-flash', role: '规划', output: '只输出 PLAN.md（需求拆解、页面结构、字段与规则），不要写页面代码' },
   'agent-local-dev': { provider: 'qwen', model: 'qwen-max', role: '开发', output: '输出完整可运行的单文件 HTML（含内联样式与脚本），功能必须齐全可用' },
   'agent-local-review': { provider: 'openai', model: 'gpt-4o-mini', role: '审查', output: '只输出 REVIEW.md（问题清单 + 具体改进建议），不要重复实现页面' },
+  'agent-local-docs': { provider: 'custom', model: 'kimi-k3', role: '文档', output: '只输出文档文件（README.md 或说明文档），不要写页面代码' },
+  'agent-local-gpt': { provider: 'openai', model: 'gpt-4o-mini', role: '协助', output: '按任务要求产出文件' },
+  'agent-local-doubao': { provider: 'doubao', model: 'ep-m-20261108105747-4ds8b', role: '协助', output: '按任务要求产出文件' },
+  'agent-local-workbuddy': { provider: 'custom', model: 'auto', role: '协助', output: '按任务要求产出文件' },
 };
 const SYSTEM_PROMPT = [
   '你是一名执行工程任务的 AI。',
