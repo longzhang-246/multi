@@ -1,0 +1,239 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * 本地执行器（最小实现）
+ *
+ * 3.0 里 AutoRunner / CodexProvider 等执行链路都被替换成了占位实现，
+ * 导致计划激活后任务永远停在 READY，没有任何东西去跑它。
+ *
+ * 这里提供一个可在本机直接使用的执行器：
+ *   READY 任务 → 调用已配置的模型生成文件 → 写入项目目录 → 标记 COMPLETED → 推进后续任务
+ *
+ * 只写 project.rootPath 以内的相对路径，拒绝绝对路径与 `..`。
+ */
+
+export interface LocalChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface LocalChatResult {
+  ok: boolean;
+  content?: string;
+  error?: string;
+  model?: string;
+  provider?: string;
+}
+
+export type LocalChat = (
+  messages: LocalChatMessage[],
+  options?: { maxOutputTokens?: number; json?: boolean },
+) => Promise<LocalChatResult>;
+
+export interface LocalRunnerOptions {
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+}
+
+const SYSTEM_PROMPT = [
+  '你是一名执行工程任务的 AI。',
+  '只输出一个 JSON 对象，不要任何解释、不要 Markdown 代码块围栏。',
+  'JSON 结构：{"summary":"一句话说明你做了什么","files":[{"path":"相对路径","content":"完整文件内容"}]}',
+  '要求：',
+  '1. path 必须是相对路径（例如 index.html），不能是绝对路径，不能包含 ..',
+  '2. content 必须是可直接写盘的完整文件内容',
+  '3. 页面类任务请输出可直接双击打开的单文件 HTML（内联 CSS/JS）',
+  '4. 至少输出一个文件',
+].join('\n');
+
+export class LocalRunner {
+  constructor(
+    private readonly db: any,
+    private readonly audit: any,
+    private readonly chat: LocalChat,
+  ) {}
+
+  private activePlanVersion(projectId: string): any {
+    return this.db.prepare(
+      `SELECT v.id, v.version, v.status
+         FROM plan_versions v JOIN plans p ON p.id = v.plan_id
+        WHERE p.project_id = ? AND v.status = 'ACTIVE'
+        ORDER BY v.created_at DESC, v.version DESC
+        LIMIT 1`,
+    ).get(projectId);
+  }
+
+  private nextReadyTask(planVersionId: string): any {
+    return this.db.prepare(
+      `SELECT * FROM plan_tasks
+        WHERE plan_version_id = ? AND status = 'READY'
+        ORDER BY task_key
+        LIMIT 1`,
+    ).get(planVersionId);
+  }
+
+  private promote(planVersionId: string): string[] {
+    const tasks = this.db.prepare(
+      'SELECT id, task_key, status FROM plan_tasks WHERE plan_version_id = ? ORDER BY task_key',
+    ).all(planVersionId) as any[];
+    const done = new Set(tasks.filter((t) => t.status === 'COMPLETED').map((t) => t.id));
+    const deps = new Map<string, string[]>();
+    for (const row of this.db.prepare('SELECT task_id, depends_on_task_id FROM task_dependencies').all() as any[]) {
+      if (!deps.has(row.task_id)) deps.set(row.task_id, []);
+      deps.get(row.task_id)!.push(row.depends_on_task_id);
+    }
+    const promoted: string[] = [];
+    for (const task of tasks) {
+      if (task.status !== 'PENDING') continue;
+      const need = deps.get(task.id) || [];
+      if (need.every((id) => done.has(id))) {
+        this.db.prepare("UPDATE plan_tasks SET status = 'READY' WHERE id = ? AND status = 'PENDING'").run(task.id);
+        promoted.push(task.task_key);
+      }
+    }
+    return promoted;
+  }
+
+  private safeTarget(rootPath: string, relative: string): string {
+    const clean = String(relative || '').replace(/\\/g, '/').trim();
+    if (!clean) throw new Error('EMPTY_PATH');
+    if (clean.startsWith('/') || /^[a-zA-Z]:/.test(clean)) throw new Error('ABSOLUTE_PATH_REJECTED:' + clean);
+    const target = path.resolve(rootPath, clean);
+    const root = path.resolve(rootPath);
+    if (target !== root && !target.startsWith(root + path.sep)) throw new Error('PATH_ESCAPE_REJECTED:' + clean);
+    return target;
+  }
+
+  private parseFiles(raw: string): { summary: string; files: Array<{ path: string; content: string }> } {
+    let text = String(raw || '').trim();
+    text = text.replace(/^``[a-zA-Z]*\s*/,'').replace(/\s*``$/,'');
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start < 0 || end <= start) throw new Error('MODEL_OUTPUT_NOT_JSON');
+    const slice = text.slice(start, end + 1);
+    const parsed = JSON.parse(slice) as any;
+    const files = Array.isArray(parsed.files) ? parsed.files : [];
+    const cleaned = files
+      .filter((f: any) => f && typeof f.path === 'string' && typeof f.content === 'string')
+      .map((f: any) => ({ path: f.path, content: f.content }));
+    if (!cleaned.length) throw new Error('MODEL_OUTPUT_NO_FILES');
+    return { summary: String(parsed.summary || ''), files: cleaned };
+  }
+
+  async runNext(projectId: string, options: LocalRunnerOptions = {}): Promise<any> {
+    const project = this.db.prepare('SELECT id, name, root_path FROM projects WHERE id = ?').get(projectId) as any;
+    if (!project) throw new Error('PROJECT_NOT_FOUND');
+    const rootPath = String(project.root_path || '');
+    if (!rootPath || !fs.existsSync(rootPath)) throw new Error('PROJECT_ROOT_NOT_FOUND');
+
+    const plan = this.activePlanVersion(projectId);
+    if (!plan) throw new Error('NO_ACTIVE_PLAN');
+
+    const task = this.nextReadyTask(plan.id);
+    if (!task) {
+      const total = (this.db.prepare('SELECT COUNT(*) AS n FROM plan_tasks WHERE plan_version_id = ?').get(plan.id) as any).n;
+      const done = (this.db.prepare("SELECT COUNT(*) AS n FROM plan_tasks WHERE plan_version_id = ? AND status = 'COMPLETED'").get(plan.id) as any).n;
+      return { ok: true, done: true, planVersionId: plan.id, total, completed: done, message: '没有可执行的任务' };
+    }
+
+    const acceptance = (() => {
+      try { return JSON.parse(task.acceptance_json || '[]').join('；'); } catch { return ''; }
+    })();
+
+    const messages: LocalChatMessage[] = [
+      { role: 'system', content: SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: [
+          `项目：${project.name}`,
+          `项目根目录：${rootPath}`,
+          `任务：${task.task_key} ${task.title}`,
+          acceptance ? `验收标准：${acceptance}` : '',
+          '请直接产出该任务需要的文件。',
+        ].filter(Boolean).join('\n'),
+      },
+    ];
+
+    let reply = await this.chat(messages, { maxOutputTokens: options.maxOutputTokens || 8192, json: true });
+    if (reply.ok && reply.content) {
+      try { this.parseFiles(reply.content); }
+      catch (probe) {
+        if (String((probe as Error).message).includes('JSON')) {
+          const retry = messages.concat([
+            { role: 'assistant', content: String(reply.content).slice(0, 4000) },
+            { role: 'user', content: '你的输出被截断了，JSON 不完整。请重新输出完整且合法的 JSON：content 里的换行请用 \\n 转义，不要输出任何多余文字。' },
+          ]);
+          const second = await this.chat(retry, { maxOutputTokens: 16384, json: true });
+          if (second.ok) reply = second;
+        }
+      }
+    }
+    if (!reply.ok) {
+      this.audit.append({
+        projectId, correlationId: `local-run-${Date.now()}`, actorType: 'SYSTEM',
+        action: 'LOCAL_TASK_FAILED', targetType: 'PLAN_TASK', targetId: task.id, result: 'ERROR',
+      });
+      return { ok: false, error: reply.error || 'MODEL_CALL_FAILED', taskKey: task.task_key, taskId: task.id };
+    }
+
+    let parsed: { summary: string; files: Array<{ path: string; content: string }> };
+    try {
+      parsed = this.parseFiles(String(reply.content || ''));
+    } catch (error) {
+      return { ok: false, error: (error as Error).message, taskKey: task.task_key, taskId: task.id, raw: String(reply.content || '').slice(0, 400) };
+    }
+
+    const written: Array<{ path: string; bytes: number }> = [];
+    for (const file of parsed.files) {
+      const target = this.safeTarget(rootPath, file.path);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, file.content, 'utf8');
+      written.push({ path: path.relative(rootPath, target).replace(/\\/g, '/'), bytes: Buffer.byteLength(file.content, 'utf8') });
+    }
+
+    this.db.prepare("UPDATE plan_tasks SET status = 'COMPLETED' WHERE id = ?").run(task.id);
+    const promoted = this.promote(plan.id);
+    this.audit.append({
+      projectId, correlationId: `local-run-${Date.now()}`, actorType: 'SYSTEM',
+      action: 'LOCAL_TASK_COMPLETED', targetType: 'PLAN_TASK', targetId: task.id, result: 'OK',
+    });
+
+    const done = (this.db.prepare("SELECT COUNT(*) AS n FROM plan_tasks WHERE plan_version_id = ? AND status = 'COMPLETED'").get(plan.id) as any).n;
+    const total = (this.db.prepare('SELECT COUNT(*) AS n FROM plan_tasks WHERE plan_version_id = ?').get(plan.id) as any).n;
+
+    return {
+      ok: true,
+      done: false,
+      planVersionId: plan.id,
+      taskId: task.id,
+      taskKey: task.task_key,
+      title: task.title,
+      summary: parsed.summary,
+      files: written,
+      promoted,
+      completed: done,
+      total,
+      provider: reply.provider,
+      model: reply.model,
+    };
+  }
+
+  /** 一次性把计划里所有可推进的任务跑完（最多 maxTasks 个） */
+  async runAll(projectId: string, maxTasks = 8, options: LocalRunnerOptions = {}): Promise<any> {
+    const results: any[] = [];
+    for (let i = 0; i < maxTasks; i++) {
+      const result = await this.runNext(projectId, options);
+      results.push(result);
+      if (!result.ok || result.done) break;
+    }
+    const last = results[results.length - 1] || {};
+    return {
+      ok: results.every((r) => r.ok),
+      ran: results.filter((r) => r.ok && !r.done).length,
+      completed: last.completed ?? 0,
+      total: last.total ?? 0,
+      results,
+    };
+  }
+}
