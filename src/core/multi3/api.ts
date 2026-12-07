@@ -168,6 +168,18 @@ export class Multi3Api {
         const id = this.ctx.projects.create(String(req.body.name), String(req.body.rootPath), String(req.body.description || ''));
         return { status: 201, body: { ok: true, projectId: id } };
       }
+      if (method === 'GET' && pathname === '/api/v3/running') {
+        const rows = this.ctx.db.prepare(`
+          SELECT t.id, t.task_key AS taskKey, t.title, t.owner_agent_id AS ownerAgentId,
+                 pr.id AS projectId, pr.name AS projectName
+            FROM plan_tasks t
+            JOIN plan_versions v ON v.id = t.plan_version_id
+            JOIN plans p ON p.id = v.plan_id
+            JOIN projects pr ON pr.id = p.project_id
+           WHERE t.status = 'RUNNING'
+           ORDER BY pr.name, t.task_key`).all();
+        return { status: 200, body: { running: rows } };
+      }
       const planList = /^\/api\/v3\/projects\/([^/]+)\/plans$/.exec(pathname);
       if (method === 'GET' && planList) {
         const projectId = decodeURIComponent(planList[1]);

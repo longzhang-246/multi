@@ -1391,5 +1391,37 @@ $('#input').focus();
 <script src="live-project-preview.js"></script>
 <script src="group-chat.js"></script>
 <script src="lifecycle-ui.js"></script>
+<div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+<script>
+(function () {
+  var AGENT_LABEL = {
+    'agent-local-planner': 'DeepSeek',
+    'agent-local-dev': 'Qwen',
+    'agent-local-review': 'OpenAI'
+  };
+  var bar = document.getElementById('mdcRunBar');
+  if (!bar) return;
+  function render(list) {
+    if (!list.length) { bar.style.display = 'none'; bar.textContent = ''; return; }
+    var text = list.map(function (r) {
+      var who = AGENT_LABEL[r.ownerAgentId] || r.ownerAgentId || 'AI';
+      return r.projectName + ' · ' + r.title + '（' + who + '）';
+    }).join('；');
+    bar.textContent = '执行中：' + text;
+    bar.style.display = 'block';
+  }
+  async function tick() {
+    try {
+      var res = await fetch('/api/v3/running', { cache: 'no-store' });
+      if (!res.ok) return;
+      var data = await res.json();
+      render(data.running || []);
+    } catch (error) { /* ignore */ }
+  }
+  setInterval(tick, 2500);
+  setTimeout(tick, 1000);
+})();
+</script>
 </body>
+
 </html>

@@ -51,6 +51,7 @@ const SYSTEM_PROMPT = [
   '2. content 必须是可直接写盘的完整文件内容',
   '3. 页面类任务请输出可直接双击打开的单文件 HTML（内联 CSS/JS）',
   '4. 至少输出一个文件',
+  '5. 如果任务或验收标准里点名了文件名，必须严格使用该文件名，禁止改名、禁止全部塞进 index.html',
 ].join('\n');
 
 export class LocalRunner {
@@ -143,25 +144,71 @@ export class LocalRunner {
       return { ok: true, done: true, planVersionId: plan.id, total, completed: done, message: '没有可执行的任务' };
     }
 
+    const requiredFiles: string[] = (() => {
+      try {
+        const raw = JSON.parse(String(task.output_artifacts_json || '[]'));
+        return Array.isArray(raw) ? raw.map((x: any) => String(x)).filter(Boolean) : [];
+      } catch { return []; }
+    })();
     const acceptance = (() => {
       try { return JSON.parse(task.acceptance_json || '[]').join('；'); } catch { return ''; }
     })();
 
     const route = AGENT_ROUTING[String(task.owner_agent_id)];
+    const doneTasks = this.db.prepare(
+      "SELECT task_key, title FROM plan_tasks WHERE plan_version_id = ? AND status = 'COMPLETED' ORDER BY task_key",
+    ).all(task.plan_version_id) as any[];
+
+    const fileList: string[] = (() => {
+      const out: string[] = [];
+      const walk = (dir: string, prefix: string, depth: number): void => {
+        if (depth > 2 || out.length >= 40) return;
+        let entries: any[] = [];
+        try { entries = fs.readdirSync(dir, { withFileTypes: true }) as any[]; } catch { return; }
+        for (const entry of entries) {
+          if (out.length >= 40) return;
+          const rel = prefix ? prefix + '/' + entry.name : entry.name;
+          if (entry.isDirectory()) {
+            if (!/^(node_modules|\.git|dist)$/.test(entry.name)) walk(path.join(dir, entry.name), rel, depth + 1);
+          } else {
+            try {
+              const size = fs.statSync(path.join(dir, entry.name)).size;
+              out.push(rel + ' (' + size + 'B)');
+            } catch { /* ignore */ }
+          }
+        }
+      };
+      walk(rootPath, '', 0);
+      return out;
+    })();
+
+    const planDoc = (() => {
+      try {
+        const p = path.join(rootPath, 'PLAN.md');
+        if (fs.existsSync(p)) return fs.readFileSync(p, 'utf8').slice(0, 4000);
+      } catch { /* ignore */ }
+      return '';
+    })();
+
     const messages: LocalChatMessage[] = [
       { role: 'system', content: SYSTEM_PROMPT },
       {
         role: 'user',
         content: [
-          `项目：${project.name}`,
-          `项目根目录：${rootPath}`,
-          `任务：${task.task_key} ${task.title}`,
-          acceptance ? `验收标准：${acceptance}` : '',
+          '项目：' + project.name,
+          '任务：' + task.task_key + ' ' + task.title,
+          acceptance ? '验收标准：' + acceptance : '',
           route ? ('你的角色：' + route.role + '。' + route.output) : '',
-          '请直接产出该任务需要的文件。',
+          doneTasks.length ? ('已完成的任务：' + doneTasks.map((row: any) => row.task_key + ' ' + row.title).join('；')) : '',
+          fileList.length ? ('项目现有文件：\n' + fileList.join('\n')) : '项目目录目前为空。',
+          planDoc ? ('参考 PLAN.md 内容：\n' + planDoc) : '',
+          requiredFiles.length ? ('本任务必须产出的文件（文件名必须完全一致）：' + requiredFiles.join(', ')) : '',
+          '请在尊重现有文件的前提下，产出本任务需要的文件（路径相对项目根目录）。',
         ].filter(Boolean).join('\n'),
       },
     ];
+
+      this.db.prepare("UPDATE plan_tasks SET status = 'RUNNING' WHERE id = ?").run(task.id);
 
     let reply = await this.chat(messages, { maxOutputTokens: options.maxOutputTokens || 8192, json: true, ...(AGENT_ROUTING[String(task.owner_agent_id)] || {}) });
     if (reply.ok && reply.content) {
@@ -178,6 +225,7 @@ export class LocalRunner {
       }
     }
     if (!reply.ok) {
+      this.db.prepare("UPDATE plan_tasks SET status = 'FAILED' WHERE id = ?").run(task.id);
       this.audit.append({
         projectId, correlationId: `local-run-${Date.now()}`, actorType: 'SYSTEM',
         action: 'LOCAL_TASK_FAILED', targetType: 'PLAN_TASK', targetId: task.id, result: 'ERROR',
