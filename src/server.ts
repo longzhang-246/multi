@@ -469,7 +469,7 @@ async function outlineSkeleton(requirement: string): Promise<any[] | null> {
       '需求：' + requirement.slice(0, 1000),
     ].join('\n'), 900);
   const sections = Array.isArray(data?.sections) ? data.sections : [];
-  return sections.length >= 3 ? sections.slice(0, 6) : null;
+  return sections.length >= 2 ? sections.slice(0, 6) : null;
 }
 
 // ② 各 AI 补自己那部分的细节
@@ -558,7 +558,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
         try {
           if (report && items.length) {
             const list = items.map((group: any, gi: number) => String(section.key || '') + (gi + 1) + ' ' + String(group && group.title ? group.title : '') + '（' + (Array.isArray(group && group.items) ? group.items.length : 0) + ' 项）').join(L);
-            report(String(section.owner || 'planner'), '我负责 ' + String(section.key || '') + ' ' + String(section.title || '') + '，列了 ' + items.length + ' 个小节：' + L + list);
+            report(String(section.owner || 'planner'), 'BOSS，我负责 ' + String(section.key || '') + ' ' + String(section.title || '') + '，列了 ' + items.length + ' 个小节：' + L + list);
           }
         } catch { /* ignore */ }
         return { section, items };
@@ -588,7 +588,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
           const items = await outlineSectionItems(entry.section, requirement, notes.join('；'));
           try {
             if (report && items.length) {
-              report(String(entry.section.owner || 'planner'), '收到意见，已调整 ' + key + ' 类，现在 ' + items.length + ' 个小节。');
+              report(String(entry.section.owner || 'planner'), 'BOSS，收到意见，已调整 ' + key + ' 类，现在 ' + items.length + ' 个小节。');
             }
           } catch { /* ignore */ }
           return { section: entry.section, items };
@@ -610,7 +610,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
         report('planner', 'BOSS，整合完成：共 ' + tasks.length + ' 个任务（' + detail + '），已按依赖排序，请审批。');
       }
     } catch { /* ignore */ }
-    return tasks.length >= 3 ? tasks : null;
+    return tasks.length >= 2 ? tasks : null;
   } catch {
     return null;
   }
