@@ -527,7 +527,7 @@ async function generateOutlineTasks(requirement: string): Promise<Array<{ key: s
     return null;
   }
 }
-async function autoPlanFromMessage(project: any, text: string): Promise<void> {
+async function autoPlanFromMessage(project: any, text: string, conversationId?: string): Promise<void> {
   try {
     const clean = String(text || '').trim();
     if (clean.length < 6) return;
@@ -551,10 +551,38 @@ async function autoPlanFromMessage(project: any, text: string): Promise<void> {
         { key: 'T3', title: '审查：检查实现并给出问题清单', ownerAgentId: 'agent-local-review', dependsOn: ['T2'], outputArtifacts: ['REVIEW.md'] },
       ],
     };
-    multi3Api.handle({
+    const created = multi3Api.handle({
       method: 'POST', pathname: '/api/v3/projects/' + v3Id + '/plans', body: plan,
       actor: { id: 'boss-local', role: 'BOSS', name: 'BOSS' } as any,
     } as any);
+    try {
+      if (conversationId) {
+        const taskList = Array.isArray(plan.tasks) ? plan.tasks : [];
+        const groups = new Map<string, { count: number; owner: string }>();
+        for (const task of taskList) {
+          const section = String(task.key || 'A').slice(0, 1);
+          const current = groups.get(section) || { count: 0, owner: String(task.ownerAgentId || '') };
+          current.count += 1;
+          groups.set(section, current);
+        }
+        const ownerLabel: Record<string, string> = {
+          'agent-local-planner': 'DeepSeek', 'agent-local-dev': 'Qwen', 'agent-local-review': 'OpenAI',
+          'agent-local-docs': 'Kimi', 'agent-local-gpt': 'GPT', 'agent-local-doubao': '豆包', 'agent-local-workbuddy': 'WorkBuddy',
+        };
+        const summaryLines: string[] = [];
+        summaryLines.push('方案已生成：共 ' + taskList.length + ' 个任务，分 ' + groups.size + ' 个类别。');
+        summaryLines.push('');
+        for (const [key, value] of groups.entries()) {
+          const firstTask: any = taskList.find((task: any) => String(task.key || '').startsWith(key));
+          const rawTitle = String(firstTask?.title || '').split('·')[0].trim().replace(/^[A-Z]\s+/, '');
+          const title = rawTitle;
+          summaryLines.push(key + ' ' + title + '（' + value.count + ' 项 · ' + (ownerLabel[value.owner] || value.owner) + '）');
+        }
+        summaryLines.push('');
+        summaryLines.push('点右侧「审批并执行」开始；也可以先在「本群执行进度」看逐项明细。');
+        collaboration.appendMessage(project.id, conversationId, { senderAgentId: 'agent-planner', messageType: 'text', content: summaryLines.join(String.fromCharCode(10)).slice(0, 1800) } as any);
+      }
+    } catch { /* 汇报失败不影响建方案 */ }
   } catch { /* 忽略 */ }
 }
 async function ensureGroupV3Link(project: any): Promise<string | null> {
@@ -2517,7 +2545,7 @@ const server = http.createServer(async (req, res) => {
         try {
           const text = String(body.content || body.text || '').trim();
           if (text && !body.senderAgentId) {
-            autoPlanFromMessage(project, text).catch(() => {});
+            autoPlanFromMessage(project, text, conversationId).catch(() => {});
             replyAsMentionedAgent(project, conversationId, projectId, text).catch(() => {});
           }
         } catch { /* ignore */ }
