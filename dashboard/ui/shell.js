@@ -32,30 +32,37 @@
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
     density: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
   };
   function icon(name) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || ICONS.home) + '</svg>';
   }
 
   const NAV = [
-    { group: '主导航' },
-    { href: '/workbench.html', label: '工作台', icon: 'home', match: ['/workbench.html', '/'] },
-    { href: '/projects.html', label: '我的项目', icon: 'provider' },
-    { href: '/chat.html', label: 'AI 群聊', icon: 'provider' },
-    { href: '/team.html', label: 'AI 团队', icon: 'provider' },
-    { href: '/results.html', label: '我的成果', icon: 'preview' },
+    { group: '工作区' },
+    { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
+    { group: '系统' },
+    { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
     { href: '/settings3.html', label: '设置', icon: 'settings' },
-    { group: '3.0 全部功能' },
-    { href: '/task-center.html', label: '任务中心', icon: 'tasks' },
-    { href: '/requirements.html', label: '需求管理', icon: 'tasks' },
-    { href: '/exam-center.html', label: '考试中心', icon: 'exam' },
-    { href: '/quality-center.html', label: '质量审查', icon: 'quality' },
-    { href: '/context-center.html', label: '上下文中心', icon: 'context' },
-    { href: '/experience-center.html', label: '成本与经验', icon: 'cost' },
-    { href: '/release-center.html', label: '发布中心', icon: 'release' },
-    { href: '/skills.html', label: '技能库', icon: 'team' },
-    { href: '/vm-preview.html', label: '节点画面', icon: 'preview' },
+  ];
+
+  // 其余页面收进「更多功能」，不占导航栏（对齐 2.2.85 的三入口结构）
+  const MORE = [
+    { href: '/workbench.html', label: '工作台概览' },
+    { href: '/projects.html', label: '我的项目' },
+    { href: '/chat.html', label: 'AI 群聊（3.0）' },
+    { href: '/team.html', label: 'AI 团队' },
+    { href: '/results.html', label: '我的成果' },
+    { href: '/requirements.html', label: '需求管理' },
+    { href: '/task-center.html', label: '任务中心' },
+    { href: '/exam-center.html', label: '考试中心' },
+    { href: '/quality-center.html', label: '质量审查' },
+    { href: '/context-center.html', label: '上下文中心' },
+    { href: '/experience-center.html', label: '成本与经验' },
+    { href: '/release-center.html', label: '发布中心' },
+    { href: '/skills.html', label: '技能库' },
+    { href: '/vm-preview.html', label: '节点画面' },
+    { href: '/preview.html', label: '成品预览' },
+    { href: '/help.html', label: '帮助文档' },
   ];
 
   const PROVIDER_LINK = { href: '/provider-center.html', label: 'Provider', icon: 'provider' };
@@ -73,71 +80,56 @@
     document.body.appendChild(badge);
   }
 
-  const MORE_GROUP = '3.0 全部功能';
-  const RAIL_EXTRAS = [
-    PROVIDER_LINK,
-    { href: '/preview.html', label: '预览', icon: 'preview' },
-    { href: '/help.html', label: '帮助', icon: 'help' },
-  ];
-
-  function navLink(item, path, cls) {
-    const active = (item.match || [item.href]).includes(path) ? ' active' : '';
-    return `<a class="${cls}${active}" href="${item.href}" title="${item.label}">${icon(item.icon)}<span>${item.label}</span></a>`;
-  }
-
   function createRail() {
     if (document.querySelector('#mdcRail') || document.body.classList.contains('mdc-no-rail')) return;
     const rail = document.createElement('nav');
     rail.id = 'mdcRail';
     rail.setAttribute('aria-label', '全局导航');
     const path = location.pathname === '/' ? '/group-chat.html' : location.pathname;
-
-    // 顶栏只放高频入口；“3.0 全部功能”和辅助入口收进“更多”菜单，
-    // 避免十几个标签横排挤出窗口。菜单挂在 body 上，不会被顶栏的 overflow 裁掉。
-    const moreStart = NAV.findIndex((item) => item.group === MORE_GROUP);
-    const moreItems = NAV.slice(moreStart + 1).filter((item) => !item.group);
-    const primary = NAV.slice(0, moreStart).filter((item) => !item.group);
-    const settings = primary.find((item) => item.href === '/settings3.html');
-    const mainItems = primary.filter((item) => item !== settings);
-    const moreActive = [...moreItems, ...RAIL_EXTRAS].some((item) => (item.match || [item.href]).includes(path));
-
     rail.innerHTML = `
       <a class="mdc-rail-brand" href="/group-chat.html" title="Multi-AI Studio">
         <img src="/assets/icon.png" alt="Multi">
         <div><b>Multi</b><small>AI STUDIO</small></div>
       </a>
-      ${mainItems.map((item) => navLink(item, path, 'mdc-rail-link')).join('')}
+      ${NAV.map((item) => {
+        if (item.group) return `<div class="mdc-rail-group">${item.group}</div>`;
+        const active = (item.match || [item.href]).includes(path) ? ' active' : '';
+        return `<a class="mdc-rail-link${active}" href="${item.href}" title="${item.label}">${icon(item.icon)}<span>${item.label}</span></a>`;
+      }).join('')}
       <div class="mdc-rail-spacer"></div>
-      <button type="button" class="mdc-rail-link mdc-rail-more${moreActive ? ' active' : ''}" id="mdcRailMore" aria-haspopup="true" aria-expanded="false" aria-controls="mdcRailMenu">${icon('more')}<span>更多</span></button>
-      ${settings ? navLink(settings, path, 'mdc-rail-link') : ''}
+      <div class="mdc-more-wrap">
+        <button class="mdc-rail-link" id="mdcMoreBtn" type="button" title="全部功能">${icon(PROVIDER_LINK.icon)}<span>更多功能</span></button>
+        <div class="mdc-more-menu" id="mdcMoreMenu" hidden>
+          ${MORE.map((item) => `<a href="${item.href}" class="${location.pathname === item.href ? 'active' : ''}">${item.label}</a>`).join('')}
+        </div>
+      </div>
+      <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
 `;
-
-    const menu = document.createElement('nav');
-    menu.id = 'mdcRailMenu';
-    menu.setAttribute('aria-label', '更多功能');
-    menu.hidden = true;
-    menu.innerHTML = `
-      <div class="mdc-menu-title">${MORE_GROUP}</div>
-      ${moreItems.map((item) => navLink(item, path, 'mdc-menu-link')).join('')}
-      <div class="mdc-menu-sep"></div>
-      ${RAIL_EXTRAS.map((item) => navLink(item, path, 'mdc-menu-link')).join('')}
-`;
-
-    const button = rail.querySelector('#mdcRailMore');
-    const setMenu = (open) => {
-      menu.hidden = !open;
-      button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
-    button.addEventListener('click', (event) => { event.stopPropagation(); setMenu(menu.hidden); });
-    document.addEventListener('click', (event) => { if (!menu.hidden && !menu.contains(event.target)) setMenu(false); });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !menu.hidden) { setMenu(false); button.focus(); }
-    });
-
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
     document.body.appendChild(rail);
-    document.body.appendChild(menu);
     document.body.classList.add('mdc-has-rail');
+
+    // 「更多功能」下拉
+    (function bindMoreMenu() {
+      const btn = document.getElementById('mdcMoreBtn');
+      const menu = document.getElementById('mdcMoreMenu');
+      if (!btn || !menu) return;
+      btn.addEventListener('click', function (event) { event.stopPropagation(); menu.hidden = !menu.hidden; });
+      document.addEventListener('click', function () { menu.hidden = true; });
+      menu.addEventListener('click', function (event) { event.stopPropagation(); });
+    })();
+
+    if (!document.getElementById('mdcMoreStyle')) {
+      const style = document.createElement('style');
+      style.id = 'mdcMoreStyle';
+      style.textContent = '.mdc-more-wrap{position:relative}'
+        + '.mdc-more-menu{position:fixed;left:216px;bottom:18px;z-index:100000;min-width:180px;max-height:70vh;overflow:auto;padding:8px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 18px 48px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}'
+        + '.mdc-more-menu[hidden]{display:none!important}'
+        + '.mdc-more-menu a{display:block;padding:8px 12px;border-radius:9px;color:#1d1d1f;text-decoration:none;font-size:13px;white-space:nowrap}'
+        + '.mdc-more-menu a:hover{background:rgba(0,0,0,.05)}'
+        + '.mdc-more-menu a.active{background:rgba(47,111,237,.12);color:#2f6fed}';
+      document.head.appendChild(style);
+    }
   }
 
   function shortenChatActions() {

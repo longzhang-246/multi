@@ -1656,12 +1656,7 @@
         const gptChoice = configured.find((model) => isGptModelValue(`${model.providerId}|${model.modelId}`));
         if (gptChoice) gptModel = `${gptChoice.providerId}|${gptChoice.modelId}`;
       }
-      if (!gptModel) {
-		// 本地环境可能没有 GPT/OpenAI：退回使用第一个已选模型作为大脑
-		if (selected.length) gptModel = selected[0];
-		else if (configured.length) gptModel = configured[0].providerId + '|' + configured[0].modelId;
-	}
-	if (!gptModel) throw new Error('至少选择一个模型作为大脑');
+      if (!gptModel) throw new Error('至少需要一个 GPT/OpenAI 模型作为大脑');
       let brainModel = gptModel;
       let brainAgent;
       try {
