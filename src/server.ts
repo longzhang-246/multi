@@ -537,20 +537,75 @@ async function outlineReview(requirement: string, tasks: Array<{ key: string; ti
   const issues = Array.isArray(data?.issues) ? data.issues : [];
   return issues.slice(0, 3);
 }
+async function outlineFeedback(section: any, requirement: string, allSections: any[]): Promise<{ agree: boolean; comment: string } | null> {
+  const owner = String(section.owner || 'planner');
+  const framework = allSections.map((item: any) => String(item.key || '') + ' ' + String(item.title || '') + '（' + String(item.owner || '') + '）').join(String.fromCharCode(10));
+  const data = await askAI(owner,
+    '你是被指派的成员，要敢于提出不同意见，只输出 JSON，不要解释。',
+    [
+      '需求：' + requirement.slice(0, 500),
+      '大脑给出的分工：',
+      framework,
+      '',
+      '你的部分是：' + String(section.key || '') + ' ' + String(section.title || ''),
+      '请直接评价这个分工：如果你认为不合理（范围太大/太小、不该归你、遗漏关键点、和其他人重叠），就明确反对并说明理由；',
+      '如果你认为合理，就说明你打算怎么做。不要一味附和。',
+      '输出格式：{"agree":true 或 false,"comment":"一句话说明，可带你的建议"}',
+    ].join(String.fromCharCode(10)), 600);
+  if (!data || typeof data.comment !== 'string') return null;
+  return { agree: data.agree !== false, comment: String(data.comment).slice(0, 300) };
+}
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
     const L = String.fromCharCode(10);
-    const skeleton = await outlineSkeleton(requirement);
-    if (!skeleton) return null;
+    const skeletonInitial = await outlineSkeleton(requirement);
+    if (!skeletonInitial) return null;
+    let skeleton: any[] = skeletonInitial;
     try {
       if (report) {
         const lines = skeleton.map((section: any) => {
           const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
           return String(section.key || '') + ' ' + String(section.title || '') + ' → 交给 ' + conf.label;
         });
-        report('planner', 'BOSS，收到需求，先定框架：分 ' + skeleton.length + ' 类。' + L + lines.join(L) + L + L + '各位按分工补细节。');
+        report('planner', 'BOSS，收到需求，先定框架：分 ' + skeleton.length + ' 类。' + L + lines.join(L) + L + L + '各位看看这个分工，有意见直接说。');
       }
     } catch { /* ignore */ }
+
+    // 各 AI 发表意见（允许反对大脑的分工）
+    try {
+      const feedback = await Promise.all(
+        skeleton.map(async (section) => ({ section, feedback: await outlineFeedback(section, requirement, skeleton) })),
+      );
+      for (const entry of feedback) {
+        if (!entry.feedback || !report) continue;
+        const role = String(entry.section.owner || 'planner');
+        const prefix = entry.feedback.agree ? '我认同这个分工，' : '我不同意这个分工，';
+        report(role, 'BOSS，' + prefix + String(entry.feedback.comment || ''));
+      }
+      const disagreements = feedback.filter((entry) => entry.feedback && !entry.feedback.agree);
+      if (disagreements.length) {
+        const notes = disagreements.map((entry) => String(entry.section.key || '') + ' 类：' + String(entry.feedback!.comment || '')).join('；');
+        const revised = await askAI('planner',
+          '你是项目总负责人，要听取成员意见，只输出 JSON，不要解释。',
+          [
+            '需求：' + requirement.slice(0, 500),
+            '你原定的分工：' + skeleton.map((section: any) => String(section.key || '') + ' ' + String(section.title || '') + '（' + String(section.owner || '') + '）').join('；'),
+            '成员的不同意见：' + notes.slice(0, 800),
+            '请据此修订分工，输出格式：{"sections":[{"key":"A","title":"…","owner":"planner|dev|review|docs|gpt|doubao|workbuddy","goal":"…"}]}',
+          ].join(L), 900);
+        const sections = Array.isArray(revised?.sections) ? revised.sections : [];
+        if (sections.length >= 2) {
+          skeleton = sections.slice(0, 6);
+          if (report) {
+            const lines = skeleton.map((section: any) => {
+              const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
+              return String(section.key || '') + ' ' + String(section.title || '') + ' → ' + conf.label;
+            });
+            report('planner', 'BOSS，听了大家的意见，分工调整为：' + L + lines.join(L));
+          }
+        }
+      }
+    } catch { /* 意见环节失败不阻塞 */ }
 
     let expanded = await Promise.all(
       skeleton.map(async (section) => {
@@ -565,7 +620,6 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
       }),
     );
 
-    // ③ 大脑审阅：有问题就找对应 AI 改，改完再合并
     let tasks = mergeOutline(expanded);
     try {
       const issues = await outlineReview(requirement, tasks);
