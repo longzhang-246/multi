@@ -162,7 +162,20 @@
       roleLabel: pendingRole ? '成员（待规划）' : `${(ROLES.find((r) => r[0] === key) || ROLES[0])[2]} Agent`,
       provider: meta.provider,
       model: meta.model,
-      avatar: agent.avatar || '',
+      avatar: (function () {
+        try {
+          const p = (settings.providers || []).find((x) => x.id === agent.providerId);
+          const nm = String((p && p.name) || '').toLowerCase();
+          const kind = String((p && p.kind) || '').toLowerCase();
+          let k = kind;
+          if (nm.indexOf('kimi') >= 0) k = 'kimi';
+          else if (nm.indexOf('workbuddy') >= 0) k = 'workbuddy';
+          else if (nm.indexOf('豆包') >= 0) k = 'doubao';
+          else if (nm.indexOf('codex') >= 0) k = 'openai';
+          const map = { deepseek: 'deepseek.svg', openai: 'openai.svg', qwen: 'qwen.svg', doubao: 'doubao.png', kimi: 'kimi.png', workbuddy: 'workbuddy.svg' };
+          return map[k] ? 'assets/providers/' + map[k] : (agent.avatar || '');
+        } catch (e) { return agent.avatar || ''; }
+      })(),
       bio: agent.bio || '',
       logo: providerLogo(meta.provider),
       logoClass: providerClass(meta.provider),
