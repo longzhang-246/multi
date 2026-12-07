@@ -1480,7 +1480,9 @@ $('#input').focus();
   panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
     + '<b style="font-size:13px;color:#22303d">本群执行进度</b>'
     + '<span id="mdcV3Pct" style="font-size:11.5px;color:#6b7784"></span></div>'
-    + '<div id="mdcV3List" style="font-size:12.5px;color:#31414f"></div>';
+    + '<div id="mdcV3List" style="font-size:12.5px;color:#31414f"></div>'
+    + '<div id="mdcV3Actions" style="margin-top:8px"></div>'
+    + '<div id="mdcV3Feed" style="margin-top:10px;padding-top:8px;border-top:1px solid #eef2f6;font-size:11.5px;color:#6b7784;line-height:1.8"></div>';
 
   function mount() {
     var anchor = document.getElementById('planSection');
@@ -1505,6 +1507,7 @@ $('#input').focus();
     }
     panel.style.display = 'block';
     pct.textContent = snap.completed + '/' + snap.total + ' · ' + snap.percent + '%';
+    snap.tasks.forEach(pushFeed);
     list.innerHTML = snap.tasks.map(function (t) {
       return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed #eef2f6">'
         + '<span style="width:38px;font-size:11px;color:#8a94a0">' + (t.key || '') + '</span>'
@@ -1514,6 +1517,53 @@ $('#input').focus();
     }).join('');
   }
 
+  function renderActions(snap, item) {
+    var box = document.getElementById('mdcV3Actions');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!item || !item.v3ProjectId) return;
+    var needsApprove = snap && snap.planStatus === 'PROPOSED';
+    if (!needsApprove) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '审批并执行';
+    btn.style.cssText = 'font-size:12px;padding:6px 14px;border:0;border-radius:8px;background:#2f6fed;color:#fff;cursor:pointer';
+    btn.onclick = async function () {
+      btn.disabled = true;
+      btn.textContent = '执行中…';
+      try {
+        var list = await (await fetch('/api/v3/projects/' + encodeURIComponent(item.v3ProjectId) + '/plans', { cache: 'no-store' })).json();
+        var target = (list.plans || []).filter(function (p) { return p.status === 'PROPOSED'; })[0];
+        if (!target) throw new Error('没有待审批的方案');
+        var id = encodeURIComponent(target.id);
+        await fetch('/api/v3/plans/' + id + '/approve-local', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+        await fetch('/api/v3/plans/' + id + '/activate-local', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+        await fetch('/api/v3/projects/' + encodeURIComponent(item.v3ProjectId) + '/run-all', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ maxTasks: 6 }) });
+        btn.textContent = '已完成';
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '重试';
+      }
+    };
+    box.appendChild(btn);
+  }
+  var lastStatus = {};
+  var feed = [];
+  function pushFeed(t) {
+    var prev = lastStatus[t.key];
+    if (prev === t.status) return;
+    lastStatus[t.key] = t.status;
+    if (!prev && t.status !== 'RUNNING') return;
+    var names = { COMPLETED: '已完成', RUNNING: '开始执行', FAILED: '执行失败', READY: '排队中' };
+    if (!names[t.status]) return;
+    var who = AGENT[t.agentId] || t.agentId || 'AI';
+    var d = new Date();
+    var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+    feed.unshift(hh + '　' + who + '　' + (names[t.status] || t.status) + '　' + t.key + ' ' + t.title);
+    if (feed.length > 6) feed.pop();
+    var box = document.getElementById('mdcV3Feed');
+    if (box) box.innerHTML = feed.map(function (x) { return '<div>' + x + '</div>'; }).join('');
+  }
   var cache = null;
   function tick() {
     if (!mount()) return;
@@ -1526,6 +1576,7 @@ $('#input').focus();
         var item = (data.items || []).filter(function (x) { return x.id === groupId; })[0];
         cache = item && item.v3Snapshot ? item.v3Snapshot : null;
         render(cache, item);
+        renderActions(cache, item);
       })
       .catch(function () { /* ignore */ });
   }
