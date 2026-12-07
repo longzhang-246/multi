@@ -278,6 +278,13 @@ $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value
   var startedAt = 0;
   var lastRunningCount = 0;
 
+  var startSpent = 0;
+  async function spentToday() {
+    try {
+      var s = await (await fetch('/api/settings', { cache: 'no-store' })).json();
+      return Number((s.budget && s.budget.spentTodayUsd) || 0);
+    } catch (e) { return 0; }
+  }
   function fmt(sec) {
     if (sec < 60) return sec + ' 秒';
     return Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
@@ -296,14 +303,17 @@ $('project').addEventListener('change',e=>{if(e.target.value)load(e.target.value
       var failed = nodes.filter(function (n) { return n.status === 'FAILED'; }).length;
       var nowRunning = running.length;
       if (nowRunning > 0) {
-        if (!startedAt) startedAt = Date.now();
+        if (!startedAt) { startedAt = Date.now(); startSpent = await spentToday(); }
         var sec = Math.floor((Date.now() - startedAt) / 1000);
         var who = running.map(function (r) { return AGENT_LABEL[r.ownerAgentId] || r.ownerAgentId || 'AI'; }).join('、');
         detail.textContent = '第 ' + (done + 1) + '/' + total + ' 个任务 · 已用 ' + fmt(sec) + ' · 正在执行：' + who;
       } else {
         if (lastRunningCount > 0 && startedAt) {
           var used = Math.floor((Date.now() - startedAt) / 1000);
-          detail.textContent = '本次执行结束：完成 ' + done + '/' + total + (failed ? '，失败 ' + failed + ' 个（可点「重试失败任务」）' : '') + ' · 用时 ' + fmt(used);
+          var endSpent = await spentToday();
+          var delta = (startSpent > 0 && endSpent >= startSpent) ? (endSpent - startSpent) : 0;
+          var costText = delta > 0 ? (' · 本次消耗 \$' + delta.toFixed(4)) : '';
+          detail.textContent = '本次执行结束：完成 ' + done + '/' + total + (failed ? '，失败 ' + failed + ' 个（可点「重试失败任务」）' : '') + ' · 用时 ' + fmt(used) + costText;
           startedAt = 0;
         } else if (!startedAt) {
           detail.textContent = '完成 ' + done + '/' + total + (failed ? ' · 失败 ' + failed + ' 个' : '');
