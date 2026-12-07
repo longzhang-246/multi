@@ -32,6 +32,7 @@
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
     density: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
   };
   function icon(name) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || ICONS.home) + '</svg>';
@@ -72,29 +73,70 @@
     document.body.appendChild(badge);
   }
 
+  const MORE_GROUP = '3.0 全部功能';
+  const RAIL_EXTRAS = [
+    PROVIDER_LINK,
+    { href: '/preview.html', label: '预览', icon: 'preview' },
+    { href: '/help.html', label: '帮助', icon: 'help' },
+  ];
+
+  function navLink(item, path, cls) {
+    const active = (item.match || [item.href]).includes(path) ? ' active' : '';
+    return `<a class="${cls}${active}" href="${item.href}" title="${item.label}">${icon(item.icon)}<span>${item.label}</span></a>`;
+  }
+
   function createRail() {
     if (document.querySelector('#mdcRail') || document.body.classList.contains('mdc-no-rail')) return;
     const rail = document.createElement('nav');
     rail.id = 'mdcRail';
     rail.setAttribute('aria-label', '全局导航');
     const path = location.pathname === '/' ? '/group-chat.html' : location.pathname;
+
+    // 顶栏只放高频入口；“3.0 全部功能”和辅助入口收进“更多”菜单，
+    // 避免十几个标签横排挤出窗口。菜单挂在 body 上，不会被顶栏的 overflow 裁掉。
+    const moreStart = NAV.findIndex((item) => item.group === MORE_GROUP);
+    const moreItems = NAV.slice(moreStart + 1).filter((item) => !item.group);
+    const primary = NAV.slice(0, moreStart).filter((item) => !item.group);
+    const settings = primary.find((item) => item.href === '/settings3.html');
+    const mainItems = primary.filter((item) => item !== settings);
+    const moreActive = [...moreItems, ...RAIL_EXTRAS].some((item) => (item.match || [item.href]).includes(path));
+
     rail.innerHTML = `
       <a class="mdc-rail-brand" href="/group-chat.html" title="Multi-AI Studio">
         <img src="/assets/icon.png" alt="Multi">
         <div><b>Multi</b><small>AI STUDIO</small></div>
       </a>
-      ${NAV.map((item) => {
-        if (item.group) return `<div class="mdc-rail-group">${item.group}</div>`;
-        const active = (item.match || [item.href]).includes(path) ? ' active' : '';
-        return `<a class="mdc-rail-link${active}" href="${item.href}" title="${item.label}">${icon(item.icon)}<span>${item.label}</span></a>`;
-      }).join('')}
+      ${mainItems.map((item) => navLink(item, path, 'mdc-rail-link')).join('')}
       <div class="mdc-rail-spacer"></div>
-      <a class="mdc-rail-link" href="${PROVIDER_LINK.href}" title="${PROVIDER_LINK.label}">${icon(PROVIDER_LINK.icon)}<span>${PROVIDER_LINK.label}</span></a>
-      <a class="mdc-rail-link" href="/preview.html" title="成品预览">${icon('preview')}<span>预览</span></a>
-      <a class="mdc-rail-link" href="/help.html" title="帮助文档">${icon('help')}<span>帮助</span></a>
+      <button type="button" class="mdc-rail-link mdc-rail-more${moreActive ? ' active' : ''}" id="mdcRailMore" aria-haspopup="true" aria-expanded="false" aria-controls="mdcRailMenu">${icon('more')}<span>更多</span></button>
+      ${settings ? navLink(settings, path, 'mdc-rail-link') : ''}
 `;
+
+    const menu = document.createElement('nav');
+    menu.id = 'mdcRailMenu';
+    menu.setAttribute('aria-label', '更多功能');
+    menu.hidden = true;
+    menu.innerHTML = `
+      <div class="mdc-menu-title">${MORE_GROUP}</div>
+      ${moreItems.map((item) => navLink(item, path, 'mdc-menu-link')).join('')}
+      <div class="mdc-menu-sep"></div>
+      ${RAIL_EXTRAS.map((item) => navLink(item, path, 'mdc-menu-link')).join('')}
+`;
+
+    const button = rail.querySelector('#mdcRailMore');
+    const setMenu = (open) => {
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    button.addEventListener('click', (event) => { event.stopPropagation(); setMenu(menu.hidden); });
+    document.addEventListener('click', (event) => { if (!menu.hidden && !menu.contains(event.target)) setMenu(false); });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !menu.hidden) { setMenu(false); button.focus(); }
+    });
+
     document.body.classList.toggle('mdc-app-page', !!document.querySelector('.app'));
     document.body.appendChild(rail);
+    document.body.appendChild(menu);
     document.body.classList.add('mdc-has-rail');
   }
 
