@@ -561,11 +561,32 @@ type ExamDim = 'requirements' | 'architecture' | 'development' | 'testing' | 'in
 
 // 能力画像：通过项 / 强项 / 弱项
 // 真实考试：让某个 AI 逐题作答，再由评委模型按 rubric 打分
+// 考试进度：当前谁在考、考到第几题
+const examProgressState: any = {
+  running: false,
+  providerKind: '',
+  modelId: '',
+  index: 0,
+  total: 0,
+  questionTitle: '',
+  dimension: '',
+  startedAt: '',
+  finished: [] as Array<{ providerKind: string; total: number; at: string }>,
+};
 async function runRealExam(providerKind: string, modelId: string): Promise<any> {
   const questions = BASE_EXAM_BANK.filter((question) => !question.hidden);
   const answers: any[] = [];
   const now = () => new Date().toISOString();
+  examProgressState.running = true;
+  examProgressState.providerKind = providerKind;
+  examProgressState.modelId = modelId;
+  examProgressState.total = questions.length;
+  examProgressState.index = 0;
+  examProgressState.startedAt = now();
   for (const question of questions) {
+    examProgressState.index += 1;
+    examProgressState.questionTitle = question.title;
+    examProgressState.dimension = question.dimension;
     const rubricText = question.rubric.map((item: string, index: number) => (index + 1) + '. ' + item).join(String.fromCharCode(10));
     const answer = await localChat(
       [
@@ -625,8 +646,33 @@ async function runRealExam(providerKind: string, modelId: string): Promise<any> 
     capabilityProfile: profile,
   };
   // 直接写入 data/exams.json（ExamArchive 只读）
+  examProgressState.running = false;
+  examProgressState.finished.unshift({ providerKind, total: Number(profile.total || 0), at: now() });
+  if (examProgressState.finished.length > 12) examProgressState.finished.pop();
   const examFile = path.join(dataDir, 'exams.json');   let existing: any[] = [];   try {     if (fs.existsSync(examFile)) {       const parsed = JSON.parse(fs.readFileSync(examFile, 'utf8'));       existing = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);     }   } catch { existing = []; }   existing.push(record);   fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
   return { providerKind, modelId, total: profile.total, strongest: profile.strongest, weakest: profile.weakest, dimensions: profile.dimensions };
+}
+// 大脑推举：按职责权重算适配度，选出最合适的一个
+const BRAIN_WEIGHTS: Record<string, number> = {
+  requirements: 0.25,
+  task_split: 0.20,
+  collaboration: 0.15,
+  architecture: 0.15,
+  long_task: 0.10,
+  independent_review: 0.10,
+  documentation: 0.05,
+};
+
+function brainFitScore(dimensions: Record<string, number>): number {
+  let total = 0;
+  let weightSum = 0;
+  for (const [key, weight] of Object.entries(BRAIN_WEIGHTS)) {
+    const value = Number(dimensions?.[key]);
+    if (!Number.isFinite(value)) continue;
+    total += value * weight;
+    weightSum += weight;
+  }
+  return weightSum > 0 ? Math.round((total / weightSum) * 10) / 10 : 0;
 }
 function examCapabilityProfile(providerKind: string): { passed: string[]; strongest: string[]; weakest: string[]; scores: any } {
   try {
@@ -4335,6 +4381,59 @@ const server = http.createServer(async (req, res) => {
           dims: examDimensionScores(OUTLINE_AI[role].provider),
         }));
         return writeJson(res, 200, { roles: out, sample: sectionDimension('系统架构与数据模型设计') });
+      }
+      if (req.method === 'GET' && pathname === '/api/exams/progress') {
+        return writeJson(res, 200, {
+          running: examProgressState.running,
+          providerKind: examProgressState.providerKind,
+          modelId: examProgressState.modelId,
+          index: examProgressState.index,
+          total: examProgressState.total,
+          questionTitle: examProgressState.questionTitle,
+          dimension: examProgressState.dimension,
+          startedAt: examProgressState.startedAt,
+          finished: examProgressState.finished,
+        });
+      }
+      if (req.method === 'GET' && pathname === '/api/exams/brain') {
+        const examFile = path.join(dataDir, 'exams.json');
+        let records: any[] = [];
+        try {
+          if (fs.existsSync(examFile)) {
+            const parsed = JSON.parse(fs.readFileSync(examFile, 'utf8'));
+            records = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+          }
+        } catch { records = []; }
+        const latest = new Map<string, any>();
+        for (const record of records) {
+          const prev = latest.get(record.providerKind);
+          if (!prev || String(record.completedAt) > String(prev.completedAt)) latest.set(record.providerKind, record);
+        }
+        const ranking = Array.from(latest.values()).map((record: any) => {
+          const dims = record.capabilityProfile?.dimensions || {};
+          return {
+            providerKind: record.providerKind,
+            modelId: record.modelId,
+            fit: brainFitScore(dims),
+            total: record.capabilityProfile?.total ?? 0,
+            dimensions: dims,
+            strongest: record.capabilityProfile?.strongest || [],
+            weakest: record.capabilityProfile?.weakest || [],
+          };
+        }).sort((a, b) => b.fit - a.fit);
+        const current = settingsCenter.listAgents().find((agent: any) => agent.id === 'agent-planner');
+        const currentProvider = current ? settingsCenter.listProviders().find((provider: any) => provider.id === (current as any).providerId) : undefined;
+        return writeJson(res, 200, { ranking, suggested: ranking[0] || null, currentBrain: current ? { id: current.id, name: current.name, providerKind: currentProvider?.kind || '', modelId: (current as any).modelId || '' } : null });
+      }
+      if (req.method === 'POST' && pathname === '/api/exams/brain') {
+        const body = await readBody(req);
+        const providerKind = String(body.providerKind || '').trim();
+        const provider = settingsCenter.listProviders().find((item: any) => item.kind === providerKind && item.hasKey);
+        if (!provider) return writeJson(res, 404, { error: '服务商不存在或未配置 Key' });
+        const model = (provider.models || []).find((item: any) => item.default && item.enabled) || (provider.models || [])[0];
+        if (!model) return writeJson(res, 400, { error: '该服务商没有可用模型' });
+        settingsCenter.updateAgent('agent-planner', { providerId: provider.id, modelId: model.modelId } as any);
+        return writeJson(res, 200, { ok: true, brain: { providerKind: provider.kind, modelId: model.modelId, name: provider.name } });
       }
       if (req.method === 'GET' && pathname === '/api/exams/capability') {
         const examFile = path.join(dataDir, 'exams.json');

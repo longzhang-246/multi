@@ -42,6 +42,15 @@
     <button id="runOne" class="ghost">给 DeepSeek 重考</button>
     <span id="status" class="sub" style="margin:0"></span>
   </div>
+  <div id="brainCard" class="card" style="margin-bottom:18px;border-color:#cfe0f5;background:#f7fbff"></div>
+  <div id="examProgress" style="display:none;margin-bottom:16px;padding:12px 16px;border:1px solid #cfe0f5;border-radius:12px;background:#f7fbff">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <b id="epTitle" style="font-size:13px"></b>
+      <span id="epTime" class="total"></span>
+    </div>
+    <div class="track" style="margin-top:8px;height:9px"><div id="epBar" class="fill" style="width:0%"></div></div>
+    <div id="epDetail" class="total" style="margin-top:6px"></div>
+  </div>
   <div id="cards" class="grid"><div class="empty">加载中…</div></div>
 </div>
 <script>
@@ -113,6 +122,88 @@ document.getElementById('refresh').onclick = load;
 document.getElementById('runAll').onclick = () => runExam(null);
 document.getElementById('runOne').onclick = () => runExam('deepseek');
 load();
+</script>
+<script>
+(function () {
+  const DIM_LABEL = {
+    requirements: '需求理解', architecture: '架构设计', task_split: '任务拆解',
+    development: '开发实现', bug_fix: '缺陷修复', testing: '测试设计',
+    independent_review: '独立评审', collaboration: '协作交接',
+    documentation: '文档交付', long_task: '长任务'
+  };
+  async function refreshBrain() {
+    const box = document.getElementById('brainCard');
+    if (!box) return;
+    try {
+      const data = await (await fetch('/api/exams/brain', { cache: 'no-store' })).json();
+      const top = data.suggested;
+      if (!top) { box.innerHTML = '<b>大脑推举</b><div class="total" style="margin-top:6px">还没有考试数据，先在右侧给 AI 考试。</div>'; return; }
+      const cur = data.currentBrain || {};
+      const same = cur.providerKind === top.providerKind;
+      const reasons = Object.keys(DIM_LABEL)
+        .filter((key) => typeof top.dimensions?.[key] === 'number')
+        .sort((a, b) => Number(top.dimensions[b]) - Number(top.dimensions[a]))
+        .slice(0, 3)
+        .map((key) => DIM_LABEL[key] + ' ' + Number(top.dimensions[key]).toFixed(0))
+        .join('、');
+      box.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
+        + '<div><b style="font-size:15px">推举大脑：' + top.providerKind + '</b>'
+        + '<div class="total" style="margin-top:4px">适配度 ' + top.fit + ' 分（总分 ' + Number(top.total).toFixed(1) + '）· 看的是：' + reasons + '</div>'
+        + '<div class="total">当前大脑：' + (cur.name || '未知') + (cur.providerKind ? '（' + cur.providerKind + '）' : '') + (same ? ' · 已经是它' : '') + '</div></div>'
+        + (same ? '' : '<button id="applyBrain">设为大脑</button>')
+        + '</div>'
+        + '<div class="total" style="margin-top:8px">评分权重：需求 25% · 拆解 20% · 协作 15% · 架构 15% · 长任务 10% · 评审 10% · 文档 5%</div>';
+      const btn = document.getElementById('applyBrain');
+      if (btn) btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = '切换中…';
+        try {
+          await fetch('/api/exams/brain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ providerKind: top.providerKind }) });
+          await refreshBrain();
+        } catch (e) { btn.textContent = '失败'; }
+      };
+    } catch (e) {
+      box.innerHTML = '<b>大脑推举</b><div class="total">读取失败：' + e.message + '</div>';
+    }
+  }
+  const oldLoad = window.load;
+  window.load = async function () { await oldLoad(); await refreshBrain(); };
+  refreshBrain();
+})();
+</script>
+<script>
+(function () {
+  const DIM_LABEL = {
+    requirements: '需求理解', architecture: '架构设计', task_split: '任务拆解',
+    development: '开发实现', bug_fix: '缺陷修复', testing: '测试设计',
+    independent_review: '独立评审', collaboration: '协作交接',
+    documentation: '文档交付', long_task: '长任务'
+  };
+  async function tickProgress() {
+    const box = document.getElementById('examProgress');
+    if (!box) return;
+    try {
+      const p = await (await fetch('/api/exams/progress', { cache: 'no-store' })).json();
+      if (!p.running) {
+        box.style.display = 'none';
+        if (p.finished && p.finished.length && !window.__mdcReloadedAfterExam) { window.__mdcReloadedAfterExam = true; }
+        return;
+      }
+      window.__mdcReloadedAfterExam = false;
+      box.style.display = 'block';
+      const pct = p.total ? Math.round((p.index / p.total) * 100) : 0;
+      document.getElementById('epTitle').textContent = '正在考试：' + p.providerKind + '（' + p.modelId + '）';
+      document.getElementById('epBar').style.width = pct + '%';
+      document.getElementById('epDetail').textContent = '第 ' + p.index + '/' + p.total + ' 题 · ' + (DIM_LABEL[p.dimension] || p.dimension) + ' · ' + (p.questionTitle || '');
+      const start = p.startedAt ? new Date(p.startedAt).getTime() : Date.now();
+      const sec = Math.max(0, Math.round((Date.now() - start) / 1000));
+      document.getElementById('epTime').textContent = '已用 ' + Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
+    } catch (e) { /* ignore */ }
+  }
+  setInterval(tickProgress, 2000);
+  tickProgress();
+})();
 </script>
 </body>
 </html>
