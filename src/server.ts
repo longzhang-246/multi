@@ -473,17 +473,17 @@ async function outlineSkeleton(requirement: string): Promise<any[] | null> {
 }
 
 // ② 各 AI 补自己那部分的细节
-async function outlineSectionItems(section: any, requirement: string): Promise<any[]> {
+async function outlineSectionItems(section: any, requirement: string, notes?: string): Promise<any[]> {
   const owner = String(section.owner || 'planner');
-  const data = await askAI(owner,
-    '你是被指派细化方案的一员，只输出 JSON，不要解释。',
-    [
-      '整个项目需求：' + requirement.slice(0, 600),
-      '你负责的部分：' + String(section.key || '') + ' ' + String(section.title || ''),
-      '这一块的目标：' + String(section.goal || ''),
-      '请把这一块拆成 2-4 个小节，每个小节再列 2-4 个具体可执行事项。',
-      '输出格式：{"groups":[{"title":"小节名","items":[{"title":"事项"}]}]}',
-    ].join(String.fromCharCode(10)), 1100);
+  const lines = [
+    '整个项目需求：' + requirement.slice(0, 600),
+    '你负责的部分：' + String(section.key || '') + ' ' + String(section.title || ''),
+    '这一块的目标：' + String(section.goal || ''),
+  ];
+  if (notes) lines.push('大脑审阅意见（必须修正）：' + notes.slice(0, 500));
+  lines.push('请把这一块拆成 2-4 个小节，每个小节再列 2-4 个具体可执行事项。');
+  lines.push('输出格式：{"groups":[{"title":"小节名","items":[{"title":"事项"}]}]}');
+  const data = await askAI(owner, '你是被指派细化方案的一员，只输出 JSON，不要解释。', lines.join(String.fromCharCode(10)), 1100);
   const groups = Array.isArray(data?.groups) ? data.groups : [];
   return groups.slice(0, 4);
 }
@@ -521,8 +521,25 @@ function mergeOutline(sections: Array<{ section: any; items: any[] }>): Array<{ 
   return tasks;
 }
 
+async function outlineReview(requirement: string, tasks: Array<{ key: string; title: string }>): Promise<Array<{ section: string; problem: string; advice: string }>> {
+  const brief = tasks.map((task) => task.key + ' ' + task.title).join(String.fromCharCode(10)).slice(0, 2500);
+  const data = await askAI('planner',
+    '你是项目总负责人，负责审核下属提交的方案。只输出 JSON，不要解释。',
+    [
+      '原始需求：' + requirement.slice(0, 500),
+      '下属提交的方案条目：',
+      brief,
+      '',
+      '请检查：是否漏掉需求里的关键点、是否有重复或矛盾的条目、顺序是否合理、粒度是否合适。',
+      '只报真正的问题，最多 3 条；没有问题就返回空数组。',
+      '输出格式：{"issues":[{"section":"A","problem":"问题描述","advice":"要求对方怎么改"}]}',
+    ].join(String.fromCharCode(10)), 900);
+  const issues = Array.isArray(data?.issues) ? data.issues : [];
+  return issues.slice(0, 3);
+}
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
+    const L = String.fromCharCode(10);
     const skeleton = await outlineSkeleton(requirement);
     if (!skeleton) return null;
     try {
@@ -531,23 +548,57 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
           const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
           return String(section.key || '') + ' ' + String(section.title || '') + ' → 交给 ' + conf.label;
         });
-        report('planner', '收到需求，先定框架：分 ' + skeleton.length + ' 类。' + String.fromCharCode(10) + lines.join(String.fromCharCode(10)) + String.fromCharCode(10, 10) + '各位按分工补细节。');
+        report('planner', '收到需求，先定框架：分 ' + skeleton.length + ' 类。' + L + lines.join(L) + L + L + '各位按分工补细节。');
       }
     } catch { /* ignore */ }
-    const expanded = await Promise.all(
+
+    let expanded = await Promise.all(
       skeleton.map(async (section) => {
         const items = await outlineSectionItems(section, requirement);
         try {
           if (report && items.length) {
-            const conf = OUTLINE_AI[String(section.owner || 'planner')] || OUTLINE_AI.planner;
-            const list = items.map((item: any, index: number) => String(section.key || '') + (index + 1) + ' ' + String(item.title || '')).join(String.fromCharCode(10));
-            report(String(section.owner || 'planner'), '我负责 ' + String(section.key || '') + ' ' + String(section.title || '') + '，列了 ' + items.length + ' 项：' + String.fromCharCode(10) + list);
+            const list = items.map((group: any, gi: number) => String(section.key || '') + (gi + 1) + ' ' + String(group && group.title ? group.title : '') + '（' + (Array.isArray(group && group.items) ? group.items.length : 0) + ' 项）').join(L);
+            report(String(section.owner || 'planner'), '我负责 ' + String(section.key || '') + ' ' + String(section.title || '') + '，列了 ' + items.length + ' 个小节：' + L + list);
           }
         } catch { /* ignore */ }
         return { section, items };
       }),
     );
-    const tasks = mergeOutline(expanded);
+
+    // ③ 大脑审阅：有问题就找对应 AI 改，改完再合并
+    let tasks = mergeOutline(expanded);
+    try {
+      const issues = await outlineReview(requirement, tasks);
+      if (issues.length) {
+        if (report) {
+          const list = issues.map((issue) => '· ' + String(issue.section || '') + ' 类：' + String(issue.problem || '') + '（要求：' + String(issue.advice || '') + '）').join(L);
+          report('planner', '我先审一遍，发现 ' + issues.length + ' 个问题：' + L + list);
+        }
+        const bySection = new Map<string, string[]>();
+        for (const issue of issues) {
+          const key = String(issue.section || '').toUpperCase().slice(0, 1);
+          const list = bySection.get(key) || [];
+          list.push(String(issue.advice || issue.problem || ''));
+          bySection.set(key, list);
+        }
+        expanded = await Promise.all(expanded.map(async (entry) => {
+          const key = String(entry.section.key || '').toUpperCase().slice(0, 1);
+          const notes = bySection.get(key);
+          if (!notes) return entry;
+          const items = await outlineSectionItems(entry.section, requirement, notes.join('；'));
+          try {
+            if (report && items.length) {
+              report(String(entry.section.owner || 'planner'), '收到意见，已调整 ' + key + ' 类，现在 ' + items.length + ' 个小节。');
+            }
+          } catch { /* ignore */ }
+          return { section: entry.section, items };
+        }));
+        tasks = mergeOutline(expanded);
+      } else if (report) {
+        report('planner', '我审过了，没有发现问题，可以定稿。');
+      }
+    } catch { /* 审阅失败不阻塞 */ }
+
     try {
       if (report && tasks.length) {
         const groups = new Map<string, number>();
@@ -556,7 +607,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
           groups.set(key, (groups.get(key) || 0) + 1);
         }
         const detail = Array.from(groups.entries()).map(([key, count]) => key + ' 类 ' + count + ' 项').join('，');
-        report('planner', '汇总完成：共 ' + tasks.length + ' 个任务（' + detail + '），已按依赖排序，请审批。');
+        report('planner', '整合完成：共 ' + tasks.length + ' 个任务（' + detail + '），已按依赖排序，请审批。');
       }
     } catch { /* ignore */ }
     return tasks.length >= 3 ? tasks : null;
