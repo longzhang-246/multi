@@ -51,9 +51,16 @@ function Start-WorkBuddyDebug {
       Where-Object { Test-Path $_ } |
       Select-Object -First 1
   }
-  if (-not $exe) { $exe = 'C:\Program Files\WorkBuddy\WorkBuddy.exe' }
+  if (-not $exe) {
+    foreach ($cand in @('D:\Program Files\wb\WorkBuddy\WorkBuddy.exe', 'C:\Program Files\WorkBuddy\WorkBuddy.exe')) {
+      if (Test-Path $cand) { $exe = $cand; break }
+    }
+  }
   if (-not (Test-Path $exe)) { return $false }
-  Start-Process -FilePath $exe -ArgumentList '--remote-debugging-port=9333' | Out-Null
+  # 关键：环境里若有 ELECTRON_RUN_AS_NODE=1，Electron 会被当成 Node 直接退出
+  $env:ELECTRON_RUN_AS_NODE = $null
+  Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+  Start-Process -FilePath $exe -ArgumentList '--remote-debugging-port=9333' -WorkingDirectory (Split-Path $exe) | Out-Null
   for ($i = 0; $i -lt 20; $i++) {
     Start-Sleep -Seconds 2
     try { $null = Invoke-RestMethod 'http://127.0.0.1:9333/json' -TimeoutSec 2; return $true } catch { }

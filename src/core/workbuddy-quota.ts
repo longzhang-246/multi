@@ -35,20 +35,25 @@ function resolveWorkBuddyExe(): string {
       if (versions.length) return versions[0].full;
     }
   } catch { /* ignore */ }
+  for (const candidate of ['D:\\Program Files\\wb\\WorkBuddy\\WorkBuddy.exe', 'C:\\Program Files\\WorkBuddy\\WorkBuddy.exe']) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
   return 'C:\\Program Files\\WorkBuddy\\WorkBuddy.exe';
 }
 
 async function ensureDebugPort(): Promise<void> {
   const exe = resolveWorkBuddyExe();
   if (workBuddyRunning()) {
-    for (const image of ['WorkBuddy-app.exe', 'WorkBuddy.exe']) {
+    for (const image of ['WorkBuddy-app.exe', 'WorkBuddy.exe', 'WorkBuddyUpdateService.exe']) {
       try { execFileSync('taskkill', ['/IM', image, '/F'], { windowsHide: true, timeout: 5000 }); } catch { /* ignore */ }
     }
     await new Promise((resolve) => setTimeout(resolve, 2500));
   }
   {
     if (!fs.existsSync(exe)) throw new Error('WorkBuddy 未安装');
-    spawn(exe, ['--remote-debugging-port=9333'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const env = { ...process.env } as any;
+    delete env.ELECTRON_RUN_AS_NODE;
+    spawn(exe, ['--remote-debugging-port=9333'], { detached: true, stdio: 'ignore', windowsHide: true, env }).unref();
   }
   for (let index = 0; index < 25; index += 1) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
