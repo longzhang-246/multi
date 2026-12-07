@@ -1464,6 +1464,72 @@ $('#input').focus();
   });
 })();
 </script>
+<script>
+(function () {
+  var AGENT = {
+    'agent-local-planner': 'DeepSeek',
+    'agent-local-dev': 'Qwen',
+    'agent-local-review': 'OpenAI'
+  };
+  var L = { COMPLETED: '已完成', RUNNING: '进行中', READY: '等待执行', PENDING: '等待前置', FAILED: '失败' };
+  var C = { COMPLETED: '#2f8a5f', RUNNING: '#2f6fed', READY: '#8a94a0', PENDING: '#a9b3bd', FAILED: '#d14343' };
+
+  var panel = document.createElement('div');
+  panel.id = 'mdcV3Panel';
+  panel.style.cssText = 'display:none;margin:10px 0 0;padding:12px 14px;border:1px solid #e3ebf3;border-radius:12px;background:#fff';
+  panel.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
+    + '<b style="font-size:13px;color:#22303d">本群执行进度</b>'
+    + '<span id="mdcV3Pct" style="font-size:11.5px;color:#6b7784"></span></div>'
+    + '<div id="mdcV3List" style="font-size:12.5px;color:#31414f"></div>';
+
+  function mount() {
+    var anchor = document.getElementById('planSection');
+    if (!anchor || !anchor.parentNode) return false;
+    if (document.getElementById('mdcV3Panel')) return true;
+    anchor.parentNode.insertBefore(panel, anchor);
+    return true;
+  }
+
+  function render(snap) {
+    var list = document.getElementById('mdcV3List');
+    var pct = document.getElementById('mdcV3Pct');
+    if (!snap || !snap.tasks || !snap.tasks.length) {
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'block';
+    pct.textContent = snap.completed + '/' + snap.total + ' · ' + snap.percent + '%';
+    list.innerHTML = snap.tasks.map(function (t) {
+      return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed #eef2f6">'
+        + '<span style="width:38px;font-size:11px;color:#8a94a0">' + (t.key || '') + '</span>'
+        + '<span style="flex:1">' + (t.title || '') + '</span>'
+        + '<span style="font-size:11px;color:' + (C[t.status] || '#8a94a0') + '">' + (L[t.status] || t.status) + '</span>'
+        + '</div>';
+    }).join('');
+  }
+
+  var cache = null;
+  function tick() {
+    if (!mount()) return;
+    var groupId = null;
+    try { groupId = localStorage.getItem('mdcActiveGroup'); } catch (e) {}
+    if (!groupId) { panel.style.display = 'none'; return; }
+    fetch('/api/projects?size=500', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : { items: [] }; })
+      .then(function (data) {
+        var item = (data.items || []).filter(function (x) { return x.id === groupId; })[0];
+        cache = item && item.v3Snapshot ? item.v3Snapshot : null;
+        render(cache);
+      })
+      .catch(function () { /* ignore */ });
+  }
+
+  setInterval(tick, 3000);
+  setTimeout(tick, 1200);
+  setTimeout(tick, 3000);
+})();
+</script>
 </body>
+
 
 </html>
