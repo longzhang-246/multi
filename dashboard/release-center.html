@@ -20,4 +20,5 @@ async function load(){try{try{token=(await window.mdcAuth?.getToken?.())||'';}ca
  $('#history').innerHTML=(d.history||[]).map(m=>'<tr><td>'+esc(m.version)+'</td><td>'+esc(m.status)+'</td><td class="mono">'+esc(m.gitCommit.slice(0,12))+'</td><td>'+esc(m.builtAt)+'</td><td class="mono">'+esc(m.installerSha256)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">没有历史构建</td></tr>';
  }catch(e){$('#current').textContent=e.message;}}
 load();
-</script></body></html>
+</script><script src="/ui/flow.js"></script>
+</body></html>

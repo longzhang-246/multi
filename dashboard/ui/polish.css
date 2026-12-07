@@ -187,3 +187,15 @@ body.apple-page .note {
 body.apple-page .note b { color: #0e0e11 !important; }
 body.apple-page .cat-tabs .on,
 body.apple-page .cat-tabs .active { background: #0e0e11 !important; color: #fff !important; border-color: #0e0e11 !important; }
+/* ---------- 全局流程指引 ---------- */
+.mdc-flow{margin:0 0 26px;padding:14px 16px;border:1px solid #ebebf0;border-radius:10px;background:#fafafc}
+.mdc-flow-track{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mdc-flow-step{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#9a9aa6;text-decoration:none;padding:3px 7px;border-radius:6px;border:1px solid transparent}
+.mdc-flow-step i{width:16px;height:16px;border-radius:50%;background:#e8e8ee;color:#6b6b76;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700}
+.mdc-flow-step.done{color:#5a5a66}
+.mdc-flow-step.done i{background:#0f9d58;color:#fff}
+.mdc-flow-step.now{color:#0e0e11;font-weight:620;background:#fff;border-color:#e2e2ea}
+.mdc-flow-step.now i{background:#0e0e11;color:#fff}
+.mdc-flow-sep{color:#d5d5dd;font-size:12px}
+.mdc-flow-hint{margin-top:10px;font-size:12px;color:#5a5a66}
+.mdc-flow-hint b{color:#0e0e11}

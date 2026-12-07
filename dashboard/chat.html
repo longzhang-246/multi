@@ -75,16 +75,6 @@
     </div>
   </header>
 
-  <!-- 三步就绪条 -->
-  <div class="steps" id="steps">
-    <span class="step" id="stepProject"><span class="n">1</span>选择项目</span>
-    <span class="sep">›</span>
-    <span class="step" id="stepConv"><span class="n">2</span>创建群聊</span>
-    <span class="sep">›</span>
-    <span class="step" id="stepMember"><span class="n">3</span>项目有成员</span>
-    <a class="apple-btn secondary go" id="goNext" href="/task-center.html" style="display:none">去生成计划</a>
-  </div>
-
   <!-- 成员缺失提示 -->
   <div class="hintbar" id="memberHint" style="display:none">
     <div><b>这个项目还没有 AI 成员。</b>成员是在生成计划时自动加入的，先从任务中心生成计划，成员出现后就能在群里 @ 他们。</div>
@@ -139,7 +129,7 @@
   const tone = (s) => s === 'COMPLETED' ? 'ok' : s === 'FAILED' ? 'bad' : 'warn';
   let memberCount = 0;
 
-  function setStep(el, on) { el.classList.toggle('on', !!on); }
+  function setStep() { /* 全局流程条已替代页内步骤 */ }
 
   async function projects() {
     const b = await api('/api/v3/projects');
@@ -147,7 +137,7 @@
     $('project').innerHTML = list.length ? list.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') : '<option value="">没有项目</option>';
     const saved = localStorage.getItem('m3.chat.project');
     if (saved && list.some((p) => p.id === saved)) $('project').value = saved;
-    setStep($('stepProject'), !!$('project').value);
+    
     if ($('project').value) { await loadConversations(); await members(); }
     else { $('mentions').innerHTML = '<div class="rail-empty">先创建项目</div>'; }
   }
@@ -171,7 +161,7 @@
       ? list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')
       : '<option value="">暂无群聊</option>';
     if (saved && list.some((c) => c.id === saved)) $('conversation').value = saved;
-    setStep($('stepConv'), !!$('conversation').value);
+    
     if ($('conversation').value) { localStorage.setItem('m3.chat.conv', $('conversation').value); await loadMessages(); }
     else { $('messages').innerHTML = '<div class="empty">暂无消息</div>'; $('dispatchList').innerHTML = '<div class="rail-empty">暂无</div>'; }
   }
@@ -182,9 +172,9 @@
     const b = await api(`/api/v3/projects/${encodeURIComponent(pid)}/team`);
     const list = b.agents || [];
     memberCount = list.length;
-    setStep($('stepMember'), memberCount > 0);
+    
     $('memberHint').style.display = memberCount ? 'none' : 'flex';
-    $('goNext').style.display = memberCount ? 'none' : 'inline-flex';
+    
     $('mentions').innerHTML = memberCount
       ? list.map((a) => `<label class="member"><input type="checkbox" value="${esc(a.id)}"><span class="nm">${esc(a.name || a.id)}</span></label>`).join('')
       : '<div class="rail-empty">这个项目还没有成员。成员在生成计划时自动加入。</div>';
@@ -262,4 +252,5 @@
 
   projects().catch((e) => { $('error').textContent = e.message; });
 })();
-</script></body></html>
+</script><script src="/ui/flow.js"></script>
+</body></html>
