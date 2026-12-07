@@ -583,7 +583,7 @@ const examProgressState: any = {
   startedAt: '',
   finished: [] as Array<{ providerKind: string; total: number; at: string }>,
 };
-async function runRealExam(providerKind: string, modelId: string): Promise<any> {
+async function runRealExam(providerId: string, providerKind: string, providerName: string, modelId: string): Promise<any> {
   const questions = BASE_EXAM_BANK.filter((question) => !question.hidden);
   const answers: any[] = [];
   const now = () => new Date().toISOString();
@@ -683,7 +683,7 @@ async function runRealExam(providerKind: string, modelId: string): Promise<any> 
     candidateId: providerKind + '::' + modelId + '::api',
     agentIds: [],
     taskId: '',
-    providerId: '',
+    providerId,
     providerKind,
     modelId,
     executionMode: 'api',
@@ -724,54 +724,44 @@ function brainFitScore(dimensions: Record<string, number>): number {
   }
   return weightSum > 0 ? Math.round((total / weightSum) * 10) / 10 : 0;
 }
-function examCapabilityProfile(providerKind: string): { passed: string[]; strongest: string[]; weakest: string[]; scores: any } {
+function readLatestExamRecords(): Map<string, any> {
+  const map = new Map<string, any>();
   try {
-    const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
-    const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
-    if (!fs.existsSync(inventoryPath)) return { passed: [], strongest: [], weakest: [], scores: {} };
-    const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
-    const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
-    const view = buildExamCenterView(inventory, archive.records || [], [], examDecisions.list());
-    const units = (view.units || []).filter((unit: any) => String(unit.providerKind || '') === providerKind
-      && unit.status === 'COMPLETED' && unit.decision !== 'REJECTED' && unit.access !== 'DENIED');
-    if (!units.length) return { passed: [], strongest: [], weakest: [], scores: {} };
-    const best = units.sort((a: any, b: any) => Number(b.score || 0) - Number(a.score || 0))[0];
-    const dims = best.dimensions || {};
-    const passed = Object.keys(dims).filter((key) => Number(dims[key]) >= 60);
-    return {
-      passed,
-      strongest: Array.isArray(best.strongest) ? best.strongest.map(String) : [],
-      weakest: Array.isArray(best.weakest) ? best.weakest.map(String) : [],
-      scores: dims,
-    };
-  } catch {
-    return { passed: [], strongest: [], weakest: [], scores: {} };
-  }
-}
-function examDimensionScores(providerKind: string): Partial<Record<ExamDim, number>> {
-  try {
-    const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
-    const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
-    if (!fs.existsSync(inventoryPath)) return {};
-    const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
-    const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
-    const view = buildExamCenterView(inventory, archive.records || [], [], examDecisions.list());
-    const units = (view.units || []).filter((unit: any) => String(unit.providerKind || '') === providerKind
-      && unit.status === 'COMPLETED' && unit.decision !== 'REJECTED' && unit.access !== 'DENIED');
-    const out: Partial<Record<ExamDim, number>> = {};
-    for (const unit of units) {
-      const dims = unit.dimensions || {};
-      for (const key of Object.keys(dims)) {
-        const value = Number(dims[key]);
-        if (!Number.isFinite(value)) continue;
-        const prev = out[key as ExamDim];
-        if (prev === undefined || value > prev) out[key as ExamDim] = value;
-      }
+    const examFile = path.join(dataDir, 'exams.json');
+    if (!fs.existsSync(examFile)) return map;
+    const parsed = JSON.parse(fs.readFileSync(examFile, 'utf8'));
+    const records: any[] = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+    for (const record of records) {
+      const key = String(record.providerId || (String(record.providerKind || '') + '|' + String(record.providerName || '')));
+      const prev = map.get(key);
+      if (!prev || String(record.completedAt || '') > String(prev.completedAt || '')) map.set(key, record);
     }
-    return out;
-  } catch {
-    return {};
-  }
+  } catch { /* ignore */ }
+  return map;
+}
+
+// 按 providerId 取最近一次真实考试的能力画像
+function examCapabilityProfile(providerId: string): { passed: string[]; strongest: string[]; weakest: string[]; scores: any } {
+  const record = readLatestExamRecords().get(providerId);
+  if (!record) return { passed: [], strongest: [], weakest: [], scores: {} };
+  const profile = record.capabilityProfile || {};
+  const dims = profile.dimensions || {};
+  const passed = Object.keys(dims).filter((key) => Number(dims[key]) >= 60);
+  return {
+    passed,
+    strongest: Array.isArray(profile.strongest) ? profile.strongest.map(String) : [],
+    weakest: Array.isArray(profile.weakest) ? profile.weakest.map(String) : [],
+    scores: dims,
+  };
+}
+
+// 按 providerId 判断准入（60 分及格线）
+function examGateFor(providerId: string): { allowed: boolean; label: string; score?: number } {
+  const record = readLatestExamRecords().get(providerId);
+  if (!record) return { allowed: false, label: '还没参加考试' };
+  const total = Number(record.capabilityProfile?.total || 0);
+  if (total < 60) return { allowed: false, label: '未及格（' + total.toFixed(1) + '）' };
+  return { allowed: true, label: '考试 ' + total.toFixed(1) + ' 分', score: total };
 }
 
 // 章节语义 → 对应维度
@@ -786,27 +776,6 @@ function sectionDimension(title: string): ExamDim {
   if (/实现|开发|功能|工程/.test(text)) return 'development';
   return 'development';
 }
-function examGateFor(providerKind: string): { allowed: boolean; label: string; score?: number } {
-  try {
-    const inventoryPath = path.join(baseDir, 'docs', 'evidence', 'qual-001-ai-inventory.json');
-    const archivePath = path.join(baseDir, 'docs', 'evidence', 'qual-002-exam-archive.json');
-    if (!fs.existsSync(inventoryPath)) return { allowed: true, label: '无考试数据' };
-    const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
-    const archive = fs.existsSync(archivePath) ? JSON.parse(fs.readFileSync(archivePath, 'utf8')) : { records: [] };
-    const view = buildExamCenterView(inventory, archive.records || [], [], examDecisions.list());
-    const sameKind = (view.units || []).filter((unit: any) => String(unit.providerKind || '') === providerKind);
-    if (!sameKind.length) return { allowed: true, label: '该服务商无考试单元' };
-    const passed = sameKind.filter((unit: any) => unit.status === 'COMPLETED' && Number(unit.score || 0) >= 60 && unit.decision !== 'REJECTED');
-    if (!passed.length) {
-      const blocked = sameKind.find((unit: any) => unit.status === 'BLOCKED');
-      return { allowed: false, label: blocked ? '考试阻塞' : '未通过考试' };
-    }
-    const best = passed.sort((a: any, b: any) => Number(b.score || 0) - Number(a.score || 0))[0];
-    return { allowed: true, label: '考试 ' + Number(best.score || 0).toFixed(1) + ' 分', score: Number(best.score || 0) };
-  } catch {
-    return { allowed: true, label: '考试数据不可读' };
-  }
-}
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
     const L = String.fromCharCode(10);
@@ -818,7 +787,9 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
       const roles = Object.keys(OUTLINE_AI);
       const profile = new Map<string, { passed: string[]; strongest: string[]; weakest: string[]; scores: any }>();
       for (const role of roles) {
-        profile.set(role, examCapabilityProfile(OUTLINE_AI[role].provider));
+        const wanted = OUTLINE_AI[role];
+        const provider = settingsCenter.listProviders().find((item: any) => item.kind === wanted.provider);
+        profile.set(role, examCapabilityProfile(provider ? provider.id : ''));
       }
       const missing = new Set<string>();
       const next: any[] = [];
@@ -4423,13 +4394,14 @@ const server = http.createServer(async (req, res) => {
         return writeJson(res, 200, releaseCenter.view());
       }
       if (req.method === 'GET' && pathname === '/api/exams/gate') {
-        const roles = Object.keys(OUTLINE_AI);
-        const out = roles.map((role) => ({
-          role,
-          label: OUTLINE_AI[role].label,
-          provider: OUTLINE_AI[role].provider,
-          dims: examDimensionScores(OUTLINE_AI[role].provider),
-        }));
+        const out = Object.keys(OUTLINE_AI).map((role) => {
+          const wanted = OUTLINE_AI[role];
+          const provider = settingsCenter.listProviders().find((item: any) => item.kind === wanted.provider);
+          const profile = examCapabilityProfile(provider ? provider.id : '');
+          return { role, label: wanted.label, providerId: provider ? provider.id : 
+''
+, dims: profile.scores };
+        });
         return writeJson(res, 200, { roles: out, sample: sectionDimension('系统架构与数据模型设计') });
       }
       if (req.method === 'GET' && pathname === '/api/exams/progress') {
@@ -4456,12 +4428,14 @@ const server = http.createServer(async (req, res) => {
         } catch { records = []; }
         const latest = new Map<string, any>();
         for (const record of records) {
-          const prev = latest.get(record.providerKind);
-          if (!prev || String(record.completedAt) > String(prev.completedAt)) latest.set(record.providerKind, record);
+          const prev = latest.get(String(record.providerId || record.providerKind));
+          latest.set(String(record.providerId || record.providerKind), record);
         }
         const ranking = Array.from(latest.values()).map((record: any) => {
           const dims = record.capabilityProfile?.dimensions || {};
           return {
+            providerId: record.providerId || '',
+            providerName: record.providerName || (settingsCenter.listProviders().find((p: any) => p.id === record.providerId)?.name || record.providerKind),
             providerKind: record.providerKind,
             modelId: record.modelId,
             fit: brainFitScore(dims),
@@ -4495,6 +4469,8 @@ const server = http.createServer(async (req, res) => {
           }
         } catch { records = []; }
         const runs = records.map((record: any) => ({
+          providerId: record.providerId || '',
+          providerName: record.providerName || (settingsCenter.listProviders().find((p: any) => p.id === record.providerId)?.name || record.providerKind),
           providerKind: record.providerKind,
           modelId: record.modelId,
           total: record.capabilityProfile?.total ?? record.scoring?.total ?? 0,
@@ -4505,7 +4481,7 @@ const server = http.createServer(async (req, res) => {
         }));
         const latest = new Map<string, any>();
         for (const run of runs.sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))) {
-          latest.set(run.providerKind, run);
+          latest.set(String(run.providerId || run.providerKind), run);
         }
         return writeJson(res, 200, { latest: Array.from(latest.values()), runs, total: runs.length });
       }
@@ -4525,7 +4501,7 @@ const server = http.createServer(async (req, res) => {
           const model = (provider.models || []).find((item: any) => item.default && item.enabled) || (provider.models || [])[0];
           if (!model) continue;
           try {
-            results.push(await runRealExam(provider.kind, model.modelId));
+            results.push(await runRealExam(provider.id, provider.kind, provider.name, model.modelId));
           } catch (error) {
             results.push({ providerKind: provider.kind, error: (error as Error).message });
           }
