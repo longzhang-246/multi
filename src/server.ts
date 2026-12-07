@@ -3293,7 +3293,7 @@ const server = http.createServer(async (req, res) => {
           const manualFile = path.join(dataDir, 'manual-balance.json');
           if (fs.existsSync(manualFile)) {
             const manual = JSON.parse(fs.readFileSync(manualFile, 'utf8'));
-            if (manual?.openai && Number(manual.openai.amountUsd) >= 0 && !quotas.openai?.ok) {
+            if (manual?.openai && Number(manual.openai.amountUsd) >= 0 && (quotas.openai?.manual || !quotas.openai?.ok)) {
               quotas.openai = { ok: true, manual: true, creditUsd: Number(manual.openai.amountUsd), updatedAt: manual.openai.updatedAt } as any;
             }
           }
