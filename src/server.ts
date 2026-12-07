@@ -1347,7 +1347,11 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
                   "SELECT v.id AS versionId, v.status AS planStatus FROM plan_versions v JOIN plans p ON p.id = v.plan_id WHERE p.project_id = ? ORDER BY CASE v.status WHEN 'ACTIVE' THEN 0 WHEN 'PROPOSED' THEN 1 ELSE 2 END, v.created_at DESC, v.version DESC LIMIT 1",
                 ).get(v3Id) as any;
                 if (!version) return { ...item, v3ProjectId: v3Id };
+                const pending = v3db.prepare(
+                  "SELECT v.id AS versionId FROM plan_versions v JOIN plans p ON p.id = v.plan_id WHERE p.project_id = ? AND v.status = 'PROPOSED' ORDER BY v.created_at DESC, v.version DESC LIMIT 1",
+                ).get(v3Id) as any;
                 const tasks = v3db.prepare(
+                  
                   'SELECT task_key AS "key", title, status, owner_agent_id AS agentId FROM plan_tasks WHERE plan_version_id = ? ORDER BY task_key',
                 ).all(version.versionId) as any[];
                 const done = tasks.filter((row: any) => row.status === 'COMPLETED').length;
@@ -1356,6 +1360,7 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
                   v3ProjectId: v3Id,
                   v3Snapshot: {
                     planStatus: version.planStatus,
+                    pendingVersionId: pending ? pending.versionId : null,
                     percent: tasks.length ? Math.round((done / tasks.length) * 100) : 0,
                     completed: done,
                     total: tasks.length,
