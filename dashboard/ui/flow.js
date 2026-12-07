@@ -8,7 +8,7 @@
   var STEPS = [
     { key: 'project', label: '建项目', href: '/projects.html', hint: '先创建一个项目，绑定本机的一个文件夹。' },
     { key: 'requirement', label: '提需求', href: '/requirements.html', hint: '把要做的事写成原始需求，保存后不会被覆盖。' },
-    { key: 'plan', label: '生成计划', href: '/task-center.html', hint: '在任务中心生成计划，AI 成员会自动加入项目。' },
+    { key: 'plan', label: '生成计划', href: '/plan-editor.html', hint: '在任务中心生成计划，AI 成员会自动加入项目。' },
     { key: 'approve', label: '审批激活', href: '/task-center.html', hint: '计划需要审批后才能开始执行。' },
     { key: 'run', label: '执行', href: '/chat.html', hint: '在群里 @ 成员派任务，或让执行器自动跑。' },
     { key: 'deliver', label: '交付', href: '/results.html', hint: '任务完成后验证交付，成果在「我的成果」里。' }
@@ -18,6 +18,7 @@
     '/projects.html': 'project',
     '/requirements.html': 'requirement',
     '/task-center.html': 'plan',
+    '/plan-editor.html': 'plan',
     '/chat.html': 'run',
     '/results.html': 'deliver',
     '/workbench.html': 'project',

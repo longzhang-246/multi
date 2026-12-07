@@ -61,6 +61,13 @@
   .chat-error{color:#d93025;font-size:12.5px;margin-top:8px;white-space:pre-wrap}
   .chat-error:empty{display:none}
 
+  /* 参与者头像条 */
+  .people{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .person{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border:1px solid #ebebf0;border-radius:999px;background:#fff;font-size:12px;color:#0e0e11}
+  .person .av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;background:#5b5bd6}
+  .person.off{opacity:.45}
+  .demo-toggle{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#5a5a66;cursor:pointer;user-select:none}
+  .demo-toggle input{width:13px;min-height:0;margin:0}
   @media(max-width:1080px){.chat-body{grid-template-columns:1fr}}
 </style>
 </head><body class="apple-page">
@@ -94,10 +101,12 @@
 
   <div class="chat-body">
     <section>
+      <div class="people" id="people"></div>
       <div id="messages" class="msgs"><div class="empty">暂无消息</div></div>
       <div class="composer">
         <textarea id="content" placeholder="输入指令，右侧勾选要 @ 的成员，然后发送"></textarea>
         <div class="composer-row">
+          <label class="demo-toggle"><input type="checkbox" id="autoReply">演示：成员自动回复</label>
           <span class="tip" id="sendTip">勾选右侧成员后即可发送</span>
           <button id="send" class="apple-btn" type="button">发送</button>
         </div>
@@ -128,6 +137,13 @@
   const rid = () => crypto.randomUUID();
   const tone = (s) => s === 'COMPLETED' ? 'ok' : s === 'FAILED' ? 'bad' : 'warn';
   let memberCount = 0;
+  const AV_COLORS = ['#5b5bd6', '#0f9d58', '#f97316', '#0ea5e9', '#a855f7'];
+  const DEMO_REPLIES = [
+    '收到，我先把这件事拆成几步来处理。',
+    '好的，我这边开始做，完成在这里回报。',
+    '明白，我先检查现有内容再动手。',
+    '收到，预计很快有结果。'
+  ];
 
   function setStep() { /* 全局流程条已替代页内步骤 */ }
 
@@ -175,6 +191,9 @@
     
     $('memberHint').style.display = memberCount ? 'none' : 'flex';
     
+    $('people').innerHTML = memberCount
+      ? list.map(function (a, i) { var nm = String(a.name || a.id); return '<span class="person"><span class="av" style="background:' + AV_COLORS[i % AV_COLORS.length] + '">' + esc(nm.slice(0, 1)) + '</span>' + esc(nm) + '</span>'; }).join('')
+      : '';
     $('mentions').innerHTML = memberCount
       ? list.map((a) => `<label class="member"><input type="checkbox" value="${esc(a.id)}"><span class="nm">${esc(a.name || a.id)}</span></label>`).join('')
       : '<div class="rail-empty">这个项目还没有成员。成员在生成计划时自动加入。</div>';
@@ -238,8 +257,24 @@
         body: JSON.stringify({ content: $('content').value, mentionedAgentIds: mentions, requestId: rid() }),
       });
       $('content').value = '';
+      if ($('autoReply') && $('autoReply').checked) await demoReplies();
       await loadMessages();
     } catch (e) { $('error').textContent = e.message; }
+  }
+
+  async function demoReplies() {
+    const cid = $('conversation').value;
+    if (!cid) return;
+    const d = await api(`/api/v3/conversations/{encodeURIComponent(cid)}/dispatches`).catch(() => ({ dispatches: [] }));
+    const pending = (d.dispatches || []).filter((x) => x.status === 'PENDING');
+    for (const item of pending) {
+      const content = DEMO_REPLIES[Math.floor(Math.random() * DEMO_REPLIES.length)];
+      await api(`/api/v3/dispatches/{encodeURIComponent(item.id)}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ actualAgentId: item.requested_agent_id, provider: 'scripted', model: 'demo', content })
+      }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 400));
+    }
   }
 
   $('project').addEventListener('change', async () => { await members(); await loadConversations(); });

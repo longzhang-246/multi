@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成计划 · Multi 3.0</title>
+<link rel="stylesheet" href="/ui/apple.css">
+<link rel="stylesheet" href="/ui/polish.css">
+<style>
+  .pe-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:24px}
+  .pe-top h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.028em;font-weight:660;color:#0e0e11}
+  .pe-top p{margin:7px 0 0;font-size:13px;color:#5a5a66}
+  .pe-sec{margin-bottom:30px}
+  .pe-label{font-size:10.5px;font-weight:680;letter-spacing:.14em;text-transform:uppercase;color:#9a9aa6;margin:0 0 10px}
+  .pe-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .pe-row .idx{width:22px;height:22px;flex:none;border-radius:6px;background:#f2f2f6;color:#5a5a66;display:grid;place-items:center;font-size:11px;font-weight:700}
+  .pe-row input.t{flex:1;min-width:0}
+  .pe-row input.dep{width:120px;flex:none}
+  .pe-row .del{border:0;background:transparent;color:#9a9aa6;cursor:pointer;font-size:16px;line-height:1;padding:4px 6px}
+  .pe-row .del:hover{color:#d93025}
+  .pe-add{border:1px dashed #d8d8e0;background:transparent;color:#5a5a66;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;cursor:pointer}
+  .pe-add:hover{border-color:#9a9aa6;color:#0e0e11}
+  .pe-actions{display:flex;gap:10px;align-items:center;margin-top:18px}
+  .pe-status{font-size:12.5px;color:#5a5a66}
+  .pe-error{color:#d93025;font-size:12.5px;margin-top:10px;white-space:pre-wrap}
+  .pe-error:empty{display:none}
+  .pe-result{border:1px solid #ebebf0;border-radius:10px;padding:16px;background:#fafafc;margin-top:20px;display:none}
+  .pe-result.on{display:block}
+  .pe-result .k{font-size:11px;color:#9a9aa6;text-transform:uppercase;letter-spacing:.1em;font-weight:680}
+  .pe-result .v{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#0e0e11;margin-top:3px;word-break:break-all}
+  .pe-steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+</style>
+</head>
+<body class="apple-page">
+<main class="apple-shell">
+  <header class="pe-top">
+    <div>
+      <h1>生成计划</h1>
+      <p>把要做的事拆成几个任务，生成计划 → 一键审批 → 激活，之后就能在群里派活。</p>
+    </div>
+    <a class="apple-btn secondary" href="/workbench.html">返回工作台</a>
+  </header>
+
+  <section class="pe-sec">
+    <p class="pe-label">1 · 项目</p>
+    <div class="pe-row">
+      <select id="project" style="max-width:340px"><option value="">加载中…</option></select>
+      <button class="apple-btn secondary" id="refresh" type="button">刷新</button>
+    </div>
+  </section>
+
+  <section class="pe-sec">
+    <p class="pe-label">2 · 目标</p>
+    <input id="goal" placeholder="例如：给官网做一次改版" style="max-width:640px">
+  </section>
+
+  <section class="pe-sec">
+    <p class="pe-label">3 · 任务清单</p>
+    <div id="tasks"></div>
+    <button class="pe-add" id="addTask" type="button">+ 添加任务</button>
+    <p style="font-size:11.5px;color:#9a9aa6;margin:10px 0 0">「依赖」填前面任务的编号（如 1），留空表示可以立刻开始。</p>
+  </section>
+
+  <div class="pe-actions">
+    <button class="apple-btn" id="create" type="button">生成计划</button>
+    <span class="pe-status" id="status"></span>
+  </div>
+  <div id="error" class="pe-error"></div>
+
+  <div class="pe-result" id="result">
+    <div class="k">计划版本</div>
+    <div class="v" id="pvId">—</div>
+    <div class="pe-steps">
+      <button class="apple-btn secondary" id="approve" type="button">① 审批通过</button>
+      <button class="apple-btn secondary" id="activate" type="button">② 激活执行</button>
+      <a class="apple-btn" id="toWorkbench" href="/workbench.html" style="display:none">去工作台看进度</a>
+      <a class="apple-btn secondary" id="toChat" href="/chat.html" style="display:none">去群聊派活</a>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function token() { try { return (await window.mdcAuth?.getToken?.()) || ''; } catch { return ''; } }
+  async function api(path, options = {}) {
+    const auth = await token();
+    const r = await fetch(path, { cache: 'no-store', ...options, headers: { 'content-type': 'application/json', ...(auth ? { 'x-mdc-token': auth } : {}), ...(options.headers || {}) } });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || `HTTP ${r.status}`);
+    return b;
+  }
+  let planVersionId = '';
+
+  function taskRow(index, value = '', dep = '') {
+    const row = document.createElement('div');
+    row.className = 'pe-row';
+    row.innerHTML = `<span class="idx">${index}</span>
+      <input class="t" placeholder="任务名称，例如：整理现有页面清单" value="${esc(value)}">
+      <input class="dep" placeholder="依赖(可空)" value="${esc(dep)}">
+      <button class="del" type="button" title="删除">×</button>`;
+    row.querySelector('.del').addEventListener('click', () => { row.remove(); renumber(); });
+    return row;
+  }
+  function renumber() {
+    [...$('tasks').children].forEach((row, i) => { row.querySelector('.idx').textContent = String(i + 1); });
+  }
+  function addTask(value = '', dep = '') {
+    const idx = $('tasks').children.length + 1;
+    $('tasks').appendChild(taskRow(idx, value, dep));
+    updateStatus();
+  }
+  function collect() {
+    return [...$('tasks').children].map((row, i) => {
+      const title = row.querySelector('.t').value.trim();
+      const dep = row.querySelector('.dep').value.trim();
+      const dependsOn = dep ? [dep] : [];
+      return { key: `T${i + 1}`, title, dependsOn: dependsOn.map((d) => (/^\d+$/.test(d) ? `T${d}` : d)) };
+    }).filter((t) => t.title);
+  }
+  function updateStatus() {
+    const n = collect().length;
+    $('status').textContent = n ? `共 ${n} 个任务` : '还没有填写任务';
+  }
+
+  async function projects() {
+    const b = await api('/api/v3/projects');
+    const list = b.projects || [];
+    $('project').innerHTML = list.length ? list.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') : '<option value="">没有项目，先去创建</option>';
+    const saved = localStorage.getItem('m3.plan.project');
+    if (saved && list.some((p) => p.id === saved)) $('project').value = saved;
+    if (!list.length) $('error').textContent = '还没有项目，先去「我的项目」创建一个。';
+  }
+
+  async function create() {
+    try {
+      $('error').textContent = '';
+      const projectId = $('project').value;
+      const goal = $('goal').value.trim();
+      const tasks = collect();
+      if (!projectId) throw new Error('请先选择项目');
+      if (!goal) throw new Error('请填写目标');
+      if (!tasks.length) throw new Error('至少填写一个任务');
+      $('create').disabled = true;
+      $('status').textContent = '生成中…';
+      const res = await api(`/api/v3/projects/${encodeURIComponent(projectId)}/plans`, {
+        method: 'POST',
+        body: JSON.stringify({ goal, tasks }),
+      });
+      planVersionId = res.planVersionId || '';
+      localStorage.setItem('m3.plan.project', projectId);
+      $('pvId').textContent = planVersionId;
+      $('result').classList.add('on');
+      $('status').textContent = '计划已生成，下一步审批';
+    } catch (e) {
+      $('error').textContent = e.message;
+      $('status').textContent = '';
+    } finally { $('create').disabled = false; }
+  }
+
+  async function step(action, label) {
+    try {
+      $('error').textContent = '';
+      if (!planVersionId) throw new Error('先生成计划');
+      const guard = task => task;
+      const res = await api(`/api/v3/plans/${encodeURIComponent(planVersionId)}/${action}`, { method: 'POST', body: '{}' });
+      $('status').textContent = `${label}完成（${res.status}）`;
+      if (action === 'approve-local') { $('approve').disabled = true; }
+      if (action === 'activate-local') {
+        $('activate').disabled = true;
+        $('toWorkbench').style.display = 'inline-flex';
+        $('toChat').style.display = 'inline-flex';
+      }
+    } catch (e) { $('error').textContent = e.message; }
+  }
+
+  $('addTask').addEventListener('click', () => addTask());
+  $('create').addEventListener('click', create);
+  $('approve').addEventListener('click', () => step('approve-local', '审批'));
+  $('activate').addEventListener('click', () => step('activate-local', '激活'));
+  $('refresh').addEventListener('click', projects);
+  $('project').addEventListener('change', () => { $('result').classList.remove('on'); planVersionId = ''; });
+  document.addEventListener('input', (e) => { if (e.target.closest('#tasks')) updateStatus(); });
+
+  addTask(); addTask(); addTask();
+  projects().catch((e) => { $('error').textContent = e.message; });
+})();
+</script>
+</body></html>
