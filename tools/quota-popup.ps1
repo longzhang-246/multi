@@ -35,7 +35,8 @@ function Build-Text($data) {
   }
   if ($q.codex -and $q.codex.ok) { $lines.Add("Codex 计划    " + $q.codex.plan + " · 5h 已用 " + $q.codex.primaryUsed + "% · 周 已用 " + $q.codex.secondaryUsed + "%") }
   $lines.Add('')
-  $lines.Add("OpenAI        不提供余额接口")
+  if ($q.openai -and $q.openai.ok) { $lines.Add("OpenAI        手动余额 `$" + (Money $q.openai.creditUsd)) }
+  else { $lines.Add("OpenAI        不提供余额接口（可点「设置 GPT 余额」手动填）") }
   return [string]::Join([Environment]::NewLine, $lines)
 }
 
@@ -76,7 +77,7 @@ if ($Console) {
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $form = New-Object System.Windows.Forms.Form
 $form.Text = '查 AI 额度'
-$form.Width = 720
+$form.Width = 880
 $form.Height = 480
 $form.StartPosition = 'CenterScreen'
 $form.TopMost = $true
@@ -141,6 +142,23 @@ $debugBtn.Add_Click({
   }
 })
 $closeBtn.Add_Click({ $form.Close() })
+$gptBtn.Add_Click({
+  Add-Type -AssemblyName Microsoft.VisualBasic
+  $v = [Microsoft.VisualBasic.Interaction]::InputBox('输入 OpenAI 账户当前余额（美元），软件会记住这个数字：', '设置 GPT 余额', '10')
+  if (-not $v) { return }
+  $amount = 0.0
+  if (-not [double]::TryParse($v, [ref]$amount)) {
+    [void][System.Windows.Forms.MessageBox]::Show('请输入数字，例如 18.5', '提示')
+    return
+  }
+  try {
+    $body = @{ amountUsd = $amount; note = 'manual' } | ConvertTo-Json
+    Invoke-RestMethod 'http://127.0.0.1:7791/api/quotas/manual' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 15 | Out-Null
+    $script:box.Text = Build-Text (Fetch-Quotas)
+  } catch {
+    [void][System.Windows.Forms.MessageBox]::Show('保存失败：' + $_.Exception.Message, '提示')
+  }
+})
 $panelBtn.Add_Click({
   $p = 'C:\Users\user\Desktop\额度面板\额度面板.exe'
   if (Test-Path $p) { Start-Process -FilePath $p } else { [void][System.Windows.Forms.MessageBox]::Show('找不到额度面板', '提示') }
