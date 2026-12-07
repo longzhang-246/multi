@@ -361,6 +361,66 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
   const multi3Api = new Multi3Api(multi3);
 // 群（v1 项目）与 3.0 项目自动绑定：建群时顺手建一个同名 3.0 项目，
 // 群聊右侧「本群执行进度」即可显示真实任务状态。
+// 群消息 → 自动生成方案：规划 / 开发 / 审查 三步，等待操作者点「审批并执行」
+// 群里 @ 某个 AI 时，由它本人回复（走对应的服务商）
+async function replyAsMentionedAgent(project: any, conversationId: string, projectId: string, text: string): Promise<void> {
+  const hit = /@\s*([^\s，,。：:、]+)/.exec(String(text || ''));
+  if (!hit) return;
+  const token = hit[1].trim();
+  const agents = settingsCenter.listAgents();
+  const target = agents.find((a: any) => a.name === token)
+    || agents.find((a: any) => String(a.name || '').includes(token))
+    || agents.find((a: any) => String(a.name || '').replace('智能体', '') === token);
+  if (!target) return;
+  const route: any = {
+    planner: { provider: 'deepseek', model: 'deepseek-flash' },
+    worker: { provider: 'qwen', model: 'qwen-max' },
+    reviewer: { provider: 'openai', model: 'gpt-4o-mini' },
+    integrator: { provider: 'deepseek', model: 'deepseek-flash' },
+  }[String(target.role || '')] || {};
+  const reply = await localChat(
+    [
+      { role: 'system', content: '你是项目群里的' + target.name + '，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
+      { role: 'user', content: String(text) },
+    ],
+    { maxOutputTokens: 500, ...route } as any,
+  );
+  if (!reply || !reply.ok || !reply.content) return;
+  collaboration.appendMessage(projectId, conversationId, {
+    senderAgentId: target.id,
+    messageType: 'text',
+    content: String(reply.content).trim().slice(0, 1500),
+  } as any);
+}
+async function autoPlanFromMessage(project: any, text: string): Promise<void> {
+  try {
+    const clean = String(text || '').trim();
+    if (clean.length < 6) return;
+    const linkFile = path.join(dataDir, 'group-v3-links.json');
+    if (!fs.existsSync(linkFile)) return;
+    const links = JSON.parse(fs.readFileSync(linkFile, 'utf8')) || {};
+    const v3Id = links[project.id];
+    if (!v3Id) return;
+    const existing = multi3Api.handle({
+      method: 'GET', pathname: '/api/v3/projects/' + v3Id + '/plans',
+      actor: { id: 'boss-local', role: 'BOSS', name: 'BOSS' } as any,
+    } as any);
+    const list = existing?.body?.plans || [];
+    if (list.some((one: any) => one.status === 'PROPOSED')) return;
+    const plan = {
+      goal: clean.slice(0, 120),
+      tasks: [
+        { key: 'T1', title: '规划：拆解需求并给出实现方案', ownerAgentId: 'agent-local-planner', outputArtifacts: ['PLAN.md'] },
+        { key: 'T2', title: '开发：按方案实现页面', ownerAgentId: 'agent-local-dev', dependsOn: ['T1'] },
+        { key: 'T3', title: '审查：检查实现并给出问题清单', ownerAgentId: 'agent-local-review', dependsOn: ['T2'], outputArtifacts: ['REVIEW.md'] },
+      ],
+    };
+    multi3Api.handle({
+      method: 'POST', pathname: '/api/v3/projects/' + v3Id + '/plans', body: plan,
+      actor: { id: 'boss-local', role: 'BOSS', name: 'BOSS' } as any,
+    } as any);
+  } catch { /* 忽略 */ }
+}
 async function ensureGroupV3Link(project: any): Promise<string | null> {
   try {
     const linkFile = path.join(dataDir, 'group-v3-links.json');
@@ -1284,7 +1344,7 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
               if (!v3Id) return item;
               try {
                 const version = v3db.prepare(
-                  "SELECT v.id AS versionId, v.status AS planStatus FROM plan_versions v JOIN plans p ON p.id = v.plan_id WHERE p.project_id = ? ORDER BY v.created_at DESC, v.version DESC LIMIT 1",
+                  "SELECT v.id AS versionId, v.status AS planStatus FROM plan_versions v JOIN plans p ON p.id = v.plan_id WHERE p.project_id = ? ORDER BY CASE v.status WHEN 'ACTIVE' THEN 0 WHEN 'PROPOSED' THEN 1 ELSE 2 END, v.created_at DESC, v.version DESC LIMIT 1",
                 ).get(v3Id) as any;
                 if (!version) return { ...item, v3ProjectId: v3Id };
                 const tasks = v3db.prepare(
@@ -2298,6 +2358,13 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
           content: String(body.content || ''),
           messageType: typeof body.messageType === 'string' ? body.messageType as any : undefined,
         });
+        try {
+          const text = String(body.content || body.text || '').trim();
+          if (text && !body.senderAgentId) {
+            autoPlanFromMessage(project, text).catch(() => {});
+            replyAsMentionedAgent(project, conversationId, projectId, text).catch(() => {});
+          }
+        } catch { /* ignore */ }
         if (body.respond !== true || senderAgentId) return writeJson(res, 201, { message });
         const allAgents = settingsCenter.listAgents();
         const taskId = body.taskId ? String(body.taskId) : '';
