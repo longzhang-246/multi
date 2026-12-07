@@ -1422,6 +1422,27 @@ $('#input').focus();
   setTimeout(tick, 1000);
 })();
 </script>
+<div id="mdcGuide" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 14px 0;padding:10px 14px;border-radius:12px;background:#f1f7ff;border:1px solid #d8e6fb;color:#2c4a6e;font:12.5px/1.5 -apple-system,'Segoe UI','PingFang SC',sans-serif">
+  <b style="font-size:13px;color:#1f3f66">三步上手</b>
+  <span>① 点左上「+ 建群」创建项目群</span>
+  <span style="color:#9fb4cc">›</span>
+  <span>② 在下方输入需求，右侧勾选要 @ 的 AI</span>
+  <span style="color:#9fb4cc">›</span>
+  <span>③ 右侧「当前方案」点「检查当前项目」生成计划</span>
+  <button id="mdcGuideClose" type="button" style="margin-left:auto;border:0;background:transparent;color:#6b8db5;cursor:pointer;font-size:12px">知道了</button>
+</div>
+<script>
+(function () {
+  var bar = document.getElementById('mdcGuide');
+  var btn = document.getElementById('mdcGuideClose');
+  if (!bar || !btn) return;
+  try { if (localStorage.getItem('mdc.guide.dismissed') === '1') bar.style.display = 'none'; } catch (e) {}
+  btn.addEventListener('click', function () {
+    bar.style.display = 'none';
+    try { localStorage.setItem('mdc.guide.dismissed', '1'); } catch (e) {}
+  });
+})();
+</script>
 </body>
 
 </html>

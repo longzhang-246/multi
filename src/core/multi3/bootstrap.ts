@@ -68,6 +68,11 @@ export function createMulti3Context(dbPath: string, anchorPath = path.join(path.
   }
   const auditState = audit.verify();
   if (!auditState.ok) throw new Error('AUDIT_INTEGRITY:' + auditState.reason);
+  // STALE_RUNNING_RESET：进程被杀后任务会卡在 RUNNING，启动时复位，避免"永远在跑"
+  try {
+    const stale = db.prepare("UPDATE plan_tasks SET status='READY' WHERE status='RUNNING'").run();
+    if (stale && stale.changes) audit.append({ correlationId: 'startup', actorType: 'SYSTEM', action: 'STALE_TASKS_RESET', targetType: 'SYSTEM', targetId: 'multi3', result: 'OK' });
+  } catch { /* ignore */ }
   const plans = new PlanService(db, audit);
   const approvals = new ApprovalCenter(db, audit);
   const requirements = new RequirementsService(db, audit, approvals);
