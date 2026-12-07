@@ -6,7 +6,7 @@
 <main class="ui-page">
   <header class="ui-page-head">
     <div><span class="eyebrow">MODEL OPERATIONS</span><h1>Provider 中心</h1><p>Provider、模型、连接状态与真实计费字段来自本机设置；API Key 只显示脱敏提示，不返回明文。</p></div>
-    <div class="ui-actions"><a class="ui-btn" href="/settings3.html">编辑配置</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
+    <div class="ui-actions"><button class="ui-btn" id="autoRefresh" type="button">自动刷新：关</button><a class="ui-btn" href="/settings3.html">编辑配置</a><button class="ui-btn primary" id="refresh" type="button">刷新</button></div>
   </header>
   <div id="notice"></div>
   <div class="ui-metrics" id="metrics"></div>
@@ -56,10 +56,43 @@
         </article>`;
       }).join('') : '<div class="ui-empty">还没有 Provider。请到设置中添加。</div>';
       $('#providers').querySelectorAll('[data-test]').forEach((button) => button.addEventListener('click', () => { const provider = providers.find((item) => item.id === button.dataset.test); if (provider) testProvider(provider, button); }));
-      $('#models').innerHTML = allModels.length ? `<table class="ui-table"><thead><tr><th>模型</th><th>Provider</th><th>角色</th><th>状态</th><th>余额 / 预算</th></tr></thead><tbody>${allModels.map((model) => `<tr><td><b>${esc(model.name || model.modelId)}</b><div class="ui-mono">${esc(model.modelId)}</div></td><td>${esc(model.provider.name || model.provider.kind)}</td><td>${esc((model.roles || []).join(' / ') || '—')}</td><td>${model.enabled ? '<span class="ui-badge good">启用</span>' : '<span class="ui-badge">停用</span>'}${model.default ? ' <span class="ui-badge info">默认</span>' : ''}</td><td>${money(model.balanceUsd)} / ${money(model.quotaUsd)}</td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有模型。</div>';
+      $('#models').innerHTML = allModels.length ? `<table class="ui-table"><thead><tr><th>模型</th><th>Provider</th><th>角色</th><th>状态</th><th>余额 / 预算</th><th>操作</th></tr></thead><tbody>${allModels.map((model) => `<tr><td><b>${esc(model.name || model.modelId)}</b><div class="ui-mono">${esc(model.modelId)}</div></td><td>${esc(model.provider.name || model.provider.kind)}</td><td>${esc((model.roles || []).join(' / ') || '—')}</td><td>${model.enabled ? '<span class="ui-badge good">启用</span>' : '<span class="ui-badge">停用</span>'}${model.default ? ' <span class="ui-badge info">默认</span>' : ''}</td><td>${money(model.balanceUsd)} / ${money(model.quotaUsd)}</td><td><button class="ui-btn" data-refresh-provider="${esc(model.provider.id)}" type="button">刷新</button></td></tr>`).join('')}</tbody></table>` : '<div class="ui-empty">还没有模型。</div>';
     } catch (error) { $('#providers').innerHTML = ''; $('#notice').innerHTML = `<div class="ui-error">读取失败：${esc(error.message)}</div>`; }
   }
-  $('#refresh').addEventListener('click', load); load();
+  $('#refresh').addEventListener('click', load);
+
+  /* 自动刷新：整页每 30 秒重读一次；每个模型行可单独刷新 */
+  let autoTimer = null;
+  const autoBtn = $('#autoRefresh');
+  function paintAuto(on) {
+    if (autoBtn) {
+      autoBtn.textContent = '自动刷新：' + (on ? '开' : '关');
+      autoBtn.classList.toggle('primary', !!on);
+    }
+  }
+  function setAuto(on) {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (on) autoTimer = setInterval(function () { load().catch(function () {}); }, 30000);
+    paintAuto(on);
+    try { localStorage.setItem('m3.autoRefresh', on ? '1' : '0'); } catch (e) {}
+  }
+  if (autoBtn) autoBtn.addEventListener('click', function () { setAuto(!autoTimer); });
+  document.addEventListener('click', async function (event) {
+    const btn = event.target.closest('[data-refresh-provider]');
+    if (!btn) return;
+    const providerId = btn.getAttribute('data-refresh-provider');
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = '刷新中…';
+    try {
+      await window.mdcApi('/api/settings/providers/' + encodeURIComponent(providerId) + '/test', { method: 'POST', body: JSON.stringify({}) });
+      await load();
+    } catch (error) {
+      $('#notice').innerHTML = '<div class="ui-error">刷新失败：' + esc(error.message) + '</div>';
+    } finally {
+      btn.disabled = false; btn.textContent = original;
+    }
+  });
+  try { if (localStorage.getItem('m3.autoRefresh') === '1') setAuto(true); } catch (e) {} load();
 })();
 </script>
 <style id="skin-override">
