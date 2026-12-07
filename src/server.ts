@@ -1,4 +1,5 @@
 import { readQuotaSnapshot } from './core/quota-bridge';
+import { allowWorkBuddyLaunch } from './core/workbuddy-quota';
 import { startWorkBuddyGateway } from './core/workbuddy-gateway';
 import { WorkerRegistry } from './core/worker/worker-registry';
 import { projectRows, taskRows, pageRows, createProjectFromInput } from './management';
@@ -3217,6 +3218,7 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
         return writeJson(res, 200, { ok: true, openai: current.openai });
       }
       if (req.method === 'GET' && pathname === '/api/quotas') {
+        allowWorkBuddyLaunch(url.searchParams.get('workbuddy') === '1');
         const quotas = await readQuotaSnapshot(url.searchParams.get('refresh') === '1', providerQuotaKeys());
         // Kimi（Moonshot）余额：额度面板配置里没有，直接用本机 Provider 的 Key 查询
         if (!quotas.moonshot || !quotas.moonshot.ok) {
