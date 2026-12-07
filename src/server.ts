@@ -1207,7 +1207,29 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
         return writeJson(res, 201, { project });
       }
       if (pathname === '/api/projects' && req.method === 'GET') {
-        return writeJson(res, 200, pageRows(projectRows(store, url.searchParams), url.searchParams));
+        const page = pageRows(projectRows(store, url.searchParams), url.searchParams);
+        // 旧版的群方案存在 data/group-plans.json，3.0 未读取；这里按 projectId 挂到项目对象上，
+        // 群聊右侧「当前方案 / 任务明细」才能显示历史方案。
+        try {
+          const plansFile = path.join(dataDir, 'group-plans.json');
+          if (fs.existsSync(plansFile)) {
+            const rawPlans = JSON.parse(fs.readFileSync(plansFile, 'utf8'));
+            const list = Array.isArray(rawPlans) ? rawPlans : (rawPlans.plans || []);
+            const byProject = new Map<string, any>();
+            for (const plan of list) {
+              if (!plan || !plan.projectId) continue;
+              const prev = byProject.get(plan.projectId);
+              if (!prev || String(plan.updatedAt || '') > String(prev.updatedAt || '')) byProject.set(plan.projectId, plan);
+            }
+            if (Array.isArray(page.items)) {
+              page.items = page.items.map((item: any) => {
+                const plan = byProject.get(item.id);
+                return plan ? { ...item, activePlan: plan, pendingPlan: undefined } : item;
+              });
+            }
+          }
+        } catch { /* 忽略：方案挂载失败不影响项目列表 */ }
+        return writeJson(res, 200, page);
       }
       const softwareReportMatch = /^\/api\/projects\/([^/]+)\/software-reports$/.exec(pathname);
       if (softwareReportMatch && (req.method === 'GET' || req.method === 'POST')) {
