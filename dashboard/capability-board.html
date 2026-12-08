@@ -83,7 +83,7 @@ async function load() {
       const strong = (unit.strongest || []).map(k => '<span class="tag">强项 · ' + (DIM_LABEL[k] || k) + '</span>').join('');
       const weak = (unit.weakest || []).map(k => '<span class="tag bad">弱项 · ' + (DIM_LABEL[k] || k) + '</span>').join('');
       cards.push(
-        '<div class="card"><h3>' + (unit.providerKind) + '<span class="total">总分 ' + Number(unit.score || 0).toFixed(1) + '</span></h3>'
+        '<div class="card"><h3>' + (unit.providerName || unit.providerKind) + '<span class="total">总分 ' + Number(unit.score || 0).toFixed(1) + '</span></h3>'
         + '<div class="total" style="margin-bottom:8px">' + (unit.modelId || '') + ' · 考试 ' + (unit.historyCount || 1) + ' 次</div>'
         + rows
         + '<div class="tags">' + strong + weak + '</div></div>'
