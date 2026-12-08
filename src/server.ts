@@ -675,7 +675,7 @@ async function runRealExam(providerId: string, providerKind: string, providerNam
   const total = dimValues.length ? Math.round((dimValues.reduce((sum, value) => sum + value, 0) / dimValues.length) * 10) / 10 : 0;
   const ordered = Object.entries(dimensions).sort((a, b) => b[1] - a[1]);
   const strongest = ordered.slice(0, 3).map(([key]) => key);
-  const weakest = ordered.slice(-3).map(([key]) => key);
+  const weakest = ordered.filter(([, value]) => value < 60).slice(-3).map(([key]) => key);
   const scoring = { dimensions: dimensions as any, total } as any;
   const profile = { total, dimensions, strongest, weakest, missing: answers.filter((item: any) => !item.response || item.response.length <= 20).map((item: any) => item.dimension) } as any;
   const record = {
@@ -4492,7 +4492,7 @@ const server = http.createServer(async (req, res) => {
             total,
             dimensions,
             strongest: ordered.slice(0, 3).map(([key]) => key),
-            weakest: ordered.slice(-3).map(([key]) => key),
+            weakest: ordered.filter(([, value]) => value < 60).slice(-3).map(([key]) => key),
             missing: incoming.filter((item: any) => !item.response || String(item.response).length <= 20).map((item: any) => item.dimension),
           } as any,
         };
@@ -4579,17 +4579,21 @@ const server = http.createServer(async (req, res) => {
             records = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
           }
         } catch { records = []; }
-        const runs = records.map((record: any) => ({
-          providerId: record.providerId || '',
-          providerName: record.providerName || (settingsCenter.listProviders().find((p: any) => p.id === record.providerId)?.name || record.providerKind),
-          providerKind: record.providerKind,
-          modelId: record.modelId,
-          total: record.capabilityProfile?.total ?? record.scoring?.total ?? 0,
-          dimensions: record.capabilityProfile?.dimensions || {},
-          strongest: record.capabilityProfile?.strongest || [],
-          weakest: record.capabilityProfile?.weakest || [],
-          completedAt: record.completedAt,
-        }));
+        const runs = records.map((record: any) => {
+          const dims: Record<string, number> = record.capabilityProfile?.dimensions || {};
+          const sorted = Object.entries(dims).sort((a, b) => Number(b[1]) - Number(a[1]));
+          return {
+            providerId: record.providerId || '',
+            providerName: record.providerName || (settingsCenter.listProviders().find((p: any) => p.id === record.providerId)?.name || record.providerKind),
+            providerKind: record.providerKind,
+            modelId: record.modelId,
+            total: record.capabilityProfile?.total ?? record.scoring?.total ?? 0,
+            dimensions: dims,
+            strongest: sorted.slice(0, 3).map(([key]) => key),
+            weakest: sorted.filter(([, value]) => Number(value) < 60).slice(-3).map(([key]) => key),
+            completedAt: record.completedAt,
+          };
+        });
         const latest = new Map<string, any>();
         for (const run of runs.sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))) {
           latest.set(String(run.providerId || run.providerKind), run);
