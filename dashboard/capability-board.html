@@ -67,10 +67,20 @@ async function load() {
   try {
     const res = await fetch('/api/exams/capability', { cache: 'no-store' });
     const data = await res.json();
-    const units = (data.latest || []).map(u => ({ providerKind: u.providerKind, modelId: u.modelId, score: u.total, dimensions: u.dimensions, strongest: u.strongest, weakest: u.weakest, historyCount: (data.runs || []).filter(r => r.providerKind === u.providerKind).length }));
+    const units = (data.latest || []).map(u => ({
+      providerId: u.providerId || u.providerKind,
+      providerKind: u.providerKind,
+      providerName: u.providerName || u.providerKind,
+      modelId: u.modelId,
+      score: u.total,
+      dimensions: u.dimensions,
+      strongest: u.strongest,
+      weakest: u.weakest,
+      historyCount: (data.runs || []).filter(r => (r.providerId || r.providerKind) === (u.providerId || u.providerKind)).length
+    }));
     if (!units.length) { box.innerHTML = '<div class="empty">还没有真实考试记录，点上面的按钮开始考试</div>'; return; }
     const best = new Map();
-    for (const unit of units) { best.set(unit.providerKind, unit); }
+    for (const unit of units) { best.set(unit.providerId, unit); }
     const cards = [];
     for (const [kind, unit] of best.entries()) {
       const dims = unit.dimensions || {};
@@ -118,7 +128,7 @@ async function runExam(kind) {
   }
 }
 
-document.getElementById('refresh').onclick = load;
+document.getElementById('refresh').onclick = () => { location.replace(location.pathname + '?t=' + Date.now()); };
 document.getElementById('runAll').onclick = () => runExam(null);
 document.getElementById('runOne').onclick = () => runExam('deepseek');
 load();
