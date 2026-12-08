@@ -148,12 +148,16 @@ load();
         .join('、');
       box.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
-        + '<div><b style="font-size:15px">推举大脑：' + top.providerKind + '</b>'
+        + '<div><b style="font-size:15px">推举大脑：' + (top.providerName || top.providerKind) + '</b>'
         + '<div class="total" style="margin-top:4px">适配度 ' + top.fit + ' 分（总分 ' + Number(top.total).toFixed(1) + '）· 看的是：' + reasons + '</div>'
         + '<div class="total">当前大脑：' + (cur.name || '未知') + (cur.providerKind ? '（' + cur.providerKind + '）' : '') + '</div></div>'
         + '<div style="display:flex;gap:8px;align-items:center">'
         + '<select id="brainPick" style="padding:7px 10px;border:1px solid #cfe0f5;border-radius:8px;font-size:13px">'
-        + (data.ranking || []).map(function (item) { return '<option value="' + item.providerKind + '"' + (item.providerKind === (cur.providerKind || '') ? ' selected' : '') + '>' + item.providerKind + '（适配度 ' + item.fit + '）</option>'; }).join('')
+        + (data.ranking || []).map(function (item) {
+            const value = item.providerId || item.providerKind;
+            const label = item.providerName || item.providerKind;
+            return '<option value="' + value + '"' + (value === (cur.currentId || '') ? ' selected' : '') + '>' + label + '（适配度 ' + item.fit + '）</option>';
+          }).join('')
         + '</select>'
         + '<button id="applyBrain">设为大脑</button>'
         + '</div>'
@@ -162,11 +166,11 @@ load();
       const btn = document.getElementById('applyBrain');
       const pick = document.getElementById('brainPick');
       if (btn) btn.onclick = async () => {
-        const chosen = pick ? pick.value : top.providerKind;
+        const chosen = pick ? pick.value : (top.providerId || top.providerKind);
         btn.disabled = true;
         btn.textContent = '切换中…';
         try {
-          await fetch('/api/exams/brain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ providerKind: chosen }) });
+          await fetch('/api/exams/brain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ providerId: chosen }) });
           await refreshBrain();
         } catch (e) { btn.textContent = '失败'; }
       };
