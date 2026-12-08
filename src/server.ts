@@ -4427,6 +4427,87 @@ const server = http.createServer(async (req, res) => {
         });
         return writeJson(res, 200, { roles: out, sample: sectionDimension('系统架构与数据模型设计') });
       }
+      if (req.method === 'POST' && pathname === '/api/exams/judge') {
+        const body = await readBody(req);
+        const prompt = String(body.prompt || '').slice(0, 2000);
+        const rubric: string[] = Array.isArray(body.rubric) ? body.rubric.map(String) : [];
+        const answer = String(body.answer || '').slice(0, 6000);
+        if (!answer.trim()) return writeJson(res, 200, { score: 0, judged: false });
+        const judgeResult = await localChat(
+          [
+            { role: 'system', content: '你是严格的考官，只输出 JSON。' },
+            { role: 'user', content: '题目：' + prompt + String.fromCharCode(10) + '评分点：' + rubric.join('；') + String.fromCharCode(10, 10) + '考生作答：' + answer + String.fromCharCode(10, 10) + '按评分点逐项核对，给 0-10 整数分。输出 {"score":整数,"covered":[],"missing":[]}' },
+          ],
+          { maxOutputTokens: 400, json: true, provider: 'deepseek', model: 'deepseek-flash' } as any,
+        );
+        let score = 0;
+        let judged = false;
+        if (judgeResult && judgeResult.ok) {
+          try {
+            const parsed = JSON.parse(String(judgeResult.content).replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, ''));
+            score = Math.max(0, Math.min(10, Number(parsed.score) || 0));
+            judged = true;
+          } catch { judged = false; }
+        }
+        if (!judged) {
+          const covered = rubric.filter((item) => answer.indexOf(String(item).slice(0, 2)) >= 0).length;
+          score = Math.max(1, Math.min(10, Math.round((covered / Math.max(1, rubric.length)) * 10)));
+        }
+        return writeJson(res, 200, { score, judged });
+      }
+      if (req.method === 'POST' && pathname === '/api/exams/import') {
+        const body = await readBody(req);
+        const incoming: any[] = Array.isArray(body.answers) ? body.answers : [];
+        const answered = incoming.filter((item: any) => item.response && String(item.response).length > 20);
+        const agg = new Map<string, { sum: number; count: number }>();
+        for (const item of answered) {
+          const value = Math.max(1, Number(item.score) || 1);
+          const slot = agg.get(String(item.dimension)) || { sum: 0, count: 0 };
+          slot.sum += value;
+          slot.count += 1;
+          agg.set(String(item.dimension), slot);
+        }
+        const dimensions: Record<string, number> = {};
+        for (const [key, slot] of agg.entries()) dimensions[key] = Math.round((slot.sum / slot.count / 10) * 1000) / 10;
+        const values = Object.values(dimensions);
+        const total = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : 0;
+        const ordered = Object.entries(dimensions).sort((a, b) => b[1] - a[1]);
+        const record = {
+          examId: 'exam-' + Date.now() + '-' + String(body.providerKind || 'cli'),
+          candidateId: String(body.providerId || body.providerKind || 'cli'),
+          agentIds: [],
+          taskId: '',
+          providerId: String(body.providerId || ''),
+          providerKind: String(body.providerKind || 'codex'),
+          providerName: String(body.providerName || body.providerKind || 'Codex'),
+          modelId: String(body.modelId || ''),
+          executionMode: String(body.executionMode || 'cli'),
+          bankVersion: EXAM_BANK_VERSION,
+          startedAt: String(body.startedAt || new Date().toISOString()),
+          completedAt: new Date().toISOString(),
+          status: 'COMPLETED',
+          answers: incoming,
+          scoring: { dimensions, total } as any,
+          capabilityProfile: {
+            total,
+            dimensions,
+            strongest: ordered.slice(0, 3).map(([key]) => key),
+            weakest: ordered.slice(-3).map(([key]) => key),
+            missing: incoming.filter((item: any) => !item.response || String(item.response).length <= 20).map((item: any) => item.dimension),
+          } as any,
+        };
+        const examFile = path.join(dataDir, 'exams.json');
+        let existing: any[] = [];
+        try {
+          if (fs.existsSync(examFile)) {
+            const parsed = JSON.parse(fs.readFileSync(examFile, 'utf8'));
+            existing = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+          }
+        } catch { existing = []; }
+        existing.push(record);
+        fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
+        return writeJson(res, 200, { ok: true, total, dimensions, strongest: record.capabilityProfile.strongest });
+      }
       if (req.method === 'GET' && pathname === '/api/exams/progress') {
         return writeJson(res, 200, {
           running: examProgressState.running,
