@@ -10,8 +10,23 @@ export class RequirementsService {
   create(projectId: string, text: string, createdBy = 'BOSS'): { id: string } {
     if (!text.trim()) throw new Error('REQUIREMENT_TEXT_REQUIRED');
     if (!this.db.prepare('SELECT 1 FROM projects WHERE id=?').get(projectId)) throw new Error('PROJECT_NOT_FOUND');
+    // 每个项目只保留一条需求：已存在就直接复用，不重复插入（需求本身不可改）
+    const existing = this.db.prepare('SELECT id FROM requirements WHERE project_id=? ORDER BY created_at ASC LIMIT 1').get(projectId) as any;
+    if (existing) {
+      this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: createdBy === 'BOSS' ? 'BOSS' : 'AI', actorId: createdBy, action: 'REQUIREMENT_REUSED', targetType: 'REQUIREMENT', targetId: existing.id, result: 'OK' });
+      return { id: existing.id };
+    }
     const id = crypto.randomUUID();
     this.db.prepare('INSERT INTO requirements (id,project_id,original_text,created_at) VALUES (?,?,?,?)').run(id, projectId, text, now());
+    // 首条需求自动冻结为基线，后续 AI 不得擅改
+    try {
+      const contentJson = canonicalJson({ text });
+      const contentHash = sha256(contentJson);
+      const versionId = crypto.randomUUID();
+      this.db.prepare('INSERT INTO requirement_versions (id,requirement_id,version,content_hash,content_json,status,created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(versionId, id, 1, contentHash, contentJson, 'FROZEN', now());
+      recordObjectState(this.db, 'Requirement', versionId, 'FROZEN');
+    } catch { /* 冻结失败不阻塞创建 */ }
     this.audit.append({ projectId, correlationId: crypto.randomUUID(), actorType: createdBy === 'BOSS' ? 'BOSS' : 'AI', actorId: createdBy, action: 'REQUIREMENT_CREATED', targetType: 'REQUIREMENT', targetId: id, result: 'OK' });
     return { id };
   }

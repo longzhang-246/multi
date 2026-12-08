@@ -639,7 +639,7 @@ async function runUiExam(providerId: string, providerKind: string, providerName:
   let guide = '';
   try {
     const guidePath = path.join(baseDir, 'docs', 'ui-design-guide.md');
-    if (fs.existsSync(guidePath)) guide = fs.readFileSync(guidePath, 'utf8').slice(0, 1800);
+    if (fs.existsSync(guidePath)) guide = fs.readFileSync(guidePath, 'utf8').slice(0, 2800);
   } catch { /* ignore */ }
   const answers: any[] = [];
   let index = 0;
@@ -4621,6 +4621,17 @@ const server = http.createServer(async (req, res) => {
         existing.push(record);
         fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
         return writeJson(res, 200, { ok: true, total, dimensions, strongest: record.capabilityProfile.strongest });
+      }
+      if (req.method === 'GET' && pathname === '/api/group-v3') {
+        const groupId = String(url.searchParams.get('group') || '').trim();
+        if (!groupId) return writeJson(res, 400, { error: '缺少 group' });
+        try {
+          const linksPath = path.join(dataDir, 'group-v3-links.json');
+          const links = fs.existsSync(linksPath) ? JSON.parse(fs.readFileSync(linksPath, 'utf8')) : {};
+          return writeJson(res, 200, { groupId, v3ProjectId: links[groupId] || '' });
+        } catch {
+          return writeJson(res, 200, { groupId, v3ProjectId: '' });
+        }
       }
       if (req.method === 'POST' && pathname === '/api/exams/ui') {
         const body = await readBody(req);

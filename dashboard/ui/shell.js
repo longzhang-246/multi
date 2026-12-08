@@ -40,6 +40,7 @@
   const NAV = [
     { group: '工作区' },
     { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
+    { href: '/capability-board.html', label: '能力看板', icon: 'provider' },
     { group: '系统' },
     { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
     { href: '/settings3.html', label: '设置', icon: 'settings' },
@@ -47,22 +48,9 @@
 
   // 其余页面收进「更多功能」，不占导航栏（对齐 2.2.85 的三入口结构）
   const MORE = [
-  { href: '/capability-board.html', label: '能力看板' },
-    { href: '/workbench.html', label: '工作台概览' },
-    { href: '/projects.html', label: '我的项目' },
-    { href: '/chat.html', label: 'AI 群聊（3.0）' },
-    { href: '/team.html', label: 'AI 团队' },
     { href: '/results.html', label: '我的成果' },
-    { href: '/plan-editor.html', label: '生成计划' },
-    { href: '/requirements.html', label: '需求管理' },
-    { href: '/task-center.html', label: '任务中心' },
-    { href: '/exam-center.html', label: '考试中心' },
-    { href: '/quality-center.html', label: '质量审查' },
-    { href: '/context-center.html', label: '上下文中心' },
     { href: '/experience-center.html', label: '成本与经验' },
-    { href: '/release-center.html', label: '发布中心' },
     { href: '/skills.html', label: '技能库' },
-    { href: '/vm-preview.html', label: '节点画面' },
     { href: '/preview.html', label: '成品预览' },
     { href: '/help.html', label: '帮助文档' },
   ];
