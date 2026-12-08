@@ -97,14 +97,15 @@ export async function readQuotaSnapshot(force = false, providerKeys: ProviderQuo
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const primary = data?.rate_limit?.primary_window;
     const secondary = data?.rate_limit?.secondary_window;
-    if (!primary || !secondary) throw new Error('用量响应中没有额度窗口');
+    // 免费计划只有主窗口，次窗口可能为 null
+    if (!primary) throw new Error('用量响应中没有额度窗口');
     result.codex = {
       ok: true,
       plan: String(data.plan_type || ''),
-      primaryUsed: Number(primary.used_percent || 0),
-      secondaryUsed: Number(secondary.used_percent || 0),
-      primaryResetAt: Number(primary.reset_at || 0),
-      secondaryResetAt: Number(secondary.reset_at || 0),
+      primaryUsed: Number(primary?.used_percent || 0),
+      secondaryUsed: secondary ? Number(secondary.used_percent || 0) : undefined,
+      primaryResetAt: Number(primary?.reset_at || 0),
+      secondaryResetAt: secondary ? Number(secondary.reset_at || 0) : undefined,
     };
   } catch (error) {
     result.codex = { ok: false, error: (error as Error).message };

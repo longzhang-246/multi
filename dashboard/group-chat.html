@@ -419,9 +419,9 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
     <header class="chat-head">
       <div class="ident"><div class="composite head-av" id="headAv"></div><div class="head-copy"><div class="title-line"><h1 id="groupName">额度面板</h1></div><div class="subline" id="subline" style="display:none"></div></div></div>
       <select class="mobile-group-select" id="mobileGroupSelect" aria-label="切换项目群"></select>
-      <div class="head-actions"><button class="icon-btn" id="livePreviewToggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 实时预览</button><button class="icon-btn" id="projectSidebarToggle" type="button" aria-controls="projectSidebar" aria-expanded="true">◧ <span>收起项目栏</span></button><button class="icon-btn" id="usageOverviewBtn" type="button" title="全部项目群总消费统计" aria-label="打开全部项目群总消费统计" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750" onclick="location.href='/usage.html'">📊 总统计</button><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="brainSwitch" type="button" title="切换当前群的大脑模型" aria-label="切换当前群的大脑模型" style="width:auto;padding:0 8px;font-size:10px;color:#6b4f9e;font-weight:750">🧠 大脑</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
+      <div class="head-actions"><button class="icon-btn" id="livePreviewToggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 实时预览</button><button class="icon-btn" id="projectSidebarToggle" type="button" aria-controls="projectSidebar" aria-expanded="true">◧ <span>收起项目栏</span></button><button class="icon-btn" id="usageOverviewBtn" type="button" title="全部项目群总消费统计" aria-label="打开全部项目群总消费统计" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750" onclick="location.href='/usage.html'">📊 总统计</button><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="reqBtn" type="button" title="查看本群需求" aria-label="查看本群需求" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📄 需求</button><button class="icon-btn" id="artifactsBtn" type="button" title="查看本群产出文件" aria-label="查看本群产出文件" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">📁 成品</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="brainSwitch" type="button" title="切换当前群的大脑模型" aria-label="切换当前群的大脑模型" style="width:auto;padding:0 8px;font-size:10px;color:#6b4f9e;font-weight:750">🧠 大脑</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
     </header>
-    <div class="more-bar" id="moreMenu" hidden><button id="continueRound" type="button">🔁 继续一轮</button><button id="pushBtn" type="button">🔔 开启通知</button><button id="reqBtn" type="button">📄 需求</button></div>
+    <div class="more-bar" id="moreMenu" hidden><button id="continueRound" type="button">🔁 继续一轮</button><button id="pushBtn" type="button">🔔 开启通知</button></div>
     <div class="context" id="context"></div>
     <div class="stream" id="stream" aria-live="polite"></div>
     <div class="composer-wrap">
@@ -1096,6 +1096,9 @@ $('#moreSide').addEventListener('click',()=>{
   const grid=$('#moreEntries');
   const icons={helpEntry:'❓',scoresEntry:'⭐',providersEntry:'🧭',skillsEntry:'🧩',usageEntry:'💳',quotaEntry:'💰',settingsEntry:'⚙️',rulesEntry:'🧠',archiveEntry:'📦',leadershipQueueEntry:'💡'};
   document.querySelectorAll('.side-foot .rules-entry').forEach(entry=>{
+  
+    const dupIds=['helpEntry','scoresEntry','providersEntry','skillsEntry','usageEntry','quotaEntry','settingsEntry'];
+    if(dupIds.includes(entry.id)){entry.style.display='none';entry.remove();return;}
     if(!entry.querySelector('.more-icon')) entry.insertAdjacentHTML('afterbegin',`<span class="more-icon">${icons[entry.id]||'•'}</span>`);
     if(entry.parentElement!==grid) grid.appendChild(entry);
   });
@@ -1104,7 +1107,7 @@ $('#moreSide').addEventListener('click',()=>{
 $('#newGroup').addEventListener('click',openNew);$('#apiEntry').addEventListener('click',openApi);
 $('#apiOn').addEventListener('click',()=>setApi(true));$('#apiOff').addEventListener('click',()=>setApi(false));$('#apiHelp').addEventListener('click',()=>{toast('生产接口已列在交付回复中');$('#apiDialog').close()});
 $('#newMode').addEventListener('change',rolePreview);$('#create').addEventListener('click',createGroup);
-$('#infoBtn').addEventListener('click',openInfo);$('#openProjectFolder').addEventListener('click',async()=>{const g=active();if(!g.rootPath){toast('这个群没有记录项目文件夹');return}try{if(!window.mdcShell?.openFolder)throw new Error('当前窗口不支持打开文件夹');await window.mdcShell.openFolder(g.rootPath);toast('已打开项目文件夹')}catch(error){toast('打开失败：'+error.message)}});$('#quotaBtn').addEventListener('click',()=>window.mdcDesktop?.toggleQuota?.());$('#refreshBtn').addEventListener('click',async()=>{const btn=$('#refreshBtn');btn.disabled=true;btn.textContent='刷新中…';try{if(window.__mdcRefresh)await window.__mdcRefresh();else location.reload();toast('已刷新');}catch(error){toast('刷新失败：'+error.message)}finally{btn.disabled=false;btn.textContent='↻ 刷新'}});$('#flowToggle').addEventListener('click',()=>$('#inspector').classList.toggle('open'));$('#inspClose').addEventListener('click',()=>$('#inspector').classList.remove('open'));
+$('#infoBtn').addEventListener('click',openInfo);$('#openProjectFolder').addEventListener('click',async()=>{const g=active();try{const r=await (await fetch('/api/group-files?group='+encodeURIComponent(g.id||localStorage.getItem('mdcActiveGroup')||''),{cache:'no-store'})).json();const dir=r.root||g.rootPath;if(!dir){toast('这个群没有记录项目文件夹');return}if(!window.mdcShell?.openFolder)throw new Error('当前窗口不支持打开文件夹');await window.mdcShell.openFolder(dir);toast('已打开项目文件夹')}catch(error){toast('打开失败：'+error.message)}});$('#quotaBtn').addEventListener('click',()=>window.mdcDesktop?.toggleQuota?.());$('#refreshBtn').addEventListener('click',async()=>{const btn=$('#refreshBtn');btn.disabled=true;btn.textContent='刷新中…';try{if(window.__mdcRefresh)await window.__mdcRefresh();else location.reload();toast('已刷新');}catch(error){toast('刷新失败：'+error.message)}finally{btn.disabled=false;btn.textContent='↻ 刷新'}});$('#flowToggle').addEventListener('click',()=>$('#inspector').classList.toggle('open'));$('#inspClose').addEventListener('click',()=>$('#inspector').classList.remove('open'));
 $('#reduce').addEventListener('click',()=>{reduceMotion=!reduceMotion;document.documentElement.classList.toggle('reduce-motion',reduceMotion);$('#reduce').textContent=reduceMotion?'恢复动效':'减少动效';toast(reduceMotion?'已减少动效':'已恢复动效')});
 $('#replay')?.addEventListener('click',playHandoff);
 $('#history').addEventListener('click',e=>{const b=e.target.closest('[data-history]');if(b){const g=active();g.currentHandoff=b.dataset.history;renderHandoff();playHandoff()}});
@@ -1411,7 +1414,6 @@ $('#input').focus();
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
 <script src="group-chat.js?v=20261207c"></script>
-<script src="lifecycle-ui.js"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
 (function () {
@@ -1770,6 +1772,91 @@ const link = await (await fetch('/api/group-v3?group=' + encodeURIComponent(gid)
   btn.onclick = () => { modal.style.display = 'flex'; load(); };
   document.getElementById('mdcReqClose').onclick = () => { modal.style.display = 'none'; };
   modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+})();
+</script>
+<script>
+(function () {
+  async function updateUsage() {
+    const box = document.getElementById('usageSummary');
+    if (!box) return;
+    const gid = localStorage.getItem('mdcActiveGroup');
+    if (!gid) return;
+    try {
+      const data = await (await fetch('/api/usage?limit=5000', { cache: 'no-store' })).json();
+      const all = data.usage || [];
+      const mine = all.filter(function (x) { return x.projectId === gid; });
+      const sum = function (list) { return list.reduce(function (s, x) { return s + Number(x.costUsd || 0); }, 0); };
+      const today = new Date().toISOString().slice(0, 10);
+      const mineToday = mine.filter(function (x) { return String(x.createdAt || '').slice(0, 10) === today; });
+      const byProvider = {};
+      mine.forEach(function (x) {
+        const key = x.provider || 'unknown';
+        byProvider[key] = (byProvider[key] || 0) + Number(x.costUsd || 0);
+      });
+      const rows = Object.keys(byProvider).sort(function (a, b) { return byProvider[b] - byProvider[a]; })
+        .map(function (k) { return '<div class="usage-model"><span>' + k + '</span><b>$' + byProvider[k].toFixed(6) + '</b></div>'; }).join('');
+      const money = function (v) { return '$' + Number(v || 0).toFixed(6); };
+      box.innerHTML = '<div class="usage-row"><span>本群累计</span><b>' + money(sum(mine)) + '</b></div>'
+        + '<div class="usage-row"><span>本群今日</span><b>' + money(sum(mineToday)) + '</b></div>'
+        + (rows ? '<div class="usage-models">' + rows + '</div>' : '<div class="usage-global">本群暂无消耗</div>')
+        + '<div class="usage-global">全部项目总消耗：<b>' + money(sum(all)) + '</b>（' + all.length + ' 条记录）</div>';
+    } catch (e) { /* ignore */ }
+  }
+  setInterval(updateUsage, 8000);
+  setTimeout(updateUsage, 800);
+})();
+</script>
+<div id="artifactsPanel" style="display:none;position:fixed;right:14px;top:78px;width:min(520px,46vw);height:min(70vh,620px);background:#fff;border:1px solid #dfe7ef;border-radius:14px;box-shadow:0 18px 48px rgba(15,23,42,.18);z-index:998;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #eef2f7">
+    <b style="font-size:13px">本群成品</b>
+    <span id="artifactsCount" style="font-size:11px;color:#8a99a8"></span>
+    <button id="artifactsRefresh" type="button" style="margin-left:auto;border:1px solid #e2e8ef;background:#f7faf8;border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer">刷新</button>
+    <button id="artifactsClose" type="button" style="border:0;background:#eef2f7;border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer">关闭</button>
+  </div>
+  <div style="display:flex;height:calc(100% - 44px)">
+    <div id="artifactsList" style="width:190px;border-right:1px solid #eef2f7;overflow:auto;font-size:12px;padding:6px"></div>
+    <div id="artifactsView" style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;color:#93a1ae;font-size:12px">选一个文件查看</div>
+  </div>
+</div>
+<script>
+(function () {
+  const btn = document.getElementById('artifactsBtn');
+  const panel = document.getElementById('artifactsPanel');
+  if (!btn || !panel) return;
+  const list = document.getElementById('artifactsList');
+  const view = document.getElementById('artifactsView');
+  const count = document.getElementById('artifactsCount');
+  async function load() {
+    list.innerHTML = '<div style="color:#93a1ae;padding:8px">读取中…</div>';
+    view.textContent = '选一个文件查看';
+    const gid = localStorage.getItem('mdcActiveGroup');
+    if (!gid) { list.innerHTML = '<div style="color:#93a1ae;padding:8px">未选择群</div>'; return; }
+    try {
+      const data = await (await fetch('/api/group-files?group=' + encodeURIComponent(gid), { cache: 'no-store' })).json();
+      window.__mdcFilesV3 = data.v3ProjectId || '';
+      const files = data.files || [];
+      count.textContent = files.length ? files.length + ' 个文件' : '暂无产出';
+      if (!files.length) { list.innerHTML = '<div style="color:#93a1ae;padding:8px;line-height:1.7">还没有产出文件。<br>执行任务后会出现在这里。</div>'; return; }
+      list.innerHTML = files.map(function (f) {
+        return '<div class="art-item" data-path="' + encodeURIComponent(f.path) + '" style="padding:6px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + f.path + '</div>';
+      }).join('');
+      list.querySelectorAll('.art-item').forEach(function (item) {
+        item.onmouseenter = function () { item.style.background = '#f2f7fb'; };
+        item.onmouseleave = function () { item.style.background = 'transparent'; };
+        item.onclick = function () {
+          const p = item.getAttribute('data-path');
+          const v3id = (window.__mdcFilesV3 || '');
+          const srcUrl = v3id ? ('/api/v3/projects/' + encodeURIComponent(v3id) + '/preview/' + p) : ('/preview/' + encodeURIComponent(gid) + '/' + p);
+          view.innerHTML = '<iframe src="' + srcUrl + '" style="width:100%;height:100%;border:0;border-radius:8px"></iframe>';
+        };
+      });
+    } catch (e) {
+      list.innerHTML = '<div style="color:#b42318;padding:8px">读取失败：' + e.message + '</div>';
+    }
+  }
+  btn.onclick = function () { panel.style.display = 'block'; load(); };
+  document.getElementById('artifactsClose').onclick = function () { panel.style.display = 'none'; };
+  document.getElementById('artifactsRefresh').onclick = load;
 })();
 </script>
 </body>

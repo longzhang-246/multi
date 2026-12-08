@@ -316,6 +316,8 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
     throw new Error('Scripted-only server requires a fresh isolated data directory');
   }
   // 本地执行器使用的模型调用桥：优先 DeepSeek，其次任意已配置且已验证的服务商
+// 记录当前调用属于哪个项目/用途，便于把消费归到群聊
+let usageContext: { projectId?: string; purpose?: string; agentId?: string } = {};
 const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean; provider?: string; model?: string }) => {
   try {
     const center = new SettingsCenter(dataDir);
@@ -360,6 +362,29 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
         timeoutMs: 120000,
       } as any);
       if (result.ok) {
+        try {
+          const usage = (result as any).usage || {};
+          const inputTokens = Number(usage.inputTokens || 0);
+          const outputTokens = Number(usage.outputTokens || 0);
+          const totalTokens = Number(usage.totalTokens || (inputTokens + outputTokens));
+          store.addUsage({
+            id: 'use_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
+            provider: item.provider.kind,
+            model: item.model.modelId,
+            agentId: usageContext.agentId || 'agent-local',
+            purpose: usageContext.purpose || 'project_chat',
+            inputTokens,
+            outputTokens,
+            cachedInputTokens: Number(usage.cachedInputTokens || 0),
+            totalTokens,
+            requestId: String((result as any).requestId || ''),
+            costUsd: Math.round((inputTokens / 1000000 * 0.28 + outputTokens / 1000000 * 0.42) * 1e6) / 1e6,
+            calls: 1,
+            usageStatus: 'actual',
+            createdAt: new Date().toISOString(),
+            projectId: usageContext.projectId,
+          } as any);
+        } catch { /* 记账失败不影响对话 */ }
         return {
           ok: true,
           content: result.content || '',
@@ -1100,6 +1125,7 @@ async function autoPlanFromMessage(project: any, text: string, conversationId?: 
       } catch { /* ignore */ }
       return 'agent-planner';
     };
+    usageContext = { projectId: project.id, purpose: 'project_chat' };
     const outlineTasks = await generateOutlineTasks(clean, (role, text) => {
       if (!conversationId) return;
       try {
@@ -1161,7 +1187,12 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
     }
     if (links[project.id]) return links[project.id];
     const safeName = String(project.name || project.id).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
-    const rootPath = path.join(dataDir, 'group-workspaces', safeName + '-' + String(project.id).slice(-6));
+    // 项目专属文件夹：直接用建群时分配的项目目录，保证任务产出与成品预览是同一个文件夹
+    let rootPath = String(project.rootPath || '').trim();
+    if (!rootPath) {
+      rootPath = path.join(dataDir, 'group-workspaces', safeName + '-' + String(project.id).slice(-6));
+    }
+    fs.mkdirSync(rootPath, { recursive: true });
     fs.mkdirSync(rootPath, { recursive: true });
     const created = multi3Api.handle({
       method: 'POST',
@@ -2712,9 +2743,12 @@ const server = http.createServer(async (req, res) => {
             externalLabel = `${quota.deepseek.currency || ''} ${Number(quota.deepseek.total || 0).toFixed(2)}`;
           } else if (kind === 'codex' && quota.codex?.ok) {
             fiveHourRemaining = Math.max(0, 100 - Number(quota.codex.primaryUsed || 0));
-            weeklyRemaining = Math.max(0, 100 - Number(quota.codex.secondaryUsed || 0));
-            externalOk = fiveHourRemaining > 20 && weeklyRemaining > 20;
-            externalLabel = `5小时剩余 ${fiveHourRemaining.toFixed(0)}% · 每周剩余 ${weeklyRemaining.toFixed(0)}%`;
+            const hasWeekly = quota.codex.secondaryUsed !== undefined && quota.codex.secondaryUsed !== null;
+            weeklyRemaining = hasWeekly ? Math.max(0, 100 - Number(quota.codex.secondaryUsed || 0)) : undefined;
+            externalOk = fiveHourRemaining > 20 && (!hasWeekly || Number(weeklyRemaining) > 20);
+            externalLabel = hasWeekly
+              ? `5小时剩余 ${fiveHourRemaining.toFixed(0)}% · 每周剩余 ${Number(weeklyRemaining).toFixed(0)}%`
+              : `本期剩余 ${fiveHourRemaining.toFixed(0)}%（该套餐无周窗口）`;
           } else if (kind === 'codex') {
             externalOk = false;
             quotaReadable = false;
@@ -4621,6 +4655,43 @@ const server = http.createServer(async (req, res) => {
         existing.push(record);
         fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
         return writeJson(res, 200, { ok: true, total, dimensions, strongest: record.capabilityProfile.strongest });
+      }
+      if (req.method === 'GET' && pathname === '/api/group-files') {
+        const groupId = String(url.searchParams.get('group') || '').trim();
+        let project: any = null; try { project = store.getProject(groupId); } catch { project = null; }
+        let v3ProjectId = '';
+        let root = '';
+        try {
+          const linksPath = path.join(dataDir, 'group-v3-links.json');
+          const links = fs.existsSync(linksPath) ? JSON.parse(fs.readFileSync(linksPath, 'utf8')) : {};
+          v3ProjectId = String(links[groupId] || '');
+          if (v3ProjectId) {
+            const row = multi3.db.prepare('SELECT root_path FROM projects WHERE id=?').get(v3ProjectId) as any;
+            if (row?.root_path) root = String(row.root_path);
+          }
+        } catch { /* ignore */ }
+        if (!root && project?.rootPath) root = String(project.rootPath);
+        if (!root) return writeJson(res, 200, { files: [], root: '', v3ProjectId });
+        root = path.resolve(root);
+        try { fs.mkdirSync(root, { recursive: true }); } catch { /* ignore */ }
+        const out: Array<{ path: string; size: number }> = [];
+        const walk = (dir: string, prefix: string) => {
+          let entries: fs.Dirent[] = [];
+          try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+          for (const entry of entries) {
+            if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+            const full = path.join(dir, entry.name);
+            const rel = prefix ? prefix + '/' + entry.name : entry.name;
+            if (entry.isDirectory()) { walk(full, rel); continue; }
+            try {
+              const stat = fs.statSync(full);
+              if (stat.size > 8 * 1024 * 1024) continue;
+              out.push({ path: rel, size: stat.size });
+            } catch { /* ignore */ }
+          }
+        };
+        walk(root, '');
+        return writeJson(res, 200, { root, v3ProjectId, files: out.slice(0, 300) });
       }
       if (req.method === 'GET' && pathname === '/api/group-v3') {
         const groupId = String(url.searchParams.get('group') || '').trim();
