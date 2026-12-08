@@ -342,6 +342,14 @@ export class SettingsCenter {
     });
   }
 
+  chatSkillsPrompt(): string {
+    const enabled = this.data.publicSkills.filter((skill) => skill.enabled !== false && skill.content.trim());
+    const chat = enabled.filter((skill) => /通用|群聊|闲聊|沟通|格式/.test(String(skill.category || '') + String(skill.name || '')));
+    const picked = (chat.length ? chat : enabled).slice(0, 4);
+    if (!picked.length) return '';
+    const body = picked.map((skill) => `### ${skill.name}\n${skill.content.trim()}`).join(String.fromCharCode(10, 10));
+    return '【群聊技能（必须遵守，优先于你自己的习惯）】' + String.fromCharCode(10, 10) + body.slice(0, 1500);
+  }
   publicSkillsPrompt(): string {
     const enabled = this.data.publicSkills.filter((skill) => skill.enabled !== false && skill.content.trim());
     if (!enabled.length) return '';

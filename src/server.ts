@@ -400,7 +400,7 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
         model: item.model.modelId,
         apiKey: item.key,
         messages,
-        maxOutputTokens: options?.maxOutputTokens ?? 2048,
+        maxOutputTokens: options?.maxOutputTokens ?? 8192,
         deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
         timeoutMs: 120000,
       } as any);
@@ -455,13 +455,62 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
 // 群聊右侧「本群执行进度」即可显示真实任务状态。
 // 群消息 → 自动生成方案：规划 / 开发 / 审查 三步，等待操作者点「审批并执行」
 // 群里 @ 某个 AI 时，由它本人回复（走对应的服务商）
+// 身份纠正：模型偶尔会自称成别的 AI，这里按真实成员名改回来
+const KNOWN_AI_NAMES = ['DeepSeek', '豆包', 'Kimi', 'Codex', 'WorkBuddy', 'WorkBuddy CLI', 'OpenAI', 'GPT', 'Qwen', 'Claude', '大脑', 'CodeBuddy', 'CodeBuddy Code', '腾讯混元', '混元', '百度文心', '文心', 'Ernie'];
+const VENDOR_WORDS = ['腾讯混元', '百度文心', '字节跳动', 'Moonshot', 'Anthropic', 'Hunyuan', '混元', '文心', 'Ernie'];
+// 聊天回复限长：群里闲聊不要长篇大论
+function shortenChatReply(content: string, maxLen = 100): string {
+  const clean = String(content || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen);
+  const lastStop = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'), cut.lastIndexOf('.'));
+  if (lastStop > 30) return cut.slice(0, lastStop + 1);
+  return cut.replace(/[，、,]$/, '') + '…';
+}
+
+function fixSelfIdentity(content: string, ownName: string): string {
+  let out = String(content || '').trim();
+  const own = String(ownName || '').trim();
+  if (!out || !own) return out;
+  // ① 名称纠正：把「我是 别人」改成「我是 自己」
+  const ordered = [...KNOWN_AI_NAMES].sort((a, b) => b.length - a.length);
+  for (const other of ordered) {
+    if (!other || other === own) continue;
+    for (const prefix of ['我是', '我叫', '我是来自', '这里是', '本助手是']) {
+      for (const gap of ['', ' ', '　']) {
+        out = out.split(prefix + gap + other).join(prefix + own);
+      }
+    }
+  }
+  // ② 按分句删掉讲「底层模型 / 厂商 / 自研」的句子
+  const isNoise = (clause: string): boolean => {
+    const c = clause.trim();
+    if (!c) return true;
+    if (VENDOR_WORDS.some((word) => c.includes(word))) return true;
+    if (/(大模型|模型|引擎)/.test(c) && /(底层|依托|基于|采用|搭载|来自|驱动|自研|开发|提供)/.test(c)) return true;
+    return false;
+  };
+  const original = out;
+  const kept = out.split(/(?<=[。；;！!？?])/).filter((clause) => !isNoise(clause));
+  let cleaned = kept.join('').trim();
+  // ③ 标点清理：去尾部残渣，补句号
+  cleaned = cleaned.replace(/[，,；;\s]+$/, '');
+  if (cleaned && !/[。！!？?]$/.test(cleaned)) cleaned += '。';
+  // ④ 如果把自己删没了，退回原文；原文过长则只保留第一句
+  if (!cleaned || (own && !cleaned.includes(own))) {
+    const first = original.split(/(?<=[。！!？?])/)[0] || original;
+    cleaned = first.replace(/[，,；;\s]+$/, '');
+    if (cleaned && !/[。！!？?]$/.test(cleaned)) cleaned += '。';
+    if (!cleaned) cleaned = '我是' + own + '。';
+  }
+  return cleaned;
+}
 async function replyAsMentionedAgent(project: any, conversationId: string, projectId: string, text: string): Promise<void> {
   const hit = /@\s*([^\s，,。：:、]+)/.exec(String(text || ''));
   if (!hit) return;
   const token = hit[1].trim();
   const agents = settingsCenter.listAgents();
   const target = agents.find((a: any) => a.name === token)
-    || agents.find((a: any) => String(a.name || '').includes(token))
     || agents.find((a: any) => String(a.name || '').replace('智能体', '') === token);
   if (!target) return;
   let route: any = {};
@@ -482,7 +531,7 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
   }
   const reply = await localChat(
     [
-      { role: 'system', content: '你是项目群里的' + target.name + '，称呼提问者为 BOSS，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
+      { role: 'system', content: '这个群里大家称呼你为「' + target.name + '」。别人问起时按这个称呼回答，不要替其他成员应答；称呼提问者为 BOSS，不确定就说不确定，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
       { role: 'user', content: String(text) },
     ],
     { maxOutputTokens: 500, ...route } as any,
@@ -595,20 +644,19 @@ function mergeOutline(sections: Array<{ section: any; items: any[] }>): Array<{ 
       const groupKey = sectionKey + groupIndex;
       const groupTitle = String(group && group.title ? group.title : '小节').trim();
       const items = Array.isArray(group && group.items) ? group.items : [];
-      let itemIndex = 0;
-      for (const item of items) {
-        const title = String(item && item.title ? item.title : '').trim();
-        if (!title) continue;
-        itemIndex += 1;
-        const key = groupKey + '.' + itemIndex;
-        tasks.push({
-          key,
-          title: (sectionKey + ' ' + sectionTitle + ' · ' + groupTitle + ' · ' + title).slice(0, 90),
-          ownerAgentId,
-          dependsOn: previous ? [previous] : [],
-        });
-        previous = key;
-      }
+      // 一个小组合成一个任务：要点压成一句话，避免每个细节单开任务
+      const points: string[] = items.map((item: any) => String(item && item.title ? item.title : '').trim()).filter(Boolean);
+      if (!points.length) continue;
+      const digest = points.slice(0, 3).map((point: string) => point.length > 22 ? point.slice(0, 22) : point).join('；');
+      const suffix = points.length > 3 ? ' 等 ' + points.length + ' 项' : '';
+      const title = (sectionKey + ' ' + sectionTitle + ' · ' + groupTitle + '：' + digest + suffix).slice(0, 120);
+      tasks.push({
+        key: groupKey,
+        title,
+        ownerAgentId,
+        dependsOn: previous ? [previous] : [],
+      });
+      previous = groupKey;
     }
   }
   return tasks;
@@ -978,6 +1026,18 @@ function sectionDimension(title: string): ExamDim {
   if (/实现|开发|功能|工程|页面|界面|前端/.test(text)) return 'development';
   return 'development';
 }
+// 判断一句话是不是“要干活”，避免闲聊也生成方案
+function isBuildRequest(text: string): boolean {
+  const clean = String(text || '').trim();
+  if (clean.length < 6) return false;
+  const chatOnly = /^(大家|各位|我们)?(开始|随便|一起)?(聊聊天|聊聊|聊天|说说话|开会|讨论一下吧)[。！!？?]*$/;
+  if (chatOnly.test(clean)) return false;
+  if (/^(你好|在吗|在不在|早|晚安|谢谢|收到|好的|OK|ok)[。！!？?]*$/.test(clean)) return false;
+  const buildWords = /(做|开发|实现|写|搭建|生成|改|修复|优化|设计|页面|界面|功能|系统|工具|接口|样式|布局|组件|脚本|数据库|导出|导入|部署|测试|重构)/;
+  const vague = /(聊聊天|聊聊|随便说|讨论一下|大家|开会)/;
+  if (vague.test(clean) && !buildWords.test(clean)) return false;
+  return buildWords.test(clean);
+}
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
     const L = String.fromCharCode(10);
@@ -1158,7 +1218,11 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
 async function autoPlanFromMessage(project: any, text: string, conversationId?: string): Promise<void> {
   try {
     const clean = String(text || '').trim();
-    if (clean.length < 6) return;
+    if (clean.length < 2) return;
+    // 不是要做东西：只当聊天，不生成方案，也不发客套话
+    if (!isBuildRequest(clean)) {
+      return;
+    }
     const linkFile = path.join(dataDir, 'group-v3-links.json');
     if (!fs.existsSync(linkFile)) return;
     const links = JSON.parse(fs.readFileSync(linkFile, 'utf8')) || {};
@@ -1304,10 +1368,12 @@ async function ensureGroupV3Link(project: any): Promise<string | null> {
     const entry = previewTokens.get(token);
     return entry && entry.projectId === projectId && entry.expiresAt > Date.now() ? entry : undefined;
   };
-  const workBuddyGateway = process.env.MDC_WORKBUDDY_GATEWAY === '1' ? await startWorkBuddyGateway() : null;
+  // 默认自动启动 WorkBuddy 网关（本机 CLI 存在时），可用 MDC_NO_WORKBUDDY_GATEWAY=1 关闭
+const workBuddyGateway = process.env.MDC_NO_WORKBUDDY_GATEWAY === '1' ? null : await startWorkBuddyGateway();
   if (workBuddyGateway) {
     const workBuddyName = 'WorkBuddy CLI';
-    const existing = settingsCenter.listProviders().find((provider) => provider.name === workBuddyName);
+    // 兼容改名/旧记录：按名字或本地网关地址识别，避免重复创建 Provider
+    const existing = settingsCenter.listProviders().find((provider) => provider.name === workBuddyName || /workbuddy|混元/i.test(provider.name) || /127\.0\.0\.1:\d+/.test(String(provider.baseUrl || '')));
     if (existing) {
       const previousVerification = existing.verification;
       settingsCenter.updateProvider(existing.id, { baseUrl: workBuddyGateway.baseUrl }, workBuddyGateway.token);
@@ -2946,6 +3012,7 @@ const server = http.createServer(async (req, res) => {
                 model: model.modelId,
                 baseUrl: provider.baseUrl,
                 messages: brainMessages,
+                maxOutputTokens: 16384,
               });
               if (!apiReply.ok || !apiReply.content) { lastError = `${provider.name}: ${apiReply.reason || '无回复'}`; continue; }
               content = apiReply.content;
@@ -3162,7 +3229,7 @@ const server = http.createServer(async (req, res) => {
           purpose: 'project_chat_summary', requestId: reply.requestId, usage: reply.usage,
         });
         const message = collaboration.appendMessage(projectId, conversationId, {
-          senderAgentId: lead.id, messageType: 'summary', content: reply.content || '',
+          senderAgentId: lead.id, messageType: 'summary', content: shortenChatReply(reply.content || '', 60),
         });
         return writeJson(res, 201, { summary: collaboration.summarize(projectId, conversationId), aiSummary: reply.content, message });
       }
@@ -3207,7 +3274,10 @@ const server = http.createServer(async (req, res) => {
             replyAsMentionedAgent(project, conversationId, projectId, text).catch(() => {});
           }
         } catch { /* ignore */ }
-        if (body.respond !== true || senderAgentId) return writeJson(res, 201, { message });
+        const allRequestedEarly = /@(?:所有人|全体成员|全体|everyone|all)/i.test(String(body.content || ''))
+          || body.broadcast === true
+          || /(大家都|各位都|所有人都|全体都|挨个|一个个|都回复|都说一下|每人)/.test(String(body.content || ''));
+        if ((body.respond !== true && !allRequestedEarly) || senderAgentId) return writeJson(res, 201, { message });
         const allAgents = settingsCenter.listAgents();
         const taskId = body.taskId ? String(body.taskId) : '';
         const task = taskId ? multi3.db.prepare('SELECT owner_agent_id AS ownerAgentId FROM plan_tasks WHERE id=?').get(taskId) as any : null;
@@ -3228,7 +3298,7 @@ const server = http.createServer(async (req, res) => {
           })
           .sort((a, b) => b.name.length - a.name.length)[0];
         if (taskId && mentioned && !taskRespondersSet.has(mentioned.id)) return writeJson(res, 403, { error: 'TASK_RESPONDER_NOT_ASSIGNED', message });
-        const allRequested = /@(?:所有人|全体成员|全体|everyone|all)/i.test(message.content) || body.broadcast === true;
+        const allRequested = allRequestedEarly;
         if (allRequested) {
           const results: Array<{ agentId: string; agentName: string; role: string; content?: string; error?: string }> = [];
           const budgetManager = BudgetManager.fromStore(store, baseDir);
@@ -3259,13 +3329,17 @@ const server = http.createServer(async (req, res) => {
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
               const isBrain = agent.id === brainAgentId;
               const chatMessages = [
-                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '你是本轮群聊大脑，也是最终决策者：先用一句话定调、说明分工或结论；你的结论为最终结论。' : '大脑的结论为最终结论；你只能补充执行细节、风险或数据，不得反对、推翻或另起结论。请用一句中文回应。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${settingsCenter.publicSkillsPrompt()}` },
+                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '你是本轮群聊大脑。被问身份时只回答一句：我是大脑。不要提底层模型、厂商、参数；不要分点、不要编号；整段不超过 40 字。' : '大脑的结论为最终结论；你只能补充执行细节、风险或数据，不得反对、推翻或另起结论。被问身份时只回答一句：我是 ' + agent.name + '。不要提底层模型、厂商、参数，不要解释自己由什么驱动；不要分点、不要编号；整段不超过 40 字。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${settingsCenter.chatSkillsPrompt()}` },
                 ...history,
               ];
+              // CLI 类（Codex / WorkBuddy）不喜欢拼在正文里的 system 设定，这里给干净上下文
+              const outboundMessages = (provider.kind === 'codex' || provider.kind === 'custom')
+                ? [{ role: 'system' as const, content: '用中文简洁回答，不超过 40 字。' }, ...history.slice(-4), { role: 'user' as const, content: String(message.content || '') + '\n\n（本群里大家称呼你为「' + String(agent.name) + '」，请用这个称呼回答。）' }]
+                : chatMessages;
               let reply: { ok: boolean; content?: string; reason?: string; requestId: string; httpStatus?: number; usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } };
               if (provider.kind === 'codex') {
                 const codexReply = await chatWithCodex({
-                  messages: chatMessages,
+                  messages: outboundMessages,
                   cwd: project.rootPath || baseDir,
                   timeoutMs: 120_000,
                   model: model.modelId,
@@ -3286,7 +3360,8 @@ const server = http.createServer(async (req, res) => {
                   apiKey: resolved.apiKey,
                   model: model.modelId,
                   baseUrl: provider.baseUrl,
-                  messages: chatMessages,
+                  messages: outboundMessages,
+                  maxOutputTokens: 16384,
                 });
                 reply = apiReply;
               }
@@ -3298,7 +3373,7 @@ const server = http.createServer(async (req, res) => {
               const agentMessage = collaboration.appendMessage(projectId, conversationId, {
                 senderAgentId: agent.id,
                 messageType: 'agent_message',
-                content: reply.content || '',
+                content: shortenChatReply(reply.content || '', 60),
               });
               results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, content: agentMessage.content });
             } catch (error) {
@@ -3340,7 +3415,7 @@ const server = http.createServer(async (req, res) => {
           .filter((item) => item.messageType === 'user_message' || item.messageType === 'agent_message')
           .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
         const leadMessages = [
-          { role: 'system' as const, content: `${lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。`}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${settingsCenter.publicSkillsPrompt()}` },
+          { role: 'system' as const, content: `${lead.systemPrompt || `你是项目 ${project.name} 的负责人，请基于当前项目事实简洁回答。`}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${settingsCenter.chatSkillsPrompt()}` },
           ...history,
         ];
         const restriction = directCapabilityBlock(provider, model, 'planner', projectId, lead.id, 'requirements');
@@ -3356,6 +3431,7 @@ const server = http.createServer(async (req, res) => {
               model: model.modelId,
               baseUrl: provider.baseUrl,
               messages: leadMessages,
+              maxOutputTokens: 16384,
             });
         if (!reply.ok || !String(reply.content || '').trim()) {
           const initialReason = reply.reason || '模型响应没有有效内容';
@@ -3379,7 +3455,7 @@ const server = http.createServer(async (req, res) => {
               if (project.budgetUsd !== undefined) budgetManager.preflightProject(projectId, project.budgetUsd);
               budgetManager.preflightAgent(agent.id, agent.budgetUsd);
               const altMessages = [
-                { role: 'system' as const, content: `你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。请基于当前事实简洁回答。${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => '- ' + rule).join('\n')}\n\n${settingsCenter.publicSkillsPrompt()}` },
+                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。请基于当前事实简洁回答。${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => '- ' + rule).join('\n')}\n\n${settingsCenter.chatSkillsPrompt()}` },
                 ...history,
               ];
               const altReply = altProvider.kind === 'codex'
@@ -3403,7 +3479,7 @@ const server = http.createServer(async (req, res) => {
         const agentMessage = collaboration.appendMessage(projectId, conversationId, {
           senderAgentId: lead.id,
           messageType: 'agent_message',
-          content: reply.content || '',
+          content: shortenChatReply(reply.content || '', 60),
         });
         return writeJson(res, 201, { message, reply: agentMessage, httpStatus: reply.httpStatus });
       }
@@ -4712,6 +4788,19 @@ const server = http.createServer(async (req, res) => {
         existing.push(record);
         fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
         return writeJson(res, 200, { ok: true, total, dimensions, strongest: record.capabilityProfile.strongest });
+      }
+      if (pathname === '/api/auto-run') {
+        const file = path.join(dataDir, 'auto-run.json');
+        const readFlag = () => {
+          try { return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { enabled: false }; } catch { return { enabled: false }; }
+        };
+        if (req.method === 'GET') return writeJson(res, 200, readFlag());
+        if (req.method === 'POST') {
+          const body = await readBody(req);
+          const enabled = body.enabled === true;
+          fs.writeFileSync(file, JSON.stringify({ enabled, updatedAt: new Date().toISOString() }, null, 2), 'utf8');
+          return writeJson(res, 200, { enabled });
+        }
       }
       if (req.method === 'GET' && pathname === '/api/group-files') {
         const groupId = String(url.searchParams.get('group') || '').trim();

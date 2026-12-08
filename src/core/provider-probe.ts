@@ -36,6 +36,16 @@ const DEFAULT_BASE_URL: Record<ProviderProbeInput['kind'], string> = {
   custom: '',
 };
 
+// 判断一段内容是不是模型的思考过程（不要直接展示给用户）
+function looksLikeReasoning(value: string): boolean {
+  const text = String(value || '').trim();
+  if (!text) return true;
+  if (/^(\d+[.、]|[-*])\s*(用户|BOSS|对方|我作为|首先|这里)/.test(text)) return true;
+  if (/用户(刚才|说|要求|这条|的消息)/.test(text)) return true;
+  if (/我(作为|需要|应该)(先|来|把|定调)/.test(text)) return true;
+  return false;
+}
+
 export function probeEndpoint(baseUrl?: string, kind?: ProviderProbeInput['kind']): string {
   const fallback = kind ? DEFAULT_BASE_URL[kind] : 'https://api.openai.com/v1';
   const base = (baseUrl?.trim() || fallback).replace(/\/+$/, '');
@@ -244,8 +254,42 @@ export async function chatWithProvider(input: ProviderProbeInput & {
     const message = parsed?.choices?.[0]?.message;
     const content = typeof message?.content === 'string' && message.content.trim()
       ? message.content
-      : typeof message?.reasoning_content === 'string' ? message.reasoning_content : '';
+      : (typeof message?.reasoning_content === 'string' && !looksLikeReasoning(message.reasoning_content)) ? message.reasoning_content : '';
     if (typeof content !== 'string' || !content.trim()) {
+      // EMPTY_CONTENT_RETRY：豆包等模型长上下文时只回思考内容，去掉历史重试一次
+      const lastUser = [...input.messages].reverse().find((item) => item.role === 'user');
+      if (lastUser) {
+        try {
+          const retryRes = await fetchImpl(endpoint, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...(input.kind === 'claude'
+                ? { 'x-api-key': input.apiKey, 'anthropic-version': '2023-06-01' }
+                : { authorization: 'Bearer ' + input.apiKey }),
+            },
+            body: JSON.stringify({ ...body, messages: [{ role: 'user', content: lastUser.content }] }),
+          });
+          const retryText = await retryRes.text();
+          const retryParsed = JSON.parse(retryText);
+          const retryMessage = retryParsed?.choices?.[0]?.message;
+          const retryContent = typeof retryMessage?.content === 'string' && retryMessage.content.trim()
+            ? retryMessage.content
+            : (typeof retryMessage?.reasoning_content === 'string' && !looksLikeReasoning(retryMessage.reasoning_content)) ? retryMessage.reasoning_content : '';
+          if (retryContent && retryContent.trim()) {
+            return {
+              ok: true, content: redact(retryContent, input.apiKey), endpoint, model: input.model,
+              httpStatus: retryRes.status, latencyMs: Date.now() - started, requestId,
+              usage: {
+                inputTokens: finite(retryParsed?.usage?.prompt_tokens),
+                outputTokens: finite(retryParsed?.usage?.completion_tokens),
+                totalTokens: finite(retryParsed?.usage?.total_tokens),
+                cachedInputTokens: finite(retryParsed?.usage?.prompt_tokens_details?.cached_tokens),
+              },
+            };
+          }
+        } catch { /* 重试失败按原错误返回 */ }
+      }
       return { ok: false, endpoint, model: input.model, httpStatus: response.status, latencyMs: Date.now() - started,
         requestId, reason: '模型响应没有有效内容' };
     }
