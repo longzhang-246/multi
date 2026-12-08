@@ -45,6 +45,7 @@ const AGENT_ROUTING: Record<string, { provider: string; model: string; role: str
   'agent-local-gpt': { provider: 'openai', model: 'gpt-4o-mini', role: '协助', output: '按任务要求产出文件' },
   'agent-local-doubao': { provider: 'doubao', model: 'ep-m-20261108105747-4ds8b', role: '协助', output: '按任务要求产出文件' },
   'agent-local-workbuddy': { provider: 'custom', model: 'auto', role: '协助', output: '按任务要求产出文件' },
+  'agent-local-ui': { provider: 'qwen', model: 'qwen-max', role: 'UI', output: '输出完整可运行的单文件 HTML/CSS/JS，必须遵循 Apple 风格设计规范：按下即反馈、弹簧过渡、半透明材质、随字号变化的字距、完整状态（空/加载/错误/成功）、键盘可达' },
 };
 const SYSTEM_PROMPT = [
   '你是一名执行工程任务的 AI。',
