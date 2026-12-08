@@ -1,5 +1,5 @@
-﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Multi 3.0" Manufacturer="Multi AI Studio" Version="3.0.0.0" UpgradeCode="{7B4E7B2E-6F6A-4C1A-9E42-2D3B1A8C5F70}" Scope="perUser" Language="2052">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Multi 3.0" Manufacturer="Multi AI Studio" Version="3.0.2.0" UpgradeCode="{7B4E7B2E-6F6A-4C1A-9E42-2D3B1A8C5F70}" Scope="perUser" Language="2052">
     <MajorUpgrade DowngradeErrorMessage="A newer version of Multi 3.0 is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="MultiIcon" SourceFile="$(var.StageDir)\multi.ico" />
