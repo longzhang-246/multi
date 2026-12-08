@@ -4470,17 +4470,24 @@ const server = http.createServer(async (req, res) => {
         }).sort((a, b) => b.fit - a.fit);
         const current = settingsCenter.listAgents().find((agent: any) => agent.id === 'agent-planner');
         const currentProvider = current ? settingsCenter.listProviders().find((provider: any) => provider.id === (current as any).providerId) : undefined;
-        return writeJson(res, 200, { ranking, suggested: ranking[0] || null, currentBrain: current ? { id: current.id, name: current.name, providerKind: currentProvider?.kind || '', modelId: (current as any).modelId || '' } : null });
+        return writeJson(res, 200, { ranking, suggested: ranking[0] || null, currentBrain: current ? { id: current.id, name: current.name, currentId: (current as any).providerId || '', providerKind: currentProvider?.kind || '', providerName: currentProvider?.name || '', modelId: (current as any).modelId || '' } : null });
       }
       if (req.method === 'POST' && pathname === '/api/exams/brain') {
         const body = await readBody(req);
+        const providerId = String(body.providerId || '').trim();
+        const providerName = String(body.providerName || '').trim();
         const providerKind = String(body.providerKind || '').trim();
-        const provider = settingsCenter.listProviders().find((item: any) => item.kind === providerKind && item.hasKey);
+        const provider = settingsCenter.listProviders().find((item: any) => {
+          if (!item.hasKey) return false;
+          if (providerId) return item.id === providerId;
+          if (providerName) return String(item.name) === providerName;
+          return item.kind === providerKind;
+        });
         if (!provider) return writeJson(res, 404, { error: '服务商不存在或未配置 Key' });
         const model = (provider.models || []).find((item: any) => item.default && item.enabled) || (provider.models || [])[0];
         if (!model) return writeJson(res, 400, { error: '该服务商没有可用模型' });
         settingsCenter.updateAgent('agent-planner', { providerId: provider.id, modelId: model.id } as any);
-        return writeJson(res, 200, { ok: true, brain: { providerKind: provider.kind, modelId: model.modelId, name: provider.name } });
+        return writeJson(res, 200, { ok: true, brain: { providerId: provider.id, providerKind: provider.kind, modelId: model.modelId, name: provider.name } });
       }
       if (req.method === 'GET' && pathname === '/api/exams/capability') {
         const examFile = path.join(dataDir, 'exams.json');
