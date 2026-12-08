@@ -318,8 +318,51 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   // 本地执行器使用的模型调用桥：优先 DeepSeek，其次任意已配置且已验证的服务商
 // 记录当前调用属于哪个项目/用途，便于把消费归到群聊
 let usageContext: { projectId?: string; purpose?: string; agentId?: string } = {};
+// 通过 Codex CLI 执行一次对话（无工作区写入，只取回答/代码）
+function runCodexCli(prompt: string): string {
+  try {
+    const root = path.join(process.env.LOCALAPPDATA || '', 'OpenAI', 'Codex', 'bin');
+    if (!fs.existsSync(root)) return '';
+    const dirs = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
+    let exe = '';
+    let newest = 0;
+    for (const dir of dirs) {
+      const candidate = path.join(root, dir.name, 'codex.exe');
+      if (!fs.existsSync(candidate)) continue;
+      const mtime = fs.statSync(candidate).mtimeMs;
+      if (mtime > newest) { newest = mtime; exe = candidate; }
+    }
+    if (!exe) return '';
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-codex-'));
+    const { spawnSync } = require('node:child_process');
+    const result = spawnSync(exe, ['exec', '--ephemeral', '--json', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', workDir], {
+      input: prompt,
+      encoding: 'utf8',
+      timeout: 300000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    const out = String(result.stdout || '');
+    const texts: string[] = [];
+    for (const line of out.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('{')) continue;
+      try {
+        const event = JSON.parse(trimmed);
+        if (event?.type === 'item.completed' && event?.item?.text) texts.push(String(event.item.text));
+      } catch { /* ignore */ }
+    }
+    return texts.join('\n').trim();
+  } catch {
+    return '';
+  }
+}
 const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean; provider?: string; model?: string }) => {
   try {
+    if (options?.provider === 'codex') {
+      const prompt = messages.map((m) => (m.role === 'system' ? '要求：' + m.content : m.content)).join(String.fromCharCode(10, 10));
+      return { ok: false, error: 'CODEX_CLI_FAILED' };
+    }
     const center = new SettingsCenter(dataDir);
     const providers = center.listProviders();
     const wanted = options?.provider;
@@ -454,13 +497,14 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
 // 三段式大纲：大脑定框架 → 各 AI 补细节 → 大脑整合
 const OUTLINE_AI: Record<string, { provider: string; model: string; agent: string; label: string }> = {
   planner: { provider: 'deepseek', model: 'deepseek-flash', agent: 'agent-local-planner', label: 'DeepSeek' },
-  dev: { provider: 'qwen', model: 'qwen-max', agent: 'agent-local-dev', label: 'Qwen' },
+  dev: { provider: 'deepseek', model: 'deepseek-flash', agent: 'agent-local-dev', label: 'DeepSeek' },
   review: { provider: 'openai', model: 'gpt-4o-mini', agent: 'agent-local-review', label: 'OpenAI' },
   docs: { provider: 'custom', model: 'kimi-k3', agent: 'agent-local-docs', label: 'Kimi' },
   gpt: { provider: 'openai', model: 'gpt-4o-mini', agent: 'agent-local-gpt', label: 'GPT' },
   doubao: { provider: 'doubao', model: 'ep-m-20261108105747-4ds8b', agent: 'agent-local-doubao', label: '豆包' },
   workbuddy: { provider: 'custom', model: 'auto', agent: 'agent-local-workbuddy', label: 'WorkBuddy' },
   ui: { provider: 'qwen', model: 'qwen-max', agent: 'agent-local-ui', label: 'UI' },
+  codex: { provider: 'codex', model: 'gpt-6.2-sol', agent: 'agent-local-codex', label: 'Codex' },
 };
 // 各 AI 的可承接能力范围（豆包只做文本/内容相关）
 const ROLE_CAPABILITIES: Record<string, string[]> = {
@@ -471,6 +515,7 @@ const ROLE_CAPABILITIES: Record<string, string[]> = {
   gpt: ['requirements', 'architecture', 'independent_review'],
   doubao: ['documentation', 'collaboration'],
   ui: ['ui'],
+  codex: ['development', 'bug_fix', 'independent_review', 'testing'],
   workbuddy: ['development', 'bug_fix'],
 };
 
@@ -500,8 +545,9 @@ async function outlineSkeleton(requirement: string): Promise<any[] | null> {
       '针对下面的需求，先给出方案框架。',
       '类别数量按项目复杂度决定：简单需求 2-3 类，中等 4 类，复杂才 5-6 类；不要为了凑数硬分。',
       '负责人也按需要指派：简单的项目 1-2 个 AI 就够，只有确实需要不同专长时才拆给多个 AI。',
-      '每个大类指定负责人，可选：planner、dev、review、docs、gpt、doubao、workbuddy、ui；只用真正需要的，不要每个都用一遍。',
+      '每个大类指定负责人，可选：planner、dev、review、docs、gpt、doubao、workbuddy、ui、codex；只用真正需要的，不要每个都用一遍。',
       '只要需求里涉及页面、界面、交互、视觉设计，就单独分一类交给 ui。',
+      '开发和缺陷修复优先交给 dev（DeepSeek）或 codex（Codex CLI）。',
       '输出格式：{"sections":[{"key":"A","title":"需求与边界","owner":"planner","goal":"这一块要解决什么"}]}',
       '',
       '需求：' + requirement.slice(0, 1000),
@@ -604,7 +650,7 @@ async function outlineFeedback(section: any, requirement: string, allSections: a
 }
 // 考试准入：按服务商查考试记录，没通过就不让它独立负责
 // 按维度打分：同一个 AI 在不同维度分数不同，不能只看总分
-type ExamDim = 'requirements' | 'architecture' | 'development' | 'testing' | 'independent_review' | 'documentation' | 'collaboration' | 'task_split' | 'bug_fix' | 'long_task';
+type ExamDim = 'requirements' | 'architecture' | 'development' | 'testing' | 'independent_review' | 'documentation' | 'collaboration' | 'task_split' | 'bug_fix' | 'long_task' | 'ui';
 
 // 能力画像：通过项 / 强项 / 弱项
 // 真实考试：让某个 AI 逐题作答，再由评委模型按 rubric 打分
@@ -922,13 +968,14 @@ function examGateFor(providerId: string): { allowed: boolean; label: string; sco
 // 章节语义 → 对应维度
 function sectionDimension(title: string): ExamDim {
   const text = String(title || '');
+  if (/视觉|样式|配色|布局|设计规范|UI|动效|交互稿/.test(text)) return 'ui';
   if (/需求|边界|范围/.test(text)) return 'requirements';
-  if (/架构|设计|数据模型|接口/.test(text)) return 'architecture';
+  if (/架构|数据模型|技术选型|接口|设计/.test(text)) return 'architecture';
   if (/测试|验收|质量/.test(text)) return 'testing';
   if (/文档|交付|说明|手册/.test(text)) return 'documentation';
   if (/评审|风险|审查/.test(text)) return 'independent_review';
   if (/文案|内容|运营/.test(text)) return 'collaboration';
-  if (/实现|开发|功能|工程/.test(text)) return 'development';
+  if (/实现|开发|功能|工程|页面|界面|前端/.test(text)) return 'development';
   return 'development';
 }
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
@@ -952,6 +999,16 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
       for (const section of skeleton) {
         const dim = sectionDimension(String(section.title || ''));
         const original = String(section.owner || 'planner');
+        // 开发/缺陷类固定交给 dev（DeepSeek）或 codex，且不受红线改派影响
+        const devDims = ['development', 'bug_fix'];
+        if (devDims.includes(dim)) {
+          const devOwner = original === 'codex' ? 'codex' : 'dev';
+          if (original !== devOwner) {
+            try { if (report) report(devOwner, 'BOSS，开发类统一由我负责，' + String(section.key || '') + ' 类我接手。'); } catch { /* ignore */ }
+          }
+          next.push({ ...section, owner: devOwner });
+          continue;
+        }
         const key = String(section.key || '');
         const ownScore = Number(profile.get(original)?.scores?.[dim] ?? -1);
         if (ownScore < 0) {
