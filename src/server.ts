@@ -782,7 +782,7 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
     const skeletonInitial = await outlineSkeleton(requirement);
     if (!skeletonInitial) return null;
     let skeleton: any[] = skeletonInitial;
-    // 能力派活：先看强项，再看角色范围，最后降级给最高分并标注
+    // 考试只作红线：分数 < 40 不许独立负责，其余按岗位默认分工
     try {
       const roles = Object.keys(OUTLINE_AI);
       const profile = new Map<string, { passed: string[]; strongest: string[]; weakest: string[]; scores: any }>();
@@ -791,59 +791,43 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
         const provider = settingsCenter.listProviders().find((item: any) => item.kind === wanted.provider);
         profile.set(role, examCapabilityProfile(provider ? provider.id : ''));
       }
+      const RED_LINE = 40;
       const missing = new Set<string>();
       const next: any[] = [];
       for (const section of skeleton) {
         const dim = sectionDimension(String(section.title || ''));
-        const scored = roles.map((role) => {
-          const info = profile.get(role)!;
-          const score = Number(info.scores?.[dim] ?? -1);
-          return {
-            role,
-            score,
-            strong: info.strongest.includes(dim),
-            passed: info.passed.includes(dim),
-            weak: info.weakest.includes(dim),
-            inScope: (ROLE_CAPABILITIES[role] || []).includes(dim),
-          };
-        });
-        // ① 通过且非弱项：强项优先 → 角色范围内优先 → 分数高优先
-        let pick = scored
-          .filter((item) => item.passed && !item.weak)
-          .sort((a, b) => Number(b.strong) - Number(a.strong) || Number(b.inScope) - Number(a.inScope) || b.score - a.score)[0];
-        let degraded = false;
-        // ② 没人通过：降级给该维度分最高的人，并标注能力不足
-        if (!pick) {
-          pick = scored.filter((item) => item.score >= 0 && !item.weak).sort((a, b) => b.score - a.score)[0];
-          degraded = Boolean(pick);
-          if (pick) missing.add(dim);
-        }
-        if (!pick) {
-          missing.add(dim);
-          try {
-            if (report) report('planner', 'BOSS，「' + dim + '」没有任何考试数据，' + String(section.key || '') + ' 类暂由大脑自己承担。');
-          } catch { /* ignore */ }
-          next.push({ ...section, owner: 'planner' });
-          continue;
-        }
         const original = String(section.owner || 'planner');
         const key = String(section.key || '');
-        if (degraded) {
-          try {
-            if (report) report(pick.role, 'BOSS，我在「' + dim + '」只有 ' + pick.score.toFixed(0) + ' 分，没到及格线，' + key + ' 类我先顶着，交付后请重点复核。');
-          } catch { /* ignore */ }
-          next.push({ ...section, owner: pick.role, title: key + ' ' + String(section.title || '') + '（能力不足·需复核）' });
+        const ownScore = Number(profile.get(original)?.scores?.[dim] ?? -1);
+        if (ownScore < 0) {
+          // 没考试数据：按岗位默认派，不拦
+          next.push(section);
           continue;
         }
-        if (report && pick.role !== original) {
-          try {
-            report(pick.role, 'BOSS，我在「' + dim + '」' + (pick.strong ? '是强项' : '已通过') + '，' + key + ' 类由我负责。');
-          } catch { /* ignore */ }
+        if (ownScore >= RED_LINE) {
+          next.push(section);
+          continue;
         }
-        next.push({ ...section, owner: pick.role });
+        // 低于红线：找一个过线的替代，优先角色范围
+        const standby = roles
+          .map((role) => ({ role, score: Number(profile.get(role)?.scores?.[dim] ?? -1), inScope: (ROLE_CAPABILITIES[role] || []).includes(dim) }))
+          .filter((item) => item.score >= RED_LINE)
+          .sort((a, b) => Number(b.inScope) - Number(a.inScope) || b.score - a.score)[0];
+        missing.add(dim);
+        if (!standby) {
+          try {
+            if (report) report(original, 'BOSS，我在「' + dim + '」只有 ' + ownScore.toFixed(0) + ' 分，低于红线，' + key + ' 类我先接但请重点复核。');
+          } catch { /* ignore */ }
+          next.push({ ...section, title: key + ' ' + String(section.title || '') + '（低于红线·需复核）' });
+          continue;
+        }
+        try {
+          if (report) report(standby.role, 'BOSS，' + key + ' 类原本给 ' + OUTLINE_AI[original].label + '，但它在「' + dim + '」低于红线，这块由我接手。');
+        } catch { /* ignore */ }
+        next.push({ ...section, owner: standby.role });
       }
       if (missing.size && report) {
-        report('planner', 'BOSS，这些能力偏弱：' + Array.from(missing).join('、') + '，已降级派发并标注需复核；建议安排补考。');
+        report('planner', 'BOSS，这些能力有人低于红线：' + Array.from(missing).join('、') + '，已改派或标注复核。');
       }
       if (!next.length) {
         return null;
