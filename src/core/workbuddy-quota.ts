@@ -94,7 +94,7 @@ export async function readWorkBuddyQuota(): Promise<WorkBuddyQuota> {
     const WebSocket = require('ws');
     const value = await new Promise<any>((resolve, reject) => {
       const socket = new WebSocket(target.webSocketDebuggerUrl);
-      const timer = setTimeout(() => { socket.close(); reject(new Error('WorkBuddy 积分查询超时')); }, 8000);
+      const timer = setTimeout(() => { socket.close(); reject(new Error('WorkBuddy 积分查询超时')); }, 25000);
       socket.on('open', () => {
         socket.send(JSON.stringify({
           id: 1,

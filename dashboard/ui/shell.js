@@ -41,18 +41,15 @@
     { group: '工作区' },
     { href: '/group-chat.html', label: '工作台', icon: 'home', match: ['/group-chat.html', '/'] },
     { href: '/capability-board.html', label: '能力看板', icon: 'provider' },
+    { href: '/results.html', label: '我的成果', icon: 'provider' },
+    { href: '/skills.html', label: '技能库', icon: 'provider' },
     { group: '系统' },
     { href: '/provider-center.html', label: 'Provider', icon: 'provider' },
-    { href: '/settings3.html', label: '设置', icon: 'settings' },
+    { href: '/settings-all.html', label: '设置', icon: 'settings' },
   ];
 
   // 其余页面收进「更多功能」，不占导航栏（对齐 2.2.85 的三入口结构）
   const MORE = [
-    { href: '/results.html', label: '我的成果' },
-    { href: '/experience-center.html', label: '成本与经验' },
-    { href: '/skills.html', label: '技能库' },
-    { href: '/preview.html', label: '成品预览' },
-    { href: '/help.html', label: '帮助文档' },
   ];
 
   const PROVIDER_LINK = { href: '/provider-center.html', label: 'Provider', icon: 'provider' };
@@ -70,6 +67,9 @@
     document.body.appendChild(badge);
   }
 
+  // 被其它页面以 iframe 嵌入时不重复渲染全局导航
+  const EMBED = (() => { try { return new URLSearchParams(location.search).get('embed') === '1'; } catch { return false; } })();
+  if (EMBED) { document.body.classList.add('mdc-no-rail'); return; }
   function createRail() {
     if (document.querySelector('#mdcRail') || document.body.classList.contains('mdc-no-rail')) return;
     const rail = document.createElement('nav');
@@ -99,6 +99,11 @@
     document.body.appendChild(rail);
     document.body.classList.add('mdc-has-rail');
 
+    // 没有更多条目时隐藏「更多功能」按钮
+    try {
+      const moreWrap = document.querySelector('.mdc-more-wrap');
+      if (moreWrap && MORE.length === 0) moreWrap.style.display = 'none';
+    } catch { /* ignore */ }
     // 「更多功能」下拉
     (function bindMoreMenu() {
       const btn = document.getElementById('mdcMoreBtn');

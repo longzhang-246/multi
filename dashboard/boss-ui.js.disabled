@@ -3,7 +3,7 @@
   const items = [
     ['/group-chat.html', '群聊'],
     ['/usage.html', '消费'],
-    ['/settings.html', '设置'],
+    ['/settings3.html', '设置'],
     ['/help.html', '帮助'],
   ];
   const nav = document.createElement('div');
