@@ -161,7 +161,19 @@ async function runExam(kind) {
   }
 }
 
-document.getElementById('refresh').onclick = () => { location.replace(location.pathname + '?t=' + Date.now()); };
+document.getElementById('refresh').onclick = async () => {
+  const btn = document.getElementById('refresh');
+  btn.disabled = true;
+  btn.textContent = '刷新中…';
+  try {
+    if (typeof window.load === 'function') await window.load();
+    else if (typeof load === 'function') await load();
+    btn.textContent = '已刷新 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  } catch (e) {
+    btn.textContent = '刷新失败';
+  }
+  setTimeout(() => { btn.disabled = false; btn.textContent = '刷新'; }, 1200);
+};
 document.getElementById('runAll').onclick = () => runExam(null);
 document.getElementById('runOne').onclick = () => runExam('deepseek');
 load();
@@ -241,10 +253,24 @@ load();
       const p = await (await fetch('/api/exams/progress', { cache: 'no-store' })).json();
       if (!p.running) {
         box.style.display = 'none';
-        if (p.finished && p.finished.length && !window.__mdcReloadedAfterExam) { window.__mdcReloadedAfterExam = true; }
+        // 考完自动刷新数据（每个 AI 交卷时也刷新一次）
+        const finishedCount = (p.finished || []).length;
+        if (window.__mdcFinishedCount === undefined) window.__mdcFinishedCount = 0;
+        if (window.__mdcWasRunning || finishedCount > window.__mdcFinishedCount) {
+          window.__mdcFinishedCount = finishedCount;
+          window.__mdcWasRunning = false;
+          if (typeof window.load === 'function') window.load();
+        }
         return;
       }
-      window.__mdcReloadedAfterExam = false;
+      window.__mdcWasRunning = true;
+      // 每交卷一家就刷新一次卡片
+      const doneNow = (p.finished || []).length;
+      if (window.__mdcLiveCount === undefined) window.__mdcLiveCount = doneNow;
+      if (doneNow > window.__mdcLiveCount) {
+        window.__mdcLiveCount = doneNow;
+        if (typeof window.load === 'function') window.load();
+      }
       box.style.display = 'block';
       const pct = p.total ? Math.round((p.index / p.total) * 100) : 0;
       document.getElementById('epTitle').textContent = '正在考试：' + p.providerKind + '（' + p.modelId + '）';
