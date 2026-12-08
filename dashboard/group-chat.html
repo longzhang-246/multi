@@ -610,7 +610,7 @@ function renderSidebar(){
   const rest=filtered.filter(g=>!fixedGroup(g)&&!pins.includes(g.id));
   const list=[...fixed,...pinned,...rest];
   const groupAvatar=g=>{const name=String(g.name||g.project||'项目').trim();const initial=name.slice(0,1)||'项';return '<span class="group-avatar" aria-hidden="true">'+esc(initial)+'</span>';};
-  const providerIcon=m=>{const s=String(m?.provider||'')+' '+String(m?.model||'');if(/deepseek/i.test(s))return '/assets/providers/deepseek.svg';if(/openai|gpt|codex/i.test(s))return '/assets/providers/openai.svg';if(/qwen|千问/i.test(s))return '/assets/providers/qwen.svg';if(/doubao|豆包/i.test(s))return '/assets/providers/doubao.png';if(/kimi/i.test(s))return '/assets/providers/kimi.png';if(/workbuddy/i.test(s))return '/assets/providers/workbuddy.svg';return '';};
+  const providerIcon=m=>{const s=String(m?.provider||'')+' '+String(m?.model||'');if(/deepseek/i.test(s))return '/assets/providers/deepseek.svg';if(/openai|gpt|codex/i.test(s))return '/assets/providers/openai.svg';if(/qwen|千问/i.test(s))return '/assets/providers/qwen.svg';if(/doubao|豆包/i.test(s))return '/assets/providers/doubao.png';if(/kimi/i.test(s))return '/assets/providers/kimi.png';if(/workbuddy|混元|hunyuan/i.test(s))return '/assets/providers/workbuddy.svg';return '';};
   const projectMemberAvatar=m=>{const icon=providerIcon(m);if(m?.avatar)return '<span class="pa"><img src="'+esc(m.avatar)+'" alt=""></span>';if(icon)return '<span class="pa" style="background-image:url(\''+icon+'\')"></span>';return '<span class="pa pa-letter">'+esc(String(m?.name||m?.model||'员').slice(0,1))+'</span>';};
   const projectAvatar=g=>{const members=realMembers(g);if(!members.length)return groupAvatar(g);const n=Math.min(members.length,5);return '<span class="project-cluster n'+n+'" title="'+n+' 位成员"><span class="pa-stack">'+members.slice(0,n).map(projectMemberAvatar).join('')+'</span>'+(members.length>5?'<b class="pa-more">+'+ (members.length-5)+'</b>':'')+'</span>';};
   const renderGroup=g=>{
@@ -848,30 +848,28 @@ function renderHandoff(){
 }
 function memberStatus(m,g){
   const settings=window.__mdcSettings||{};
-  const provider=(settings.providers||[]).find(p=>p.name===m.provider||p.id===m.providerId);
-  const conn=provider?.connection||settings.providerConnections?.[provider?.kind];
-  if(conn&&conn.state&&conn.state!=='connected')return{label:'离线',tone:'off'};
-  const snapshot=window.__mdcQuotaSnapshot;
-  const quota=(snapshot?.providers||[]).find(p=>p.id===provider?.id||p.kind===provider?.kind);
-  if(quota&&quota.ok===false&&/无效|未授权|失效|401|403|余额|欠费|超额/.test(String(quota.reason||quota.label||'')))return{label:'额度异常',tone:'warn'};
-  if(quota&&/(?:周|5h)\s*0%|已用完|无额度|额度不足/.test(quota.label||''))return{label:'额度不足',tone:'warn'};
-  const messages=g?.messages||[];
-  const full=String(m.name||'');
-  const short=shortName(full);
-  let lastReply=-1,lastFailure=-1,lastFailureText='';
-  messages.forEach((message,index)=>{
-    if(message.kind==='agent'&&message.memberId===m.id)lastReply=index;
-    if((message.kind==='sys'||message.kind==='event')&&/回复失败|未能回应/.test(message.text||'')&&(message.text.includes(full)||(short&&message.text.includes(short)))){lastFailure=index;lastFailureText=String(message.text||'');}
-  });
-  if(lastFailure>lastReply){
-    const quotaRecovered=!quota||(quota.ok!==false&&!/(?:周|5h)\s*0%|已用完|无额度|额度不足/.test(quota.label||''));
-    const connected=!conn||conn.state==='connected'||conn.state===undefined;
-    if(connected&&quotaRecovered)return{label:'待重试',tone:'warn'};
-    return{label:'回复异常',tone:'off'};
+  const raw=window.__mdcQuotaSnapshot||{};
+  const snap=raw.quotas||raw;
+  const providers=settings.providers||[];
+  const provider=providers.find(p=>p.id===m.providerId)||providers.find(p=>p.name===m.provider);
+  const name=String((provider&&provider.name)||m.provider||'').toLowerCase();
+  const kind=String((provider&&provider.kind)||'').toLowerCase();
+  let key=kind;
+  if(name.indexOf('kimi')>=0)key='kimi';
+  else if(name.indexOf('混元')>=0||name.indexOf('workbuddy')>=0||name.indexOf('hunyuan')>=0)key='workbuddy';
+  else if(name.indexOf('豆包')>=0)key='doubao';
+  else if(name.indexOf('codex')>=0)key='codex';
+  const entry=snap[key];
+  if(entry){
+    if(entry.ok===false)return{label:'余额不足',tone:'warn'};
+    if(typeof entry.credits==='number'&&entry.credits<=0)return{label:'余额不足',tone:'warn'};
+    if(typeof entry.available==='number'&&entry.available<=0)return{label:'余额不足',tone:'warn'};
+    if(typeof entry.total==='number'&&entry.total<=0)return{label:'余额不足',tone:'warn'};
+    return{label:'在线',tone:'on'};
   }
-  if(!conn)return{label:'状态未知',tone:'idle'};
   return{label:'在线',tone:'on'};
 }
+
 function renderModels(){
   const g=active();const allReal=g.suggestion?g.members.filter(m=>!m.synthetic).slice(0,1):g.members.filter(m=>!m.synthetic);
   const runTasks=currentRunTasks(g);
@@ -1904,6 +1902,24 @@ const link = await (await fetch('/api/group-v3?group=' + encodeURIComponent(gid)
     if (fixed !== el.textContent) el.textContent = fixed;
   }).observe(document.body, { subtree: true, childList: true, characterData: true });
 
+})();
+</script>
+
+
+<script>
+(function () {
+  async function loadQuota() {
+    try {
+      const res = await fetch('/api/quotas', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      window.__mdcQuotaSnapshot = data.quotas || data;
+      if (typeof window.__mdcRefresh === 'function') { try { await window.__mdcRefresh(); } catch (e) {} }
+      window.dispatchEvent(new CustomEvent('mdc-quota-updated'));
+    } catch (e) { /* 忽略 */ }
+  }
+  loadQuota();
+  setInterval(loadQuota, 120000);
 })();
 </script>
 
