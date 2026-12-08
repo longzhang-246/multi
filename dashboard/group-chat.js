@@ -170,6 +170,7 @@
           let k = kind;
           if (nm.indexOf('kimi') >= 0) k = 'kimi';
           else if (nm.indexOf('workbuddy') >= 0) k = 'workbuddy';
+          else if (nm.indexOf('混元') >= 0 || nm.indexOf('hunyuan') >= 0) k = 'workbuddy';
           else if (nm.indexOf('豆包') >= 0) k = 'doubao';
           else if (nm.indexOf('codex') >= 0) k = 'openai';
           const map = { deepseek: 'deepseek.svg', openai: 'openai.svg', qwen: 'qwen.svg', doubao: 'doubao.png', kimi: 'kimi.png', workbuddy: 'workbuddy.svg' };
