@@ -601,7 +601,7 @@ async function runRealExam(providerId: string, providerKind: string, providerNam
     const answer = await localChat(
       [
         { role: 'system', content: '你是参加能力考核的工程师，请用中文逐条作答，条理清晰，不要客套。' },
-        { role: 'user', content: '题目：' + question.prompt + String.fromCharCode(10, 10) + '评分点（必须逐条覆盖）：' + String.fromCharCode(10) + rubricText + String.fromCharCode(10, 10) + '请按编号逐条作答，每条给出你的具体做法或产出说明。' },
+        { role: 'user', content: '项目背景：一个员工培训管理系统，含课程管理、报名、学习进度、考试测验、证书发放。请基于这个项目作答。' + String.fromCharCode(10, 10) + '题目：' + question.prompt + String.fromCharCode(10, 10) + '评分点（必须逐条覆盖）：' + String.fromCharCode(10) + rubricText + String.fromCharCode(10, 10) + '请按编号逐条作答，每条给出你的具体做法或产出说明。' },
       ],
       { maxOutputTokens: 900, provider: providerKind, model: modelId } as any,
     );
