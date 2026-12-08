@@ -592,18 +592,16 @@
     B.toast(`已清理 ${Number(result.removedTasks || 0)} 个任务`);
   }
   B.clearProjectTasks = clearProjectTasks;
-  async function loadAll() {
-    
-  // 3.0 的 /api/settings 不返回 teams，这里从专用接口补齐（否则群成员与方案无法解析）
-  async function attachTeams(settings) {
-    if (settings && Array.isArray(settings.teams) && settings.teams.length) return settings;
-    try {
-      const data = await api('/api/settings/teams');
-      if (settings && Array.isArray(data.teams)) settings.teams = data.teams;
-    } catch (e) { /* 忽略 */ }
-    return settings;
-  }
-  const [settingsResponse, projectsResponse] = await Promise.all([attachTeams(await api('/api/settings')), api('/api/projects?size=500')]);
+  // attachTeams 提升到外层，供 loadAll / resolveLead 共用
+async function attachTeams(settings) {
+  if (settings && Array.isArray(settings.teams) && settings.teams.length) return settings;
+  try {
+    const data = await api('/api/settings/teams');
+    if (settings && Array.isArray(data.teams)) settings.teams = data.teams;
+  } catch (e) { /* 忽略 */ }
+  return settings;
+}
+async function loadAll() {const [settingsResponse, projectsResponse] = await Promise.all([attachTeams(await api('/api/settings')), api('/api/projects?size=500')]);
     settings = {
       ...settingsResponse,
       ...(settingsResponse.settings || {}),

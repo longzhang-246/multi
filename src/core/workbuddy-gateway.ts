@@ -16,9 +16,27 @@ function cliPath(): string {
   return process.env.MDC_WORKBUDDY_CLI || DEFAULT_CLI;
 }
 
-async function runCli(_model: string, _prompt: string, _taskMode: boolean): Promise<{ content: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }> {
+async function runCli(model: string, prompt: string, _taskMode: boolean): Promise<{ content: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } }> {
   assertHostExecutionDisabled();
-  throw new Error('WORKBUDDY_LAUNCH_UNAVAILABLE');
+  const exe = cliPath();
+  if (!fs.existsSync(exe)) throw new Error('WORKBUDDY_CLI_NOT_FOUND');
+  const { spawnSync } = require('node:child_process') as typeof import('node:child_process');
+  // 提示词走 stdin，避免 Windows 命令行长度上限
+  const args = ['/c', exe, '-p'];
+  if (model && model !== 'auto') args.push('--model', model);
+  const result = spawnSync(process.env.ComSpec || 'cmd.exe', args, {
+    input: prompt,
+    encoding: 'utf8',
+    timeout: 180000,
+    maxBuffer: 16 * 1024 * 1024,
+    cwd: require('node:os').tmpdir(),
+  });
+  const content = String(result.stdout || '').trim();
+  if (!content) {
+    const reason = String(result.stderr || '').trim().slice(0, 200) || 'WORKBUDDY_LAUNCH_UNAVAILABLE';
+    throw new Error(reason);
+  }
+  return { content };
 }
 
 export async function startWorkBuddyGateway(): Promise<WorkBuddyGateway | null> {

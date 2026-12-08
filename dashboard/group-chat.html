@@ -473,7 +473,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
 </div>
 
 <dialog id="apiDialog"><div class="dialog"><div class="dialog-head"><div><h2>API 连接</h2><p>密钥由现有后端安全保存并做预算保护的真实调用验证；前端不保存密钥。</p></div><button class="x" data-close="apiDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div class="api-summary"><span class="api-icon"><svg class="ic"><use href="#i-key"></use></svg></span><div><b id="apiTitle">演示已连接</b><small id="apiSummary">DeepSeek / OpenAI 可用 · 最后验证 17:01</small></div><span class="state" id="apiState">已连通</span></div><div id="providers"></div><div class="demo-control"><b>演示状态</b><button class="seg active" id="apiOn" type="button">已连接</button><button class="seg" id="apiOff" type="button">未连接</button><span style="font-size:8px;color:#9b886b">仅验收未连通流程，不模拟真实密钥验证</span></div><p class="note">生产接入：<code>PATCH /api/settings/providers/:id</code> 保存密钥，<code>POST /api/settings/providers/:id/test</code> 小额度验证，发送任务前由后端检查 API 和预算。</p><div class="dialog-actions"><button class="btn" data-close="apiDialog" type="button">关闭</button><button class="btn primary" id="apiHelp" type="button">生产接入说明</button></div></div></dialog>
-<dialog id="newDialog"><div class="dialog"><div class="dialog-head"><div><h2>新建项目群</h2><p>按当前已接通模型自动生成默认角色组合。</p></div><button class="x" data-close="newDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><label class="label" for="newName">群名 <span style="font-weight:400;color:#96a79b">（默认自动填好，可改）</span></label><input class="field" id="newName" placeholder="自动命名，例如：新项目群 11-26" autocomplete="off"><label class="label" for="newProject">项目</label><select class="field" id="newProject"><option>额度面板</option><option>设备监控</option><option>发布工具</option><option>+ 新建项目目录</option></select><label class="label" for="newMode">模型组合</label><select class="field" id="newMode"><option value="auto">自动：使用已接通模型组合</option><option value="deepseek">只用 DeepSeek（同一模型承担多角色）</option></select><div class="roles" id="rolePreview"></div><div class="error" id="newError"></div><div class="dialog-actions"><button class="btn" data-close="newDialog" type="button">取消</button><button class="btn primary" id="create" type="button">创建群聊</button></div></div></dialog>
+<dialog id="newDialog"><div class="dialog"><div class="dialog-head"><div><h2>新建项目群</h2><p>按当前已接通模型自动生成默认角色组合。</p></div><button class="x" data-close="newDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><label class="label" for="newName">群名 <span style="font-weight:400;color:#96a79b">（默认自动填好，可改）</span></label><input class="field" id="newName" placeholder="自动命名，例如：新项目群 11-26" autocomplete="off"><label class="label" for="newProject">项目</label><select class="field" id="newProject"><option>额度面板</option><option>设备监控</option><option>发布工具</option><option>+ 新建项目目录</option></select><label class="label" for="newRoot">已有文件夹路径 <span style="font-weight:400;color:#96a79b">（可选，留空则新建目录）</span></label><input class="field" id="newRoot" placeholder="例如 D:\\work\\my-project" autocomplete="off"><label class="label" for="newMode">模型组合</label><select class="field" id="newMode"><option value="auto">自动：使用已接通模型组合</option><option value="deepseek">只用 DeepSeek（同一模型承担多角色）</option></select><div class="roles" id="rolePreview"></div><div class="error" id="newError"></div><div class="dialog-actions"><button class="btn" data-close="newDialog" type="button">取消</button><button class="btn" id="createReal" type="button" style="background:#2f6fed;color:#fff">新建/绑定真实项目</button><button class="btn primary" id="create" type="button">演示群聊</button></div></div></dialog>
 <dialog id="detail"><div class="dialog"><div class="dialog-head"><div><h2 id="detailTitle">任务详情</h2><p id="detailSub">演示任务</p></div><button class="x" data-close="detail" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div class="tabs"><button class="tab active" data-tab="changes" type="button">改动</button><button class="tab" data-tab="tests" type="button">测试结果</button></div><div id="detailBody"></div><div class="dialog-actions"><button class="btn" data-close="detail" type="button">关闭</button></div></div></dialog>
 <dialog id="brainDialog"><div class="dialog"><div class="dialog-head"><div><h2>切换本群大脑</h2><p>只修改当前项目群的 Lead Agent；其他群不受影响。</p></div><button class="x" data-close="brainDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><label class="label" for="brainProvider">Provider</label><select class="field" id="brainProvider"></select><label class="label" for="brainModel" style="margin-top:10px">模型</label><select class="field" id="brainModel"></select><p id="brainHint" style="font-size:11px;color:#7b9182;margin:8px 0"></p><div class="dialog-actions"><button class="btn" data-close="brainDialog" type="button">取消</button><button class="btn primary" id="brainSave" type="button">切换大脑</button></div></div></dialog><dialog id="infoDialog"><div class="dialog"><div class="dialog-head"><div><h2>群信息</h2><p>角色、实际模型和本群 API 状态。</p></div><button class="x" data-close="infoDialog" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"></use></svg></button></div><div id="infoBody"></div><div class="dialog-actions"><button class="btn" data-close="infoDialog" type="button">关闭</button></div></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -864,8 +864,9 @@ function memberStatus(m,g){
     if((message.kind==='sys'||message.kind==='event')&&/回复失败|未能回应/.test(message.text||'')&&(message.text.includes(full)||(short&&message.text.includes(short)))){lastFailure=index;lastFailureText=String(message.text||'');}
   });
   if(lastFailure>lastReply){
-    const quotaRecovered=quota&&quota.ok!==false&&!/(?:周|5h)\s*0%|已用完|无额度|额度不足/.test(quota.label||'');
-    if(quotaRecovered&&/usage limit|quota|额度/i.test(lastFailureText))return{label:'待重试',tone:'warn'};
+    const quotaRecovered=!quota||(quota.ok!==false&&!/(?:周|5h)\s*0%|已用完|无额度|额度不足/.test(quota.label||''));
+    const connected=!conn||conn.state==='connected'||conn.state===undefined;
+    if(connected&&quotaRecovered)return{label:'待重试',tone:'warn'};
     return{label:'回复异常',tone:'off'};
   }
   if(!conn)return{label:'状态未知',tone:'idle'};
@@ -960,18 +961,15 @@ function renderPlan(){
     if(st1)st1.textContent='执行进度 '+g.v3Snapshot.completed+'/'+g.v3Snapshot.total+'（'+g.v3Snapshot.percent+'%）';
     const L={COMPLETED:'已完成',RUNNING:'进行中',READY:'等待执行',PENDING:'等待前置',FAILED:'失败'};
     const C={COMPLETED:'#2f8a5f',RUNNING:'#2f6fed',READY:'#8a94a0',PENDING:'#a9b3bd',FAILED:'#d14343'};
-    body.innerHTML=(g.v3Snapshot.tasks||[]).map(function(t){
-      return '<div style="display:flex;gap:10px;align-items:center;padding:7px 2px;border-bottom:1px dashed #eef2f6">'
-        +'<span style="width:36px;font-size:11px;color:#8a94a0">'+t.key+'</span>'
-        +'<span style="flex:1;font-size:12.5px;color:#31414f">'+esc(t.title)+'</span>'
-        +'<span style="font-size:11px;color:'+(C[t.status]||'#8a94a0')+'">'+(L[t.status]||t.status)+'</span></div>';
+    const OWNER_LABEL={'agent-local-planner':'DeepSeek','agent-planner':'DeepSeek','agent-local-dev':'DeepSeek','agent-local-review':'OpenAI','agent-local-docs':'Kimi','agent-local-ui':'Qwen','agent-local-gpt':'OpenAI','agent-local-doubao':'豆包','agent-local-workbuddy':'WorkBuddy','agent-local-codex':'Codex'};
+body.innerHTML=(g.v3Snapshot.tasks||[]).map(function(t){
+  const owner=OWNER_LABEL[t.agentId]||t.agentId||'';
+  return '<div style="display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px dashed #eef2f6">'
+    +'<span style="width:34px;font-size:11px;color:#8a94a0">'+esc(t.key)+'</span>'
+    +'<span style="flex:1;font-size:12.5px;color:#31414f">'+esc(t.title)+'</span>'
+    +'<span style="font-size:11px;padding:1px 6px;border-radius:99px;background:#eef5ff;color:#2c5d94;white-space:nowrap">'+esc(owner)+'</span>'
+    +'<span style="font-size:11px;color:'+(C[t.status]||'#8a94a0')+';white-space:nowrap">'+(L[t.status]||t.status)+'</span></div>';
     }).join('');
-    return;
-  }
-  if(!plan||!Array.isArray(plan.tasks)||!plan.tasks.length){
-    section.style.display='block';
-    const st0=document.querySelector('#planStatus'); if(st0) st0.textContent='尚未生成';
-    body.innerHTML='<div style="padding:14px;border:1px dashed #d8e0e8;border-radius:10px;background:#fafcff;color:#5b6b7a;font-size:12.5px;line-height:1.75">这个群还没有方案。直接在下方输入需求即可；也可以先让团队看一遍项目现状，再给出方案。<div style="margin-top:10px"><button type="button" id="planMakeBtn" style="font-size:12px;padding:5px 12px;border:1px solid #cfe0f5;background:#eaf3ff;color:#2c5d94;border-radius:8px;cursor:pointer">让团队先看现状并生成方案</button></div></div>';
     const makeBtn=document.getElementById('planMakeBtn');
     if(makeBtn) makeBtn.onclick=function(){
       const input=document.getElementById('input');
@@ -979,7 +977,13 @@ function renderPlan(){
     };
     return;
   }
-  section.style.display='block';
+    if(!plan||!Array.isArray(plan.tasks)||!plan.tasks.length){
+    section.style.display='block';
+    const st0=document.querySelector('#planStatus'); if(st0) st0.textContent='尚未生成';
+    body.innerHTML='<div style="padding:14px;border:1px dashed #d8e0e8;border-radius:10px;background:#fafcff;color:#5b6b7a;font-size:12.5px;line-height:1.75">这个群还没有方案。直接在下方输入需求即可；也可以先让团队看一遍项目现状，再给出方案。</div>';
+    return;
+  }
+section.style.display='block';
   const planLabels={draft:'待 BOSS 确认',approved:'待启动',executing:'执行中',completed:'已完成',failed:'执行失败',interrupted:'运行已中断'};
   const status=document.querySelector('#planStatus');
   if(status)status.textContent=plan.manualDelivery?'已完成 · 人工验收':planLabels[plan.status]||'状态待同步';
@@ -1107,6 +1111,23 @@ $('#moreSide').addEventListener('click',()=>{
 $('#newGroup').addEventListener('click',openNew);$('#apiEntry').addEventListener('click',openApi);
 $('#apiOn').addEventListener('click',()=>setApi(true));$('#apiOff').addEventListener('click',()=>setApi(false));$('#apiHelp').addEventListener('click',()=>{toast('生产接口已列在交付回复中');$('#apiDialog').close()});
 $('#newMode').addEventListener('change',rolePreview);$('#create').addEventListener('click',createGroup);
+$('#createReal')?.addEventListener('click',async()=>{
+  const name=($('#newName')?.value||'').trim()||('新项目 '+new Date().toLocaleDateString('zh-CN'));
+  const root=($('#newRoot')?.value||'').trim();
+  const err=$('#newError');
+  try{
+    const body={name,initGit:true};
+    if(root) body.rootPath=root;
+    const token=await window.mdcAuth?.getToken?.();
+    const res=await fetch('/api/projects',{method:'POST',headers:{'content-type':'application/json',...(token?{'x-mdc-token':token}:{})},body:JSON.stringify(body)});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||('HTTP '+res.status));
+    toast(root?('已绑定已有文件夹：'+root):'已新建项目目录');
+    setTimeout(()=>location.reload(),800);
+  }catch(error){
+    if(err){err.textContent='创建失败：'+error.message;err.classList.add('show');}
+  }
+});
 $('#infoBtn').addEventListener('click',openInfo);$('#openProjectFolder').addEventListener('click',async()=>{const g=active();try{const r=await (await fetch('/api/group-files?group='+encodeURIComponent(g.id||localStorage.getItem('mdcActiveGroup')||''),{cache:'no-store'})).json();const dir=r.root||g.rootPath;if(!dir){toast('这个群没有记录项目文件夹');return}if(!window.mdcShell?.openFolder)throw new Error('当前窗口不支持打开文件夹');await window.mdcShell.openFolder(dir);toast('已打开项目文件夹')}catch(error){toast('打开失败：'+error.message)}});$('#quotaBtn').addEventListener('click',()=>window.mdcDesktop?.toggleQuota?.());$('#refreshBtn').addEventListener('click',async()=>{const btn=$('#refreshBtn');btn.disabled=true;btn.textContent='刷新中…';try{if(window.__mdcRefresh)await window.__mdcRefresh();else location.reload();toast('已刷新');}catch(error){toast('刷新失败：'+error.message)}finally{btn.disabled=false;btn.textContent='↻ 刷新'}});$('#flowToggle').addEventListener('click',()=>$('#inspector').classList.toggle('open'));$('#inspClose').addEventListener('click',()=>$('#inspector').classList.remove('open'));
 $('#reduce').addEventListener('click',()=>{reduceMotion=!reduceMotion;document.documentElement.classList.toggle('reduce-motion',reduceMotion);$('#reduce').textContent=reduceMotion?'恢复动效':'减少动效';toast(reduceMotion?'已减少动效':'已恢复动效')});
 $('#replay')?.addEventListener('click',playHandoff);
@@ -1367,7 +1388,7 @@ document.addEventListener('contextmenu',e=>{
   toast('已 @ '+shortName(m.name)+'，继续输入内容');
 });
 $('#refreshMemberStatus')?.addEventListener('click', async ()=>{
-  try { await window.__chatBridge?.refreshMemberStatus?.(); toast('成员状态已刷新'); }
+  try { if(window.__chatBridge&&window.__chatBridge.refreshMemberStatus){await window.__chatBridge.refreshMemberStatus();}else{location.reload();return;} toast('成员状态已刷新'); }
   catch (error) { toast('刷新失败：'+error.message); }
 });
 $('#clearProjectTasks')?.addEventListener('click', async ()=>{
@@ -1859,6 +1880,33 @@ const link = await (await fetch('/api/group-v3?group=' + encodeURIComponent(gid)
   document.getElementById('artifactsRefresh').onclick = load;
 })();
 </script>
+
+<script>
+(function () {
+  // 错误提示人话化：把技术报错翻译成用户能懂的句子
+  const RULES = [
+    [/Cannot read propert|reading '[a-zA-Z]+'/i, '页面数据还没准备好，请刷新后再试'],
+    [/is not a function|Unexpected token|Unexpected end of JSON/i, '页面版本不一致，请刷新一次'],
+    [/Failed to fetch|NetworkError|net::ERR/i, '连不上本机服务，请确认软件正在运行'],
+    [/HTTP 500/, '服务内部出错了，细节已记录'],
+    [/HTTP 404/, '找不到对应的数据或接口'],
+    [/HTTP 403|BOSS_REQUIRED/i, '这个操作需要 BOSS 权限'],
+    [/timeout|超时/i, '操作超时，稍后重试']
+  ];
+  function humanize(text) {
+    for (const [re, msg] of RULES) { if (re.test(text)) return msg; }
+    return text;
+  }
+  new MutationObserver(function () {
+    const el = document.getElementById('toast');
+    if (!el || !el.textContent) return;
+    const fixed = humanize(el.textContent);
+    if (fixed !== el.textContent) el.textContent = fixed;
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+
+})();
+</script>
+
 </body>
 
 
