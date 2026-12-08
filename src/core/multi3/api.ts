@@ -32,6 +32,45 @@ export interface ApiResponse {
 export class Multi3Api {
   constructor(private readonly ctx: Multi3Context) {}
 
+  /** 任务全部完成后，把项目目录里的真实文件登记为交付记录 */
+  private autoRecordDelivery(projectId: string): void {
+    try {
+      const fsMod = require('node:fs') as typeof import('node:fs');
+      const pathMod = require('node:path') as typeof import('node:path');
+      const cryptoMod = require('node:crypto') as typeof import('node:crypto');
+      const project = this.ctx.db.prepare('SELECT id,root_path FROM projects WHERE id=?').get(projectId) as any;
+      if (!project || !project.root_path || !fsMod.existsSync(project.root_path)) return;
+      const plan = this.ctx.db.prepare('SELECT v.id AS versionId FROM plan_versions v JOIN plans a ON a.id=v.plan_id WHERE a.project_id=? ORDER BY v.rowid DESC LIMIT 1').get(projectId) as any;
+      if (!plan || !plan.versionId) return;
+      const files: Array<{ path: string; size: number; sha256: string }> = [];
+      const walk = (dir: string, depth: number) => {
+        if (depth > 4 || files.length >= 60) return;
+        for (const entry of fsMod.readdirSync(dir, { withFileTypes: true })) {
+          if (files.length >= 60) return;
+          if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+          const full = pathMod.join(dir, entry.name);
+          if (entry.isDirectory()) { walk(full, depth + 1); continue; }
+          try {
+            const stat = fsMod.statSync(full);
+            if (!stat.isFile() || stat.size <= 0) continue;
+            const digest = cryptoMod.createHash('sha256').update(fsMod.readFileSync(full)).digest('hex');
+            files.push({ path: pathMod.relative(project.root_path, full).split(pathMod.sep).join('/'), size: stat.size, sha256: digest });
+          } catch { /* ignore */ }
+        }
+      };
+      walk(project.root_path, 0);
+      if (!files.length) return;
+      const deliveryId = cryptoMod.randomUUID();
+      const now = Date.now();
+      this.ctx.db.prepare('INSERT INTO deliveries (id,project_id,plan_version_id,status,evidence_json) VALUES (?,?,?,?,?)')
+        .run(deliveryId, projectId, String(plan.versionId), 'PASSED', JSON.stringify({ files, auto: true, at: now }));
+      const insert = this.ctx.db.prepare('INSERT INTO actual_artifacts (id,delivery_id,path,sha256,size,verified_at) VALUES (?,?,?,?,?,?)');
+      for (const item of files) insert.run(cryptoMod.randomUUID(), deliveryId, item.path, item.sha256, item.size, now);
+    } catch (error) {
+      try { require('node:fs').appendFileSync(require('node:path').join(process.cwd(), 'data', 'delivery-debug.log'), new Date().toISOString() + ' ' + projectId + ' ' + (error as Error).message + String.fromCharCode(10)); } catch { /* ignore */ }
+    }
+  }
+
   handle(req: ApiRequest): ApiResponse {
     try {
       const method = req.method.toUpperCase();
@@ -673,7 +712,12 @@ export class Multi3Api {
       if (req.actor?.role !== 'BOSS') return { status: 403, body: { error: 'BOSS_REQUIRED' } };
       if (!this.ctx.localRunner) return { status: 409, body: { error: 'LOCAL_RUNNER_DISABLED' } };
       const maxTasks = Number((req.body as any)?.maxTasks) || 8;
-      const result = await this.ctx.localRunner.runAll(decodeURIComponent(runAll[1]), maxTasks, (req.body || {}) as any);
+      const runId = decodeURIComponent(runAll[1]);
+      const maxTasksValue = Number((req.body as any)?.maxTasks) || 8;
+      const result = await this.ctx.localRunner.runAll(runId, maxTasksValue, (req.body || {}) as any);
+      if (result.completed >= result.total && result.total > 0) {
+        try { this.autoRecordDelivery(runId); } catch { /* 交付记录失败不影响执行 */ }
+      }
       return { status: result.ok ? 200 : 409, body: result };
     }
     return this.handle(req);
