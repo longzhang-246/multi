@@ -51,6 +51,7 @@
     <div class="track" style="margin-top:8px;height:9px"><div id="epBar" class="fill" style="width:0%"></div></div>
     <div id="epDetail" class="total" style="margin-top:6px"></div>
   </div>
+  <div id="matrix" class="card" style="margin-bottom:18px;padding:14px 16px"></div>
   <div id="cards" class="grid"><div class="empty">加载中…</div></div>
 </div>
 <script>
@@ -100,9 +101,41 @@ async function load() {
       );
     }
     box.innerHTML = cards.join('');
+    renderMatrix(units);
   } catch (e) {
     box.innerHTML = '<div class="empty">读取失败：' + e.message + '</div>';
   }
+}
+
+// 按题目（能力维度）看各家模型得分
+function renderMatrix(units) {
+  const box = document.getElementById('matrix');
+  if (!box) return;
+  if (!units.length) { box.innerHTML = ''; return; }
+  const models = units.slice().sort((a, b) => Number(b.score) - Number(a.score));
+  const head = '<tr><th style="text-align:left;padding:8px 10px;font-weight:600">考试题目</th>'
+    + models.map(m => '<th style="padding:8px 10px;font-weight:600;white-space:nowrap">' + (m.providerName || m.providerKind) + '</th>').join('')
+    + '<th style="padding:8px 10px;font-weight:600">最强</th></tr>';
+  const rows = Object.keys(DIM_LABEL).map(dim => {
+    const cells = models.map(m => {
+      const value = m.dimensions?.[dim];
+      if (typeof value !== 'number') return '<td style="padding:7px 10px;color:#b9c3cd">—</td>';
+      const color = value >= 85 ? '#2f8a5f' : value >= 60 ? '#b4791f' : '#d14343';
+      const bg = value >= 85 ? '#eaf5ef' : value >= 60 ? '#fdf3e3' : '#fdeaea';
+      return '<td style="padding:7px 10px"><span style="display:inline-block;min-width:34px;text-align:center;padding:2px 7px;border-radius:6px;background:' + bg + ';color:' + color + ';font-weight:600">' + Math.round(value) + '</span></td>';
+    }).join('');
+    let bestName = '—'; let bestScore = -1;
+    for (const m of models) {
+      const value = m.dimensions?.[dim];
+      if (typeof value === 'number' && value > bestScore) { bestScore = value; bestName = m.providerName || m.providerKind; }
+    }
+    return '<tr style="border-top:1px solid #eef2f7"><td style="padding:8px 10px;color:#1f2d3a">' + DIM_LABEL[dim] + '</td>' + cells
+      + '<td style="padding:8px 10px;color:#2c5d94;font-size:12px">' + (bestScore >= 0 ? bestName + '（' + Math.round(bestScore) + '）' : '—') + '</td></tr>';
+  }).join('');
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+    + '<b style="font-size:14px">按题目对比</b>'
+    + '<span class="total">同一道题，谁答得最好</span></div>'
+    + '<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13px">' + head + rows + '</table></div>';
 }
 
 async function runExam(kind) {
