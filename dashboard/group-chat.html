@@ -421,7 +421,7 @@ dialog{border:0;padding:0;border-radius:15px;background:#fff;color:var(--ink);bo
       <select class="mobile-group-select" id="mobileGroupSelect" aria-label="切换项目群"></select>
       <div class="head-actions"><button class="icon-btn" id="livePreviewToggle" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 实时预览</button><button class="icon-btn" id="projectSidebarToggle" type="button" aria-controls="projectSidebar" aria-expanded="true">◧ <span>收起项目栏</span></button><button class="icon-btn" id="usageOverviewBtn" type="button" title="全部项目群总消费统计" aria-label="打开全部项目群总消费统计" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750" onclick="location.href='/usage.html'">📊 总统计</button><button class="icon-btn" id="quotaBtn" type="button" title="打开额度面板" aria-label="打开额度面板" style="width:auto;padding:0 8px;font-size:10px;color:#2c6b4f;font-weight:750">额度</button><button class="icon-btn" id="openProjectFolder" type="button" title="打开项目文件夹" aria-label="打开项目文件夹" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">📂 文件夹</button><button class="icon-btn" id="refreshBtn" type="button" title="刷新群聊数据" aria-label="刷新群聊数据" style="width:auto;padding:0 8px;font-size:10px;color:#456b55;font-weight:700">↻ 刷新</button><button class="icon-btn" id="inspToggle" type="button" title="收起/展开进展" aria-label="收起或展开进展" style="width:auto;padding:0 7px;font-size:9px;gap:3px">▤ 进展</button><button class="flow-toggle" id="flowToggle" type="button"><svg class="ic"><use href="#i-flow"></use></svg>步骤</button><button class="icon-btn" id="brainSwitch" type="button" title="切换当前群的大脑模型" aria-label="切换当前群的大脑模型" style="width:auto;padding:0 8px;font-size:10px;color:#6b4f9e;font-weight:750">🧠 大脑</button><button class="icon-btn" id="infoBtn" type="button" aria-label="群信息" title="群信息和模型组合"><svg class="ic"><use href="#i-gear"></use></svg></button></div>
     </header>
-    <div class="more-bar" id="moreMenu" hidden><button id="continueRound" type="button">🔁 继续一轮</button><button id="pushBtn" type="button">🔔 开启通知</button><a href="/team.html">👤 AI 团队</a></div>
+    <div class="more-bar" id="moreMenu" hidden><button id="continueRound" type="button">🔁 继续一轮</button><button id="pushBtn" type="button">🔔 开启通知</button><button id="reqBtn" type="button">📄 需求</button></div>
     <div class="context" id="context"></div>
     <div class="stream" id="stream" aria-live="polite"></div>
     <div class="composer-wrap">
@@ -1706,6 +1706,72 @@ $('#input').focus();
     box-sizing: border-box !important;
   }
 </style>
+<div id="mdcReqModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;align-items:center;justify-content:center">
+  <div style="width:min(680px,92vw);max-height:80vh;overflow:auto;background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(15,23,42,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <b style="font-size:15px">本群需求</b>
+      <button id="mdcReqClose" type="button" style="border:0;background:#eef2f7;border-radius:8px;padding:6px 12px;cursor:pointer">关闭</button>
+    </div>
+    <div id="mdcReqBody" style="margin-top:12px;font-size:13px;line-height:1.7;color:#334155">读取中…</div>
+    <div id="mdcReqActions" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+</div>
+<script>
+(function () {
+  const btn = document.getElementById('reqBtn');
+  const modal = document.getElementById('mdcReqModal');
+  if (!btn || !modal) return;
+  const bodyEl = document.getElementById('mdcReqBody');
+  const actions = document.getElementById('mdcReqActions');
+  let current = null;
+  async function load() {
+    bodyEl.textContent = '读取中…';
+    actions.innerHTML = '';
+    const gid = localStorage.getItem('mdcActiveGroup');
+    if (!gid) { bodyEl.textContent = '请先选择一个群'; return; }
+    try {
+const link = await (await fetch('/api/group-v3?group=' + encodeURIComponent(gid), { cache: 'no-store' })).json();
+      const v3id = link.v3ProjectId;
+      if (!v3id) { bodyEl.textContent = '这个群还没有绑定 3.0 项目，先在群里发一句需求。'; return; }
+      const r = await (await fetch('/api/v3/projects/' + encodeURIComponent(v3id) + '/requirements', { cache: 'no-store' })).json();
+      const list = r.requirements || [];
+      if (!list.length) { bodyEl.textContent = '这个群还没有保存需求。在群里发一句需求就会自动保存。'; return; }
+      current = list[list.length - 1];
+      const v = await (await fetch('/api/v3/requirements/' + encodeURIComponent(current.id) + '/versions', { cache: 'no-store' })).json();
+      const versions = v.versions || [];
+      const latest = versions[versions.length - 1];
+      bodyEl.innerHTML = '<div style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e6ebf2;border-radius:10px;padding:12px 14px">'
+        + String(current.original_text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        + '</div>'
+        + '<div style="margin-top:10px;color:#64748b">版本：' + (versions.length || 0) + ' 个 · 最新状态：'
+        + (latest ? latest.status : '无版本') + '</div>';
+      if (latest && latest.status !== 'FROZEN') {
+        const b = document.createElement('button');
+        b.textContent = '冻结当前需求';
+        b.style.cssText = 'border:0;background:#2f6fed;color:#fff;border-radius:9px;padding:8px 14px;cursor:pointer';
+        b.onclick = async () => {
+          b.disabled = true; b.textContent = '冻结中…';
+          try {
+            const res = await fetch('/api/v3/requirements/' + encodeURIComponent(current.id) + '/freeze', {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ versionId: latest.id, content: current.original_text, approvalId: 'boss-' + Date.now(), actor: { role: 'BOSS' } })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || res.status);
+            await load();
+          } catch (e) { b.disabled = false; b.textContent = '冻结失败：' + e.message; }
+        };
+        actions.appendChild(b);
+      }
+    } catch (e) {
+      bodyEl.textContent = '读取失败：' + e.message;
+    }
+  }
+  btn.onclick = () => { modal.style.display = 'flex'; load(); };
+  document.getElementById('mdcReqClose').onclick = () => { modal.style.display = 'none'; };
+  modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+})();
+</script>
 </body>
 
 
