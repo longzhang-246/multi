@@ -59,7 +59,7 @@ const DIM_LABEL = {
   requirements: '需求理解', architecture: '架构设计', task_split: '任务拆解',
   development: '开发实现', bug_fix: '缺陷修复', testing: '测试设计',
   independent_review: '独立评审', collaboration: '协作交接',
-  documentation: '文档交付', long_task: '长任务'
+  documentation: '文档交付', long_task: '长任务', ui: 'UI 设计'
 };
 function tone(v) { return v >= 85 ? 'ok' : v >= 60 ? 'warn' : 'bad'; }
 
@@ -184,7 +184,7 @@ load();
     requirements: '需求理解', architecture: '架构设计', task_split: '任务拆解',
     development: '开发实现', bug_fix: '缺陷修复', testing: '测试设计',
     independent_review: '独立评审', collaboration: '协作交接',
-    documentation: '文档交付', long_task: '长任务'
+    documentation: '文档交付', long_task: '长任务', ui: 'UI 设计'
   };
   async function refreshBrain() {
     const box = document.getElementById('brainCard');
@@ -244,7 +244,7 @@ load();
     requirements: '需求理解', architecture: '架构设计', task_split: '任务拆解',
     development: '开发实现', bug_fix: '缺陷修复', testing: '测试设计',
     independent_review: '独立评审', collaboration: '协作交接',
-    documentation: '文档交付', long_task: '长任务'
+    documentation: '文档交付', long_task: '长任务', ui: 'UI 设计'
   };
   async function tickProgress() {
     const box = document.getElementById('examProgress');

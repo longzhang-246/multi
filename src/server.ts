@@ -445,6 +445,7 @@ const ROLE_CAPABILITIES: Record<string, string[]> = {
   docs: ['documentation', 'collaboration'],
   gpt: ['requirements', 'architecture', 'independent_review'],
   doubao: ['documentation', 'collaboration'],
+  ui: ['ui'],
   workbuddy: ['development', 'bug_fix'],
 };
 
@@ -594,6 +595,124 @@ const examProgressState: any = {
   startedAt: '',
   finished: [] as Array<{ providerKind: string; total: number; at: string }>,
 };
+// UI 专项考试：让模型直接产出页面，按可检查项 + 评委质量打分
+const UI_EXAM_TASKS = [
+  {
+    id: 'ui-settings',
+    title: '设置页',
+    prompt: '做一个「账户设置」页面（单文件 HTML，内联 CSS/JS）：包含头像、昵称、通知开关、语言选择、删除账户。要求响应式、支持键盘操作、具备完整状态。',
+    rubric: ['信息层级', '表单可用性', '响应式', '键盘可达', '状态完整'],
+  },
+  {
+    id: 'ui-list',
+    title: '列表页',
+    prompt: '做一个「订单列表」页面（单文件 HTML）：含搜索框、筛选、列表、分页。必须有空状态、加载状态、错误状态、成功状态；列表项要能键盘聚焦。',
+    rubric: ['空/加载/错误状态', '搜索与筛选', '列表可读性', '键盘焦点', '响应式'],
+  },
+  {
+    id: 'ui-motion',
+    title: '交互动效',
+    prompt: '做一个「底部抽屉」组件（单文件 HTML）：按钮打开抽屉，可拖拽关闭，松手按速度决定关闭或回弹，按下有即时反馈。要求遵循 Apple 风格动效原则。',
+    rubric: ['按下即时反馈', '拖拽 1:1 跟手', '速度决定落点', '可打断', '减弱动效适配'],
+  },
+];
+
+function uiStaticScore(html: string): { score: number; passed: string[]; missing: string[] } {
+  const checks: Array<[string, boolean]> = [
+    ['viewport', /<meta[^>]+name=["']viewport["']/i.test(html)],
+    ['响应式断点', /@media[^{]*max-width|@media[^{]*min-width/i.test(html)],
+    ['减弱动效', /prefers-reduced-motion/i.test(html)],
+    ['焦点样式', /:focus-visible|:focus\s*\{/i.test(html)],
+    ['无障碍属性', /aria-|role=/i.test(html)],
+    ['设计令牌', /:root\s*\{|--[a-z-]+:/i.test(html)],
+    ['空状态', /空|没有数据|暂无/i.test(html)],
+    ['加载状态', /加载|loading|skeleton/i.test(html)],
+    ['错误状态', /错误|失败|error/i.test(html)],
+    ['材质/层次', /backdrop-filter|box-shadow/i.test(html)],
+  ];
+  const passed = checks.filter(([, ok]) => ok).map(([name]) => name);
+  const missing = checks.filter(([, ok]) => !ok).map(([name]) => name);
+  return { score: Math.round((passed.length / checks.length) * 100), passed, missing };
+}
+
+async function runUiExam(providerId: string, providerKind: string, providerName: string, modelId: string): Promise<any> {
+  let guide = '';
+  try {
+    const guidePath = path.join(baseDir, 'docs', 'ui-design-guide.md');
+    if (fs.existsSync(guidePath)) guide = fs.readFileSync(guidePath, 'utf8').slice(0, 1800);
+  } catch { /* ignore */ }
+  const answers: any[] = [];
+  let index = 0;
+  for (const task of UI_EXAM_TASKS) {
+    index += 1;
+    examProgressState.running = true;
+    examProgressState.providerKind = providerName || providerKind;
+    examProgressState.modelId = modelId;
+    examProgressState.total = UI_EXAM_TASKS.length;
+    examProgressState.index = index;
+    examProgressState.startedAt = examProgressState.startedAt || new Date().toISOString();
+    examProgressState.questionTitle = task.title;
+    examProgressState.dimension = 'ui';
+    const answer = await localChat(
+      [
+        { role: 'system', content: '你是 UI 工程师，只输出一个完整的单文件 HTML（内联 CSS 与 JS），不要解释。设计要遵循下面的规范：' + String.fromCharCode(10) + guide },
+        { role: 'user', content: task.prompt },
+      ],
+      { maxOutputTokens: 2200, provider: providerKind, model: modelId } as any,
+    );
+    const html = answer && answer.ok ? String(answer.content || '') : '';
+    const clean = html.replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
+    const stats = uiStaticScore(clean);
+    let judgeScore = 0;
+    if (clean.length > 200) {
+      const judge = await localChat(
+        [
+          { role: 'system', content: '你是资深 UI 评审，只输出 JSON。' },
+          { role: 'user', content: '评审下面的页面代码，按评分点给 0-10 分。评分点：' + task.rubric.join('；') + String.fromCharCode(10, 10) + '代码：' + clean.slice(0, 4000) + String.fromCharCode(10, 10) + '输出 {"score":整数,"missing":["缺的点"]}' },
+        ],
+        { maxOutputTokens: 300, json: true, provider: 'deepseek', model: 'deepseek-flash' } as any,
+      );
+      if (judge && judge.ok) {
+        try {
+          const parsed = JSON.parse(String(judge.content).replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, ''));
+          judgeScore = Math.max(0, Math.min(10, Number(parsed.score) || 0));
+        } catch { judgeScore = 0; }
+      }
+      if (!judgeScore) judgeScore = Math.max(1, Math.round(stats.score / 10));
+    }
+    const total = Math.round(stats.score * 0.5 + judgeScore * 10 * 0.5);
+    answers.push({
+      questionId: task.id,
+      dimension: 'ui',
+      response: clean.slice(0, 6000),
+      score: Math.round(total / 10),
+      detail: { static: stats.score, judge: judgeScore * 10, missing: stats.missing },
+    });
+  }
+  examProgressState.running = false;
+  const usable = answers.filter((item) => item.response && item.response.length > 100);
+  const uiScore = usable.length ? Math.round(usable.reduce((sum, item) => sum + (item.detail.static * 0.5 + item.detail.judge * 0.5), 0) / usable.length) : 0;
+  // UI 成绩单独存放，读取时合并进能力画像，避免覆盖主考试成绩
+  const uiFile = path.join(dataDir, 'ui-exams.json');
+  let uiRecords: any[] = [];
+  try {
+    if (fs.existsSync(uiFile)) {
+      const parsed = JSON.parse(fs.readFileSync(uiFile, 'utf8'));
+      uiRecords = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+    }
+  } catch { uiRecords = []; }
+  uiRecords.push({
+    providerId,
+    providerKind,
+    providerName: providerName || providerKind,
+    modelId,
+    ui: uiScore,
+    detail: answers.map((item) => ({ id: item.questionId, ...item.detail })),
+    completedAt: new Date().toISOString(),
+  });
+  fs.writeFileSync(uiFile, JSON.stringify({ records: uiRecords }, null, 2), 'utf8');
+  return { providerKind, providerName, modelId, ui: uiScore, detail: answers.map((item) => ({ id: item.questionId, ...item.detail })) };
+}
 async function runRealExam(providerId: string, providerKind: string, providerName: string, modelId: string): Promise<any> {
   const questions = BASE_EXAM_BANK.filter((question) => !question.hidden);
   const answers: any[] = [];
@@ -4503,6 +4622,16 @@ const server = http.createServer(async (req, res) => {
         fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
         return writeJson(res, 200, { ok: true, total, dimensions, strongest: record.capabilityProfile.strongest });
       }
+      if (req.method === 'POST' && pathname === '/api/exams/ui') {
+        const body = await readBody(req);
+        const providerId = String(body.providerId || '').trim();
+        const provider = settingsCenter.listProviders().find((item: any) => item.hasKey && (providerId ? item.id === providerId : item.kind === 'qwen'));
+        if (!provider) return writeJson(res, 404, { error: '没有可用的服务商' });
+        const model = (provider.models || []).find((item: any) => item.default && item.enabled) || (provider.models || [])[0];
+        if (!model) return writeJson(res, 400, { error: '该服务商没有可用模型' });
+        const result = await runUiExam(provider.id, provider.kind, provider.name, model.modelId);
+        return writeJson(res, 200, { ok: true, ...result });
+      }
       if (req.method === 'GET' && pathname === '/api/exams/progress') {
         return writeJson(res, 200, {
           running: examProgressState.running,
@@ -4574,15 +4703,31 @@ const server = http.createServer(async (req, res) => {
             records = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
           }
         } catch { records = []; }
+        let uiScores: any[] = [];
+        try {
+          const uiFile = path.join(dataDir, 'ui-exams.json');
+          if (fs.existsSync(uiFile)) {
+            const parsed = JSON.parse(fs.readFileSync(uiFile, 'utf8'));
+            uiScores = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+          }
+        } catch { uiScores = []; }
+        const uiByProvider = new Map<string, number>();
+        for (const item of uiScores) {
+          const key = String(item.providerId || item.providerKind);
+          const prev = uiByProvider.get(key);
+          if (prev === undefined || Number(item.ui) > prev) uiByProvider.set(key, Number(item.ui));
+        }
         const runs = records.map((record: any) => {
-          const dims: Record<string, number> = record.capabilityProfile?.dimensions || {};
+          const dims: Record<string, number> = { ...(record.capabilityProfile?.dimensions || {}) };
+          const uiScore = uiByProvider.get(String(record.providerId || record.providerKind));
+          if (uiScore !== undefined) dims.ui = uiScore;
           const sorted = Object.entries(dims).sort((a, b) => Number(b[1]) - Number(a[1]));
           return {
             providerId: record.providerId || '',
             providerName: record.providerName || (settingsCenter.listProviders().find((p: any) => p.id === record.providerId)?.name || record.providerKind),
             providerKind: record.providerKind,
             modelId: record.modelId,
-            total: record.capabilityProfile?.total ?? record.scoring?.total ?? 0,
+            total: Math.round((Object.values(dims).reduce((a, b) => Number(a) + Number(b), 0) / Math.max(1, Object.keys(dims).length)) * 10) / 10,
             dimensions: dims,
             strongest: sorted.slice(0, 3).map(([key]) => key),
             weakest: sorted.filter(([, value]) => Number(value) < 60).slice(-3).map(([key]) => key),
