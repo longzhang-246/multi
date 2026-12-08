@@ -435,6 +435,7 @@ const OUTLINE_AI: Record<string, { provider: string; model: string; agent: strin
   gpt: { provider: 'openai', model: 'gpt-4o-mini', agent: 'agent-local-gpt', label: 'GPT' },
   doubao: { provider: 'doubao', model: 'ep-m-20261108105747-4ds8b', agent: 'agent-local-doubao', label: '豆包' },
   workbuddy: { provider: 'custom', model: 'auto', agent: 'agent-local-workbuddy', label: 'WorkBuddy' },
+  ui: { provider: 'qwen', model: 'qwen-max', agent: 'agent-local-ui', label: 'UI' },
 };
 // 各 AI 的可承接能力范围（豆包只做文本/内容相关）
 const ROLE_CAPABILITIES: Record<string, string[]> = {
@@ -473,7 +474,8 @@ async function outlineSkeleton(requirement: string): Promise<any[] | null> {
       '针对下面的需求，先给出方案框架。',
       '类别数量按项目复杂度决定：简单需求 2-3 类，中等 4 类，复杂才 5-6 类；不要为了凑数硬分。',
       '负责人也按需要指派：简单的项目 1-2 个 AI 就够，只有确实需要不同专长时才拆给多个 AI。',
-      '每个大类指定负责人，可选：planner、dev、review、docs、gpt、doubao、workbuddy；只用真正需要的，不要每个都用一遍。',
+      '每个大类指定负责人，可选：planner、dev、review、docs、gpt、doubao、workbuddy、ui；只用真正需要的，不要每个都用一遍。',
+      '只要需求里涉及页面、界面、交互、视觉设计，就单独分一类交给 ui。',
       '输出格式：{"sections":[{"key":"A","title":"需求与边界","owner":"planner","goal":"这一块要解决什么"}]}',
       '',
       '需求：' + requirement.slice(0, 1000),
@@ -491,6 +493,15 @@ async function outlineSectionItems(section: any, requirement: string, notes?: st
     '这一块的目标：' + String(section.goal || ''),
   ];
   if (notes) lines.push('大脑审阅意见（必须修正）：' + notes.slice(0, 500));
+  if (owner === 'ui') {
+    try {
+      const guidePath = path.join(baseDir, 'docs', 'ui-design-guide.md');
+      if (fs.existsSync(guidePath)) {
+        lines.push('必须遵守的 UI 设计规范（Apple 风格，逐条落实）：');
+        lines.push(fs.readFileSync(guidePath, 'utf8').slice(0, 2600));
+      }
+    } catch { /* ignore */ }
+  }
   lines.push('请把这一块拆成 2-4 个小节，每个小节再列 2-4 个具体可执行事项。');
   lines.push('输出格式：{"groups":[{"title":"小节名","items":[{"title":"事项"}]}]}');
   const data = await askAI(owner, '你是被指派细化方案的一员，只输出 JSON，不要解释。', lines.join(String.fromCharCode(10)), 1100);
