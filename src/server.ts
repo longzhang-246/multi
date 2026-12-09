@@ -3325,7 +3325,7 @@ const server = http.createServer(async (req, res) => {
           purpose: 'project_chat_summary', requestId: reply.requestId, usage: reply.usage,
         });
         const message = collaboration.appendMessage(projectId, conversationId, {
-          senderAgentId: lead.id, messageType: 'summary', content: shortenChatReply(stripSelfTalk(reply.content || ''), 60),
+          senderAgentId: lead.id, messageType: 'summary', content: shortenChatReply(stripSelfTalk(reply.content || ''), 400),
         });
         return writeJson(res, 201, { summary: collaboration.summarize(projectId, conversationId), aiSummary: reply.content, message });
       }
@@ -3469,7 +3469,7 @@ const server = http.createServer(async (req, res) => {
               const agentMessage = collaboration.appendMessage(projectId, conversationId, {
                 senderAgentId: agent.id,
                 messageType: 'agent_message',
-                content: shortenChatReply(stripSelfTalk(reply.content || ''), 60),
+                content: shortenChatReply(stripSelfTalk(reply.content || ''), chatReplyMaxLen(String((typeof message !== 'undefined' && message && message.content) || ''))),
               });
               results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, content: agentMessage.content });
             } catch (error) {
@@ -3576,7 +3576,7 @@ const server = http.createServer(async (req, res) => {
         const agentMessage = collaboration.appendMessage(projectId, conversationId, {
           senderAgentId: lead.id,
           messageType: 'agent_message',
-          content: shortenChatReply(stripSelfTalk(reply.content || ''), 60),
+          content: shortenChatReply(stripSelfTalk(reply.content || ''), chatReplyMaxLen(String((typeof message !== 'undefined' && message && message.content) || ''))),
         });
         return writeJson(res, 201, { message, reply: agentMessage, httpStatus: reply.httpStatus });
       }
