@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { assertHostExecutionDisabled } from './external-execution-policy';
 
 export interface CodexChatResult {
@@ -52,12 +52,24 @@ export async function chatWithCodex(input: {
   let workDir = '';
   try {
     workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdc-codex-chat-'));
-    const result = spawnSync(
-      exe,
-      ['exec', '--ephemeral', '--json', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', workDir],
-      { input: prompt, encoding: 'utf8', timeout: input.timeoutMs || 120000, maxBuffer: 16 * 1024 * 1024 },
-    );
-    const stdout = String(result.stdout || '');
+    const { stdout, stderr } = await new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+      const child = spawn(
+        exe,
+        ['exec', '--ephemeral', '--json', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', workDir],
+        { windowsHide: true },
+      );
+      let out = '';
+      let err = '';
+      const timer = setTimeout(() => {
+        try { child.kill(); } catch { /* ignore */ }
+        reject(new Error('CODEX_TIMEOUT'));
+      }, input.timeoutMs || 120000);
+      child.stdout?.on('data', (chunk) => { out += String(chunk); });
+      child.stderr?.on('data', (chunk) => { err += String(chunk); });
+      child.on('error', (error) => { clearTimeout(timer); reject(error); });
+      child.on('close', () => { clearTimeout(timer); resolve({ stdout: out, stderr: err }); });
+      child.stdin?.end(prompt);
+    });
     const texts: string[] = [];
     for (const line of stdout.split(/\r?\n/)) {
       const trimmed = line.trim();
@@ -69,7 +81,7 @@ export async function chatWithCodex(input: {
     }
     const content = texts.join('\n').trim();
     if (!content) {
-      const reason = String(result.stderr || '').trim().slice(0, 200) || 'Codex 没有返回内容';
+      const reason = String(stderr || '').trim().slice(0, 200) || 'Codex 没有返回内容';
       return { ok: false, reason, requestId };
     }
     return { ok: true, content, requestId, usage: { calls: 1 } };

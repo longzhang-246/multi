@@ -4220,13 +4220,6 @@ const server = http.createServer(async (req, res) => {
             quotas.moonshot = { ok: false, error: (kimiError as Error).message };
           }
         }
-        if (!quotas.workbuddy?.ok) {
-          try {
-            allowWorkBuddyLaunch(true);
-            const wb = await readWorkBuddyQuota();
-            if (wb && wb.ok) quotas.workbuddy = wb as any;
-          } catch { /* WorkBuddy 不可用时保持原样 */ }
-        }
         if (quotas.codex?.ok) {
           const five = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
           const weekly = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
