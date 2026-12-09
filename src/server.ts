@@ -528,14 +528,35 @@ function fixSelfIdentity(content: string, ownName: string): string {
   }
   return cleaned;
 }
-async function replyAsMentionedAgent(project: any, conversationId: string, projectId: string, text: string): Promise<void> {
-  const hit = /@\s*([^\s，,。：:、]+)/.exec(String(text || ''));
-  if (!hit) return;
-  const token = hit[1].trim();
+// 群聊焦点：记住这个会话上一次 @ 的是谁，后续不写 @ 也由他继续回答
+const chatFocus = new Map<string, string>();
+function focusKey(projectId: string, conversationId: string): string {
+  return projectId + ':' + conversationId;
+}
+function setChatFocus(projectId: string, conversationId: string, agentId: string): void {
+  chatFocus.set(focusKey(projectId, conversationId), agentId);
+}
+function getChatFocus(projectId: string, conversationId: string): string {
+  return chatFocus.get(focusKey(projectId, conversationId)) || '';
+}
+
+async function replyAsMentionedAgent(project: any, conversationId: string, projectId: string, text: string, forcedAgentId = ''): Promise<void> {
   const agents = settingsCenter.listAgents();
-  const target = agents.find((a: any) => a.name === token)
-    || agents.find((a: any) => String(a.name || '').replace('智能体', '') === token);
+  let target: any = null;
+  if (forcedAgentId) {
+    target = agents.find((a: any) => a.id === forcedAgentId) || null;
+  } else {
+    const hit = /@\s*([^\s，,。：:、]+)/.exec(String(text || ''));
+    if (!hit) return;
+    const token = hit[1].trim();
+    target = agents.find((a: any) => a.name === token)
+      || agents.find((a: any) => String(a.name || '').replace('智能体', '') === token)
+      || agents.find((a: any) => String(a.name || '').includes(token))
+      || null;
+  }
   if (!target) return;
+  // 记住本次对话对象，后续不带 @ 也找他
+  try { setChatFocus(projectId, conversationId, (target as any).id); } catch { /* ignore */ }
   let route: any = {};
   try {
     const pid = String((target as any).providerId || '');
@@ -1253,7 +1274,7 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
     const lead = leadMember && settingsCenter.listAgents().find((agent: any) => agent.id === leadMember.agentId);
     if (!lead) return;
     const provider = settingsCenter.listProviders().find((p: any) => p.id === (lead as any).providerId && p.enabled);
-    if (!provider || provider.kind === 'codex' || provider.kind === 'custom' || provider.kind === 'scripted') return;
+    if (!provider || provider.kind === 'scripted') return;
     const model = provider.models.find((m: any) => m.id === (lead as any).modelId && m.enabled) || provider.models.find((m: any) => m.enabled);
     if (!model) return;
     const secret = settingsCenter.providerSecret(provider.id);
@@ -1287,8 +1308,15 @@ async function autoPlanFromMessage(project: any, text: string, conversationId?: 
     if (clean.length < 2) return;
     // 不是要做东西：只当聊天，由大脑正面回答，不生成方案
     if (!isBuildRequest(clean)) {
-      if (conversationId) await chatReplyAsLead(project, project.id, conversationId, clean);
-      return;
+      const convId = String(conversationId || '');
+      const focus = convId ? getChatFocus(project.id, convId) : '';
+      if (/@\s*\S/.test(clean)) {
+        await replyAsMentionedAgent(project, convId, project.id, clean);
+      } else if (focus) {
+        await replyAsMentionedAgent(project, convId, project.id, clean, focus);
+      } else {
+        await chatReplyAsLead(project, project.id, convId, clean);
+      }
     }
     const linkFile = path.join(dataDir, 'group-v3-links.json');
     if (!fs.existsSync(linkFile)) return;
@@ -3396,7 +3424,7 @@ const server = http.createServer(async (req, res) => {
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
               const isBrain = agent.id === brainAgentId;
               const chatMessages = [
-                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号，直接回答。BOSS 只是点名或问身份时，你只回一句：我是大脑。不要点评别人、不要指挥、不要总结，不要提模型和厂商，不超过 20 字。只有 BOSS 明确要求排期、分工或决策时才展开。' : '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号，直接回答。被点名或问身份时，只回一句：我是 ' + agent.name + '。不要点评别人、不要指挥、不要总结，不要提模型和厂商，不超过 20 字。只有在 BOSS 派了具体任务时才展开细节。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${""}` },
+                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。BOSS 只是点名或问身份时，只回一句「我是大脑」，不超过 20 字；其他问题正常回答，把话说完，最多 150 字，不要点评别人、不要指挥、不要提模型和厂商。' : '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。被点名问身份时只回一句「我是 ' + agent.name + '」，不超过 20 字；其他问题正常回答，把话说完，最多 120 字，不要点评别人、不要指挥、不要提模型和厂商。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${""}` },
                 ...history,
               ];
               // CLI 类（Codex / WorkBuddy）不喜欢拼在正文里的 system 设定，这里给干净上下文
@@ -4270,7 +4298,10 @@ const server = http.createServer(async (req, res) => {
           else if (kind === 'codex') {
             const p5 = Math.max(0, 100 - Number(quotas.codex?.primaryUsed || 0));
             const pw = Math.max(0, 100 - Number(quotas.codex?.secondaryUsed || 0));
-            ok = true; label = quotas.codex?.ok ? `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%` : '本机可用';
+            const codexError = String((quotas.codex as any)?.error || '');
+            if (quotas.codex?.ok) { ok = true; label = `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%`; }
+            else if (/401|Unauthorized|oauth/i.test(codexError)) { ok = false; label = '登录已失效，需重新登录'; }
+            else { ok = true; label = '本机可用'; }
           }
           const modelRows = (provider.models || []).filter((model) => model.enabled).map((model) => {
             const symbol = model.balanceCurrency === 'CNY' ? '¥' : '$';
@@ -4284,7 +4315,7 @@ const server = http.createServer(async (req, res) => {
           const manualRow = modelRows.find((model) => typeof model.balanceUsd === 'number' || typeof model.quotaUsd === 'number');
           return {
             id: provider.id, name: provider.name || provider.kind, kind, configured, ok: ok || Boolean(manualRow),
-            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow && !String(label).includes('余额不足'), manual: Boolean(manualRow),
+            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow && !/余额不足|重新登录/.test(String(label)), manual: Boolean(manualRow),
             models: modelRows,
           };
         });
