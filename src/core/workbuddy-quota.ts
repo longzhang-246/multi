@@ -26,6 +26,21 @@ function resolveWorkBuddyExe(): string {
   const fromEnv = process.env.MDC_WORKBUDDY_EXE;
   if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
   try {
+    // 常见安装位置：C 盘、D 盘 wb 目录、LocalAppData
+    const roots = [
+      'C:\\Program Files\\WorkBuddy\\versions',
+      'D:\\Program Files\\wb\\WorkBuddy\\versions',
+      'D:\\Program Files\\WorkBuddy\\versions',
+      process.env.LOCALAPPDATA ? process.env.LOCALAPPDATA + '\\Programs\\WorkBuddy\\versions' : '',
+    ].filter(Boolean);
+    for (const root of roots) {
+      if (!fs.existsSync(root)) continue;
+      const found = fs.readdirSync(root)
+        .map((name) => root + '\\' + name + '\\WorkBuddy-app.exe')
+        .filter((full) => fs.existsSync(full))
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      if (found.length) return found[0];
+    }
     const base = 'C:\\Program Files\\WorkBuddy\\versions';
     if (fs.existsSync(base)) {
       const versions = fs.readdirSync(base)
@@ -47,7 +62,12 @@ async function ensureDebugPort(): Promise<void> {
     for (const image of ['WorkBuddy-app.exe', 'WorkBuddy.exe', 'WorkBuddyUpdateService.exe']) {
       try { execFileSync('taskkill', ['/IM', image, '/F'], { windowsHide: true, timeout: 5000 }); } catch { /* ignore */ }
     }
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    // 等待旧进程完全退出（单实例锁会让新进程直接退出）
+    for (let index = 0; index < 12; index += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (!workBuddyRunning()) break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
   }
   {
     if (!fs.existsSync(exe)) throw new Error('WorkBuddy 未安装');
@@ -55,7 +75,7 @@ async function ensureDebugPort(): Promise<void> {
     delete env.ELECTRON_RUN_AS_NODE;
     spawn(exe, ['--remote-debugging-port=9333'], { detached: true, stdio: 'ignore', windowsHide: true, env }).unref();
   }
-  for (let index = 0; index < 25; index += 1) {
+  for (let index = 0; index < 40; index += 1) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     try { await getJson('http://127.0.0.1:9333/json'); return; } catch { /* wait */ }
   }

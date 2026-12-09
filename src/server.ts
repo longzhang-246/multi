@@ -1,5 +1,5 @@
 import { readQuotaSnapshot } from './core/quota-bridge';
-import { allowWorkBuddyLaunch } from './core/workbuddy-quota';
+import { allowWorkBuddyLaunch, readWorkBuddyQuota } from './core/workbuddy-quota';
 import { startWorkBuddyGateway } from './core/workbuddy-gateway';
 import { WorkerRegistry } from './core/worker/worker-registry';
 import { projectRows, taskRows, pageRows, createProjectFromInput } from './management';
@@ -4181,8 +4181,12 @@ const server = http.createServer(async (req, res) => {
         return pending;
       };
       if (req.method === 'GET' && pathname === '/api/quotas') {
-        allowWorkBuddyLaunch(url.searchParams.get('workbuddy') === '1');
-        const quotas: any = await getQuotasFast(url.searchParams.get('refresh') === '1');
+        allowWorkBuddyLaunch(true);
+        const wantRefresh = url.searchParams.get('refresh') === '1';
+        let quotas: any = await getQuotasFast(wantRefresh);
+        if (!wantRefresh && (!quotas || !quotas.deepseek)) {
+          quotas = await getQuotasFast(true).catch(() => quotas);
+        }
         // Kimi（Moonshot）余额：额度面板配置里没有，直接用本机 Provider 的 Key 查询
         if (!quotas.moonshot || !quotas.moonshot.ok) {
           try {
@@ -4207,6 +4211,13 @@ const server = http.createServer(async (req, res) => {
             quotas.moonshot = { ok: false, error: (kimiError as Error).message };
           }
         }
+        if (!quotas.workbuddy?.ok) {
+          try {
+            allowWorkBuddyLaunch(true);
+            const wb = await readWorkBuddyQuota();
+            if (wb && wb.ok) quotas.workbuddy = wb as any;
+          } catch { /* WorkBuddy 不可用时保持原样 */ }
+        }
         if (quotas.codex?.ok) {
           const five = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
           const weekly = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
@@ -4226,22 +4237,30 @@ const server = http.createServer(async (req, res) => {
           const configured = Boolean(provider.hasKey) || kind === 'codex' || kind === 'scripted';
           let ok = false;
           let label = configured ? '需手动配置余额' : '未配置';
-          if (kind === 'custom' && /workbuddy/i.test(String(provider.name)) && quotas.workbuddy?.ok) {
+          if (kind === 'custom' && /workbuddy|混元|hunyuan/i.test(String(provider.name)) && quotas.workbuddy?.ok) {
             ok = true;
             label = `积分 ${Math.round(Number(quotas.workbuddy.credits || 0)).toLocaleString('zh-CN')}`;
           }
           else if (kind === 'deepseek' && quotas.deepseek?.ok) { ok = true; label = `${quotas.deepseek.currency || ''} ${Number(quotas.deepseek.total || 0).toFixed(2)}`; }
           else if (kind === 'custom' && /kimi|moonshot/i.test(provider.name) && quotas.moonshot?.ok) { ok = true; label = `${quotas.moonshot.currency || 'CNY'} ${Number(quotas.moonshot.total || 0).toFixed(2)}`; }
-          else if (kind === 'openai' && quotas.openai?.ok) { ok = true; label = `$${Number(quotas.openai.creditUsd || 0).toFixed(2)}`; }
-          else if (kind === 'qwen' && quotas.qwen?.ok) { ok = true; label = `${Number(quotas.qwen.remaining || 0).toFixed(2)}`; }
-          else if (kind === 'qwen' && quotas.aliyun?.ok) { ok = true; label = `${quotas.aliyun.currency || 'CNY'} ${Number(quotas.aliyun.total || 0).toFixed(2)}`; }
+          else if (kind === 'openai' && quotas.openai?.ok) {
+            const credit = Number(quotas.openai.creditUsd || 0);
+            ok = credit > 0;
+            label = credit > 0 ? `${credit.toFixed(2)}` : '余额不足 $0.00';
+          }
+          else if (kind === 'qwen' && quotas.qwen?.ok) {
+            const remaining = Number(quotas.qwen.remaining || 0);
+            ok = remaining > 0;
+            label = remaining > 0 ? `${remaining.toFixed(2)}` : `余额不足 ${remaining.toFixed(2)}`;
+          }
+          else if (kind === 'qwen' && quotas.aliyun?.ok) { const aliTotal = Number(quotas.aliyun.total || 0); ok = aliTotal > 0; label = aliTotal > 0 ? `${quotas.aliyun.currency || 'CNY'} ${aliTotal.toFixed(2)}` : `余额不足 ${quotas.aliyun.currency || 'CNY'} ${aliTotal.toFixed(2)}`; }
           else if (kind === 'doubao' && quotas.volcengine?.ok) {
             ok = true;
             label = typeof quotas.volcengine.freeRemainingTokens === 'number'
               ? `免费 ${Math.round(quotas.volcengine.freeRemainingTokens).toLocaleString('zh-CN')} tok`
               : `${quotas.volcengine.currency || 'CNY'} ${Number(quotas.volcengine.total || 0).toFixed(2)}`;
           }
-          if (provider.name === 'WorkBuddy CLI' && quotas.workbuddy?.ok) {
+          if (/workbuddy|混元|hunyuan/i.test(String(provider.name)) && quotas.workbuddy?.ok) {
             ok = true;
             const wb = quotas.workbuddy;
             label = `积分 ${Math.round(Number(wb.credits || 0)).toLocaleString('zh-CN')}${wb.claimed ? ' · 今日已领' : wb.checkedIn ? ' · 已签到' : ''}`;
@@ -4263,7 +4282,7 @@ const server = http.createServer(async (req, res) => {
           const manualRow = modelRows.find((model) => typeof model.balanceUsd === 'number' || typeof model.quotaUsd === 'number');
           return {
             id: provider.id, name: provider.name || provider.kind, kind, configured, ok: ok || Boolean(manualRow),
-            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow, manual: Boolean(manualRow),
+            label: manualRow?.label || label, manualRequired: configured && !ok && !manualRow && !String(label).includes('余额不足'), manual: Boolean(manualRow),
             models: modelRows,
           };
         });
