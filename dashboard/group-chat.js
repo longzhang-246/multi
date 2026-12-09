@@ -616,6 +616,7 @@ async function attachTeams(settings) {
   } catch (e) { /* 忽略 */ }
   return settings;
 }
+  window.attachTeams = attachTeams;
 async function loadAll() {const [settingsResponse, projectsResponse] = await Promise.all([attachTeams(await api('/api/settings')), api('/api/projects?size=500')]);
     settings = {
       ...settingsResponse,
@@ -3129,7 +3130,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
   async function resolveLead() {
     const current = group();
     if (!current) throw new Error('没有当前项目群');
-    const response = await attachTeams(await api('/api/settings'));
+    const response = await (window.attachTeams || ((s) => s))(await api('/api/settings'));
     const settings = response.settings || response;
     lastSettings = settings;
     let teamId = current.teamId;
