@@ -22,6 +22,19 @@
     if (!Number.isFinite(date.getTime())) return '';
     return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   };
+  const fmtGroupTime = (value) => {
+    const date = new Date(value || 0);
+    if (!Number.isFinite(date.getTime())) return '';
+    const now = new Date();
+    const hm = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    if (date.toDateString() === now.toDateString()) return hm;
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) return '昨天 ' + hm;
+    const mmdd = (date.getMonth() + 1) + '月' + date.getDate() + '日';
+    if (date.getFullYear() === now.getFullYear()) return mmdd + ' ' + hm;
+    return date.getFullYear() + '年' + mmdd;
+  };
   const roleLabel = (member, key) => {
     if (member && member.roleLabel) return member.roleLabel;
     const role = ROLES.find((r) => r[0] === key);
@@ -626,7 +639,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
         taskConcurrency: Number(project.taskConcurrency) || 2,
         teamId: project.teamId, teamMembers: team?.members || [], members: teamMembers(team || { members: [] }),
         leadership: project.projectType === 'leadership-software', suggestion: project.projectType === 'suggestion',
-        when: fmt(project.updatedAt) || '—', messages: [], v3Snapshot: project.v3Snapshot, v3ProjectId: project.v3ProjectId,
+        when: fmtGroupTime(project.updatedAt) || '—', messages: [], v3Snapshot: project.v3Snapshot, v3ProjectId: project.v3ProjectId,
       };
     });
     B.groups = next.length ? next.sort((a, b) => Number(Boolean(b.leadership)) - Number(Boolean(a.leadership))) : [placeholderGroup()];
