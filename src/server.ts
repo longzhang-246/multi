@@ -1043,14 +1043,21 @@ function sectionDimension(title: string): ExamDim {
 // 判断一句话是不是“要干活”，避免闲聊也生成方案
 function isBuildRequest(text: string): boolean {
   const clean = String(text || '').trim();
-  if (clean.length < 6) return false;
-  const chatOnly = /^(大家|各位|我们)?(开始|随便|一起)?(聊聊天|聊聊|聊天|说说话|开会|讨论一下吧)[。！!？?]*$/;
-  if (chatOnly.test(clean)) return false;
-  if (/^(你好|在吗|在不在|早|晚安|谢谢|收到|好的|OK|ok)[。！!？?]*$/.test(clean)) return false;
-  const buildWords = /(做|开发|实现|写|搭建|生成|改|修复|优化|设计|页面|界面|功能|系统|工具|接口|样式|布局|组件|脚本|数据库|导出|导入|部署|测试|重构)/;
-  const vague = /(聊聊天|聊聊|随便说|讨论一下|大家|开会)/;
-  if (vague.test(clean) && !buildWords.test(clean)) return false;
-  return buildWords.test(clean);
+  if (clean.length < 4) return false;
+  // ① 纯闲聊/寒暄
+  if (/^(大家|各位|我们)?(开始|随便|一起)?(聊聊天|聊聊|聊天|说说话|开会|讨论一下吧)[。！!？?]*$/.test(clean)) return false;
+  if (/^(你好|您好|在吗|在不在|早|早安|晚安|谢谢|收到|好的|好|OK|ok)[。！!？?]*$/.test(clean)) return false;
+  // ② 明确的动手指令（必须带"做一个/开发一个/写个…"这类祈使结构）
+  const imperative = /(帮我|给我|麻烦|请|你)?\s*(做|开发|实现|写|搭建|生成|创建|改|修复|优化|重构|设计)\s*(一个|个|一版|一下|下)|(做一个|开发一个|实现一个|写一个|写个|搭一个|生成一个|创建|改一下|修一下|优化一下|重构一下)/;
+  if (imperative.test(clean)) return true;
+  // ③ 咨询/提问类：即使出现"做/写/改"也不派活
+  const asking = /[？?]\s*$|^(请问|想问|想咨询|咨询一下|请教|问一下|我想问|能不能|可不可以|是否|要不要|该不该|为什么|如何|怎么|怎样|有没有|什么是|是什么|介绍|解释|说明一下|建议|意见|怎么看|你觉得)/;
+  if (asking.test(clean)) return false;
+  // ④ 其余：带明确交付物名词（页面/接口/脚本…）且带动作词，才算任务
+  const deliverable = /(页面|界面|网站|系统|工具|脚本|接口|组件|模块|数据库|表格|报告|文档|PPT|图表|小游戏|app|APP)/;
+  const action = /(做|开发|实现|写|搭建|生成|改|修复|优化|重构|设计|部署)/;
+  if (deliverable.test(clean) && action.test(clean)) return true;
+  return false;
 }
 async function generateOutlineTasks(requirement: string, report?: (role: string, text: string) => void): Promise<Array<{ key: string; title: string; ownerAgentId: string; dependsOn: string[] }> | null> {
   try {
@@ -1229,12 +1236,49 @@ async function generateOutlineTasks(requirement: string, report?: (role: string,
   }
 }
 
+// 闲聊/咨询：由大脑直接回答，不生成方案
+async function chatReplyAsLead(project: any, projectId: string, conversationId: string, text: string): Promise<void> {
+  try {
+    const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+    const leadMember = team.members.find((member: any) => member.isLead) || team.members[0];
+    const lead = leadMember && settingsCenter.listAgents().find((agent: any) => agent.id === leadMember.agentId);
+    if (!lead) return;
+    const provider = settingsCenter.listProviders().find((p: any) => p.id === (lead as any).providerId && p.enabled);
+    if (!provider || provider.kind === 'codex' || provider.kind === 'custom' || provider.kind === 'scripted') return;
+    const model = provider.models.find((m: any) => m.id === (lead as any).modelId && m.enabled) || provider.models.find((m: any) => m.enabled);
+    if (!model) return;
+    const secret = settingsCenter.providerSecret(provider.id);
+    if (secret.storage !== 'readable' || !secret.apiKey) return;
+    const history = clipHistory(collaboration.listMessages(projectId, conversationId, 12)
+      .filter((item: any) => item.messageType === 'user_message' || item.messageType === 'agent_message')
+      .map((item: any) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
+    const reply = await chatWithProvider({
+      kind: provider.kind as any,
+      apiKey: secret.apiKey,
+      model: model.modelId,
+      baseUrl: provider.baseUrl,
+      messages: [
+        { role: 'system' as const, content: '你是这个群的负责人。BOSS 在提问或咨询，用中文直接回答，控制在 120 字内；不要拆任务、不要生成计划、不要列编号、不要提模型和厂商。' },
+        ...history,
+      ],
+      maxOutputTokens: 800,
+    } as any);
+    if (!reply.ok || !reply.content) return;
+    collaboration.appendMessage(projectId, conversationId, {
+      senderAgentId: (lead as any).id,
+      messageType: 'agent_message',
+      content: shortenChatReply(stripSelfTalk(reply.content), 160),
+    } as any);
+  } catch { /* 闲聊回答失败不影响消息 */ }
+}
+
 async function autoPlanFromMessage(project: any, text: string, conversationId?: string): Promise<void> {
   try {
     const clean = String(text || '').trim();
     if (clean.length < 2) return;
-    // 不是要做东西：只当聊天，不生成方案，也不发客套话
+    // 不是要做东西：只当聊天，由大脑正面回答，不生成方案
     if (!isBuildRequest(clean)) {
+      if (conversationId) await chatReplyAsLead(project, project.id, conversationId, clean);
       return;
     }
     const linkFile = path.join(dataDir, 'group-v3-links.json');
