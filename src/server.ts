@@ -4274,10 +4274,10 @@ const server = http.createServer(async (req, res) => {
             const wb = quotas.workbuddy;
             label = `积分 ${Math.round(Number(wb.credits || 0)).toLocaleString('zh-CN')}${wb.claimed ? ' · 今日已领' : wb.checkedIn ? ' · 已签到' : ''}`;
           }
-          else if (kind === 'codex' && quotas.codex?.ok) {
-            const p5 = Math.max(0, 100 - Number(quotas.codex.primaryUsed || 0));
-            const pw = Math.max(0, 100 - Number(quotas.codex.secondaryUsed || 0));
-            ok = true; label = `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%`;
+          else if (kind === 'codex') {
+            const p5 = Math.max(0, 100 - Number(quotas.codex?.primaryUsed || 0));
+            const pw = Math.max(0, 100 - Number(quotas.codex?.secondaryUsed || 0));
+            ok = true; label = quotas.codex?.ok ? `5h ${p5.toFixed(0)}% · 周 ${pw.toFixed(0)}%` : '本机可用';
           }
           const modelRows = (provider.models || []).filter((model) => model.enabled).map((model) => {
             const symbol = model.balanceCurrency === 'CNY' ? '¥' : '$';
@@ -4876,6 +4876,15 @@ const server = http.createServer(async (req, res) => {
         fs.writeFileSync(examFile, JSON.stringify({ records: existing }, null, 2), 'utf8');
         return writeJson(res, 200, { ok: true, total, dimensions, strongest: record.capabilityProfile.strongest });
       }
+      if (pathname === '/api/client-log' && req.method === 'POST') {
+        try {
+          const body = await readBody(req);
+          const line = new Date().toISOString() + ' ' + String(body.msg || '').slice(0, 500) + String.fromCharCode(10);
+          fs.appendFileSync(path.join(dataDir, 'client-log.txt'), line, 'utf8');
+        } catch { /* ignore */ }
+        return writeJson(res, 200, { ok: true });
+      }
+
       if (pathname === '/api/auto-run') {
         const file = path.join(dataDir, 'auto-run.json');
         const readFlag = () => {
