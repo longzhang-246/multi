@@ -453,6 +453,7 @@ const multi3 = createMulti3Context(path.join(dataDir, 'multi3.db'), path.join(da
   const autoRecovery = new AutoRecoveryService(multi3.db, multi3.audit, multi3.scheduler);
   autoRecovery.start(5000);
   const multi3Api = new Multi3Api(multi3);
+
 // 群（v1 项目）与 3.0 项目自动绑定：建群时顺手建一个同名 3.0 项目，
 // 群聊右侧「本群执行进度」即可显示真实任务状态。
 // 群消息 → 自动生成方案：规划 / 开发 / 审查 三步，等待操作者点「审批并执行」
@@ -1279,7 +1280,7 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
     if (!model) return;
     const secret = settingsCenter.providerSecret(provider.id);
     if (secret.storage !== 'readable' || !secret.apiKey) return;
-    const history = clipHistory(collaboration.listMessages(projectId, conversationId, 12)
+    const history = clipHistory(collaboration.listMessages(projectId, conversationId, 6)
       .filter((item: any) => item.messageType === 'user_message' || item.messageType === 'agent_message')
       .map((item: any) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
     const reply = await chatWithProvider({
@@ -3404,6 +3405,12 @@ const server = http.createServer(async (req, res) => {
             .sort((a, b) => Number(b.agentId === brainAgentId) - Number(a.agentId === brainAgentId) || b.priority - a.priority)
             .map((member) => ({ member, agent: allAgents.find((agent) => agent.id === member.agentId) }))
             .filter((item): item is { member: typeof team.members[number]; agent: NonNullable<typeof allAgents[number]> } => Boolean(item.agent));
+          try {
+            collaboration.appendMessage(projectId, conversationId, {
+              content: '已通知 ' + responders.length + ' 位成员，正在回复，请稍候…',
+              messageType: 'system_event',
+            } as any);
+          } catch { /* ignore */ }
           await Promise.all(responders.map(async ({ member, agent }) => {
             const provider = settingsCenter.listProviders().find((item) => item.id === agent.providerId && item.enabled);
             const model = provider?.models.find((item) => item.id === agent.modelId && item.enabled)

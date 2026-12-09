@@ -501,11 +501,54 @@
       messages: msgs,
       draft: B.groups?.find((g) => g.id === p.id)?.draft || '',
       reply: null,
-      pendingPlan: ['draft', 'approved'].includes(progress.currentPlan?.status) ? progress.currentPlan : null,
+      pendingPlan: ['draft', 'approved'].includes(progress.currentPlan?.status) ? progress.currentPlan : synthesizeV3Plan(p.v3Snapshot),
       activePlan: progress.currentPlan && !['draft', 'approved'].includes(progress.currentPlan.status) ? progress.currentPlan : null,
       planLoaded: Object.hasOwn(progress, 'currentPlan'),
       taskGoal: localStorage.getItem(`mdcTaskGoal:${p.id}`) || '',
       demo: false,
+    };
+  }
+  const AGENT_LABELS = {
+    'agent-planner': '大脑',
+    'agent-local-planner': '大脑',
+    'agent-ai-providerdeepseek': 'DeepSeek',
+    'agent-local-dev': 'DeepSeek',
+    'agent-ai-provideropenai': 'OpenAI/GPT',
+    'agent-local-review': 'OpenAI/GPT',
+    'agent-ai-providerqwen': 'Qwen',
+    'agent-local-ui': 'Qwen',
+    'agent-ai-provider5t9t2331mwvn2qww': '豆包',
+    'agent-local-doubao': '豆包',
+    'agent-ai-provideroc0whjcwmwvp2vdd': '腾讯混元',
+    'agent-local-workbuddy': '腾讯混元',
+    'agent-ai-providerdl1q110emwvvw3tu': 'Kimi',
+    'agent-local-docs': 'Kimi',
+    'agent_22a73refmxelaing': 'Codex',
+    'agent-local-codex': 'Codex',
+  };
+  function agentLabel(id) {
+    const key = String(id || '');
+    if (AGENT_LABELS[key]) return AGENT_LABELS[key];
+    const agent = (settings?.agents || []).find((item) => item.id === key);
+    return agent ? agent.name : '';
+  }
+
+  // 没有 v1 方案时，用 3.0 的执行进度合成一个方案对象，供面板显示
+  function synthesizeV3Plan(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.tasks) || !snapshot.tasks.length) return null;
+    const statusMap = { COMPLETED: 'done', RUNNING: 'running', READY: 'pending', PENDING: 'pending', FAILED: 'blocked' };
+    return {
+      id: 'v3-plan',
+      goal: snapshot.goal || '本群方案',
+      status: snapshot.planStatus === 'ACTIVE' ? 'executing' : String(snapshot.planStatus || '').toLowerCase(),
+      synthetic: true,
+      tasks: snapshot.tasks.map((task) => ({
+        id: task.key,
+        title: task.title,
+        status: statusMap[task.status] || 'pending',
+        agentName: task.agentName || agentLabel(task.agentId),
+        agentId: task.agentId || '',
+      })),
     };
   }
   function placeholderGroup() {
@@ -1200,8 +1243,12 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
           fresh.activePlan = previous.activePlan;
         }
         fresh.taskGoal = previous.taskGoal ?? fresh.taskGoal;
+        // 内容没变化就不重绘，避免右侧面板闪烁
+        const __sig = [(fresh.messages || []).length, (fresh.messages || []).slice(-1)[0]?.id || "", fresh.v3Snapshot?.completed ?? "", fresh.v3Snapshot?.total ?? "", fresh.pendingPlan?.id || fresh.activePlan?.id || "", Object.keys(fresh.tasks || {}).length].join("|");
+        const __unchanged = previous._renderSig === __sig;
+        fresh._renderSig = __sig;
         B.groups[index] = fresh;
-        if (B.activeId === group.id) {
+        if (B.activeId === group.id && !__unchanged) {
           B.render();
           applyRealLabels();
         }

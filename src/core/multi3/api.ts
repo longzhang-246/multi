@@ -32,6 +32,20 @@ export interface ApiResponse {
 export class Multi3Api {
   constructor(private readonly ctx: Multi3Context) {}
 
+  /** 链式续跑：一批跑完自动接下一批 */
+  private async chainRunAll(projectId: string, depth: number): Promise<void> {
+    if (depth > 40 || !this.ctx.localRunner) return;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    try {
+      const next = await this.ctx.localRunner.runAll(projectId, 3, {} as any);
+      if (next && next.ok && next.completed < next.total) {
+        await this.chainRunAll(projectId, depth + 1);
+      } else if (next && next.completed >= next.total) {
+        try { this.autoRecordDelivery(projectId); } catch { /* ignore */ }
+      }
+    } catch { /* 续跑失败就停 */ }
+  }
+
   /** 任务全部完成后，把项目目录里的真实文件登记为交付记录 */
   private autoRecordDelivery(projectId: string): void {
     try {
@@ -715,6 +729,10 @@ export class Multi3Api {
       const runId = decodeURIComponent(runAll[1]);
       const maxTasksValue = Number((req.body as any)?.maxTasks) || 8;
       const result = await this.ctx.localRunner.runAll(runId, maxTasksValue, (req.body || {}) as any);
+      // 没跑完就自动接着跑，最多续 40 次，避免死循环
+      if (result.ok && result.completed < result.total) {
+        this.chainRunAll(runId, 1).catch(() => null);
+      }
       if (result.completed >= result.total && result.total > 0) {
         try { this.autoRecordDelivery(runId); } catch { /* 交付记录失败不影响执行 */ }
       }
