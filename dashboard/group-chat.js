@@ -525,6 +525,7 @@
   async function refreshMemberStatus() {
     const result = await api('/api/quotas');
     window.__mdcQuotaSnapshot = result.quotas || null;
+    window.__mdcQuotaProviders = result.quotas?.providers || [];
     B.render();
   }
   B.retryMember = retryMember;
@@ -3052,6 +3053,11 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
     try {
       if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi 桌面端打开。');
       await loadAll();
+      try {
+        const quotaResult = await api('/api/quotas');
+        window.__mdcQuotaSnapshot = quotaResult.quotas || null;
+        window.__mdcQuotaProviders = quotaResult.quotas?.providers || [];
+      } catch { /* 额度不可用不影响页面 */ }
       window.__mdcRefresh = async () => { await loadAll(); B.render(); };
       setInterval(() => {
         if (document.hidden || document.querySelector('dialog[open]')) return;
