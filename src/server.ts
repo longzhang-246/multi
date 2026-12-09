@@ -584,7 +584,7 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
   collaboration.appendMessage(projectId, conversationId, {
     senderAgentId: target.id,
     messageType: 'text',
-    content: String(reply.content).trim().slice(0, 1500),
+    content: fixSelfIdentity(String(reply.content).trim(), String(target.name)).slice(0, 1500),
   } as any);
 }
 // 三段式大纲：大脑定框架 → 各 AI 补细节 → 大脑整合
@@ -3325,7 +3325,7 @@ const server = http.createServer(async (req, res) => {
           purpose: 'project_chat_summary', requestId: reply.requestId, usage: reply.usage,
         });
         const message = collaboration.appendMessage(projectId, conversationId, {
-          senderAgentId: lead.id, messageType: 'summary', content: shortenChatReply(stripSelfTalk(reply.content || ''), 400),
+          senderAgentId: lead.id, messageType: 'summary', content: shortenChatReply(stripSelfTalk(fixSelfIdentity(reply.content || '', String(lead?.name || ''))), 400),
         });
         return writeJson(res, 201, { summary: collaboration.summarize(projectId, conversationId), aiSummary: reply.content, message });
       }
@@ -3425,7 +3425,7 @@ const server = http.createServer(async (req, res) => {
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
               const isBrain = agent.id === brainAgentId;
               const chatMessages = [
-                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。BOSS 只是点名或问身份时，只回一句「我是大脑」，不超过 20 字；其他问题正常回答，把话说完，最多 150 字，不要点评别人、不要指挥、不要提模型和厂商。' : '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。被点名问身份时只回一句「我是 ' + agent.name + '」，不超过 20 字；其他问题正常回答，把话说完，最多 120 字，不要点评别人、不要指挥、不要提模型和厂商。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${""}` },
+                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。你的名字是大脑，不要自称别人，也不要写“先纠正：我是xx”。BOSS 点名或问身份时只回一句「我是大脑」（20 字内）；其他问题正常回答，把话说完，最多 150 字，开头别用“不会/别急/不能/先”这类和他人雷同的句式，要带自己的判断口吻。' : '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。你的名字是 ' + agent.name + '，不要自称别人，也不要写“先纠正：我是xx”。被点名问身份时只回一句「我是 ' + agent.name + '」（20 字内）；其他问题正常回答，把话说完，最多 120 字，开头别用“不会/别急/不能/先”这类和他人雷同的句式，要带自己的角色口吻。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${""}` },
                 ...history,
               ];
               // CLI 类（Codex / WorkBuddy）不喜欢拼在正文里的 system 设定，这里给干净上下文
@@ -3469,7 +3469,7 @@ const server = http.createServer(async (req, res) => {
               const agentMessage = collaboration.appendMessage(projectId, conversationId, {
                 senderAgentId: agent.id,
                 messageType: 'agent_message',
-                content: shortenChatReply(stripSelfTalk(reply.content || ''), chatReplyMaxLen(String((typeof message !== 'undefined' && message && message.content) || ''))),
+                content: shortenChatReply(stripSelfTalk(fixSelfIdentity(reply.content || '', agent.name)), chatReplyMaxLen(String((typeof message !== 'undefined' && message && message.content) || ''))),
               });
               results.push({ agentId: agent.id, agentName: agent.name, role: member.projectRole, content: agentMessage.content });
             } catch (error) {
@@ -3481,6 +3481,11 @@ const server = http.createServer(async (req, res) => {
             }
           }));
           results.sort((a, b) => responders.findIndex((r) => r.agent.id === a.agentId) - responders.findIndex((r) => r.agent.id === b.agentId));
+          if (results.length < responders.length) {
+            try {
+              require('node:fs').appendFileSync(require('node:path').join(process.cwd(), 'data', 'broadcast-debug.log'), new Date().toISOString() + ' expected=' + responders.length + ' got=' + results.length + ' text=' + String(message.content || '').slice(0, 30) + String.fromCharCode(10));
+            } catch { /* ignore */ }
+          }
           return writeJson(res, 201, { message, replies: results, reply: results.find((item) => item.content) ? { ...results.find((item) => item.content), messageType: 'agent_message', senderAgentId: results.find((item) => item.content)?.agentId } : null });
         }
         const leadId = team.members.find((member) => member.isLead)?.agentId
@@ -3576,7 +3581,7 @@ const server = http.createServer(async (req, res) => {
         const agentMessage = collaboration.appendMessage(projectId, conversationId, {
           senderAgentId: lead.id,
           messageType: 'agent_message',
-          content: shortenChatReply(stripSelfTalk(reply.content || ''), chatReplyMaxLen(String((typeof message !== 'undefined' && message && message.content) || ''))),
+          content: shortenChatReply(stripSelfTalk(fixSelfIdentity(reply.content || '', String(lead?.name || ''))), chatReplyMaxLen(String((typeof message !== 'undefined' && message && message.content) || ''))),
         });
         return writeJson(res, 201, { message, reply: agentMessage, httpStatus: reply.httpStatus });
       }
