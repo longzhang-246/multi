@@ -171,7 +171,9 @@ function serveStatic(res: http.ServerResponse, dashboardDir: string, pathname: s
     }
     res.writeHead(200, {
       'content-type': MIME[extension] || 'application/octet-stream',
-      'cache-control': 'no-cache',
+      'cache-control': 'no-store, must-revalidate',
+      pragma: 'no-cache',
+      expires: '0',
     });
     res.end(response);
   });
