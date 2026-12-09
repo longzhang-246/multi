@@ -110,7 +110,7 @@
     if (value.includes('qwen') || value.includes('通义')) return 'brand-qwen';
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
     if (value.includes('doubao') || value.includes('豆包')) return 'brand-doubao';
-    if (value.includes('workbuddy') || value.includes('work buddy')) return 'brand-workbuddy';
+    if (value.includes('workbuddy') || value.includes('混元') || value.includes('hunyuan') || value.includes('work buddy')) return 'brand-workbuddy';
     if (value.includes('kimi') || value.includes('moonshot')) return 'brand-kimi';
     return '';
   }
@@ -152,7 +152,7 @@
     if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
     if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.png';
-    if (value.includes('workbuddy') || value.includes('work buddy')) return 'assets/providers/workbuddy.svg';
+    if (value.includes('workbuddy') || value.includes('work buddy') || value.includes('混元') || value.includes('hunyuan')) return 'assets/providers/workbuddy.svg';
     if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.png';
     return '';
   }
