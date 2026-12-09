@@ -707,7 +707,7 @@ function renderMessages(){
   }
   const stream=$('#stream');
   const previousTop=stream.scrollTop;
-  const wasNearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<80;
+  const wasNearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<260;
   const planCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && String(m.text||'').length>=20 && /方案|分工|步骤|计划|任务|验收|交付/.test(String(m.text||'')));
   const lastPlanIndex=planCandidates.length?planCandidates[planCandidates.length-1].index:-1;
   const proposalCandidates=messages.map((m,index)=>({m,index})).filter(({m})=>m.kind==='agent' && m.messageType==='proposal_final');
@@ -1422,7 +1422,7 @@ $('#input').focus();
 <link rel="stylesheet" href="/live-project-preview.css">
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
-<script src="group-chat.js?v=3.1.0"></script>
+<script src="group-chat.js?v=3.1.5"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
 (function () {

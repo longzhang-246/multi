@@ -1317,6 +1317,7 @@ async function autoPlanFromMessage(project: any, text: string, conversationId?: 
       } else {
         await chatReplyAsLead(project, project.id, convId, clean);
       }
+      return;
     }
     const linkFile = path.join(dataDir, 'group-v3-links.json');
     if (!fs.existsSync(linkFile)) return;
