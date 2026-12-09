@@ -847,25 +847,15 @@ function renderHandoff(){
   $('#handoffNote').textContent=h.note;$('#handoffTime').textContent=h.at;$('#handoffEvent').textContent='事件 '+h.id+' · 读取当时模型';
 }
 function memberStatus(m,g){
-  const settings=window.__mdcSettings||{};
-  const raw=window.__mdcQuotaSnapshot||{};
-  const snap=raw.quotas||raw;
-  const providers=settings.providers||[];
-  const provider=providers.find(p=>p.id===m.providerId)||providers.find(p=>p.name===m.provider);
-  const name=String((provider&&provider.name)||m.provider||'').toLowerCase();
-  const kind=String((provider&&provider.kind)||'').toLowerCase();
-  let key=kind;
-  if(name.indexOf('kimi')>=0)key='kimi';
-  else if(name.indexOf('混元')>=0||name.indexOf('workbuddy')>=0||name.indexOf('hunyuan')>=0)key='workbuddy';
-  else if(name.indexOf('豆包')>=0)key='doubao';
-  else if(name.indexOf('codex')>=0)key='codex';
-  const entry=snap[key];
-  if(entry){
-    if(entry.ok===false)return{label:'余额不足',tone:'warn'};
-    if(typeof entry.credits==='number'&&entry.credits<=0)return{label:'余额不足',tone:'warn'};
-    if(typeof entry.available==='number'&&entry.available<=0)return{label:'余额不足',tone:'warn'};
-    if(typeof entry.total==='number'&&entry.total<=0)return{label:'余额不足',tone:'warn'};
-    return{label:'在线',tone:'on'};
+  const list=Array.isArray(window.__mdcQuotaProviders)?window.__mdcQuotaProviders:null;
+  if(list&&list.length){
+    const hit=list.find(p=>p.id===m.providerId)||list.find(p=>String(p.name)===String(m.provider));
+    if(hit){
+      if(hit.manualRequired)return{label:'额度未知',tone:'warn'};
+      if(hit.manual)return{label:'手动',tone:'warn'};
+      if(hit.ok)return{label:'在线',tone:'on'};
+      return{label:String(hit.label||'余额不足'),tone:'warn'};
+    }
   }
   return{label:'在线',tone:'on'};
 }
@@ -1432,7 +1422,7 @@ $('#input').focus();
 <link rel="stylesheet" href="/live-project-preview.css">
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
-<script src="group-chat.js?v=20261207c"></script>
+<script src="group-chat.js?v=3.1.0"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
 (function () {

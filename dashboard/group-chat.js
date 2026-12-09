@@ -22,6 +22,19 @@
     if (!Number.isFinite(date.getTime())) return '';
     return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   };
+  const fmtGroupTime = (value) => {
+    const date = new Date(value || 0);
+    if (!Number.isFinite(date.getTime())) return '';
+    const now = new Date();
+    const hm = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    if (date.toDateString() === now.toDateString()) return hm;
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) return '昨天 ' + hm;
+    const mmdd = (date.getMonth() + 1) + '月' + date.getDate() + '日';
+    if (date.getFullYear() === now.getFullYear()) return mmdd + ' ' + hm;
+    return date.getFullYear() + '年' + mmdd;
+  };
   const roleLabel = (member, key) => {
     if (member && member.roleLabel) return member.roleLabel;
     const role = ROLES.find((r) => r[0] === key);
@@ -97,7 +110,7 @@
     if (value.includes('qwen') || value.includes('通义')) return 'brand-qwen';
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'brand-openai';
     if (value.includes('doubao') || value.includes('豆包')) return 'brand-doubao';
-    if (value.includes('workbuddy') || value.includes('work buddy')) return 'brand-workbuddy';
+    if (value.includes('workbuddy') || value.includes('混元') || value.includes('hunyuan') || value.includes('work buddy')) return 'brand-workbuddy';
     if (value.includes('kimi') || value.includes('moonshot')) return 'brand-kimi';
     return '';
   }
@@ -139,7 +152,7 @@
     if (value.includes('qwen') || value.includes('通义')) return 'assets/providers/qwen.svg';
     if (value.includes('openai') || value.includes('gpt') || value.includes('codex')) return 'assets/providers/openai.svg';
     if (value.includes('doubao') || value.includes('豆包')) return 'assets/providers/doubao.png';
-    if (value.includes('workbuddy') || value.includes('work buddy')) return 'assets/providers/workbuddy.svg';
+    if (value.includes('workbuddy') || value.includes('work buddy') || value.includes('混元') || value.includes('hunyuan')) return 'assets/providers/workbuddy.svg';
     if (value.includes('kimi') || value.includes('moonshot')) return 'assets/providers/kimi.png';
     return '';
   }
@@ -525,6 +538,7 @@
   async function refreshMemberStatus() {
     const result = await api('/api/quotas');
     window.__mdcQuotaSnapshot = result.quotas || null;
+    window.__mdcQuotaProviders = result.quotas?.providers || [];
     B.render();
   }
   B.retryMember = retryMember;
@@ -625,7 +639,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
         taskConcurrency: Number(project.taskConcurrency) || 2,
         teamId: project.teamId, teamMembers: team?.members || [], members: teamMembers(team || { members: [] }),
         leadership: project.projectType === 'leadership-software', suggestion: project.projectType === 'suggestion',
-        when: fmt(project.updatedAt) || '—', messages: [], v3Snapshot: project.v3Snapshot, v3ProjectId: project.v3ProjectId,
+        when: fmtGroupTime(project.updatedAt) || '—', messages: [], v3Snapshot: project.v3Snapshot, v3ProjectId: project.v3ProjectId,
       };
     });
     B.groups = next.length ? next.sort((a, b) => Number(Boolean(b.leadership)) - Number(Boolean(a.leadership))) : [placeholderGroup()];
@@ -3052,6 +3066,11 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
     try {
       if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi 桌面端打开。');
       await loadAll();
+      try {
+        const quotaResult = await api('/api/quotas');
+        window.__mdcQuotaSnapshot = quotaResult.quotas || null;
+        window.__mdcQuotaProviders = quotaResult.quotas?.providers || [];
+      } catch { /* 额度不可用不影响页面 */ }
       window.__mdcRefresh = async () => { await loadAll(); B.render(); };
       setInterval(() => {
         if (document.hidden || document.querySelector('dialog[open]')) return;
@@ -3276,7 +3295,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
       body.innerHTML = visibleProviders.length ? visibleProviders.map((provider) => {
         const tone = provider.ok ? '#2b6b4d' : (provider.manualRequired ? '#9a6a2f' : '#a05247');
         const label = provider.label || (provider.ok ? '可用' : '不可用');
-        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e0ece4;border-radius:8px;background:#fbfdfb"><span style="font-size:16px">●</span><div style="min-width:0;flex:1"><b style="display:block;font-size:12px;color:#2f5d46">' + esc(provider.name || '服务商') + '</b><small style="display:block;font-size:10px;color:#7b9182">' + esc(provider.manualRequired ? '已连接 · 该服务商不提供余额查询' : label) + '</small></div><b style="font-size:11px;color:' + tone + '">' + (provider.manual ? '手动' : (provider.manualRequired ? '额度未知' : (provider.ok ? '在线' : '不可用'))) + '</b></div>';
+        return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e0ece4;border-radius:8px;background:#fbfdfb"><span style="font-size:16px">●</span><div style="min-width:0;flex:1"><b style="display:block;font-size:12px;color:#2f5d46">' + esc(provider.name || '服务商') + '</b><small style="display:block;font-size:10px;color:#7b9182">' + esc(provider.manualRequired ? '已连接 · 该服务商不提供余额查询' : label) + '</small></div><b style="font-size:11px;color:' + tone + '">' + (provider.manual ? '手动' : (provider.manualRequired ? '额度未知' : (provider.ok ? '在线' : (provider.label || '不可用')))) + '</b></div>';
       }).join('') + (visibleProviders.some((provider) => provider.manualRequired) ? '<div class="empty" style="padding:2px 4px;text-align:left;font-size:10px;color:#7b9182">WorkBuddy 需用 --remote-debugging-port=9333 启动才能读取积分；否则只能手动。</div>' : '') : '<div class="empty" style="padding:10px">暂无服务商额度数据</div>';
     } catch (error) {
       body.innerHTML = '<div class="empty" style="padding:10px;color:#a05247">额度读取失败：' + esc(error.message || error) + '</div>';
