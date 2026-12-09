@@ -473,6 +473,13 @@ function stripSelfTalk(content: string): string {
   const merged = kept.join('').trim();
   return merged || raw;
 }
+// 按提问类型决定回复长度：点名/身份类保持简短，正式问题给足空间
+function chatReplyMaxLen(userText: string): number {
+  const ask = String(userText || '');
+  if (/(你是谁|在不在|在吗|报个到|报到|介绍一下自己|说句话)/.test(ask) && ask.length < 30) return 60;
+  return 400;
+}
+
 function shortenChatReply(content: string, maxLen = 100): string {
   const clean = String(content || '').replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLen) return clean;
