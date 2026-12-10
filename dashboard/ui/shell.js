@@ -209,32 +209,6 @@
         : /running|review|testing|pending|warning|queued/.test(lower) ? 'warn' : 'info';
     return `<span class="ui-badge ${tone}">${escapeHtml(text)}</span>`;
   }
-
-  
-  // 顶部滚动公告：模型内测提示
-  function mountBetaMarqueeNow() {
-  (function mountBetaMarquee() {
-    try {
-      if (document.getElementById('betaMarquee')) return;
-      const style = document.createElement('style');
-      style.textContent = [
-        '#betaMarquee{position:fixed;left:0;right:0;top:0;z-index:2147483000;height:46px;display:flex;align-items:center;overflow:hidden;background:#fff1f0;border-bottom:2px solid #d93025;box-shadow:0 2px 10px rgba(217,48,37,.18)}',
-        '#betaMarquee .track{display:inline-flex;white-space:nowrap;will-change:transform;animation:betaScroll 18s linear infinite}',
-        '#betaMarquee .txt{color:#d93025;font:800 24px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.06em;padding-right:120px}',
-        '@keyframes betaScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
-        'body{padding-top:46px !important}'
-      ].join('');
-      document.head.appendChild(style);
-      const bar = document.createElement('div');
-      bar.id = 'betaMarquee';
-      const msg = '🔥 模型正在内测中，需要体验的家人请点关注，关注后私信「内测」拉你进群 🔥';
-      bar.innerHTML = '<div class="track"><span class="txt">' + msg + '</span><span class="txt">' + msg + '</span></div>';
-      document.body.insertBefore(bar, document.body.firstChild);
-    } catch (e) { /* ignore */ }
-  })();
-}
-if (document.body) { mountBetaMarqueeNow(); } else { document.addEventListener("DOMContentLoaded", mountBetaMarqueeNow); }
-
 const LEGACY_UNAVAILABLE = {
     '/memory.html': ['Agent 记忆', '/api/agent-memory'],
     '/liveware.html': ['小工具', '/api/liveware'],
