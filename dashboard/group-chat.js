@@ -3114,11 +3114,15 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
     try {
       if (!window.mdcAuth?.getToken) throw new Error('没有桌面应用会话，请从 Multi 桌面端打开。');
       await loadAll();
-      try {
-        const quotaResult = await api('/api/quotas');
-        window.__mdcQuotaSnapshot = quotaResult.quotas || null;
-        window.__mdcQuotaProviders = quotaResult.quotas?.providers || [];
-      } catch { /* 额度不可用不影响页面 */ }
+        // 额度查询放后台，不阻塞首屏
+        void (async () => {
+          try {
+            const quotaResult = await api('/api/quotas');
+            window.__mdcQuotaSnapshot = quotaResult.quotas || null;
+            window.__mdcQuotaProviders = quotaResult.quotas?.providers || [];
+            if (typeof B.render === "function") B.render();
+          } catch { /* 额度不可用不影响页面 */ }
+        })();
       window.__mdcRefresh = async () => { await loadAll(); B.render(); };
       setInterval(() => {
         if (document.hidden || document.querySelector('dialog[open]')) return;
