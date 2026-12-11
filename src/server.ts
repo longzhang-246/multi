@@ -403,7 +403,7 @@ async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolea
   const dataUrl = 'data:' + (mime || 'image/png') + ';base64,' + b64;
   const candidates: Array<{ kind: string; model: string; baseUrl: string }> = [
     { kind: 'doubao', model: '', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3' },
-    { kind: 'custom', model: 'kimi-latest', baseUrl: 'https://api.moonshot.cn/v1' },
+    { kind: 'custom', model: 'moonshot-v1-8k-vision-preview', baseUrl: 'https://api.moonshot.cn/v1' },
     { kind: 'openai', model: 'gpt-4o', baseUrl: 'https://api.openai.com/v1' },
   ];
   const logFile = path.join(dataDir, 'vision-debug.log');
@@ -419,7 +419,7 @@ async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolea
     const base = String(provider.baseUrl || candidate.baseUrl).replace(/\/+$/, '');
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 45000);
+      const timer = setTimeout(() => controller.abort(), 90000);
       const resp = await fetch(base + '/chat/completions', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret.apiKey },
@@ -445,6 +445,28 @@ async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolea
       if (content) return { ok: true, text: content.replace(/^#+\s*/gm, '').trim(), provider: candidate.kind + '/' + model };
     } catch (error) {
       logIt('error kind=' + candidate.kind + ': ' + (error as Error).message);
+      if (candidate.kind === 'doubao') {
+        try {
+          const c2 = new AbortController();
+          const t2 = setTimeout(() => c2.abort(), 90000);
+          const r2 = await fetch(base + '/chat/completions', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret.apiKey },
+            body: JSON.stringify({ model, max_tokens: 600, messages: [{ role: 'user', content: [{ type: 'text', text: '请用中文描述这张截图的内容。' }, { type: 'image_url', image_url: { url: dataUrl } }] }] }),
+            signal: c2.signal,
+          });
+          clearTimeout(t2);
+          const text2 = await r2.text();
+          logIt('retry kind=doubao status=' + r2.status + ' body=' + text2.slice(0, 160));
+          if (r2.ok) {
+            const parsed2: any = JSON.parse(text2);
+            const content2 = String(parsed2?.choices?.[0]?.message?.content || '').replace(/^#+\s*/gm, '').trim();
+            if (content2) return { ok: true, text: content2, provider: 'doubao' };
+          }
+        } catch (retryError) {
+          logIt('retry error kind=doubao: ' + (retryError as Error).message);
+        }
+      }
     }
   }
   return { ok: false, text: '' };
@@ -3491,6 +3513,9 @@ const server = http.createServer(async (req, res) => {
           writeAttachmentIndex(index);
           const enriched = { ...message, attachment: { id: attId, name, mime, size: binary.length, url: '/api/attachments/' + attId } } as any;
           // 识别图片内容，让文本模型也能"看到"截图
+          const __attachmentEnriched = enriched;
+          writeJson(res, 201, { message: __attachmentEnriched, attachmentNotice: '附件已发送' });
+          void (async () => {
           try {
             const vision = await describeImage(binary, mime);
             if (vision.ok) {
@@ -3538,7 +3563,8 @@ const server = http.createServer(async (req, res) => {
               } as any);
             }
           } catch { /* 识别失败不影响发送 */ }
-          return writeJson(res, 201, { message: enriched, attachmentNotice: '附件已发送' });
+          })();
+          return;
         }
         const body = await readBody(req);
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
