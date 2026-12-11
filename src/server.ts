@@ -1478,6 +1478,8 @@ async function autoPlanFromMessage(project: any, text: string, conversationId?: 
     if (clean.length < 2) return;
     // 不是要做东西：只当聊天，由大脑正面回答，不生成方案
     if (!isBuildRequest(clean)) {
+      // 全员消息由广播路径统一回答，这里跳过避免同一人回两次
+      if (/(大家都|各位都|所有人都|全体|每个人|一个个|都回复|都说一下)|@(所有人|全体)/.test(clean)) return;
       const convId = String(conversationId || '');
       const focus = convId ? getChatFocus(project.id, convId) : '';
       if (/@\s*\S/.test(clean)) {
