@@ -425,11 +425,11 @@ async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolea
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret.apiKey },
         body: JSON.stringify({
           model,
-          max_tokens: 600,
+          max_tokens: 400,
           messages: [{
             role: 'user',
             content: [
-              { type: 'text', text: '请用中文详细描述这张截图：界面内容、关键文字、数字、按钮、异常提示都要说清楚，供后续分析使用。' },
+              { type: 'text', text: '用中文简洁描述这张截图：关键文字、数字、按钮、异常提示，200 字以内。' },
               { type: 'image_url', image_url: { url: dataUrl } },
             ],
           }],
@@ -452,7 +452,7 @@ async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolea
           const r2 = await fetch(base + '/chat/completions', {
             method: 'POST',
             headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret.apiKey },
-            body: JSON.stringify({ model, max_tokens: 600, messages: [{ role: 'user', content: [{ type: 'text', text: '请用中文描述这张截图的内容。' }, { type: 'image_url', image_url: { url: dataUrl } }] }] }),
+            body: JSON.stringify({ model, max_tokens: 400, messages: [{ role: 'user', content: [{ type: 'text', text: '用中文简洁描述这张截图，200 字以内。' }, { type: 'image_url', image_url: { url: dataUrl } }] }] }),
             signal: c2.signal,
           });
           clearTimeout(t2);
@@ -692,7 +692,7 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
       { role: 'system', content: '这个群里大家称呼你为「' + target.name + '」。别人问起时按这个称呼回答，不要替其他成员应答；称呼提问者为 BOSS，不确定就说不确定，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
       { role: 'user', content: String(text) },
     ],
-    { maxOutputTokens: 500, ...route } as any,
+    { maxOutputTokens: 220, ...route } as any,
   );
   if (!reply || !reply.ok || !reply.content) return;
   collaboration.appendMessage(projectId, conversationId, {
@@ -1393,7 +1393,7 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
     if (!model) return;
     const secret = settingsCenter.providerSecret(provider.id);
     if (secret.storage !== 'readable' || !secret.apiKey) return;
-    const history = clipHistory(collaboration.listMessages(projectId, conversationId, 6)
+    const history = clipHistory(collaboration.listMessages(projectId, conversationId, 3)
       .filter((item: any) => item.messageType === 'user_message' || item.messageType === 'agent_message')
       .map((item: any) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
     // 把这次要回复的内容也带上，避免模型只看到历史
@@ -1409,7 +1409,7 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
         { role: 'system' as const, content: '你是这个群的负责人。BOSS 在提问或咨询，用中文直接回答，控制在 120 字内；不要拆任务、不要生成计划、不要列编号、不要提模型和厂商。' },
         ...dialog,
       ],
-      maxOutputTokens: 800,
+      maxOutputTokens: 400,
     } as any);
     if (!reply.ok || !reply.content) return;
     collaboration.appendMessage(projectId, conversationId, {
@@ -3591,7 +3591,6 @@ const server = http.createServer(async (req, res) => {
           const text = String(body.content || body.text || '').trim();
           if (text && !body.senderAgentId) {
             autoPlanFromMessage(project, text, conversationId).catch(() => {});
-            replyAsMentionedAgent(project, conversationId, projectId, text).catch(() => {});
           }
         } catch { /* ignore */ }
         const allRequestedEarly = /@(?:所有人|全体成员|全体|everyone|all)/i.test(String(body.content || ''))

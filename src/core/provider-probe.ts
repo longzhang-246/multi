@@ -228,6 +228,9 @@ export async function chatWithProvider(input: ProviderProbeInput & {
     messages: input.messages,
     stream: false,
     ...(input.kind === 'deepseek' && input.deepSeekJson ? { thinking: { type: 'disabled' }, response_format: { type: 'json_object' } } : {}),
+    ...(input.kind === 'doubao' ? { thinking: { type: 'disabled' } } : {}),
+    // Kimi K 系列关闭思考可显著提速（kimiThinkingOff）
+    ...(input.kind === 'custom' && /kimi[-_]?(k\d|latest|thinking)/i.test(input.model) ? { thinking: { type: 'disabled' } } : {}),
     [tokenField]: Math.max(64, Math.min(16384, input.maxOutputTokens || (isKimiK3 ? 4096 : 2048))),
   };
   const controller = new AbortController();
