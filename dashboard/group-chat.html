@@ -1120,8 +1120,8 @@ $('#search').addEventListener('input',e=>{query=e.target.value;renderSidebar()})
 $('#moreBtn')?.addEventListener('click',e=>{e.stopPropagation();$('#moreMenu').hidden=!$('#moreMenu').hidden});
 document.addEventListener('click',e=>{if(!e.target.closest('#moreMenu')&&!e.target.closest('#moreBtn')&&!e.target.closest('#moreSide'))$('#moreMenu').hidden=true});
 $('#moreMenu').addEventListener('click',e=>{if(e.target.closest('a,button'))$('#moreMenu').hidden=true});
-$('#inspToggle').addEventListener('click',()=>{const app=document.querySelector('.app');const hidden=app.classList.toggle('no-inspector');localStorage.setItem('mdcInspectorHidden',hidden?'1':'0');$('#inspToggle').textContent=hidden?'▤ 展开':'▤ 进展'});
-(()=>{const hidden=localStorage.getItem('mdcInspectorHidden')==='1';if(hidden){document.querySelector('.app').classList.add('no-inspector');$('#inspToggle').textContent='▤ 展开'}})();
+$('#inspToggle').addEventListener('click',()=>{const app=document.querySelector('.app');const hidden=app.classList.toggle('no-inspector');localStorage.setItem('mdcInspectorHiddenV2',hidden?'1':'0');$('#inspToggle').textContent=hidden?'▤ 展开':'▤ 进展'});
+(()=>{const __saved=localStorage.getItem('mdcInspectorHiddenV2');const hidden=__saved===null?true:__saved==='1';if(hidden){document.querySelector('.app').classList.add('no-inspector');$('#inspToggle').textContent='▤ 展开'}})();
 $('#moreSide').addEventListener('click',()=>{
   const grid=$('#moreEntries');
   const icons={helpEntry:'❓',scoresEntry:'⭐',providersEntry:'🧭',skillsEntry:'🧩',usageEntry:'💳',quotaEntry:'💰',settingsEntry:'⚙️',rulesEntry:'🧠',archiveEntry:'📦',leadershipQueueEntry:'💡'};
@@ -1460,7 +1460,7 @@ $('#input').focus();
 <link rel="stylesheet" href="/live-project-preview.css">
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
-<script src="group-chat.js?v=3.4.6"></script>
+<script src="group-chat.js?v=3.4.7"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
 (function () {
