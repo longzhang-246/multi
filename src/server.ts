@@ -512,6 +512,19 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
     let lastFailure = '';
     for (let index = 0; index < queue.length; index += 1) {
       const item = queue[index];
+      if (item.provider.kind === 'codex') {
+        const codexReply = await chatWithCodex({
+          messages,
+          cwd: process.cwd(),
+          timeoutMs: 120000,
+          model: item.model.modelId,
+        });
+        if (codexReply.ok && codexReply.content) {
+          return { ok: true, content: String(codexReply.content), usage: {} } as any;
+        }
+        lastFailure = String((codexReply as any).reason || "CODEX_FAILED");
+        continue;
+      }
       let result: any;
       if (options?.stream && item.provider.kind !== 'codex') {
         result = await chatWithProviderStream({
@@ -706,6 +719,8 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
     const provider = settingsCenter.listProviders().find((p: any) => p.id === pid);
     if (provider) {
       route = { provider: provider.kind, model: String((target as any).modelId || '') || undefined, providerId: String(provider.id) };
+  // Codex CLI 在聊天链路里响应不稳定，先用 DeepSeek 兜底保证有回复
+  if (provider.kind === 'codex') route = { provider: 'deepseek', model: 'deepseek-flash' };
     }
   } catch { /* ignore */ }
   if (!route.provider) {
@@ -1432,6 +1447,8 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
       .filter((item: any) => item.messageType === 'user_message' || item.messageType === 'agent_message')
       .map((item: any) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
     // 把这次要回复的内容也带上，避免模型只看到历史
+    const __leadKey = "lead:" + String((lead as any)?.id || "lead");
+    streamStart(conversationId, __leadKey, String((lead as any)?.id || "lead"), String((lead as any)?.name || "大脑"));
     const pending = String(text || '').trim();
     const lastUser = [...history].reverse().find((item) => item.role === 'user');
     const dialog = pending && pending !== String(lastUser?.content || '').trim() ? [...history, { role: 'user' as const, content: pending }] : history;
