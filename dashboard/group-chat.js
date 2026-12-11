@@ -1285,7 +1285,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
   window.__mdcLoadActiveGroup = reloadActive;
   function scheduleRefresh() {
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, B.groups.find((group) => group.id === B.activeId)?.activePlan?.status === 'executing' ? 800 : 1200);
+    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, B.groups.find((group) => group.id === B.activeId)?.activePlan?.status === 'executing' ? 1200 : 3000);
   }
   async function createRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -3144,11 +3144,32 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
             if (typeof B.render === "function") B.render();
           } catch { /* 额度不可用不影响页面 */ }
         })();
+      // 渲染去重：内容没变化就不重绘，避免整屏闪烁
+      const __origRender = B.render.bind(B);
+      let __lastRenderSig = '';
+      B.render = function patchedRender(...args) {
+        try {
+          const active = (B.groups || []).find((item) => item.id === B.activeId) || {};
+          const msgs = active.messages || [];
+          const sig = [
+            B.activeId || '',
+            msgs.length,
+            msgs.slice(-1)[0]?.id || '',
+            active.v3Snapshot?.completed ?? '',
+            active.pendingPlan?.id || active.activePlan?.id || '',
+            (active.pendingStream || []).length,
+            document.querySelector('dialog[open]') ? 'dialog' : '',
+          ].join('|');
+          if (sig === __lastRenderSig) { return; }
+          __lastRenderSig = sig;
+        } catch { /* 计算失败就正常渲染 */ }
+        return __origRender(...args);
+      };
       window.__mdcRefresh = async () => { await loadAll(); B.render(); };
       setInterval(() => {
         if (document.hidden || document.querySelector('dialog[open]')) return;
         window.__mdcRefresh?.().catch(() => {});
-      }, 1200);
+      }, 3000);
       const draftParam = new URLSearchParams(location.search).get('draft');
       const draftInput = document.querySelector('#input');
       if (draftParam && draftInput) {
