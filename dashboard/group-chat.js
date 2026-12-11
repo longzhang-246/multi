@@ -1061,6 +1061,27 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
       button.disabled = false;
     }
   });
+  // 粘贴截图：直接当附件发送
+  function __mdcPasteImage(event) {
+    if (!event?.clipboardData) return;
+    const items = Array.from(event.clipboardData.items || []);
+    const imageItem = items.find((item) => item.type && item.type.startsWith('image/'));
+    if (!imageItem) return;
+    const blob = imageItem.getAsFile();
+    if (!blob) return;
+    const group = B.groups.find((g) => g.id === B.activeId);
+    if (!group) return;
+    event.preventDefault();
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+    const file = new File([blob], '截图-' + stamp + '.' + ext, { type: blob.type });
+    attachmentDrafts.set(group.id, file);
+    group.attachmentDraft = file;
+    B.render();
+    B.toast('已粘贴截图，回车即可发送');
+  }
+  document.addEventListener('paste', __mdcPasteImage, true);
+
   async function realSend(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
     const group = B.groups.find((g) => g.id === B.activeId);

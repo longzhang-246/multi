@@ -247,6 +247,42 @@ export async function startServer(options: ServerOptions = {}): Promise<ConsoleS
   const appVersion: string = require('../../package.json').version;
   const baseDir = path.resolve(options.baseDir || path.resolve(__dirname, '..', '..'));
   const dataDir = path.resolve(options.dataDir || path.join(baseDir, 'data'));
+
+async function readRawBody(req: http.IncomingMessage, limitBytes = 12 * 1024 * 1024): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > limitBytes) {
+        reject(new Error('附件过大，最多 12MB'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function attachmentIndexFile(): string {
+  return path.join(process.cwd(), 'data', 'attachments', 'index.json');
+}
+function readAttachmentIndex(): Record<string, { id: string; name: string; mime: string; size: number; file: string }> {
+  try {
+    const raw = fs.readFileSync(attachmentIndexFile(), 'utf8');
+    return JSON.parse(raw) as Record<string, { id: string; name: string; mime: string; size: number; file: string }>;
+  } catch {
+    return {};
+  }
+}
+function writeAttachmentIndex(next: Record<string, { id: string; name: string; mime: string; size: number; file: string }>): void {
+  const dir = path.join(process.cwd(), 'data', 'attachments');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(attachmentIndexFile(), JSON.stringify(next, null, 2), 'utf8');
+}
+
   const dashboardDir = path.resolve(options.dashboardDir || path.join(baseDir, 'dashboard'));
   const leadershipProjectId = 'project-leadership-software';
   const leadershipProjectType = 'leadership-software';
@@ -3330,6 +3366,26 @@ const server = http.createServer(async (req, res) => {
         });
         return writeJson(res, 201, { summary: collaboration.summarize(projectId, conversationId), aiSummary: reply.content, message });
       }
+      const attachmentMatch = /^\/api\/attachments\/([A-Za-z0-9_]+)$/.exec(pathname);
+      if (attachmentMatch && req.method === 'GET') {
+        const attId = decodeURIComponent(attachmentMatch[1]);
+        const index = readAttachmentIndex();
+        const found = Object.entries(index).find(([, meta]) => meta.id === attId);
+        if (!found) return writeJson(res, 404, { error: '附件不存在' });
+        const meta = found[1];
+        const full = path.join(dataDir, 'attachments', meta.file);
+        if (!fs.existsSync(full)) return writeJson(res, 404, { error: '附件文件缺失' });
+        const buf = fs.readFileSync(full);
+        res.writeHead(200, {
+          'content-type': meta.mime || 'application/octet-stream',
+          'content-length': buf.length,
+          'cache-control': 'private, max-age=3600',
+          'content-disposition': 'inline; filename="' + encodeURIComponent(meta.name) + '"',
+        });
+        res.end(buf);
+        return;
+      }
+
       const conversationMessagesMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/messages$/.exec(pathname);
       if (conversationMessagesMatch && (req.method === 'GET' || req.method === 'POST')) {
         const projectId = decodeURIComponent(conversationMessagesMatch[1]);
@@ -3341,9 +3397,46 @@ const server = http.createServer(async (req, res) => {
           return writeJson(res, 404, { error: '会话不存在' });
         }
         if (req.method === 'GET') {
-          return writeJson(res, 200, { messages: collaboration.listMessages(projectId, conversationId, Number(url.searchParams.get('limit') || 500)) });
+          const list = collaboration.listMessages(projectId, conversationId, Number(url.searchParams.get('limit') || 500));
+          const attIndex = readAttachmentIndex();
+          const enriched = list.map((item: any) => (attIndex[item.id] ? { ...item, attachment: { ...attIndex[item.id], url: "/api/attachments/" + attIndex[item.id].id } } : item));
+          return writeJson(res, 200, { messages: enriched });
         }
-        const body = await readBody(req);
+                // 附件上传：metadata JSON + 换行 + 文件二进制
+        if (String(req.headers['content-type'] || '').includes('application/vnd.multi.chat-attachment')) {
+          const raw = await readRawBody(req);
+          const sep = raw.indexOf(10);
+          if (sep < 0) return writeJson(res, 400, { error: '附件格式不正确' });
+          let meta: any = {};
+          try { meta = JSON.parse(raw.subarray(0, sep).toString('utf8')); } catch { return writeJson(res, 400, { error: '附件信息解析失败' }); }
+          const binary = raw.subarray(sep + 1);
+          if (!binary.length) return writeJson(res, 400, { error: '附件内容为空' });
+          const name = String(meta.name || 'attachment.bin').slice(0, 120);
+          const ext = (path.extname(name) || '.bin').toLowerCase();
+          const attId = 'att_' + Math.random().toString(36).slice(2, 12);
+          const dir = path.join(process.cwd(), 'data', 'attachments');
+          fs.mkdirSync(dir, { recursive: true });
+          const diskName = attId + ext;
+          fs.writeFileSync(path.join(dir, diskName), binary);
+          const mimeMap: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.pdf': 'application/pdf' };
+          const mime = String(meta.mime || mimeMap[ext] || 'application/octet-stream');
+          const text = String(meta.content || '').trim();
+          const message = collaboration.appendMessage(projectId, conversationId, {
+            senderRole: 'BOSS',
+            content: text || ('[附件] ' + name),
+            messageType: 'user_message',
+          });
+          const index = readAttachmentIndex();
+          index[message.id] = { id: attId, name, mime, size: binary.length, file: diskName };
+          writeAttachmentIndex(index);
+          const enriched = { ...message, attachment: { id: attId, name, mime, size: binary.length, url: '/api/attachments/' + attId } } as any;
+          // 附件发送后触发大脑回复（有文字时）
+          if (String(meta.content || '').trim()) {
+            try { void chatReplyAsLead(project, projectId, conversationId, String(meta.content || '').trim()); } catch { /* ignore */ }
+          }
+          return writeJson(res, 201, { message: enriched, attachmentNotice: '附件已发送，大脑正在回复' });
+        }
+const body = await readBody(req);
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         const senderAgentId = body.senderAgentId ? String(body.senderAgentId) : undefined;
         const receiverAgentId = body.receiverAgentId ? String(body.receiverAgentId) : undefined;
