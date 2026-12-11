@@ -2286,7 +2286,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
     section.innerHTML = '<div class="section-head"><b>AI 审查评分</b><span id="scoreReviewer">等待审查 Agent</span></div><div id="agentScoreList"><div class="empty" style="padding:7px">任务完成后由审查 Agent 评分</div></div>';
     if (historySection) inspector.insertBefore(section, historySection); else inspector.appendChild(section);
     renderAgentScores();
-    setInterval(renderAgentScores, 1800);
+    setInterval(renderAgentScores, 20000);
     document.addEventListener('click', () => setTimeout(renderAgentScores, 80), true);
   }
   function updateConfirmPlanButton() {
@@ -2631,7 +2631,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
     installUiFixes();
     installAgentScorePanel();
     if (!document.querySelector('#usageNew')) setTimeout(renderUsageNew, 0);
-    setInterval(renderUsageNew, 1200);
+    setInterval(renderUsageNew, 20000);
     document.addEventListener('click', () => setTimeout(renderUsageNew, 80), true);
     const infoButton = document.querySelector('#infoBtn');
     if (infoButton) { infoButton.title = '群设置：重命名 / 归档'; infoButton.setAttribute('aria-label', '群设置：重命名或归档群聊'); }
@@ -3157,7 +3157,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
             msgs.slice(-1)[0]?.id || '',
             active.v3Snapshot?.completed ?? '',
             active.pendingPlan?.id || active.activePlan?.id || '',
-            (active.pendingStream || []).length,
+            
             document.querySelector('dialog[open]') ? 'dialog' : '',
           ].join('|');
           if (sig === __lastRenderSig) { return; }
