@@ -395,6 +395,61 @@ function runCodexCli(prompt: string): string {
     return '';
   }
 }
+// 图片识别：依次尝试支持视觉的 OpenAI 兼容服务
+async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolean; text: string; provider?: string }> {
+  const center = new SettingsCenter(dataDir);
+  const providers = center.listProviders() as any[];
+  const b64 = buffer.toString('base64');
+  const dataUrl = 'data:' + (mime || 'image/png') + ';base64,' + b64;
+  const candidates: Array<{ kind: string; model: string; baseUrl: string }> = [
+    { kind: 'doubao', model: '', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3' },
+    { kind: 'custom', model: 'kimi-latest', baseUrl: 'https://api.moonshot.cn/v1' },
+    { kind: 'openai', model: 'gpt-4o', baseUrl: 'https://api.openai.com/v1' },
+  ];
+  const logFile = path.join(dataDir, 'vision-debug.log');
+  const logIt = (line: string) => { try { fs.appendFileSync(logFile, new Date().toISOString() + ' ' + line + String.fromCharCode(10)); } catch { /* ignore */ } };
+
+  for (const candidate of candidates) {
+    const provider = providers.find((p: any) => p.kind === candidate.kind && p.enabled && p.hasKey && (candidate.kind !== 'custom' || /moonshot|kimi/i.test(String(p.name || '') + String(p.baseUrl || ''))));
+    if (!provider) { logIt('skip kind=' + candidate.kind + ' (无可用服务)'); continue; }
+    const secret = center.providerSecret(provider.id) as any;
+    if (!secret?.apiKey) { logIt('skip kind=' + candidate.kind + ' (无 key)'); continue; }
+    const model = candidate.model || String((provider.models || []).find((m: any) => m.enabled)?.modelId || '');
+    if (!model) { logIt('skip kind=' + candidate.kind + ' (无模型)'); continue; }
+    const base = String(provider.baseUrl || candidate.baseUrl).replace(/\/+$/, '');
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 45000);
+      const resp = await fetch(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secret.apiKey },
+        body: JSON.stringify({
+          model,
+          max_tokens: 600,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'text', text: '请用中文详细描述这张截图：界面内容、关键文字、数字、按钮、异常提示都要说清楚，供后续分析使用。' },
+              { type: 'image_url', image_url: { url: dataUrl } },
+            ],
+          }],
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const text = await resp.text();
+      logIt('try kind=' + candidate.kind + ' model=' + model + ' status=' + resp.status + ' body=' + text.slice(0, 200));
+      if (!resp.ok) continue;
+      const parsed = JSON.parse(text) as any;
+      const content = String(parsed?.choices?.[0]?.message?.content || '').trim();
+      if (content) return { ok: true, text: content.replace(/^#+\s*/gm, '').trim(), provider: candidate.kind + '/' + model };
+    } catch (error) {
+      logIt('error kind=' + candidate.kind + ': ' + (error as Error).message);
+    }
+  }
+  return { ok: false, text: '' };
+}
+
 const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean; provider?: string; model?: string }) => {
   try {
     if (options?.provider === 'codex') {
@@ -1319,6 +1374,10 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
     const history = clipHistory(collaboration.listMessages(projectId, conversationId, 6)
       .filter((item: any) => item.messageType === 'user_message' || item.messageType === 'agent_message')
       .map((item: any) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
+    // 把这次要回复的内容也带上，避免模型只看到历史
+    const pending = String(text || '').trim();
+    const lastUser = [...history].reverse().find((item) => item.role === 'user');
+    const dialog = pending && pending !== String(lastUser?.content || '').trim() ? [...history, { role: 'user' as const, content: pending }] : history;
     const reply = await chatWithProvider({
       kind: provider.kind as any,
       apiKey: secret.apiKey,
@@ -1326,7 +1385,7 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
       baseUrl: provider.baseUrl,
       messages: [
         { role: 'system' as const, content: '你是这个群的负责人。BOSS 在提问或咨询，用中文直接回答，控制在 120 字内；不要拆任务、不要生成计划、不要列编号、不要提模型和厂商。' },
-        ...history,
+        ...dialog,
       ],
       maxOutputTokens: 800,
     } as any);
@@ -3324,6 +3383,7 @@ const server = http.createServer(async (req, res) => {
           try { return writeJson(res, 200, { summary: collaboration.summarize(projectId, conversationId) }); }
           catch (error) { return writeJson(res, 404, { error: (error as Error).message }); }
         }
+        const body = await readBody(req);
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         const leadId = team.members.find((member) => member.isLead)?.agentId || team.assignments?.planner?.primaryAgentId;
         const lead = settingsCenter.listAgents().find((agent) => agent.id === leadId);
@@ -3430,13 +3490,26 @@ const server = http.createServer(async (req, res) => {
           index[message.id] = { id: attId, name, mime, size: binary.length, file: diskName };
           writeAttachmentIndex(index);
           const enriched = { ...message, attachment: { id: attId, name, mime, size: binary.length, url: '/api/attachments/' + attId } } as any;
-          // 附件发送后触发大脑回复（有文字时）
-          if (String(meta.content || '').trim()) {
-            try { void chatReplyAsLead(project, projectId, conversationId, String(meta.content || '').trim()); } catch { /* ignore */ }
-          }
+          // 识别图片内容，让文本模型也能"看到"截图
+          try {
+            const vision = await describeImage(binary, mime);
+            if (vision.ok) {
+              collaboration.appendMessage(projectId, conversationId, {
+                content: '【截图识别】' + vision.text,
+                messageType: 'system_event',
+              } as any);
+              const ask = String(meta.content || '').trim();
+              void chatReplyAsLead(project, projectId, conversationId, '用户发来一张截图。截图内容是：' + vision.text + String.fromCharCode(10, 10) + (ask ? '用户的问题：' + ask : '请根据截图内容说明问题所在并给出处理建议。')).catch(() => null);
+            } else {
+              collaboration.appendMessage(projectId, conversationId, {
+                content: '【截图识别】当前没有可用的识图模型，暂时只能保存图片',
+                messageType: 'system_event',
+              } as any);
+            }
+          } catch { /* 识别失败不影响发送 */ }
           return writeJson(res, 201, { message: enriched, attachmentNotice: '附件已发送，大脑正在回复' });
         }
-const body = await readBody(req);
+        const body = await readBody(req);
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
         const senderAgentId = body.senderAgentId ? String(body.senderAgentId) : undefined;
         const receiverAgentId = body.receiverAgentId ? String(body.receiverAgentId) : undefined;
