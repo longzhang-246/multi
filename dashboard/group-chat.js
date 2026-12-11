@@ -1106,7 +1106,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
     group.messages.push({ id: pendingId, kind: 'user', text, at: '发送中…', quote });
     window.__mdcScrollBottom?.();
     B.render();
-    const livePoll = setInterval(() => { reloadActive().catch(() => {}); }, 2200);
+    const livePoll = null; /* 发送期间不再整页重绘，交给全局轮询 */
     try {
       const conversationId = await ensureConversationId(group);
       if (file) {
@@ -1172,7 +1172,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
       B.render();
       B.toast(error.message);
     } finally {
-      clearInterval(livePoll);
+      if (livePoll) clearInterval(livePoll);
       busy = false;
     }
   }
