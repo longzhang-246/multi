@@ -1285,7 +1285,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
   window.__mdcLoadActiveGroup = reloadActive;
   function scheduleRefresh() {
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, B.groups.find((group) => group.id === B.activeId)?.activePlan?.status === 'executing' ? 1500 : 2500);
+    refreshTimer = setTimeout(async () => { await reloadActive(); scheduleRefresh(); }, B.groups.find((group) => group.id === B.activeId)?.activePlan?.status === 'executing' ? 800 : 1200);
   }
   async function createRealGroup(event) {
     if (event) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -3148,7 +3148,7 @@ async function loadAll() {const [settingsResponse, projectsResponse] = await Pro
       setInterval(() => {
         if (document.hidden || document.querySelector('dialog[open]')) return;
         window.__mdcRefresh?.().catch(() => {});
-      }, 2500);
+      }, 1200);
       const draftParam = new URLSearchParams(location.search).get('draft');
       const draftInput = document.querySelector('#input');
       if (draftParam && draftInput) {
