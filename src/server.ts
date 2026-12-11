@@ -696,6 +696,24 @@ function getChatFocus(projectId: string, conversationId: string): string {
   return chatFocus.get(focusKey(projectId, conversationId)) || '';
 }
 
+function groupRoster(project: any): string {
+  try {
+    const team = settingsCenter.getTeam(project?.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+    const agents = settingsCenter.listAgents() as any[];
+    const list = (team?.members || [])
+      .filter((m: any) => m.enabled)
+      .map((m: any) => {
+        const agent = agents.find((a: any) => a.id === m.agentId);
+        const name = String(agent?.name || m.agentId);
+        return m.isLead ? name + '（负责人）' : name;
+      });
+    if (!list.length) return '';
+    return '本群共 ' + list.length + ' 位 AI 成员：' + list.join('、') + '，另外还有 BOSS（人类）。';
+  } catch {
+    return '';
+  }
+}
+
 async function replyAsMentionedAgent(project: any, conversationId: string, projectId: string, text: string, forcedAgentId = ''): Promise<void> {
   const agents = settingsCenter.listAgents();
   let target: any = null;
@@ -738,7 +756,7 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
   streamStart(conversationId, __sid, String((target as any).id), String(target.name));
   const reply = await localChat(
     [
-      { role: 'system', content: '这个群里大家称呼你为「' + target.name + '」。别人问起时按这个称呼回答，不要替其他成员应答；称呼提问者为 BOSS，不确定就说不确定，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
+      { role: 'system', content: groupRoster(project) + ' 大家称呼你为「' + target.name + '」。别人问起时按这个称呼回答，问成员数就按上面名单回答；称呼提问者为 BOSS，不确定就说不确定，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
       { role: 'user', content: String(text) },
     ],
     { maxOutputTokens: 220, stream: true, onDelta: (_t: string, full: string) => streamUpdate(conversationId, __sid, full), ...route } as any,
@@ -1460,7 +1478,7 @@ async function chatReplyAsLead(project: any, projectId: string, conversationId: 
       model: model.modelId,
       baseUrl: provider.baseUrl,
       messages: [
-        { role: 'system' as const, content: '你是这个群的负责人。BOSS 在提问或咨询，用中文直接回答，控制在 120 字内；不要拆任务、不要生成计划、不要列编号、不要提模型和厂商。' },
+        { role: 'system' as const, content: groupRoster(project) + '你是这个群的负责人。BOSS 在提问或咨询，用中文直接回答，控制在 120 字内；不要拆任务、不要生成计划、不要列编号、不要提模型和厂商。' },
         ...dialog,
       ],
       maxOutputTokens: 400,
@@ -3716,7 +3734,7 @@ const server = http.createServer(async (req, res) => {
                 .map((item) => ({ role: item.senderAgentId ? 'assistant' as const : 'user' as const, content: item.content })));
               const isBrain = agent.id === brainAgentId;
               const chatMessages = [
-                { role: 'system' as const, content: `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，别人问起时按这个称呼回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。你的名字是大脑，不要自称别人，也不要写“先纠正：我是xx”。BOSS 点名或问身份时只回一句「我是大脑」（20 字内）；其他问题正常回答，把话说完，最多 150 字，开头别用“不会/别急/不能/先”这类和他人雷同的句式，要带自己的判断口吻。' : '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。你的名字是 ' + agent.name + '，不要自称别人，也不要写“先纠正：我是xx”。被点名问身份时只回一句「我是 ' + agent.name + '」（20 字内）；其他问题正常回答，把话说完，最多 120 字，开头别用“不会/别急/不能/先”这类和他人雷同的句式，要带自己的角色口吻。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${""}` },
+                { role: 'system' as const, content: groupRoster(project) + `在这个群里，大家称呼你为「${agent.name}」。你就是这个角色，问成员数按名单回答；不要替其他成员说话，被问到不确定的事就说“我不确定”，不要编造。\n\n你是项目 ${project.name} 的${agent.role || member.projectRole}角色 ${agent.name}。${isBrain ? '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。你的名字是大脑，不要自称别人，也不要写“先纠正：我是xx”。BOSS 点名或问身份时只回一句「我是大脑」（20 字内）；其他问题正常回答，把话说完，最多 150 字，开头别用“不会/别急/不能/先”这类和他人雷同的句式，要带自己的判断口吻。' : '这是闲聊群：不要复述技能内容、不要输出 ### 标题、不要套用模板、不要分点编号。你的名字是 ' + agent.name + '，不要自称别人，也不要写“先纠正：我是xx”。被点名问身份时只回一句「我是 ' + agent.name + '」（20 字内）；其他问题正常回答，把话说完，最多 120 字，开头别用“不会/别急/不能/先”这类和他人雷同的句式，要带自己的角色口吻。'}${agent.systemPrompt || ''}\n\n软件硬规则：\n${MODEL_HARD_RULES.map((rule) => `- ${rule}`).join('\n')}\n\n${""}` },
                 ...history,
               ];
               // CLI 类（Codex / WorkBuddy）不喜欢拼在正文里的 system 设定，这里给干净上下文
