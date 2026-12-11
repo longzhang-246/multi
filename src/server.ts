@@ -3499,7 +3499,16 @@ const server = http.createServer(async (req, res) => {
                 messageType: 'system_event',
               } as any);
               const ask = String(meta.content || '').trim();
-              void chatReplyAsLead(project, projectId, conversationId, '用户发来一张截图。截图内容是：' + vision.text + String.fromCharCode(10, 10) + (ask ? '用户的问题：' + ask : '请根据截图内容说明问题所在并给出处理建议。')).catch(() => null);
+              const visionBrief = '用户发来一张截图。截图的识别内容是：' + vision.text + String.fromCharCode(10, 10) + (ask ? '用户的问题：' + ask : '请根据截图内容说明问题所在并给出处理建议。');
+              void chatReplyAsLead(project, projectId, conversationId, visionBrief).catch(() => null);
+              void (async () => {
+                try {
+                  const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+                  const leadMember = team.members.find((member: any) => member.isLead) || team.members[0];
+                  const others = team.members.filter((member: any) => member.enabled && member.agentId !== leadMember?.agentId);
+                  await Promise.all(others.slice(0, 6).map((member: any) => replyAsMentionedAgent(project, conversationId, projectId, visionBrief, member.agentId).catch(() => null)));
+                } catch { /* 成员回复失败不影响 */ }
+              })();
             } else {
               collaboration.appendMessage(projectId, conversationId, {
                 content: '【截图识别】当前没有可用的识图模型，暂时只能保存图片',
