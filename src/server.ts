@@ -721,6 +721,8 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
       route = { provider: provider.kind, model: String((target as any).modelId || '') || undefined, providerId: String(provider.id) };
   // Codex CLI 在聊天链路里响应不稳定，先用 DeepSeek 兜底保证有回复
   if (provider.kind === 'codex') route = { provider: 'deepseek', model: 'deepseek-flash' };
+  // 本地网关（WorkBuddy）对参数敏感，易 502，聊天先用 DeepSeek 兜底
+  if (provider.kind === 'custom' && /127\.0\.0\.1|localhost/.test(String(provider.baseUrl || ''))) route = { provider: 'deepseek', model: 'deepseek-flash' };
     }
   } catch { /* ignore */ }
   if (!route.provider) {
@@ -3719,7 +3721,7 @@ const server = http.createServer(async (req, res) => {
               ];
               // CLI 类（Codex / WorkBuddy）不喜欢拼在正文里的 system 设定，这里给干净上下文
               const outboundMessages = (provider.kind === 'codex' || provider.kind === 'custom')
-                ? [{ role: 'system' as const, content: '用中文简洁回答，不超过 40 字。' }, ...history.slice(-4), { role: 'user' as const, content: String(message.content || '') + '\n\n（本群里大家称呼你为「' + String(agent.name) + '」，请用这个称呼回答。）' }]
+                ? [{ role: 'system' as const, content: '用中文简洁回答，不超过 40 字。' }, ...history.slice(-6), { role: 'user' as const, content: String(message.content || '') + '\n\n（本群里大家称呼你为「' + String(agent.name) + '」，请用这个称呼回答。）' }]
                 : chatMessages;
               let reply: { ok: boolean; content?: string; reason?: string; requestId: string; httpStatus?: number; usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number } };
               if (provider.kind === 'codex') {
@@ -3746,7 +3748,7 @@ const server = http.createServer(async (req, res) => {
                   model: model.modelId,
                   baseUrl: provider.baseUrl,
                   messages: outboundMessages,
-                  maxOutputTokens: 16384,
+                  maxOutputTokens: provider.kind === 'custom' ? 1024 : 4096,
                 });
                 reply = apiReply;
               }
