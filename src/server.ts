@@ -3500,14 +3500,36 @@ const server = http.createServer(async (req, res) => {
               } as any);
               const ask = String(meta.content || '').trim();
               const visionBrief = '用户发来一张截图。截图的识别内容是：' + vision.text + String.fromCharCode(10, 10) + (ask ? '用户的问题：' + ask : '请根据截图内容说明问题所在并给出处理建议。');
-              void chatReplyAsLead(project, projectId, conversationId, visionBrief).catch(() => null);
+              const mentionHit = /@\s*([^\s，,。：:、]+)/.exec(ask);
+              const allWanted = /(大家都|各位都|所有人都|全体|每个人|一个个|都回复|都说一下)/.test(ask);
+              const teamForVision = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
+              const visionAgents = settingsCenter.listAgents();
+              const leadMemberV = teamForVision.members.find((member: any) => member.isLead) || teamForVision.members[0];
+              const allMembersV = teamForVision.members.filter((member: any) => member.enabled && member.agentId !== leadMemberV?.agentId);
               void (async () => {
                 try {
-                  const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
-                  const leadMember = team.members.find((member: any) => member.isLead) || team.members[0];
-                  const others = team.members.filter((member: any) => member.enabled && member.agentId !== leadMember?.agentId);
-                  await Promise.all(others.slice(0, 6).map((member: any) => replyAsMentionedAgent(project, conversationId, projectId, visionBrief, member.agentId).catch(() => null)));
-                } catch { /* 成员回复失败不影响 */ }
+                  if (mentionHit) {
+                    // 只让被点名的人看图回答
+                    const token = String(mentionHit[1] || '').trim();
+                    const target = allMembersV.find((member: any) => {
+                      const agent = visionAgents.find((item: any) => item.id === member.agentId) as any;
+                      const name = String(agent?.name || '');
+                      return name === token || name.replace("智能体", "") === token || name.includes(token);
+                    });
+                    if (target) {
+                      await replyAsMentionedAgent(project, conversationId, projectId, visionBrief, target.agentId);
+                      return;
+                    }
+                  }
+                  if (allWanted) {
+                    // 明确要求全员才全员回答
+                    await chatReplyAsLead(project, projectId, conversationId, visionBrief);
+                    await Promise.all(allMembersV.slice(0, 6).map((member: any) => replyAsMentionedAgent(project, conversationId, projectId, visionBrief, member.agentId).catch(() => null)));
+                    return;
+                  }
+                  // 默认只由大脑回答，省额度
+                  await chatReplyAsLead(project, projectId, conversationId, visionBrief);
+                } catch { /* 识图回复失败不影响发送 */ }
               })();
             } else {
               collaboration.appendMessage(projectId, conversationId, {
@@ -3516,7 +3538,7 @@ const server = http.createServer(async (req, res) => {
               } as any);
             }
           } catch { /* 识别失败不影响发送 */ }
-          return writeJson(res, 201, { message: enriched, attachmentNotice: '附件已发送，大脑正在回复' });
+          return writeJson(res, 201, { message: enriched, attachmentNotice: '附件已发送' });
         }
         const body = await readBody(req);
         const team = settingsCenter.getTeam(project.teamId || settingsCenter.getDefaultTeam().id) || settingsCenter.getDefaultTeam();
