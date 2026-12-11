@@ -533,7 +533,7 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
           model: item.model.modelId,
           apiKey: item.key,
           messages,
-          maxOutputTokens: options?.maxOutputTokens ?? 8192,
+          maxOutputTokens: item.provider.kind === 'custom' ? Math.max(1024, options?.maxOutputTokens ?? 0) : (options?.maxOutputTokens ?? 8192),
           onDelta: options?.onDelta,
         } as any);
         if (!result.ok) {
@@ -544,7 +544,7 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
             model: item.model.modelId,
             apiKey: item.key,
             messages,
-            maxOutputTokens: options?.maxOutputTokens ?? 8192,
+            maxOutputTokens: item.provider.kind === 'custom' ? Math.max(1024, options?.maxOutputTokens ?? 0) : (options?.maxOutputTokens ?? 8192),
             deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
             timeoutMs: 120000,
           } as any);
@@ -556,7 +556,7 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
           model: item.model.modelId,
           apiKey: item.key,
           messages,
-          maxOutputTokens: options?.maxOutputTokens ?? 8192,
+          maxOutputTokens: item.provider.kind === 'custom' ? Math.max(1024, options?.maxOutputTokens ?? 0) : (options?.maxOutputTokens ?? 8192),
           deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
           timeoutMs: 120000,
         } as any);
