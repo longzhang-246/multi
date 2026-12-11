@@ -720,6 +720,24 @@ function renderMessages(){
     planAction='<div class="plan-actions proposal-final"><span>大脑已统一方案</span><button type="button" data-start-plan title="确认后创建真实 Run">▶ 开始任务</button><button type="button" data-reject-plan title="把意见发回大脑，重新讨论">不满意，继续讨论</button><small>只启动这一版最终方案</small></div>';
   }
   const planActionIndex=hasActiveTasks?-1:(proposalIndex>=0?proposalIndex:-1);
+  // 增量渲染：只有新增消息时追加，不整块重建，避免回复时闪动
+  try {
+    const __ids = messages.map((m) => m.id).join(',');
+    const __prev = window.__renderedKey || '';
+    if (__prev && __ids.indexOf(__prev) === 0 && stream.firstChild) {
+      const __prevIds = (window.__renderedIds || []);
+      const __newOnes = messages.slice(__prevIds.length);
+      if (__newOnes.length && __newOnes.length < 20) {
+        stream.insertAdjacentHTML('beforeend', __newOnes.map((m) => messageHTML(g, m)).join(''));
+        window.__renderedIds = messages.map((m) => m.id);
+        window.__renderedKey = __ids;
+        requestAnimationFrame(() => { stream.scrollTop = stream.scrollHeight; });
+        return;
+      }
+    }
+    window.__renderedIds = messages.map((m) => m.id);
+    window.__renderedKey = __ids;
+  } catch (e) { /* 增量失败则走全量 */ }
   stream.innerHTML=day+messages.map((m,index)=>messageHTML(g,m)+(index===planActionIndex?planAction:'')).join('');
   void (async function __ghostStreaming(){
     try{
@@ -1442,7 +1460,7 @@ $('#input').focus();
 <link rel="stylesheet" href="/live-project-preview.css">
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
-<script src="group-chat.js?v=3.4.5"></script>
+<script src="group-chat.js?v=3.4.6"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
 (function () {
