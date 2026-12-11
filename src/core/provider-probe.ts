@@ -211,6 +211,75 @@ export interface ProviderChatResult {
 }
 
 /** Minimal OpenAI-compatible project-chat call using the saved credential. */
+export async function chatWithProviderStream(
+  input: ProviderProbeInput & {
+    messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+    maxOutputTokens?: number;
+    onDelta?: (text: string, full: string) => void;
+  },
+): Promise<ProviderChatResult> {
+  const endpoint = probeEndpoint(input.baseUrl, input.kind);
+  const requestId = 'chat_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  const started = Date.now();
+  const tokenField = input.kind === 'openai' && /^(gpt-6|gpt-5|o\d)/i.test(input.model) ? 'max_completion_tokens' : 'max_tokens';
+  const body: Record<string, unknown> = {
+    model: input.model,
+    messages: input.messages,
+    stream: true,
+    [tokenField]: Math.max(64, Math.min(16384, input.maxOutputTokens || 512)),
+  };
+  if (input.kind === 'doubao') body.thinking = { type: 'disabled' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + input.apiKey },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok || !response.body) {
+      const raw = await response.text().catch(() => '');
+      return { ok: false, endpoint, model: input.model, httpStatus: response.status, latencyMs: Date.now() - started, requestId, reason: redact(raw.slice(0, 300), input.apiKey) };
+    }
+    const reader = (response.body as any).getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let full = '';
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(payload);
+          const delta = parsed?.choices?.[0]?.delta?.content
+            || parsed?.choices?.[0]?.message?.content
+            || parsed?.delta?.text
+            || '';
+          if (typeof delta === 'string' && delta) {
+            full += delta;
+            if (input.onDelta) input.onDelta(delta, full);
+          }
+        } catch { /* 跳过不完整分片 */ }
+      }
+    }
+    if (!full.trim()) return { ok: false, endpoint, model: input.model, httpStatus: response.status, latencyMs: Date.now() - started, requestId, reason: '流式响应没有内容' };
+    return { ok: true, content: redact(full, input.apiKey), endpoint, model: input.model, httpStatus: response.status, latencyMs: Date.now() - started, requestId, usage: {} };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, endpoint, model: input.model, latencyMs: Date.now() - started, requestId, reason: redact(message, input.apiKey).slice(0, 300) };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function chatWithProvider(input: ProviderProbeInput & {
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
   maxOutputTokens?: number;

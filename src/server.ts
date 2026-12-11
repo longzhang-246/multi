@@ -15,6 +15,7 @@ import { StateStore, nowIso, newId } from './core/store';
 import { runDemo } from './core/demo';
 import { CodexProvider, listCodexModels } from './core/providers/codex';
 import { providerConnection } from './core/provider-connection-status';
+import { streamFinish, streamList, streamStart, streamUpdate } from './core/chat-stream';
 import { DeepSeekProvider } from './core/providers/deepseek';
 import { QwenProvider } from './core/providers/qwen-provider';
 import { OpenAiProvider } from './core/providers/openai';
@@ -63,7 +64,7 @@ import { execFileSync } from 'node:child_process';
 import { CONTEXT_THRESHOLDS } from './core/context-config';
 import { SettingsCenter, ProviderVerification } from './core/settings-center';
 import { CollaborationStore } from './core/collaboration';
-import { chatWithProvider, probeEndpoint, probeProviderModel, PROBE_INPUT_TOKEN_BUDGET, PROBE_OUTPUT_TOKEN_LIMIT } from './core/provider-probe';
+import { chatWithProvider, probeEndpoint, probeProviderModel, PROBE_INPUT_TOKEN_BUDGET, PROBE_OUTPUT_TOKEN_LIMIT, chatWithProviderStream } from './core/provider-probe';
 import { chatWithCodex } from './core/codex-chat';
 import { projectProgress } from './core/task-progress';
 import { recordPrimaryRecovery } from './core/primary-recovery';
@@ -472,7 +473,7 @@ async function describeImage(buffer: Buffer, mime: string): Promise<{ ok: boolea
   return { ok: false, text: '' };
 }
 
-const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { maxOutputTokens?: number; json?: boolean; provider?: string; model?: string }) => {
+const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, options?: { stream?: boolean; onDelta?: (text: string, full: string) => void; maxOutputTokens?: number; json?: boolean; provider?: string; model?: string }) => {
   try {
     if (options?.provider === 'codex') {
       const prompt = messages.map((m) => (m.role === 'system' ? '要求：' + m.content : m.content)).join(String.fromCharCode(10, 10));
@@ -482,8 +483,10 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
     const providers = center.listProviders();
     const wanted = options?.provider;
     const byKind = wanted ? providers.filter((p: any) => p.hasKey && p.kind === wanted) : [];
+    const wantedId = (options as any)?.providerId;
+    const byId = wantedId ? providers.filter((p: any) => p.hasKey && p.id === wantedId) : [];
     const usable = providers.filter((p: any) => p.hasKey && p.kind !== 'codex' && p.kind !== 'scripted');
-    const chosen = byKind[0]
+    const chosen = byId[0] || byKind[0]
       || usable.find((p: any) => p.verification?.status === 'verified')
       || usable.find((p: any) => p.kind === 'deepseek')
       || usable[0];
@@ -509,16 +512,42 @@ const localChat = async (messages: Array<{ role: 'system' | 'user' | 'assistant'
     let lastFailure = '';
     for (let index = 0; index < queue.length; index += 1) {
       const item = queue[index];
-      const result = await chatWithProvider({
-        kind: item.provider.kind,
-        baseUrl: item.provider.baseUrl || '',
-        model: item.model.modelId,
-        apiKey: item.key,
-        messages,
-        maxOutputTokens: options?.maxOutputTokens ?? 8192,
-        deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
-        timeoutMs: 120000,
-      } as any);
+      let result: any;
+      if (options?.stream && item.provider.kind !== 'codex') {
+        result = await chatWithProviderStream({
+          kind: item.provider.kind,
+          baseUrl: item.provider.baseUrl || '',
+          model: item.model.modelId,
+          apiKey: item.key,
+          messages,
+          maxOutputTokens: options?.maxOutputTokens ?? 8192,
+          onDelta: options?.onDelta,
+        } as any);
+        if (!result.ok) {
+          try { fs.appendFileSync(path.join(dataDir, 'stream-debug.log'), new Date().toISOString() + ' fail kind=' + item.provider.kind + ' model=' + item.model.modelId + ' reason=' + String(result.reason || '') + String.fromCharCode(10)); } catch { /* ignore */ }
+          result = await chatWithProvider({
+            kind: item.provider.kind,
+            baseUrl: item.provider.baseUrl || '',
+            model: item.model.modelId,
+            apiKey: item.key,
+            messages,
+            maxOutputTokens: options?.maxOutputTokens ?? 8192,
+            deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
+            timeoutMs: 120000,
+          } as any);
+        }
+      } else {
+        result = await chatWithProvider({
+          kind: item.provider.kind,
+          baseUrl: item.provider.baseUrl || '',
+          model: item.model.modelId,
+          apiKey: item.key,
+          messages,
+          maxOutputTokens: options?.maxOutputTokens ?? 8192,
+          deepSeekJson: !!options?.json && item.provider.kind === 'deepseek',
+          timeoutMs: 120000,
+        } as any);
+      }
       if (result.ok) {
         try {
           const usage = (result as any).usage || {};
@@ -676,7 +705,7 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
     const pid = String((target as any).providerId || '');
     const provider = settingsCenter.listProviders().find((p: any) => p.id === pid);
     if (provider) {
-      route = { provider: provider.kind, model: String((target as any).modelId || '') || undefined };
+      route = { provider: provider.kind, model: String((target as any).modelId || '') || undefined, providerId: String(provider.id) };
     }
   } catch { /* ignore */ }
   if (!route.provider) {
@@ -687,12 +716,15 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
       integrator: { provider: 'deepseek', model: 'deepseek-flash' },
     }[String(target.role || '')] || {};
   }
+  const __sid = "mention:" + String((target as any).id) + ":" + Date.now().toString(36);
+  try {
+  streamStart(conversationId, __sid, String((target as any).id), String(target.name));
   const reply = await localChat(
     [
       { role: 'system', content: '这个群里大家称呼你为「' + target.name + '」。别人问起时按这个称呼回答，不要替其他成员应答；称呼提问者为 BOSS，不确定就说不确定，用中文简洁回答，不超过 150 字，不要输出代码块标记。' },
       { role: 'user', content: String(text) },
     ],
-    { maxOutputTokens: 220, ...route } as any,
+    { maxOutputTokens: 220, stream: true, onDelta: (_t: string, full: string) => streamUpdate(conversationId, __sid, full), ...route } as any,
   );
   if (!reply || !reply.ok || !reply.content) return;
   collaboration.appendMessage(projectId, conversationId, {
@@ -700,6 +732,9 @@ async function replyAsMentionedAgent(project: any, conversationId: string, proje
     messageType: 'text',
     content: fixSelfIdentity(String(reply.content).trim(), String(target.name)).slice(0, 1500),
   } as any);
+  } finally {
+    streamFinish(conversationId, __sid);
+  }
 }
 // 三段式大纲：大脑定框架 → 各 AI 补细节 → 大脑整合
 const OUTLINE_AI: Record<string, { provider: string; model: string; agent: string; label: string }> = {
@@ -3466,6 +3501,12 @@ const server = http.createServer(async (req, res) => {
         });
         res.end(buf);
         return;
+      }
+
+      const pendingMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/pending$/.exec(pathname);
+      if (pendingMatch && req.method === 'GET') {
+        const conversationId = decodeURIComponent(pendingMatch[2]);
+        return writeJson(res, 200, { pending: streamList(conversationId) });
       }
 
       const conversationMessagesMatch = /^\/api\/projects\/([^/]+)\/conversations\/([^/]+)\/messages$/.exec(pathname);

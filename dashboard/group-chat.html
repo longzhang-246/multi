@@ -721,6 +721,26 @@ function renderMessages(){
   }
   const planActionIndex=hasActiveTasks?-1:(proposalIndex>=0?proposalIndex:-1);
   stream.innerHTML=day+messages.map((m,index)=>messageHTML(g,m)+(index===planActionIndex?planAction:'')).join('');
+  void (async function __ghostStreaming(){
+    try{
+      const g0=(typeof active==='function')?active():null;
+      if(!g0||!g0.projectId||!g0.conversationId)return;
+      const tk=await window.mdcAuth?.getToken?.();
+      const r=await fetch('/api/projects/'+encodeURIComponent(g0.projectId)+'/conversations/'+encodeURIComponent(g0.conversationId)+'/pending',{headers:tk?{'x-mdc-token':tk}:{}});
+      if(!r.ok)return;
+      const j=await r.json().catch(()=>({}));
+      const list=Array.isArray(j.pending)?j.pending:[];
+      if(!list.length)return;
+      const ghosts=list.map(function(p){
+        const name=String(p.agentName||'成员');
+        const body=String(p.text||'').replace(/\n/g,' ').slice(-400);
+        const shown=body?esc(body)+'<span style="opacity:.5">▍</span>':'正在输入<span style="opacity:.5">▍</span>';
+        return '<div class="msg agent" style="opacity:.85"><div class="who">'+esc(name)+' · 生成中</div><div class="bubble" style="border-style:dashed">'+shown+'</div></div>';
+      }).join('');
+      stream.insertAdjacentHTML('beforeend',ghosts);
+      stream.scrollTop=stream.scrollHeight;
+    }catch(e){/* ignore */}
+  })();
   requestAnimationFrame(()=>{
     if(forceScrollBottom||wasNearBottom)stream.scrollTop=stream.scrollHeight;
     else stream.scrollTop=previousTop;
@@ -1422,7 +1442,7 @@ $('#input').focus();
 <link rel="stylesheet" href="/live-project-preview.css">
 <script src="project-navigation.js"></script>
 <script src="live-project-preview.js"></script>
-<script src="group-chat.js?v=3.3.0"></script>
+<script src="group-chat.js?v=3.4.0"></script>
 <div id="mdcRunBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99999;max-width:70vw;padding:8px 14px;border-radius:999px;background:rgba(24,32,42,.92);color:#fff;font:12px/1.4 -apple-system,'Segoe UI','PingFang SC',sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
 <script>
 (function () {
